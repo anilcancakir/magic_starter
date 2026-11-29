@@ -181,7 +181,7 @@ class MagicStarterPlan {
   List<MagicStarterProduct> storeProducts(ManageVia store) {
     return sellableProducts
         .where(
-          (MagicStarterProduct product) => _storeId(product, store) != null,
+          (MagicStarterProduct product) => product.storeIdIn(store) != null,
         )
         .toList();
   }
@@ -195,18 +195,6 @@ class MagicStarterPlan {
   /// has no id for.
   MagicStarterProduct? storeProductFor(BillingCycle cycle, ManageVia store) {
     return _pick(storeProducts(store), cycle);
-  }
-
-  /// [product]'s id in [store], or `null` when that store does not carry it.
-  ///
-  /// Exhaustive with no `default`, so a new [ManageVia] is a compile error here
-  /// rather than a rail that silently sells nothing.
-  static String? _storeId(MagicStarterProduct product, ManageVia store) {
-    return switch (store) {
-      ManageVia.appStore => product.storeIds.appStore,
-      ManageVia.playStore => product.storeIds.play,
-      ManageVia.portal || ManageVia.none => null,
-    };
   }
 
   /// The candidate on [cycle], else the first candidate, else `null`.

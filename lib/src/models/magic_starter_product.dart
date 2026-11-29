@@ -116,6 +116,18 @@ class MagicStarterProduct {
     );
   }
 
+  /// This product's id in [store], or `null` when that store does not carry it.
+  ///
+  /// Exhaustive with no `default`, so a new [ManageVia] is a compile error here
+  /// rather than a rail that silently sells nothing.
+  String? storeIdIn(ManageVia store) {
+    return switch (store) {
+      ManageVia.appStore => storeIds.appStore,
+      ManageVia.playStore => storeIds.play,
+      ManageVia.portal || ManageVia.none => null,
+    };
+  }
+
   /// A store id from the wire, or `null` for anything that cannot name one.
   static String? _storeId(Object? raw) {
     return raw is String && raw.isNotEmpty ? raw : null;

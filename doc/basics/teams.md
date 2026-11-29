@@ -109,6 +109,8 @@ Pass `MagicStarter.switchTeam` as the resolver's `onSwitch` so the team selector
 
 The billing screen (`teams.billing`, with the `billing` feature) sells plans through `magic_payments`: Stripe on the web, the store on mobile. It needs `magic_starter.billing.web_origin`, an absolute url, for the web rail. Unset or empty, the screen hides the web checkout button; a relative value reaches Stripe, which refuses it, and the error is only logged.
 
+On a store build the screen also hides its store purchase buttons and "Restore purchases" while the store cannot transact: when the catalogue names no product (grandfathered ones included) with an id in that store, or when the store refuses the price read as `notConfigured` because `payments.revenuecat.public_sdk_key` is blank. A store build can therefore ship before its store is set up and show no control that only fails. An empty catalogue hides nothing, since it cannot be told apart from one still loading.
+
 ### The Billable Subject
 
 `magic_starter.billing.billable` names what a store purchase is billed to, and it mirrors `magic-starter-laravel`'s key of the same name. The two must agree:

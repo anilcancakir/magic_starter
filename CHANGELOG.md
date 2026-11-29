@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A store build whose store cannot transact no longer shows "Restore purchases" or a store purchase button.** The store gate (`offersStorePurchase`, and `canPurchaseViaStore` with it) checked only that the build has a store rail, and on iOS and Android `Payments.store` is non-null whether or not the RevenueCat key is set. So a consuming app's Android build, whose catalogue names App Store ids only and whose key was blank, offered a team owner "Restore purchases", and the tap failed with "Purchases are not set up in this app yet." The gate now also refuses when the catalogue on screen names no product, grandfathered ones included, with an id in this store, and when the price read fails with `BillingErrorCode.notConfigured`; any other price failure still leaves the controls, since a purchase may succeed. An empty catalogue refuses nothing, because it cannot be told apart from one still loading. Returning `null` from `magic_payments`' store rail for a blank key was rejected: its README documents a non-null rail at a blank key, and with no rail the plan cards would show web prices on a store build. `MagicStarterProduct.storeIdIn(ManageVia)` is the per-store id lookup the gate and `MagicStarterPlan.storeProducts` share. `lib/src/http/controllers/magic_starter_billing_controller.dart`, `lib/src/models/magic_starter_product.dart`, `lib/src/models/magic_starter_plan.dart`, `test/http/controllers/magic_starter_billing_controller_test.dart`, `doc/basics/teams.md`
+
 ## [1.8.2] - 2026-11-26
 
 ### Fixed

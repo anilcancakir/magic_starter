@@ -339,6 +339,11 @@ class MagicStarterBillingController extends MagicController
   Timer? _awaitingWindow;
   Map<String, StoreProductOffer> _storeOffers =
       const <String, StoreProductOffer>{};
+
+  /// Whether the store refused this session's price read as not configured
+  /// (`BillingErrorCode.notConfigured`), which every purchase and restore it
+  /// is asked for would answer the same way.
+  bool _storeUnconfigured = false;
   MagicStarterEntitlementSnapshot _entitlementSnapshot = _emptySnapshot;
 
   /// Whether an entitlement read has landed in this session, so the next one
@@ -801,6 +806,11 @@ class MagicStarterBillingController extends MagicController
   /// customer buy here" stays true through that wait. A screen that hides its
   /// buttons on the first makes the control the customer just pressed vanish; one
   /// that keeps them on the second can show it busy and the others inert.
+  ///
+  /// It also refuses a store that cannot transact (see [_storeCannotTransact]),
+  /// so a store build that ships before its store is set up renders no
+  /// purchase button and no "Restore purchases" whose only behaviour is to
+  /// fail.
   bool get offersStorePurchase {
     final StoreBillingService? store = storeRail;
     if (store == null) return false;
@@ -809,7 +819,26 @@ class MagicStarterBillingController extends MagicController
         _manageVia != ManageVia.portal &&
         !(storeManaged && _manageVia != store.store) &&
         storeCheckRegistered &&
-        _storeFundedTeam == null;
+        _storeFundedTeam == null &&
+        !_storeCannotTransact(store);
+  }
+
+  /// Whether every purchase and restore through [store] would fail: the store
+  /// refused the price read as not configured, or the catalogue on screen
+  /// names no product, grandfathered ones included, that this store carries.
+  ///
+  /// A grandfathered product counts because a customer may still hold it, and
+  /// restoring is how that subscription reaches the team. An empty catalogue
+  /// refuses nothing: it cannot be told apart from one still being read.
+  bool _storeCannotTransact(StoreBillingService store) {
+    if (_storeUnconfigured) return true;
+    if (_plans.isEmpty) return false;
+
+    final ManageVia thisStore = store.store;
+
+    return !_catalogueProducts.any(
+      (MagicStarterProduct product) => product.storeIdIn(thisStore) != null,
+    );
   }
 
   /// Whether a tap may start or change a paid plan on ANY rail right now.
@@ -908,6 +937,7 @@ class MagicStarterBillingController extends MagicController
     _campaignRequested = false;
     _endAwaiting();
     _storeOffers = const <String, StoreProductOffer>{};
+    _storeUnconfigured = false;
     _entitlementSnapshot = _emptySnapshot;
     _entitlementRead = false;
     cancelWait();
@@ -1313,6 +1343,15 @@ class MagicStarterBillingController extends MagicController
       if (session != _sessionGeneration) return;
       if (!_latestRead.isCurrent(readToken, _storeProductsKey)) return;
       _reportDegradation('storeProducts', error);
+
+      // A store with no key refuses every later call the same way, so its
+      // purchase and restore controls go (see [offersStorePurchase]); any
+      // other failure leaves them, since a purchase may still succeed.
+      if (error is BillingException &&
+          error.code == BillingErrorCode.notConfigured) {
+        _storeUnconfigured = true;
+        refreshUI();
+      }
     }
   }
 
