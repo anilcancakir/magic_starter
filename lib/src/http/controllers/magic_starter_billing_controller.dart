@@ -340,9 +340,10 @@ class MagicStarterBillingController extends MagicController
   Map<String, StoreProductOffer> _storeOffers =
       const <String, StoreProductOffer>{};
 
-  /// Whether the store refused this session's price read as not configured
-  /// (`BillingErrorCode.notConfigured`), which every purchase and restore it
-  /// is asked for would answer the same way.
+  /// Whether the store refused the latest price read as not configured
+  /// (`BillingErrorCode.notConfigured`: a blank key, or a store configuration
+  /// error RevenueCat reports), which every purchase and restore it is asked
+  /// for would answer the same way. A price read that succeeds clears it.
   bool _storeUnconfigured = false;
   MagicStarterEntitlementSnapshot _entitlementSnapshot = _emptySnapshot;
 
@@ -759,7 +760,8 @@ class MagicStarterBillingController extends MagicController
   /// buttons from this one loses them for the length of the wait; draw them from
   /// [offersStorePurchase] and let this decide only whether a tap goes through.
   ///
-  /// Seven refusals. Six of them are the rail's own: no store rail in this
+  /// Eight refusals: the seven below, and a store that cannot transact (see
+  /// [offersStorePurchase]). Six of them are the rail's own: no store rail in this
   /// build; a member who is not the owner; the web rail already charging this
   /// customer, which is the mirror image of the refusal above (whichever rail is
   /// second must not open a parallel subscription, and unlike an upgrade WITHIN
@@ -1338,6 +1340,7 @@ class MagicStarterBillingController extends MagicController
       if (!_latestRead.isCurrent(readToken, _storeProductsKey)) return;
 
       _storeOffers = offers;
+      _storeUnconfigured = false;
       refreshUI();
     } catch (error) {
       if (session != _sessionGeneration) return;
@@ -1345,8 +1348,10 @@ class MagicStarterBillingController extends MagicController
       _reportDegradation('storeProducts', error);
 
       // A store with no key refuses every later call the same way, so its
-      // purchase and restore controls go (see [offersStorePurchase]); any
-      // other failure leaves them, since a purchase may still succeed.
+      // purchase and restore controls go (see [offersStorePurchase]) until a
+      // price read succeeds: RevenueCat also reports a store configuration
+      // error, a slow StoreKit fetch included, as `notConfigured`. Any other
+      // failure leaves them, since a purchase may still succeed.
       if (error is BillingException &&
           error.code == BillingErrorCode.notConfigured) {
         _storeUnconfigured = true;

@@ -968,6 +968,33 @@ void main() {
     );
 
     test(
+      'a later price read that succeeds gives the store purchase back',
+      () async {
+        // RevenueCat reports a transient StoreKit timeout as a configuration
+        // error too, so one refusal must not hide the controls for the session.
+        final _CatalogueStoreBilling store = _CatalogueStoreBilling(
+          productsError: const BillingException(
+            'Store prices could not be read.',
+            code: BillingErrorCode.notConfigured,
+          ),
+        );
+        final MagicStarterBillingController controller = await loaded(
+          store,
+          isOwnerReader: () => true,
+          storeFundedTeamReader: () async => null,
+        );
+        expect(controller.offersStorePurchase, isFalse);
+
+        store.productsError = null;
+        await controller.loadStoreProducts();
+
+        expect(controller.offersStorePurchase, isTrue);
+
+        controller.dispose();
+      },
+    );
+
+    test(
       'the two store manage_via values are NOT store-purchase refusals',
       () async {
         final MagicStarterBillingController appStore = await loaded(
@@ -2766,8 +2793,9 @@ class _CatalogueStoreBilling extends _GateBilling with _StoreRailStubs {
   /// Which store this rail sells through.
   final ManageVia rail;
 
-  /// A rail failure the price read raises instead of answering.
-  final BillingException? productsError;
+  /// A rail failure the price read raises instead of answering, cleared by a
+  /// case to model a store that recovers.
+  BillingException? productsError;
 
   @override
   ManageVia get store => rail;
