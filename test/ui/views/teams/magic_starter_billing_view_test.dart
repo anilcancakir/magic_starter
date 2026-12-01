@@ -1162,6 +1162,7 @@ class _StoreRailBillingService extends _ReadsBillingService
     this.restoreResult = true,
     this.rail = ManageVia.appStore,
     this.offers = const <String, StoreProductOffer>{},
+    this.offersError,
     this.heldPlan,
     this.heldProduct,
   });
@@ -1169,6 +1170,9 @@ class _StoreRailBillingService extends _ReadsBillingService
   /// What the store answers for a price read, keyed by catalogue key. Empty
   /// models a store that has no product for any key.
   final Map<String, StoreProductOffer> offers;
+
+  /// A rail failure the price read raises instead of answering [offers].
+  final BillingException? offersError;
 
   /// The tier the entitlement reports instead of the fixture's `pro`, so a case
   /// can sit ABOVE a tier and press it as a downgrade.
@@ -1275,6 +1279,8 @@ class _StoreRailBillingService extends _ReadsBillingService
     List<String> productKeys,
   ) async {
     requestedKeys.add(productKeys);
+    final BillingException? error = offersError;
+    if (error != null) throw error;
 
     return offers;
   }
@@ -2813,6 +2819,46 @@ void main() {
       // Let the bounded wait run out, which also flushes the toast's timer.
       await tester.pump(const Duration(seconds: 60));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+      'a store that cannot transact offers no purchase and no restore',
+      (tester) async {
+        // A store build that shipped before its store was set up: every
+        // purchase and restore would fail the way this price read did.
+        final _StoreRailBillingService unconfigured = _StoreRailBillingService(
+          offersError: const BillingException(
+            'The store rail is not configured.',
+            code: BillingErrorCode.notConfigured,
+          ),
+        );
+
+        await mount(tester, unconfigured, isOwner: true);
+
+        expect(tester.takeException(), isNull);
+        expect(
+          find.text(trans('magic_starter.billing.store_restore_button')),
+          findsNothing,
+        );
+        expect(
+          find.text(trans('magic_starter.billing.plan_button_upgrade')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets('a store that answers its price read offers restore', (
+      tester,
+    ) async {
+      final _StoreRailBillingService store = _StoreRailBillingService();
+
+      await mount(tester, store, isOwner: true);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(trans('magic_starter.billing.store_restore_button')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a subscription the OTHER store sold offers no purchase here', (

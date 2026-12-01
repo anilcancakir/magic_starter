@@ -874,6 +874,126 @@ void main() {
       funded.dispose();
     });
 
+    test('a catalogue naming nothing this store carries refuses the store purchase', () async {
+      final List<Map<String, dynamic>> appStoreOnly = <Map<String, dynamic>>[
+        _storePlan(
+          products: <Map<String, dynamic>>[
+            _storeProduct('pro_monthly', appStore: 'com.example.pro'),
+          ],
+        ),
+      ];
+      final MagicStarterBillingController onPlay = await loaded(
+        _CatalogueStoreBilling(plans: appStoreOnly, rail: ManageVia.playStore),
+        isOwnerReader: () => true,
+        storeFundedTeamReader: () async => null,
+      );
+      final MagicStarterBillingController onAppStore = await loaded(
+        _CatalogueStoreBilling(plans: appStoreOnly),
+        isOwnerReader: () => true,
+        storeFundedTeamReader: () async => null,
+      );
+
+      // Play carries no product of this catalogue, so Restore and every
+      // purchase button would have nothing to do but fail.
+      expect(onPlay.offersStorePurchase, isFalse);
+      expect(onPlay.canPurchaseViaStore, isFalse);
+      expect(onAppStore.offersStorePurchase, isTrue);
+
+      onPlay.dispose();
+      onAppStore.dispose();
+    });
+
+    test(
+      'a grandfathered product this store carries keeps the store purchase',
+      () async {
+        final MagicStarterBillingController controller = await loaded(
+          _CatalogueStoreBilling(
+            plans: <Map<String, dynamic>>[
+              _storePlan(
+                products: <Map<String, dynamic>>[
+                  _storeProduct('pro_monthly', appStore: 'com.example.pro'),
+                  _storeProduct(
+                    'pro_monthly_2025',
+                    play: 'pro:monthly-2025',
+                    sellable: false,
+                  ),
+                ],
+              ),
+            ],
+            rail: ManageVia.playStore,
+          ),
+          isOwnerReader: () => true,
+          storeFundedTeamReader: () async => null,
+        );
+
+        // A customer may still hold the grandfathered Play subscription, and
+        // Restore is how it reaches this team.
+        expect(controller.offersStorePurchase, isTrue);
+
+        controller.dispose();
+      },
+    );
+
+    test(
+      'a store that refuses the price read as not configured refuses the store '
+      'purchase, and any other price failure does not',
+      () async {
+        final MagicStarterBillingController unconfigured = await loaded(
+          _CatalogueStoreBilling(
+            productsError: const BillingException(
+              'The store rail is not configured.',
+              code: BillingErrorCode.notConfigured,
+            ),
+          ),
+          isOwnerReader: () => true,
+          storeFundedTeamReader: () async => null,
+        );
+        final MagicStarterBillingController offline = await loaded(
+          _CatalogueStoreBilling(
+            productsError: const BillingException(
+              'The store could not be reached.',
+              code: BillingErrorCode.network,
+            ),
+          ),
+          isOwnerReader: () => true,
+          storeFundedTeamReader: () async => null,
+        );
+
+        expect(unconfigured.offersStorePurchase, isFalse);
+        expect(offline.offersStorePurchase, isTrue);
+
+        unconfigured.dispose();
+        offline.dispose();
+      },
+    );
+
+    test(
+      'a later price read that succeeds gives the store purchase back',
+      () async {
+        // RevenueCat reports a transient StoreKit timeout as a configuration
+        // error too, so one refusal must not hide the controls for the session.
+        final _CatalogueStoreBilling store = _CatalogueStoreBilling(
+          productsError: const BillingException(
+            'Store prices could not be read.',
+            code: BillingErrorCode.notConfigured,
+          ),
+        );
+        final MagicStarterBillingController controller = await loaded(
+          store,
+          isOwnerReader: () => true,
+          storeFundedTeamReader: () async => null,
+        );
+        expect(controller.offersStorePurchase, isFalse);
+
+        store.productsError = null;
+        await controller.loadStoreProducts();
+
+        expect(controller.offersStorePurchase, isTrue);
+
+        controller.dispose();
+      },
+    );
+
     test(
       'the two store manage_via values are NOT store-purchase refusals',
       () async {
@@ -2623,6 +2743,87 @@ class _StorePurchaseBilling extends _GateBilling with _StoreRailStubs {
     if (error != null) throw error;
 
     return purchaseResult;
+  }
+}
+
+/// One `pro` tier in the producer's wire shape, carrying [products].
+Map<String, dynamic> _storePlan({
+  required List<Map<String, dynamic>> products,
+}) {
+  return <String, dynamic>{
+    'id': 'pro',
+    'name': 'Pro',
+    'features': <String>[],
+    'recommended': false,
+    'cycles': <String>['monthly'],
+    'products': products,
+  };
+}
+
+/// A monthly `pro` subscription product in the producer's wire shape, with an
+/// id in each store that names one.
+Map<String, dynamic> _storeProduct(
+  String key, {
+  String? appStore,
+  String? play,
+  bool sellable = true,
+}) {
+  return <String, dynamic>{
+    'key': key,
+    'type': 'subscription',
+    'tier': 'pro',
+    'cycle': 'monthly',
+    'sellable': sellable,
+    'store_ids': <String, String?>{'app_store': appStore, 'play': play},
+  };
+}
+
+/// A store build over a catalogue a case writes, whose price read answers with
+/// [productsError] when one is set.
+class _CatalogueStoreBilling extends _GateBilling with _StoreRailStubs {
+  _CatalogueStoreBilling({
+    this.plans,
+    this.rail = ManageVia.appStore,
+    this.productsError,
+  });
+
+  /// The catalogue rows, or `null` for one tier both stores carry.
+  final List<Map<String, dynamic>>? plans;
+
+  /// Which store this rail sells through.
+  final ManageVia rail;
+
+  /// A rail failure the price read raises instead of answering, cleared by a
+  /// case to model a store that recovers.
+  BillingException? productsError;
+
+  @override
+  ManageVia get store => rail;
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlans() async {
+    return plans ??
+        <Map<String, dynamic>>[
+          _storePlan(
+            products: <Map<String, dynamic>>[
+              _storeProduct(
+                'pro_monthly',
+                appStore: 'com.example.pro',
+                play: 'pro:monthly',
+              ),
+            ],
+          ),
+        ];
+  }
+
+  @override
+  Future<Map<String, StoreProductOffer>> products(
+    List<String> productKeys,
+  ) async {
+    final BillingException? error = productsError;
+    if (error != null) throw error;
+
+    return const <String, StoreProductOffer>{};
   }
 }
 
