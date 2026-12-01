@@ -26,7 +26,7 @@ import '../components/update_banner/update_banner.dart';
 ///   (`GET releases`), and shows at once; the action opens the store listing.
 ///   iOS needs [MagicStarterConfig.storeReviewAppStoreId] for that link and
 ///   stays hidden without it.
-/// - **Anything else** (desktop, debug and profile builds, TestFlight,
+/// - **Anything else** (desktop, tvOS, debug and profile builds, TestFlight,
 ///   sideloads, the feature off): renders nothing and starts nothing.
 ///
 /// It checks once after mounting, on every resume at most once per
@@ -201,9 +201,12 @@ class _MagicStarterAppUpdateBannerState
 
   /// Web on the web; iOS and Android only in a release build, since a debug or
   /// profile build is never the one a store would replace, and only until the
-  /// session has found the install unable to take a store update.
+  /// session has found the install unable to take a store update. Never on
+  /// tvOS, which reports as iOS: it has no store update to offer, and its
+  /// platform may not implement the package info the store check reads.
   static _Mode _pickMode() {
     if (!MagicStarterConfig.hasAppUpdateFeatures()) return _Mode.inert;
+    if (MagicPlatform.isTvOS) return _Mode.inert;
     if (MagicStarterAppBuild.isWeb) return _Mode.web;
 
     final bool mobile =

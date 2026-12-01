@@ -27,8 +27,10 @@ dependencies:
   # `MagicRoute.useOverlayPresentation`) and the one that moved the `Pick`
   # facade out to `magic_picker` and the broadcasting layer out to
   # `magic_socket`; this package imports both. A caret on 1.x admits every later
-  # minor.
-  magic: ^1.0.0
+  # minor. 1.3.0 is the first release with `MagicPlatform.isTvOS`, which the
+  # store review, the store-install check and the update banner read to keep
+  # the iOS arms off tvOS.
+  magic: ^1.3.0
   magic_picker: ^1.0.0
   magic_socket: ^1.0.0
   dowel: ^1.0.0

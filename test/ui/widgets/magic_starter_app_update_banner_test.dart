@@ -629,6 +629,32 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets(
+      'an Apple TV banner starts no check and leaves no session memory',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        MagicPlatform.debugTvOSOverride = true;
+        addTearDown(() => MagicPlatform.debugTvOSOverride = null);
+        installed(installerStore: 'com.apple');
+
+        await mount(tester);
+        await tester.pump(_delay);
+
+        expect(update, findsNothing);
+        expect(releaseRequests(), 0);
+
+        // A banner that read the build on tvOS would have started the cooldown and
+        // marked the session inert, so the same install on iOS would stay quiet.
+        await tester.pumpWidget(const SizedBox());
+        MagicPlatform.debugTvOSOverride = false;
+        await mount(tester);
+
+        expect(update, findsOneWidget);
+        expect(releaseRequests(), 1);
+        await finish(tester);
+      },
+    );
+
     testWidgets('warns once when the App Store id is missing', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       installed(installerStore: 'com.apple');
