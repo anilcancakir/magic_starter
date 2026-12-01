@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **tvOS no longer takes the iOS arms of the store gates.** flutter-tvos reports an Apple TV as iOS, so the store review prompt, the "Rate us" listing and the App Store update banner all fired there, and the support client context reported `iOS`. On `MagicPlatform.isTvOS`, `MagicStarterStoreReview.maybeRequest` and `canOpenStoreListing` stay quiet (the platform prohibits the review sheet), `MagicStarterAppBuild.isStoreInstall` answers `false`, `MagicStarterAppUpdateBanner` renders nothing and starts no check (so it never reads the package info, which tvOS may not implement, nor marks the session inert), and `MagicStarterSupportClientContext.collect` reports `tvOS` as the platform. iOS and Android answers are unchanged. The `magic` floor rises to `^1.3.0`, the release that ships `MagicPlatform.isTvOS`. `pubspec.yaml`, `lib/src/support/app_build.dart`, `lib/src/support/store_review.dart`, `lib/src/support/support_client_context.dart`, `lib/src/ui/widgets/magic_starter_app_update_banner.dart`, `test/support/`, `test/ui/widgets/magic_starter_app_update_banner_test.dart`
+
 ## [1.8.3] - 2026-11-30
 
 ### Fixed
