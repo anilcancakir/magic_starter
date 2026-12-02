@@ -158,7 +158,7 @@ The exchange mints its token before the visitor confirms. A visitor who closes t
 <a name="device-code"></a>
 ## Device-Code Sign-In
 
-Registered with `magic_starter.features.device_code`. A device that cannot type in (an Apple TV) shows a code and a QR code at `/auth/device`, and a signed-in phone approves it at `/auth/device/approve?code=&entry=`; the TV's poll then receives the session and concludes through `completeSignIn`. A link code approved from another network has to be typed from the TV, and an account with two-factor confirmed is asked for proof. The registry keys are `auth.device_code` and `auth.device_approve`. The page is [Device-Code Sign-In](./device-code-sign-in.md).
+Registered with `magic_starter.features.device_code`. A device that cannot type in (an Apple TV) shows a code and a QR code at `/auth/device`, and a signed-in phone approves it at `/auth/device/approve?code=`; the TV's poll then receives the session and concludes through `completeSignIn`. A link code approved from another network has to be typed from the TV, and an account with two-factor confirmed is asked for proof. The registry keys are `auth.device_code` and `auth.device_approve`. The page is [Device-Code Sign-In](./device-code-sign-in.md).
 
 <a name="reset-password"></a>
 ## Reset Password

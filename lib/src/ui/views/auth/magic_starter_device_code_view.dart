@@ -109,21 +109,18 @@ class _MagicStarterDeviceCodeViewState
           children: [
             WText(
               controller.userCode!,
-              className:
-                  'text-4xl font-mono font-bold tracking-widest text-gray-900 '
-                  'dark:text-white',
+              className: 'text-4xl font-mono font-bold tracking-widest text-fg',
             ),
             WDiv(
               className: 'flex flex-col items-center md:items-start gap-1',
               children: [
                 WText(
                   trans('magic_starter.device_code.url_label'),
-                  className: 'text-sm text-gray-600 dark:text-gray-400',
+                  className: 'text-sm text-fg-muted',
                 ),
                 WText(
                   controller.verificationUri!,
-                  className:
-                      'text-lg font-medium text-gray-900 dark:text-white',
+                  className: 'text-lg font-medium text-fg',
                 ),
               ],
             ),
@@ -131,7 +128,7 @@ class _MagicStarterDeviceCodeViewState
               trans('magic_starter.device_code.expires_in', {
                 'time': _clock(controller.secondsRemaining),
               }),
-              className: 'text-sm text-gray-600 dark:text-gray-400',
+              className: 'text-sm text-fg-muted',
             ),
           ],
         ),
@@ -143,10 +140,7 @@ class _MagicStarterDeviceCodeViewState
     return WDiv(
       className: 'w-full flex flex-col items-stretch gap-4',
       children: [
-        WText(
-          trans(messageKey),
-          className: 'text-center text-gray-900 dark:text-white',
-        ),
+        WText(trans(messageKey), className: 'text-center text-fg'),
         MSButton(
           onPressed: controller.start,
           size: ButtonSize.lg,

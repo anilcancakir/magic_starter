@@ -111,7 +111,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle th
 | `guest_auth` | "Continue as guest" on login, and claiming the guest's data at the next sign-in. |
 | `social_login` | Provider buttons, the Connected accounts page and provider confirmation. Needs a bridge from `MagicStarter.useSocialAuth(...)`; `magic_social_auth` publishes one. |
 | `handoff` | `/auth/handoff?code=&next=`: a one-time code from another surface becomes a session after a "Sign in as ...?" question. |
-| `device_code` | `/auth/device`: a device that cannot type in (an Apple TV) shows a code and a QR code, and a signed-in phone approves it on `/auth/device/approve?code=&entry=`. Needs the backend's `device-code` feature. |
+| `device_code` | `/auth/device`: a device that cannot type in (an Apple TV) shows a code and a QR code, and a signed-in phone approves it on `/auth/device/approve?code=`. Needs the backend's `device-code` feature. |
 | `extended_profile`, `profile_photos`, `timezones` | Phone, language and timezone fields, the photo upload, the timezone search. |
 | `sessions`, `newsletter` | The sessions list with revoke, the newsletter toggle on the Email & privacy page. |
 | `analytics` | The account-level "Share usage data" switch on the Email & privacy page, applied through your own `applyAnalyticsOptOut` hook (for example `magic_analytics`, which you add yourself) on every device the account signs in on. |
