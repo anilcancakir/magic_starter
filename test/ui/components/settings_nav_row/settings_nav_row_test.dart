@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -174,6 +175,28 @@ void main() {
     await tester.pump();
 
     expect(tappedPath, '/settings/security/sessions');
+  });
+
+  // ---------------------------------------------------------------------------
+  // Focus
+  // ---------------------------------------------------------------------------
+
+  testWidgets('a keyboard-focused row draws an inset ring', (tester) async {
+    await tester.pumpWidget(
+      wrap(const MSSettingsNavRow(title: 'Profile', to: '/settings/profile')),
+    );
+
+    final Finder ring = find.byWidgetPredicate(
+      (Widget w) =>
+          w is DecoratedBox && w.position == DecorationPosition.foreground,
+    );
+    expect(ring, findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    expect(ring, findsOneWidget);
+    expect(settingsNavRowRecipe(), contains('focus:ring-inset'));
   });
 
   // ---------------------------------------------------------------------------

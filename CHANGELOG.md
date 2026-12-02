@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A keyboard or TV remote focus on `MSSettingsNavRow`, and on a tappable `MSSettingsRow`, now draws a ring, so a remote user can see which settings row is focused.** Neither recipe had a `focus:` class, so a focused row looked exactly like the others; a host app's Apple TV QA walk could not find focus anywhere in Settings. The ring is `focus:ring-2 focus:ring-inset` in `primary-500` (`primary-400` dark), the switch track's colour: inset because `MSSettingsSection` clips its rows, which would cut an outside ring at the card edges, and an inset ring also takes no wind_kit focus lift. A row without `onTap` gets no focus classes, because a `focus:` class alone makes a `WDiv` a focus stop. `lib/src/ui/components/settings_nav_row/settings_nav_row.recipe.dart`, `lib/src/ui/components/settings_row/settings_row.recipe.dart`, `lib/src/ui/components/settings_row/settings_row.dart`, `lib/src/ui/components/settings_row/index.dart`, `test/ui/components/settings_nav_row/settings_nav_row_test.dart`, `test/ui/components/settings_row/settings_row_test.dart`, `doc/basics/components.md`
+
 ## [1.8.4] - 2026-12-01
 
 ### Fixed

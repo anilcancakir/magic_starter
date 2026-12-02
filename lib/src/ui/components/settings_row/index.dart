@@ -8,4 +8,8 @@
 
 export 'settings_row.dart' show MSSettingsRow;
 export 'settings_row.recipe.dart'
-    show SettingsRowTone, kSettingsRowToneAxis, settingsRowRecipe;
+    show
+        SettingsRowTone,
+        kSettingsRowFocusClassName,
+        kSettingsRowToneAxis,
+        settingsRowRecipe;

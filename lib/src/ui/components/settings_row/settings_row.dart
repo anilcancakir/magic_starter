@@ -107,9 +107,14 @@ class MSSettingsRow extends StatelessWidget {
     return 'text-base font-medium $toneClass';
   }
 
-  /// Resolves the root container className from the recipe.
+  /// Resolves the root container className from the recipe, with the focus
+  /// ring only on a tappable row.
   String _resolveContainerClassName() {
-    return settingsRowRecipe(variants: {kSettingsRowToneAxis: tone.name});
+    final String base = settingsRowRecipe(
+      variants: {kSettingsRowToneAxis: tone.name},
+    );
+
+    return onTap == null ? base : '$base $kSettingsRowFocusClassName';
   }
 
   @override

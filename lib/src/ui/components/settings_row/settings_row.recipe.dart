@@ -36,3 +36,10 @@ const WindRecipe settingsRowRecipe = WindRecipe(
   },
   defaultVariants: {kSettingsRowToneAxis: 'defaultTone'},
 );
+
+/// The focus classes a tappable [MSSettingsRow] adds to its container: an
+/// inset ring, because the section card clips its rows. A row without `onTap`
+/// leaves them off, since a `focus:` class alone makes a div a focus stop.
+const String kSettingsRowFocusClassName =
+    'focus:ring-2 focus:ring-inset '
+    'focus:ring-primary-500 dark:focus:ring-primary-400';
