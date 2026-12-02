@@ -30,6 +30,7 @@ The Dart and Flutter floors are inherited from `magic`: a package cannot resolve
 | `in_app_review` | `^2.0.12` |
 | `package_info_plus` | `^10.2.2` |
 | `web` | `^1.1.2` |
+| `pretty_qr_code` | `^3.6.0` |
 
 The starter imports no analytics package, so nothing here resolves Firebase for you. To use the `analytics` feature, install `magic_analytics` yourself (`flutter pub add magic_analytics`, then `dart run magic:dowel plugin:install magic_analytics`) or any analytics package, and connect it as described in [Analytics Preference Callback](../architecture/manager.md#analytics-preference-callback).
 

@@ -1,0 +1,168 @@
+# Device-Code Sign-In
+
+How a device that cannot type in (an Apple TV) signs in by showing a code that a signed-in phone approves, and what the starter ships for both ends.
+
+- [Introduction](#introduction)
+- [Enabling It](#enabling-it)
+- [The TV Screen](#the-tv-screen)
+- [The Approval Screen](#the-approval-screen)
+- [Proximity and Typed Codes](#proximity)
+- [Step-Up on Approve](#step-up)
+- [Routes and View Keys](#routes-and-view-keys)
+- [Overriding a Screen](#overriding-a-screen)
+- [The Backend](#the-backend)
+- [Gotchas](#gotchas)
+- [Related Documentation](#related-documentation)
+
+<a name="introduction"></a>
+## Introduction
+
+Registered with `magic_starter.features.device_code` (default `false`). The device that cannot type asks `magic-starter-laravel` for a code, shows it with a QR code and a web address, and polls until someone approves it from an app where they are already signed in. No password is typed on the TV, and the flow only mints a session: it never carries a video or any other content.
+
+Two controllers and two views make up the feature. `MagicStarterDeviceCodeController` and `MagicStarterDeviceCodeView` run on the device that wants the session. `MagicStarterDeviceApproveController` and `MagicStarterDeviceApproveView` run on the signed-in phone or desktop.
+
+<a name="enabling-it"></a>
+## Enabling It
+
+```dart
+'features': {
+  'device_code': true,
+},
+```
+
+Set it in `lib/config/magic_starter.dart`. Read it through `MagicStarterConfig.hasDeviceCodeFeatures()`, never an inline `Config.get`. The toggle is read when the manager is first resolved, so a `Config.set` after boot registers no view key. `MagicStarterConfig.deviceCodeRoute()` builds the TV screen's path from `routes.auth_prefix` (`/auth/device` by default), for a "Sign in with your phone" button on the login screen.
+
+The screen draws the QR code with `pretty_qr_code`, a direct dependency of the starter; a host adds nothing.
+
+<a name="the-tv-screen"></a>
+## The TV Screen
+
+`MagicStarterDeviceCodeView` opens with `MagicStarterDeviceCodeController.start()`, once:
+
+1. `POST auth/device/code` sends `device_name` (`tvOS`, `web`, or the platform name) and receives `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in` and `interval`. The `device_code` stays in the controller and is never drawn.
+2. The page shows the `XXXX-XXXX` code in large type, the verification address, a QR code of `verification_uri_complete` on a white ground (a QR inverted by a dark theme cannot be read by a camera) and a countdown.
+3. Every `interval` seconds `POST auth/device/token` asks whether the code was approved. The backend's refusals are HTTP 400 answers with an `error` field:
+
+| Answer | What the controller does |
+|:-------|:-------------------------|
+| `authorization_pending` | Keeps waiting. |
+| `slow_down` | Adds five seconds to the interval, for good. |
+| `access_denied` | Stops. The screen says the sign-in was declined. |
+| `expired_token` | Stops. The screen says the code has expired. |
+| A session (`data.token`, `data.user`) | Concludes through `completeSignIn`, like every other sign-in. |
+
+A failed poll (a dropped connection, a 5xx) is not an answer: the loop keeps its rhythm and the countdown bounds it. Reaching zero on the countdown expires the code without another request.
+
+A declined, expired or never-issued code turns the page into that message with **Get a new code**, which calls `start()` again. Nothing is issued again unless the viewer presses it. **Sign in with email** stays in reach in every state, and so does **Continue as guest** when `guest_auth` is on. Leaving the page calls `cancel()`, which stops the countdown and the poll, and an answer that arrives after that is dropped.
+
+The `device_code`, the `user_code` and the token never reach a log line.
+
+<a name="the-approval-screen"></a>
+## The Approval Screen
+
+`MagicStarterDeviceApproveView` opens at `/auth/device/approve?code=&entry=` and calls `MagicStarterDeviceApproveController.open(code:, entry:)`:
+
+- **With no code** it shows a field for the code on the TV.
+- **With a code** it looks it up (`GET auth/device/{code}`) and shows what the server knows: the client that asked (read from the code request's user agent, named as the sessions screen names a device), the name the device gave itself (marked as reported, because it is not checked), the country the code was requested from, the country the approval comes from, and how many minutes ago the code was issued.
+
+Opening the page only ever looks the code up: it never approves. Approve and Deny sit at the same size, under the sentence "Approve only if this code is on your TV". Approve sends `POST auth/device/{code}/approve`, Deny sends `POST auth/device/{code}/deny`, and either one ends the screen with a message and a Close button that goes home.
+
+The code is normalised before it goes anywhere: upper case, then every character outside the alphabet `BCDFGHJKLMNPQRSTVWXZ` dropped, so `bcdf-ghjk` and `BCDFGHJK` are the same code. A code that is not eight characters long costs no request. The backend answers `404 invalid_code` identically for a wrong, expired or already decided code, and the screen sends the person back to the field with one sentence.
+
+<a name="proximity"></a>
+## Proximity and Typed Codes
+
+The QR code and its link can be forwarded by anyone, so a code that arrives through a link is not enough to approve from somewhere else. The route carries `entry=link` for a code that came in the link and nothing for a code typed in.
+
+1. The lookup answers `same_network`: whether the approval comes from the network that requested the code.
+2. A link code on the same network is approved with `entry: link`.
+3. A link code from another network is cleared from the field. A strong warning asks the person to type the code from the TV, and the approval then goes up as `entry: typed`.
+4. Should a link approval from another network still reach the backend, it is refused with `422 code_must_be_typed` and the controller applies the same rule.
+
+`entry: link` goes up only for a link code left untouched, on the network that requested it. Every sign-in minted this way also notifies the account on the backend side, so an approval that was not the owner's is seen.
+
+<a name="step-up"></a>
+## Step-Up on Approve
+
+An account with two-factor confirmed has to prove who is approving. The backend answers `423 step_up_required`, `MagicStarterDeviceApproveController.approve()` returns `MagicStarterDeviceApproveOutcome.needsProof`, and the view opens the identity dialog (`confirmIdentity`, see [Confirming Identity](./identity-confirmation.md)). The proof is spread into the approve body and sent again:
+
+```dart
+final outcome = await controller.approve();
+if (outcome == MagicStarterDeviceApproveOutcome.needsProof) {
+  await confirmIdentity(
+    context,
+    title: trans('magic_starter.device_approve.step_up_title'),
+    description: trans('magic_starter.device_approve.step_up_description'),
+    attempt: (proof) async {
+      final next = await controller.approve(proof: proof);
+      return next == MagicStarterDeviceApproveOutcome.needsProof
+          ? controller.proofError
+          : null;
+    },
+  );
+}
+```
+
+A wrong proof is a `422` with field errors: the dialog stays open and shows the server's sentence (`proofError`), or `magic_starter.device_approve.proof_refused` when it sent none. Any other end closes the dialog and leaves the controller's error on the page.
+
+<a name="routes-and-view-keys"></a>
+## Routes and View Keys
+
+`registerMagicStarterAuthRoutes()` registers both routes while `device_code` is on:
+
+| Route | Group | View key | Layout |
+|:------|:------|:---------|:-------|
+| `/auth/device` | `guest` middleware | `auth.device_code` | `layout.guest` |
+| `/auth/device/approve?code=&entry=` | `auth` middleware | `auth.device_approve` | `layout.guest` |
+
+The approval route sits behind `auth`, so a signed-out visit signs in first and comes back. Both keys are registered only while `device_code` is on, and `MagicStarter.view.make` throws `StateError` for either one otherwise. The page titles are `magic_starter.titles.device_code` and `magic_starter.titles.device_approve`; the copy lives under `magic_starter.device_code.*` and `magic_starter.device_approve.*` in the English stub.
+
+<a name="overriding-a-screen"></a>
+## Overriding a Screen
+
+Register a builder under the key before the manager is first resolved; a default registers only while its key is free.
+
+```dart
+MagicStarter.view.register(
+  'auth.device_code',
+  () => const BrandedDeviceCodeView(),
+);
+```
+
+Your view extends `MagicStatefulView<MagicStarterDeviceCodeController>`, calls `controller.start()` once after its first frame, reads `status`, `userCode`, `verificationUri`, `verificationUriComplete` and `secondsRemaining`, and calls `controller.cancel()` when it closes. An approval view does the same with `MagicStarterDeviceApproveController`: `open`, `lookup`, `approve`, `deny`, `forget`, and the getters `status`, `facts`, `error`, `mustType`, `canApprove` and `isBusy`.
+
+<a name="the-backend"></a>
+## The Backend
+
+The screens call `magic-starter-laravel`'s `api/v1` routes, which exist only with the `device-code` feature on (`Features::deviceCode()`). Every route answers 404 without it.
+
+| Controller call | Request |
+|:----------------|:--------|
+| `MagicStarterDeviceCodeController.start` | `POST /auth/device/code` (guest) |
+| `MagicStarterDeviceCodeController` poll | `POST /auth/device/token` (guest) |
+| `MagicStarterDeviceApproveController.lookup` | `GET /auth/device/{user_code}` |
+| `MagicStarterDeviceApproveController.approve` | `POST /auth/device/{user_code}/approve` with `entry` and any proof |
+| `MagicStarterDeviceApproveController.deny` | `POST /auth/device/{user_code}/deny` |
+
+The backend's `device_code` config holds the code lifetime, the poll interval, the `slow_down` step, the verification address the QR code is built on, and the abilities and lifetime of the token the TV receives. A token that cannot `*` (the TV's own) cannot approve another device.
+
+<a name="gotchas"></a>
+## Gotchas
+
+| Mistake | Fix |
+|:--------|:----|
+| Turning `device_code` on with the backend feature off | Every request answers 404 and the TV screen shows its failure message. Enable `device-code` on `magic-starter-laravel` too. |
+| Expecting the approval link to approve on open | Opening it only looks the code up; the person presses Approve. |
+| Dropping `entry=link` from a link a visitor opens | Keep it on the route: the controller then requires the code to be typed when the approval is from another network. |
+| Calling `Auth.login` with the polled token | Use the controller: the session concludes through `completeSignIn`, which every sign-in shares. |
+| Reading `device_code` or `user_code` into a log or breadcrumb | Neither belongs there; the controllers log only a status or an error type. |
+| Comparing a typed code as it stands | Normalise it with `MagicStarterDeviceApproveController.normaliseCode`; the dash and the case are not part of the code. |
+| Calling `MagicStarter.view.make('auth.device_code')` with the toggle off | It throws `StateError`; check `MagicStarterConfig.hasDeviceCodeFeatures()` first. |
+
+<a name="related-documentation"></a>
+## Related Documentation
+
+- [Authentication](./authentication.md): the other sign-in routes and the handoff.
+- [Confirming Identity](./identity-confirmation.md): how the step-up proof is produced.
+- [Configuration](../getting-started/configuration.md): the feature toggles and route prefixes.
+- [View Registry](../architecture/view-registry.md): overriding a screen by key.

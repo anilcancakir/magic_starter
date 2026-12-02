@@ -33,7 +33,7 @@
 | Entry points | `MagicStarterServiceProvider` (wiring), `MagicStarter` (facade: `bootstrap`, `view`, theme setters), `MagicStarterConfig` (toggles and routes), `registerMagicStarter*Routes()`, `EnsureAuthenticated`, `RedirectIfAuthenticated`; the `starter:*` commands |
 | Platforms | Pure Dart, no native code of its own. pub.dev lists Android and iOS: its static import-graph check follows the plugins this package imports and drops Windows and Linux at `purchases_flutter` (through `magic_payments`, which declares Android, iOS, macOS and web), macOS at `url_launcher_windows` and the web at `path_provider`, so those tags are absent even though the screens, the Stripe checkout and the web update banner are written for the web. Billing checks out through Stripe on the web and through the store on mobile (`magic_payments`); the store review prompt and the web update banner are platform-specific (see [Features](#features)). |
 | Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.3.0, and a backend serving `magic-starter-laravel`'s `api/v1` routes for anything that signs in |
-| Dependencies | `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `args`, `path` |
+| Dependencies | `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `pretty_qr_code`, `args`, `path` |
 | License | MIT |
 
 ## Install
@@ -111,6 +111,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle th
 | `guest_auth` | "Continue as guest" on login, and claiming the guest's data at the next sign-in. |
 | `social_login` | Provider buttons, the Connected accounts page and provider confirmation. Needs a bridge from `MagicStarter.useSocialAuth(...)`; `magic_social_auth` publishes one. |
 | `handoff` | `/auth/handoff?code=&next=`: a one-time code from another surface becomes a session after a "Sign in as ...?" question. |
+| `device_code` | `/auth/device`: a device that cannot type in (an Apple TV) shows a code and a QR code, and a signed-in phone approves it on `/auth/device/approve?code=&entry=`. Needs the backend's `device-code` feature. |
 | `extended_profile`, `profile_photos`, `timezones` | Phone, language and timezone fields, the photo upload, the timezone search. |
 | `sessions`, `newsletter` | The sessions list with revoke, the newsletter toggle on the Email & privacy page. |
 | `analytics` | The account-level "Share usage data" switch on the Email & privacy page, applied through your own `applyAnalyticsOptOut` hook (for example `magic_analytics`, which you add yourself) on every device the account signs in on. |
@@ -133,7 +134,7 @@ Failure modes:
 | `notifications.external_id_prefix` differs from the backend's `MAGIC_STARTER_EXTERNAL_ID_PREFIX` | OneSignal accepts the id and delivers to nobody. Both default to `user_`. |
 | `support` turned on after install | Call `registerMagicStarterSupportRoutes()` yourself, or the Support menu item leads nowhere. |
 
-The full key list, the route prefixes and the billing, push, handoff and legal keys: [Configuration](https://anilcancakir.com/magic/docs/starter/getting-started/configuration).
+The full key list, the route prefixes and the billing, push, handoff, device-code and legal keys: [Configuration](https://anilcancakir.com/magic/docs/starter/getting-started/configuration).
 
 ## Routes and middleware
 
@@ -159,7 +160,7 @@ void registerStarter() {
 
 | Member | Meaning |
 |--------|---------|
-| `registerMagicStarterAuthRoutes()` | Login, forgot and reset password always; register, two-factor challenge, OTP, verify email and handoff behind their toggles. Under `routes.auth_prefix`. |
+| `registerMagicStarterAuthRoutes()` | Login, forgot and reset password always; register, two-factor challenge, OTP, device code, verify email, device approval and handoff behind their toggles. Under `routes.auth_prefix`. |
 | `registerMagicStarterProfileRoutes()` | The settings hub and its sub-pages under `routes.profile_prefix`. |
 | `registerMagicStarterTeamRoutes()`, `registerMagicStarterNotificationRoutes()`, `registerMagicStarterSupportRoutes()` | No-ops while `teams`, `notifications` or `support` is off. |
 | `EnsureAuthenticated` | Sends a signed-out visitor to `routes.login` and remembers where they were going. |
@@ -267,7 +268,7 @@ The controllers call `magic-starter-laravel`'s `api/v1` routes one to one throug
 
 ## Dependencies
 
-`magic` for the container, routing, `Auth`, `Http` and Wind (through `wind_kit` and `material_ui`); `magic_notifications` for the notification screens, polling and push; `magic_payments` for the billing rails; `magic_picker` for photo and attachment picking; `magic_socket` for the support desk's live refresh; `dowel` for the `starter:*` commands; `in_app_review` for the store review prompt; `package_info_plus` for the build number in the version caption and support context; `web` for the web update banner; `args` and `path` for the CLI.
+`magic` for the container, routing, `Auth`, `Http` and Wind (through `wind_kit` and `material_ui`); `magic_notifications` for the notification screens, polling and push; `magic_payments` for the billing rails; `magic_picker` for photo and attachment picking; `magic_socket` for the support desk's live refresh; `dowel` for the `starter:*` commands; `in_app_review` for the store review prompt; `package_info_plus` for the build number in the version caption and support context; `web` for the web update banner; `pretty_qr_code` for the device-code sign-in's QR code; `args` and `path` for the CLI.
 
 ## Links
 

@@ -53,6 +53,7 @@ MagicStarter.view.registerLayout('layout.app', (child) => MyAppShell(child: chil
 | `auth.two_factor_challenge` | `two_factor` |
 | `auth.otp_verify` | `phone_otp` |
 | `auth.handoff` | `handoff` |
+| `auth.device_code`, `auth.device_approve` | `device_code` |
 | `settings.hub`, `profile.profile`, `settings.appearance`, `settings.security.password` | Always |
 | `settings.language` | `extended_profile` |
 | `settings.timezone` | `timezones` |
