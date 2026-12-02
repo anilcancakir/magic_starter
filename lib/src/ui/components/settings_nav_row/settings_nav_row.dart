@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../../facades/magic_starter.dart';
+
 import 'settings_nav_row.recipe.dart';
 
 /// A drill-navigation row for iOS-style grouped settings lists.
@@ -100,9 +102,11 @@ class MSSettingsNavRow extends StatelessWidget {
     return WAnchor(
       onTap: _handleTap,
       child: WDiv(
-        className: settingsNavRowRecipe(
-          variants: {kSettingsNavRowLayoutAxis: kSettingsNavRowLayoutDefault},
-        ),
+        // The focus ring is the host's to colour; inset, since the section
+        // card clips its rows.
+        className:
+            '${settingsNavRowRecipe(variants: {kSettingsNavRowLayoutAxis: kSettingsNavRowLayoutDefault})} '
+            '${MagicStarter.navigationTheme.settingsRowFocusClassName}',
         children: [
           // 1. Optional leading icon tile.
           if (icon != null) ...[

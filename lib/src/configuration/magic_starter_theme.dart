@@ -120,6 +120,18 @@ class MagicStarterNavigationTheme {
   /// Defaults to `''`, leaving the shipped shell with no ring.
   final String focusItemClassName;
 
+  /// Focus className for a settings row: [MSSettingsNavRow] and a tappable
+  /// [MSSettingsRow].
+  ///
+  /// Each token must carry the `focus:` prefix. Keep the ring inset
+  /// (`focus:ring-inset`): [MSSettingsSection] clips its rows, so an outside
+  /// ring is cut at the card's edges, and an inset ring also takes no wind_kit
+  /// focus lift. A row without `onTap` gets none of it, because a `focus:`
+  /// class alone makes a div a focus stop.
+  ///
+  /// Defaults to an inset `primary-500` ring (`primary-400` dark).
+  final String settingsRowFocusClassName;
+
   /// Extra className for the count badge on a nav item.
   ///
   /// Appended after the neutral `MSBadge` recipe, so Wind's per-family
@@ -143,6 +155,9 @@ class MagicStarterNavigationTheme {
     this.dropdownAvatarClassName = 'bg-gradient-to-tr from-primary to-gray-200',
     this.dropdownAvatarTextClassName = 'text-sm font-bold text-white',
     this.focusItemClassName = '',
+    this.settingsRowFocusClassName =
+        'focus:ring-2 focus:ring-inset '
+        'focus:ring-primary-500 dark:focus:ring-primary-400',
     this.badgeClassName = '',
   });
 
@@ -165,6 +180,7 @@ class MagicStarterNavigationTheme {
     String? dropdownAvatarClassName,
     String? dropdownAvatarTextClassName,
     String? focusItemClassName,
+    String? settingsRowFocusClassName,
     String? badgeClassName,
   }) {
     return MagicStarterNavigationTheme(
@@ -182,6 +198,8 @@ class MagicStarterNavigationTheme {
       dropdownAvatarTextClassName:
           dropdownAvatarTextClassName ?? this.dropdownAvatarTextClassName,
       focusItemClassName: focusItemClassName ?? this.focusItemClassName,
+      settingsRowFocusClassName:
+          settingsRowFocusClassName ?? this.settingsRowFocusClassName,
       badgeClassName: badgeClassName ?? this.badgeClassName,
     );
   }

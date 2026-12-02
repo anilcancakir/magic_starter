@@ -1098,6 +1098,7 @@ MagicStarterNavigationTheme _mergeNavigation(
     dropdownAvatarClassName: m.pick((t) => t.dropdownAvatarClassName),
     dropdownAvatarTextClassName: m.pick((t) => t.dropdownAvatarTextClassName),
     focusItemClassName: m.pick((t) => t.focusItemClassName),
+    settingsRowFocusClassName: m.pick((t) => t.settingsRowFocusClassName),
     badgeClassName: m.pick((t) => t.badgeClassName),
   );
 }

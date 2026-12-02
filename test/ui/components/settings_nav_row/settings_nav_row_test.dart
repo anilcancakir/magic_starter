@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -174,6 +175,49 @@ void main() {
     await tester.pump();
 
     expect(tappedPath, '/settings/security/sessions');
+  });
+
+  // ---------------------------------------------------------------------------
+  // Focus
+  // ---------------------------------------------------------------------------
+
+  testWidgets('a keyboard-focused row draws an inset ring', (tester) async {
+    await tester.pumpWidget(
+      wrap(const MSSettingsNavRow(title: 'Profile', to: '/settings/profile')),
+    );
+
+    final Finder ring = find.byWidgetPredicate(
+      (Widget w) =>
+          w is DecoratedBox && w.position == DecorationPosition.foreground,
+    );
+    expect(ring, findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    expect(ring, findsOneWidget);
+    expect(
+      const MagicStarterNavigationTheme().settingsRowFocusClassName,
+      contains('focus:ring-inset'),
+    );
+  });
+
+  testWidgets('the host colours the ring through the navigation theme', (
+    tester,
+  ) async {
+    const String hostRing = 'focus:ring-2 focus:ring-inset focus:ring-sky-500';
+    MagicStarter.useNavigationTheme(
+      const MagicStarterNavigationTheme(settingsRowFocusClassName: hostRing),
+    );
+
+    await tester.pumpWidget(
+      wrap(const MSSettingsNavRow(title: 'Profile', to: '/settings/profile')),
+    );
+
+    final Iterable<WDiv> rows = tester
+        .widgetList<WDiv>(find.byType(WDiv))
+        .where((WDiv d) => d.className?.contains(hostRing) ?? false);
+    expect(rows, hasLength(1));
   });
 
   // ---------------------------------------------------------------------------

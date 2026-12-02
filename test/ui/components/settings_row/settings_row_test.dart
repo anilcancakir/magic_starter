@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart' show Icons, MaterialApp, Scaffold;
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -67,6 +68,49 @@ void main() {
       );
       expect(cls, contains('min-h-12'));
       expect(cls, isNot(contains('text-fg')));
+    });
+
+    testWidgets('a keyboard-focused tappable row draws an inset ring', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(MSSettingsRow(title: 'Language', onTap: () {})),
+      );
+
+      final Finder ring = find.byWidgetPredicate(
+        (Widget w) =>
+            w is DecoratedBox && w.position == DecorationPosition.foreground,
+      );
+      expect(ring, findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(ring, findsOneWidget);
+    });
+
+    testWidgets('a row without onTap takes no focus classes and no focus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(wrap(const MSSettingsRow(title: 'Version')));
+
+      final String focusClasses =
+          MagicStarter.navigationTheme.settingsRowFocusClassName;
+      final Iterable<WDiv> ringed = tester
+          .widgetList<WDiv>(find.byType(WDiv))
+          .where((WDiv d) => d.className?.contains(focusClasses) ?? false);
+      expect(ringed, isEmpty);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(
+        find.byWidgetPredicate(
+          (Widget w) =>
+              w is DecoratedBox && w.position == DecorationPosition.foreground,
+        ),
+        findsNothing,
+      );
     });
 
     test('default variant emits default tone when nothing passed', () {

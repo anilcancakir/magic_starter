@@ -12,6 +12,9 @@ const String kSettingsNavRowLayoutDefault = 'default';
 /// handle light/dark automatically. The row uses the same horizontal inset
 /// (`px-5 py-3.5`) and 44-pt minimum height (`min-h-11`) as iOS list rows.
 ///
+/// The focus ring is not here: [MSSettingsNavRow] adds the host's
+/// `MagicStarterNavigationTheme.settingsRowFocusClassName`.
+///
 /// Emission order: `base ++ layout-variant`.
 const WindRecipe settingsNavRowRecipe = WindRecipe(
   base:

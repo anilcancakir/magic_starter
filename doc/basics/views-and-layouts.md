@@ -320,6 +320,16 @@ MagicStarter.useNavigationTheme(
 );
 ```
 
+Settings rows (`MSSettingsNavRow` and an `MSSettingsRow` with `onTap`) take theirs from `MagicStarterNavigationTheme.settingsRowFocusClassName`, which defaults to an inset `primary-500` ring (`primary-400` dark). Keep it inset: `MSSettingsSection` clips its rows, so an outside ring is cut at the card's edges, and an inset ring takes no wind_kit focus lift. A host whose focus colour is not its primary sets it to its own token, keeping the other navigation fields with `copyWith`:
+
+```dart
+MagicStarter.useNavigationTheme(
+  MagicStarter.navigationTheme.copyWith(
+    settingsRowFocusClassName: 'focus:ring-2 focus:ring-inset focus:ring-sky-500',
+  ),
+);
+```
+
 ### Names for a screen reader
 
 Every control the shell draws has a name in the semantics tree, which is what a screen reader announces and what a semantics-driven test tool finds a control by. A labelled sidebar row, a drawer row and a bottom bar item are named by their label. The compact rail drops the label it draws, so its items carry that label as their name all the same, with a badge's count sentence after it. A sidebar item scrolled out of view stays in the tree, named and flagged hidden, and the list offers the scroll actions that bring it in.
