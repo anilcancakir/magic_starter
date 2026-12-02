@@ -1,0 +1,418 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic/magic.dart';
+import 'package:magic_starter/magic_starter.dart';
+import 'package:material_ui/material_ui.dart';
+
+const String _code = 'BCDFGHJK';
+
+/// The package's shipped English catalogue, flattened to the dotted keys
+/// `trans()` reads, so a key the screen uses that the stub lacks renders raw
+/// and fails here.
+class _ShippedCatalogueLoader implements TranslationLoader {
+  const _ShippedCatalogueLoader();
+
+  @override
+  Future<Map<String, dynamic>> load(Locale _) async {
+    final Map<String, dynamic> stub = jsonDecode(
+      File('assets/stubs/install/en.stub').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final Map<String, dynamic> flat = {};
+
+    void walk(String prefix, Map<String, dynamic> node) {
+      for (final MapEntry<String, dynamic> entry in node.entries) {
+        final String key = prefix.isEmpty ? entry.key : '$prefix.${entry.key}';
+        final Object? value = entry.value;
+        if (value is Map<String, dynamic>) {
+          walk(key, value);
+        } else {
+          flat[key] = value;
+        }
+      }
+    }
+
+    walk('', stub);
+
+    return flat;
+  }
+}
+
+MagicResponse _facts({bool sameNetwork = true}) {
+  return Http.response({
+    'user_code': 'BCDF-GHJK',
+    'device': {
+      'agent': {
+        'browser': '',
+        'platform': 'tvOS',
+        'app': 'Watchools',
+        'is_desktop': false,
+        'is_mobile': false,
+      },
+      'reported_name': 'Living room TV',
+    },
+    'issued_at': DateTime.now()
+        .subtract(const Duration(minutes: 3, seconds: 20))
+        .toUtc()
+        .toIso8601String(),
+    'issue_country': 'Germany',
+    'approver_country': 'Turkey',
+    'same_network': sameNetwork,
+  });
+}
+
+void main() {
+  late FakeNetworkDriver server;
+
+  /// Answers the lookup with [lookup] and the writes in order from [writes],
+  /// the last one repeating.
+  void arrange({MagicResponse? lookup, List<MagicResponse> writes = const []}) {
+    int next = 0;
+    server = Http.fake((MagicRequest request) {
+      if (request.method == 'GET') return lookup ?? _facts();
+
+      return writes.isEmpty
+          ? Http.response(null, 204)
+          : writes[next < writes.length ? next++ : writes.length - 1];
+    });
+  }
+
+  List<MagicRequest> posts() => [
+    for (final entry in server.recorded)
+      if (entry.$1.method == 'POST') entry.$1,
+  ];
+
+  setUp(() async {
+    MagicApp.reset();
+    Magic.flush();
+    MagicRouter.reset();
+    Config.set('magic_starter.features.device_code', true);
+    setUpMagicStarterForTests();
+    Log.fake();
+    Auth.fake(
+      user: MagicStarter.createUser({
+        'id': 'user-ada',
+        'name': 'Ada',
+        'email': 'ada@example.com',
+        'has_password': true,
+      }),
+    );
+    Translator.instance.setLoader(const _ShippedCatalogueLoader());
+    await Translator.instance.setLocale(const Locale('en'));
+  });
+
+  tearDown(() {
+    Http.unfake();
+    Auth.unfake();
+    Log.unfake();
+    Translator.reset();
+    MagicRouter.reset();
+    MagicApp.reset();
+    Magic.flush();
+  });
+
+  /// Opens `/auth/device/approve` with [query] behind a real router.
+  Future<void> visit(
+    WidgetTester tester, [
+    Map<String, String> query = const {},
+  ]) async {
+    tester.view.physicalSize = const Size(1200, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    MagicRoute.page('/', () => const Text('home-page'));
+    MagicRoute.page('/auth/device/approve', () {
+      return MagicStarterDeviceApproveController.instance.deviceApprove();
+    });
+    MagicRouter.instance.setInitialLocation(
+      Uri(
+        path: '/auth/device/approve',
+        queryParameters: query.isEmpty ? null : query,
+      ).toString(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: MagicRouter.instance.routerConfig,
+        builder: (context, child) => WindTheme(
+          data: WindThemeData(),
+          child: Scaffold(body: SingleChildScrollView(child: child)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder text(String key, [Map<String, String>? replace]) =>
+      find.text(trans(key, replace));
+
+  Finder button(String key) =>
+      find.ancestor(of: text(key), matching: find.byType(MSButton));
+
+  group('opening the screen', () {
+    testWidgets('with no code shows the code field and sends nothing', (
+      tester,
+    ) async {
+      arrange();
+
+      await visit(tester);
+
+      expect(find.byType(EditableText), findsOneWidget);
+      expect(
+        button('magic_starter.device_approve.lookup_button'),
+        findsOneWidget,
+      );
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsNothing,
+      );
+      expect(server.recorded, isEmpty);
+    });
+
+    testWidgets('with a code looks it up and approves nothing', (tester) async {
+      arrange();
+
+      await visit(tester, {'code': _code, 'entry': 'link'});
+
+      expect(server.recorded.single.$1.method, 'GET');
+      expect(server.recorded.single.$1.url, '/auth/device/$_code');
+      expect(posts(), isEmpty);
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('names what the server saw and marks the name as reported', (
+      tester,
+    ) async {
+      arrange();
+
+      await visit(tester, {'code': _code});
+
+      expect(find.text('tvOS - Watchools'), findsOneWidget);
+      expect(
+        text('magic_starter.device_approve.reported_name', {
+          'name': 'Living room TV',
+        }),
+        findsOneWidget,
+      );
+      expect(
+        text('magic_starter.device_approve.issue_country', {
+          'country': 'Germany',
+        }),
+        findsOneWidget,
+      );
+      expect(
+        text('magic_starter.device_approve.approver_country', {
+          'country': 'Turkey',
+        }),
+        findsOneWidget,
+      );
+      expect(
+        text('magic_starter.device_approve.issued', {'minutes': '3'}),
+        findsOneWidget,
+      );
+      expect(
+        text('magic_starter.device_approve.confirm_prompt'),
+        findsOneWidget,
+      );
+      expect(find.text('BCDF-GHJK'), findsOneWidget);
+    });
+
+    testWidgets('an expired code says so and offers the field again', (
+      tester,
+    ) async {
+      arrange(lookup: Http.response({'error': 'invalid_code'}, 404));
+
+      await visit(tester, {'code': _code});
+
+      expect(text('magic_starter.device_approve.invalid'), findsOneWidget);
+      expect(find.byType(EditableText), findsOneWidget);
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsNothing,
+      );
+    });
+  });
+
+  group('a link from another network', () {
+    testWidgets('empties the field and shows the strong warning', (
+      tester,
+    ) async {
+      arrange(lookup: _facts(sameNetwork: false));
+
+      await visit(tester, {'code': _code, 'entry': 'link'});
+
+      expect(find.byType(EditableText), findsOneWidget);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        isEmpty,
+      );
+      expect(text('magic_starter.device_approve.link_warning'), findsOneWidget);
+      expect(find.text('BCDF-GHJK'), findsNothing);
+    });
+
+    testWidgets(
+      'Approve stays inert until the code is typed, then sends typed',
+      (tester) async {
+        arrange(lookup: _facts(sameNetwork: false));
+        await visit(tester, {'code': _code, 'entry': 'link'});
+
+        final Finder approve = button(
+          'magic_starter.device_approve.approve_button',
+        );
+        await tester.tap(approve);
+        await tester.pumpAndSettle();
+        expect(posts(), isEmpty);
+
+        await tester.enterText(find.byType(EditableText), 'bcdf-ghjk');
+        await tester.pumpAndSettle();
+        await tester.tap(approve);
+        await tester.pumpAndSettle();
+
+        expect(posts().single.url, '/auth/device/$_code/approve');
+        expect(posts().single.data, {'entry': 'typed'});
+        expect(text('magic_starter.device_approve.approved'), findsOneWidget);
+      },
+    );
+  });
+
+  group('approving and denying', () {
+    testWidgets('a same-network link approves as entry link', (tester) async {
+      arrange();
+      await visit(tester, {'code': _code, 'entry': 'link'});
+
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+
+      expect(posts().single.data, {'entry': 'link'});
+      expect(text('magic_starter.device_approve.approved'), findsOneWidget);
+      expect(
+        button('magic_starter.device_approve.close_button'),
+        findsOneWidget,
+      );
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+      'a 423 opens the password prompt and resends with the password',
+      (tester) async {
+        arrange(
+          writes: [
+            Http.response({'error': 'step_up_required'}, 423),
+            Http.response(null, 204),
+          ],
+        );
+        await visit(tester, {'code': _code});
+
+        await tester.tap(button('magic_starter.device_approve.approve_button'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MagicStarterPasswordConfirmDialog), findsOneWidget);
+        expect(posts().single.data, {'entry': 'typed'});
+
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(MagicStarterPasswordConfirmDialog),
+            matching: find.byType(EditableText),
+          ),
+          'secret-pass',
+        );
+        await tester.tap(find.text(trans('common.confirm')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MagicStarterPasswordConfirmDialog), findsNothing);
+        expect(posts().last.url, '/auth/device/$_code/approve');
+        expect(posts().last.data, {
+          'entry': 'typed',
+          'password': 'secret-pass',
+        });
+        expect(text('magic_starter.device_approve.approved'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a wrong password is shown in the prompt, which stays open', (
+      tester,
+    ) async {
+      arrange(
+        writes: [
+          Http.response({'error': 'step_up_required'}, 423),
+          Http.response({
+            'message': 'The password is incorrect.',
+            'errors': {
+              'password': ['The password is incorrect.'],
+            },
+          }, 422),
+        ],
+      );
+      await visit(tester, {'code': _code});
+
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(MagicStarterPasswordConfirmDialog),
+          matching: find.byType(EditableText),
+        ),
+        'nope',
+      );
+      await tester.tap(find.text(trans('common.confirm')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MagicStarterPasswordConfirmDialog), findsOneWidget);
+      expect(find.text('The password is incorrect.'), findsOneWidget);
+      expect(text('magic_starter.device_approve.approved'), findsNothing);
+    });
+
+    testWidgets('Deny posts deny and shows it was denied', (tester) async {
+      arrange();
+      await visit(tester, {'code': _code});
+
+      await tester.tap(button('magic_starter.device_approve.deny_button'));
+      await tester.pumpAndSettle();
+
+      expect(posts().single.url, '/auth/device/$_code/deny');
+      expect(text('magic_starter.device_approve.denied'), findsOneWidget);
+      expect(
+        button('magic_starter.device_approve.close_button'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Approve and Deny share one size and one className', (
+      tester,
+    ) async {
+      arrange();
+      await visit(tester, {'code': _code});
+
+      final MSButton approve = tester.widget<MSButton>(
+        button('magic_starter.device_approve.approve_button'),
+      );
+      final MSButton deny = tester.widget<MSButton>(
+        button('magic_starter.device_approve.deny_button'),
+      );
+
+      expect(approve.size, deny.size);
+      expect(approve.className, deny.className);
+      expect(approve.size, ButtonSize.lg);
+    });
+
+    testWidgets('Close leaves for home', (tester) async {
+      arrange();
+      await visit(tester, {'code': _code});
+      await tester.tap(button('magic_starter.device_approve.deny_button'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(button('magic_starter.device_approve.close_button'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('home-page'), findsOneWidget);
+    });
+  });
+}

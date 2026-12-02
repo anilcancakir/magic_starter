@@ -3,6 +3,7 @@ import 'package:magic/magic.dart';
 import '../configuration/magic_starter_config.dart';
 import '../facades/magic_starter.dart';
 import '../http/controllers/magic_starter_auth_controller.dart';
+import '../http/controllers/magic_starter_device_approve_controller.dart';
 import '../http/controllers/magic_starter_device_code_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/controllers/magic_starter_otp_controller.dart';
@@ -91,6 +92,26 @@ void registerMagicStarterAuthRoutes() {
               MagicStarterAuthController.instance.verifyEmail,
             )
             .title('magic_starter.titles.verify_email')
+            .transition(RouteTransition.none);
+      },
+    );
+  }
+
+  // Approving is what a signed-in person does, so this page is behind `auth`
+  // (a signed-out visit signs in first and comes back) although it sits under
+  // the auth prefix with the sign-in screens.
+  if (MagicStarterConfig.hasDeviceCodeFeatures()) {
+    MagicRoute.group(
+      prefix: MagicStarterConfig.authPrefix(),
+      middleware: ['auth'],
+      layout: (child) =>
+          MagicStarter.view.makeLayout('layout.guest', child: child),
+      routes: () {
+        MagicRoute.page(
+              '/device/approve',
+              MagicStarterDeviceApproveController.instance.deviceApprove,
+            )
+            .title('magic_starter.titles.device_approve')
             .transition(RouteTransition.none);
       },
     );
