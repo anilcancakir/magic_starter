@@ -39,6 +39,7 @@ class EnsureAuthenticated extends MagicMiddleware {
     '/reset-password',
     '/two-factor-challenge',
     '/otp',
+    '/device',
   ];
 
   @override

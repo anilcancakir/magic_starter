@@ -99,7 +99,8 @@ if (outcome == MagicStarterDeviceApproveOutcome.needsProof) {
     attempt: (proof) async {
       final next = await controller.approve(proof: proof);
       return next == MagicStarterDeviceApproveOutcome.needsProof
-          ? controller.proofError
+          ? controller.proofError ??
+              trans('magic_starter.device_approve.proof_refused')
           : null;
     },
   );

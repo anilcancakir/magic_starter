@@ -86,8 +86,20 @@ void main() {
 
         middleware.redirectTarget('/auth/forgot-password');
         expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+
+        middleware.redirectTarget('/auth/device');
+        expect(MagicRouter.instance.hasIntendedUrl, isFalse);
       },
     );
+
+    test('records the device approval screen, which a signed-out phone returns '
+        'to after signing in', () {
+      Auth.fake();
+
+      EnsureAuthenticated().redirectTarget('/auth/device/approve');
+
+      expect(MagicRouter.instance.pullIntendedUrl(), '/auth/device/approve');
+    });
 
     test('records nothing for an authenticated navigation', () {
       Auth.fake(user: _fakeUser());
