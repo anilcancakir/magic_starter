@@ -3,6 +3,7 @@ import 'package:magic/magic.dart';
 import '../configuration/magic_starter_config.dart';
 import '../facades/magic_starter.dart';
 import '../http/controllers/magic_starter_auth_controller.dart';
+import '../http/controllers/magic_starter_device_code_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/controllers/magic_starter_otp_controller.dart';
 
@@ -63,6 +64,15 @@ void registerMagicStarterAuthRoutes() {
           '/otp',
           MagicStarterOtpController.instance.otpVerify,
         ).title('magic_starter.titles.otp').transition(RouteTransition.none);
+      }
+
+      if (MagicStarterConfig.hasDeviceCodeFeatures()) {
+        MagicRoute.page(
+              '/device',
+              MagicStarterDeviceCodeController.instance.deviceCode,
+            )
+            .title('magic_starter.titles.device_code')
+            .transition(RouteTransition.none);
       }
     },
   );

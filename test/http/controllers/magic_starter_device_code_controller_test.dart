@@ -1,0 +1,388 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic/magic.dart';
+import 'package:magic_starter/magic_starter.dart';
+
+/// The secret half of the pair: it only travels in the poll body.
+const String _deviceCode = 'dvc_Zm9yVGhlVGVzdFN1aXRlT25seQ';
+
+/// The session token the poll finally answers with.
+const String _token = '42|AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcd';
+
+/// `POST /auth/device/code`'s answer, in the backend's shape.
+MagicResponse _issued({int interval = 5, int expiresIn = 600}) {
+  return Http.response({
+    'device_code': _deviceCode,
+    'user_code': 'BCDF-GHJK',
+    'verification_uri': 'https://watchools.com/device',
+    'verification_uri_complete': 'https://watchools.com/device?code=BCDFGHJK',
+    'expires_in': expiresIn,
+    'interval': interval,
+  });
+}
+
+/// A poll that is not decided yet, or never will be: HTTP 400 `{error}`.
+MagicResponse _error(String error) => Http.response({'error': error}, 400);
+
+/// `POST /auth/device/token`'s answer for an approved code.
+MagicResponse _session() {
+  return Http.response({
+    'data': {
+      'token': _token,
+      'user': {'id': 'user-ada', 'name': 'Ada', 'email': 'ada@example.com'},
+    },
+  });
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late FakeAuthManager auth;
+  late FakeLogManager log;
+  late FakeNetworkDriver server;
+  late MagicStarterDeviceCodeController controller;
+
+  /// The poll answers in order, the last one repeating; the issue request
+  /// answers [issue].
+  void arrange({
+    required List<MagicResponse> polls,
+    MagicResponse? issue,
+    int interval = 5,
+  }) {
+    int next = 0;
+    server = Http.fake((MagicRequest request) {
+      if (request.url == MagicStarterDeviceCodeController.issuePath) {
+        return issue ?? _issued(interval: interval);
+      }
+
+      return polls[next < polls.length ? next++ : polls.length - 1];
+    });
+  }
+
+  int pollsSent() => server.recorded
+      .where(
+        (entry) => entry.$1.url == MagicStarterDeviceCodeController.tokenPath,
+      )
+      .length;
+
+  setUp(() {
+    MagicApp.reset();
+    Magic.flush();
+    MagicRouter.reset();
+    Config.set('magic_starter.features.device_code', true);
+    setUpMagicStarterForTests();
+    log = Log.fake();
+    auth = Auth.fake();
+    controller = MagicStarterDeviceCodeController();
+  });
+
+  tearDown(() {
+    controller.dispose();
+    Http.unfake();
+    Auth.unfake();
+    Log.unfake();
+    MagicRouter.reset();
+    MagicApp.reset();
+    Magic.flush();
+  });
+
+  group('issuing a code', () {
+    testWidgets('asks for a code with the platform label and shows it', (
+      tester,
+    ) async {
+      arrange(polls: [_error('authorization_pending')]);
+
+      controller.start();
+      await tester.pump();
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.waiting);
+      expect(controller.userCode, 'BCDF-GHJK');
+      expect(controller.verificationUri, 'https://watchools.com/device');
+      expect(
+        controller.verificationUriComplete,
+        'https://watchools.com/device?code=BCDFGHJK',
+      );
+      expect(controller.secondsRemaining, 600);
+
+      final request = server.recorded.first.$1;
+      expect(request.url, MagicStarterDeviceCodeController.issuePath);
+      expect(request.data, isA<Map<String, dynamic>>());
+      final String deviceName =
+          (request.data as Map<String, dynamic>)['device_name'] as String;
+      expect(deviceName, isNotEmpty);
+      expect(deviceName.length, lessThanOrEqualTo(60));
+
+      // A waiting code keeps a ticker alive, which the binding refuses.
+      controller.cancel();
+    });
+
+    testWidgets('a refused issue request ends in failed, not in a poll', (
+      tester,
+    ) async {
+      arrange(polls: [_error('authorization_pending')], issue: _error('x'));
+
+      controller.start();
+      await tester.pump();
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(controller.userCode, isNull);
+      await tester.pump(const Duration(seconds: 30));
+      expect(pollsSent(), 0);
+    });
+  });
+
+  group('polling', () {
+    testWidgets('waits the interval, keeps going while pending, then signs in '
+        'once through the shared sign-in path', (tester) async {
+      arrange(
+        polls: [
+          _error('authorization_pending'),
+          _error('authorization_pending'),
+          _session(),
+        ],
+      );
+
+      controller.start();
+      await tester.pump();
+      expect(pollsSent(), 0);
+
+      await tester.pump(const Duration(seconds: 4));
+      expect(pollsSent(), 0);
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(pollsSent(), 1);
+      await tester.pump(const Duration(seconds: 5));
+      expect(pollsSent(), 2);
+      expect(controller.status, MagicStarterDeviceCodeStatus.waiting);
+      auth.assertLoginCount(0);
+
+      await tester.pump(const Duration(seconds: 5));
+      expect(pollsSent(), 3);
+      auth.assertLoginCount(1);
+      auth.assertLoggedIn();
+
+      await tester.pump(const Duration(seconds: 60));
+      expect(pollsSent(), 3);
+      auth.assertLoginCount(1);
+    });
+
+    testWidgets('posts the device code and nothing else', (tester) async {
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+
+      final poll = server.recorded.last.$1;
+      expect(poll.url, MagicStarterDeviceCodeController.tokenPath);
+      expect(poll.data, {'device_code': _deviceCode});
+    });
+
+    testWidgets('slow_down lengthens every later wait by five seconds', (
+      tester,
+    ) async {
+      arrange(polls: [_error('slow_down'), _error('authorization_pending')]);
+
+      controller.start();
+      await tester.pump();
+
+      await tester.pump(const Duration(seconds: 5));
+      expect(pollsSent(), 1);
+
+      await tester.pump(const Duration(seconds: 9));
+      expect(pollsSent(), 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(pollsSent(), 2);
+
+      // The step is kept: the next wait is ten seconds again, not five.
+      await tester.pump(const Duration(seconds: 9));
+      expect(pollsSent(), 2);
+      await tester.pump(const Duration(seconds: 1));
+      expect(pollsSent(), 3);
+
+      controller.cancel();
+    });
+
+    testWidgets('expired_token stops polling and waits for a new code', (
+      tester,
+    ) async {
+      arrange(polls: [_error('expired_token')]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.expired);
+      expect(pollsSent(), 1);
+
+      await tester.pump(const Duration(seconds: 120));
+      expect(pollsSent(), 1);
+      expect(
+        server.recorded.where(
+          (e) => e.$1.url == MagicStarterDeviceCodeController.issuePath,
+        ),
+        hasLength(1),
+        reason: 'a new code is only issued when the viewer asks for one',
+      );
+      auth.assertLoginCount(0);
+    });
+
+    testWidgets('access_denied stops polling', (tester) async {
+      arrange(polls: [_error('access_denied')]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.denied);
+      await tester.pump(const Duration(seconds: 120));
+      expect(pollsSent(), 1);
+      auth.assertLoginCount(0);
+    });
+
+    testWidgets('a transport failure keeps polling', (tester) async {
+      int polls = 0;
+      server = Http.fake((MagicRequest request) {
+        if (request.url == MagicStarterDeviceCodeController.issuePath) {
+          return _issued();
+        }
+        polls++;
+        if (polls == 1) throw StateError('connection reset');
+
+        return _session();
+      });
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      expect(controller.status, MagicStarterDeviceCodeStatus.waiting);
+
+      await tester.pump(const Duration(seconds: 5));
+      auth.assertLoginCount(1);
+    });
+
+    testWidgets('the countdown reaching zero expires the code', (tester) async {
+      arrange(
+        polls: [_error('authorization_pending')],
+        issue: _issued(expiresIn: 12),
+      );
+
+      controller.start();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 7));
+      expect(controller.secondsRemaining, 5);
+
+      await tester.pump(const Duration(seconds: 5));
+      expect(controller.secondsRemaining, 0);
+      expect(controller.status, MagicStarterDeviceCodeStatus.expired);
+    });
+  });
+
+  group('closing and renewing', () {
+    testWidgets('cancel stops the loop for good', (tester) async {
+      arrange(polls: [_error('authorization_pending')]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      expect(pollsSent(), 1);
+
+      controller.cancel();
+      await tester.pump(const Duration(seconds: 60));
+
+      expect(pollsSent(), 1);
+    });
+
+    testWidgets('dispose stops the loop', (tester) async {
+      arrange(polls: [_error('authorization_pending')]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      controller.dispose();
+      await tester.pump(const Duration(seconds: 60));
+
+      expect(pollsSent(), 1);
+    });
+
+    testWidgets('a poll answered after cancel signs nobody in', (tester) async {
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 4));
+      controller.cancel();
+      await tester.pump(const Duration(seconds: 10));
+
+      auth.assertLoginCount(0);
+    });
+
+    testWidgets('start again issues a fresh code and polls anew', (
+      tester,
+    ) async {
+      arrange(
+        polls: [_error('expired_token'), _error('authorization_pending')],
+      );
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      expect(controller.status, MagicStarterDeviceCodeStatus.expired);
+
+      controller.start();
+      await tester.pump();
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.waiting);
+      expect(
+        server.recorded.where(
+          (e) => e.$1.url == MagicStarterDeviceCodeController.issuePath,
+        ),
+        hasLength(2),
+      );
+      await tester.pump(const Duration(seconds: 5));
+      expect(pollsSent(), 2);
+
+      controller.cancel();
+    });
+  });
+
+  group('secrets', () {
+    testWidgets('neither code nor token reaches a log line', (tester) async {
+      arrange(
+        polls: [_error('authorization_pending'), _error('mystery'), _session()],
+      );
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 15));
+
+      expect(log.entries, isNotEmpty);
+      for (final FakeLogEntry entry in log.entries) {
+        final String line = '${entry.message} ${entry.context}';
+        expect(line, isNot(contains(_deviceCode)));
+        expect(line, isNot(contains('BCDF-GHJK')));
+        expect(line, isNot(contains('AbCdEfGhIjKl')));
+      }
+    });
+  });
+
+  group('the route', () {
+    RouteDefinition? deviceRoute() {
+      return [
+        ...MagicRouter.instance.routes,
+        for (final layout in MagicRouter.instance.mergedLayouts)
+          ...layout.children,
+      ].where((route) => route.fullPath == '/auth/device').firstOrNull;
+    }
+
+    test('is absent while the feature is off', () {
+      Config.set('magic_starter.features.device_code', false);
+
+      registerMagicStarterAuthRoutes();
+
+      expect(deviceRoute(), isNull);
+      expect(MagicStarterManager().view.has('auth.device_code'), isFalse);
+    });
+
+    test('is a titled guest page while the feature is on', () {
+      registerMagicStarterAuthRoutes();
+
+      final RouteDefinition? route = deviceRoute();
+
+      expect(route, isNotNull);
+      expect(route!.routeTitle, 'magic_starter.titles.device_code');
+      expect(route.middlewares, contains('guest'));
+      expect(MagicStarterManager().view.has('auth.device_code'), isTrue);
+    });
+  });
+}

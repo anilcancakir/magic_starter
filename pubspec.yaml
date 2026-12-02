@@ -76,6 +76,9 @@ dependencies:
   # facade's API base url, and reloads the page. Already in the graph through
   # `magic`; declared here because `lib/` imports it directly.
   web: ^1.1.2
+  # The device-code sign-in screen draws the verification url as a QR code
+  # (`PrettyQrView`). 3.6.0 is the first release the screen was written against.
+  pretty_qr_code: ^3.6.0
 
 dev_dependencies:
   flutter_test:

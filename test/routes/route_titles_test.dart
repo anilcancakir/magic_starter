@@ -56,6 +56,7 @@ void enableEveryRoutedFeature() {
   Config.set('magic_starter.features.support', true);
   Config.set('magic_starter.features.releases', true);
   Config.set('magic_starter.features.handoff', true);
+  Config.set('magic_starter.features.device_code', true);
 }
 
 /// The `magic_starter.titles` block shipped by the install stub.

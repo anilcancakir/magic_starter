@@ -21,6 +21,7 @@ import 'ui/widgets/magic_starter_two_factor_modal.dart';
 import 'ui/magic_starter_page_chrome.dart';
 import 'ui/magic_starter_view_registry.dart';
 import 'ui/views/auth/magic_starter_forgot_password_view.dart';
+import 'ui/views/auth/magic_starter_device_code_view.dart';
 import 'ui/views/auth/magic_starter_handoff_view.dart';
 import 'ui/views/auth/magic_starter_login_view.dart';
 import 'ui/views/auth/magic_starter_register_view.dart';
@@ -770,6 +771,13 @@ class MagicStarterManager {
 
     if (MagicStarterConfig.hasHandoffFeatures()) {
       _registerDefault('auth.handoff', () => const MagicStarterHandoffView());
+    }
+
+    if (MagicStarterConfig.hasDeviceCodeFeatures()) {
+      _registerDefault(
+        'auth.device_code',
+        () => const MagicStarterDeviceCodeView(),
+      );
     }
 
     // Phone OTP — conditional on feature flag.

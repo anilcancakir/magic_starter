@@ -244,6 +244,17 @@
       "verify_success_other": "The email address is verified.",
       "verifying": "Verifying your email address..."
     },
+    "device_code": {
+      "denied": "This sign-in was declined on your phone.",
+      "email_button": "Sign in with email",
+      "expired": "This code has expired.",
+      "expires_in": "The code expires in :time",
+      "failed": "We could not get a sign-in code. Check the connection and try again.",
+      "new_code_button": "Get a new code",
+      "subtitle": "Scan the QR code with your phone or open the address below, then approve this device in the app where you are signed in.",
+      "url_label": "Or open",
+      "waiting": "Waiting for approval..."
+    },
     "guest_upgrade": {
       "button": "Upgrade Account",
       "description": "Create a permanent account to keep your data and unlock all features.",
@@ -453,6 +464,7 @@
       "appearance": "Appearance",
       "changelog": "What's new",
       "connected_accounts": "Connected Accounts",
+      "device_code": "Sign In With Your Phone",
       "forgot_password": "Forgot Password",
       "handoff": "Signing In",
       "language": "Language",
