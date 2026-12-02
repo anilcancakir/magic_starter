@@ -12,17 +12,15 @@ const String kSettingsNavRowLayoutDefault = 'default';
 /// handle light/dark automatically. The row uses the same horizontal inset
 /// (`px-5 py-3.5`) and 44-pt minimum height (`min-h-11`) as iOS list rows.
 ///
-/// A keyboard or TV remote focus draws an inset ring: the section card clips
-/// its rows, so an outside ring (or a focus lift) would be cut at its edges.
+/// The focus ring is not here: [MSSettingsNavRow] adds the host's
+/// `MagicStarterNavigationTheme.settingsRowFocusClassName`.
 ///
 /// Emission order: `base ++ layout-variant`.
 const WindRecipe settingsNavRowRecipe = WindRecipe(
   base:
       'w-full flex flex-row items-center min-h-12 px-5 py-4 '
       'bg-surface-container '
-      'hover:bg-surface-container-high '
-      'focus:ring-2 focus:ring-inset '
-      'focus:ring-primary-500 dark:focus:ring-primary-400',
+      'hover:bg-surface-container-high',
   variants: {
     kSettingsNavRowLayoutAxis: {kSettingsNavRowLayoutDefault: ''},
   },

@@ -87,7 +87,30 @@ void main() {
       await tester.pump();
 
       expect(ring, findsOneWidget);
-      expect(kSettingsRowFocusClassName, contains('focus:ring-inset'));
+    });
+
+    testWidgets('a row without onTap takes no focus classes and no focus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(wrap(const MSSettingsRow(title: 'Version')));
+
+      final String focusClasses =
+          MagicStarter.navigationTheme.settingsRowFocusClassName;
+      final Iterable<WDiv> ringed = tester
+          .widgetList<WDiv>(find.byType(WDiv))
+          .where((WDiv d) => d.className?.contains(focusClasses) ?? false);
+      expect(ringed, isEmpty);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(
+        find.byWidgetPredicate(
+          (Widget w) =>
+              w is DecoratedBox && w.position == DecorationPosition.foreground,
+        ),
+        findsNothing,
+      );
     });
 
     test('default variant emits default tone when nothing passed', () {

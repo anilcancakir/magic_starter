@@ -1358,6 +1358,11 @@ void main() {
             (t) => t.copyWith(focusItemClassName: 'changed'),
           ),
           field(
+            'settingsRowFocusClassName',
+            (t) => t.settingsRowFocusClassName,
+            (t) => t.copyWith(settingsRowFocusClassName: 'changed'),
+          ),
+          field(
             'badgeClassName',
             (t) => t.badgeClassName,
             (t) => t.copyWith(badgeClassName: 'changed'),
@@ -1375,6 +1380,7 @@ void main() {
           dropdownAvatarClassName: 'nav-dropdown-avatar',
           dropdownAvatarTextClassName: 'nav-dropdown-avatar-text',
           focusItemClassName: 'nav-focus',
+          settingsRowFocusClassName: 'nav-settings-row-focus',
           badgeClassName: 'nav-badge',
         ),
         defaults: const MagicStarterNavigationTheme(),

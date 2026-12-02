@@ -196,7 +196,28 @@ void main() {
     await tester.pump();
 
     expect(ring, findsOneWidget);
-    expect(settingsNavRowRecipe(), contains('focus:ring-inset'));
+    expect(
+      const MagicStarterNavigationTheme().settingsRowFocusClassName,
+      contains('focus:ring-inset'),
+    );
+  });
+
+  testWidgets('the host colours the ring through the navigation theme', (
+    tester,
+  ) async {
+    const String hostRing = 'focus:ring-2 focus:ring-inset focus:ring-sky-500';
+    MagicStarter.useNavigationTheme(
+      const MagicStarterNavigationTheme(settingsRowFocusClassName: hostRing),
+    );
+
+    await tester.pumpWidget(
+      wrap(const MSSettingsNavRow(title: 'Profile', to: '/settings/profile')),
+    );
+
+    final Iterable<WDiv> rows = tester
+        .widgetList<WDiv>(find.byType(WDiv))
+        .where((WDiv d) => d.className?.contains(hostRing) ?? false);
+    expect(rows, hasLength(1));
   });
 
   // ---------------------------------------------------------------------------

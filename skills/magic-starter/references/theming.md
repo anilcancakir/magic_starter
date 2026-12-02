@@ -6,7 +6,7 @@ The screens, layouts and `MS` components read className strings from sub-themes 
 
 | Setter | Class | Drives |
 |:-------|:------|:-------|
-| `useNavigationTheme` | `MagicStarterNavigationTheme` | Active and hover nav items, brand (`brandClassName`, or `brandBuilder`, which wins; `compactBrandBuilder` for the icon rail), bottom bar, avatars, nav badge |
+| `useNavigationTheme` | `MagicStarterNavigationTheme` | Active and hover nav items, brand (`brandClassName`, or `brandBuilder`, which wins; `compactBrandBuilder` for the icon rail), bottom bar, avatars, nav badge, focus rings (`focusItemClassName` for nav items, empty by default; `settingsRowFocusClassName` for settings rows, an inset primary ring by default: keep it `focus:ring-inset`) |
 | `useModalTheme` | `MagicStarterModalTheme` | Dialog container, title, buttons, inputs; `maxWidth` (448), `presentation`, `dialogBreakpoint` (`'lg'`), `headlessBodyClassName` |
 | `useFormTheme` | `MagicStarterFormTheme` | Form inputs (`inputClassName`, also the trigger of the starter's own `WFormSelect`s), labels, buttons, links |
 | `useAuthTheme` | `MagicStarterAuthTheme` | Auth card, title, error banner, social divider, guest button |

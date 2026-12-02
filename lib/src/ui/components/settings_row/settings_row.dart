@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../../facades/magic_starter.dart';
 import '../../theme/magic_starter_tokens.dart';
 import 'settings_row.recipe.dart';
 
@@ -107,14 +108,17 @@ class MSSettingsRow extends StatelessWidget {
     return 'text-base font-medium $toneClass';
   }
 
-  /// Resolves the root container className from the recipe, with the focus
-  /// ring only on a tappable row.
+  /// Resolves the root container className from the recipe, with the host's
+  /// settings row focus ring only on a tappable row: a `focus:` class alone
+  /// makes a div a focus stop.
   String _resolveContainerClassName() {
     final String base = settingsRowRecipe(
       variants: {kSettingsRowToneAxis: tone.name},
     );
 
-    return onTap == null ? base : '$base $kSettingsRowFocusClassName';
+    if (onTap == null) return base;
+
+    return '$base ${MagicStarter.navigationTheme.settingsRowFocusClassName}';
   }
 
   @override
