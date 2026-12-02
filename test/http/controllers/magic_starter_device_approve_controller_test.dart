@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -99,7 +101,7 @@ void main() {
     test('with a code only looks it up: no POST ever leaves', () async {
       arrange();
 
-      await controller.open(code: _code, entry: 'link');
+      await controller.open(code: _code);
 
       expect(controller.status, MagicStarterDeviceApproveStatus.ready);
       expect(sent().map((request) => request.method), ['GET']);
@@ -161,11 +163,11 @@ void main() {
     });
   });
 
-  group('a link from another network', () {
+  group('a code from the route on another network', () {
     test('empties the field and requires the code to be typed', () async {
       arrange(lookup: _facts(sameNetwork: false));
 
-      await controller.open(code: _code, entry: 'link');
+      await controller.open(code: _code);
 
       expect(controller.status, MagicStarterDeviceApproveStatus.ready);
       expect(controller.mustType, isTrue);
@@ -173,18 +175,9 @@ void main() {
       expect(controller.facts!.sameNetwork, isFalse);
     });
 
-    test('is not cleared when the code was not in a link', () async {
+    test('cannot approve until the looked-up code is typed', () async {
       arrange(lookup: _facts(sameNetwork: false));
-
       await controller.open(code: _code);
-
-      expect(controller.mustType, isFalse);
-      expect(controller.codeController.text, 'BCDF-GHJK');
-    });
-
-    test('cannot approve until a whole code is typed', () async {
-      arrange(lookup: _facts(sameNetwork: false));
-      await controller.open(code: _code, entry: 'link');
 
       expect(controller.canApprove, isFalse);
 
@@ -195,9 +188,9 @@ void main() {
       expect(controller.canApprove, isTrue);
     });
 
-    test('approves with the typed code and entry typed', () async {
+    test('approves the retyped code with entry typed', () async {
       arrange(lookup: _facts(sameNetwork: false));
-      await controller.open(code: _code, entry: 'link');
+      await controller.open(code: _code);
       controller.codeController.text = 'bcdf ghjk';
 
       final MagicStarterDeviceApproveOutcome outcome = await controller
@@ -208,17 +201,55 @@ void main() {
       expect(posts().single.data, {'entry': 'typed'});
     });
 
+    test('stays a link code when its lookup failed and is retried', () async {
+      int lookups = 0;
+      server = Http.fake((MagicRequest request) {
+        if (request.method != 'GET') return _noContent();
+        lookups++;
+
+        return lookups == 1
+            ? Http.response({'message': 'down'}, 500)
+            : _facts(sameNetwork: false);
+      });
+      await controller.open(code: _code);
+      expect(controller.codeController.text, 'BCDF-GHJK');
+
+      await controller.lookup();
+
+      expect(controller.mustType, isTrue);
+      expect(controller.codeController.text, isEmpty);
+    });
+
     test(
-      'a different typed code is approved as typed, not as the link',
+      'a different typed code is looked up before it can be approved',
       () async {
-        arrange(lookup: _facts(sameNetwork: false), writes: [_invalid()]);
-        await controller.open(code: _code, entry: 'link');
+        int lookups = 0;
+        server = Http.fake((MagicRequest request) {
+          if (request.method != 'GET') return _noContent();
+          lookups++;
+
+          return _facts(sameNetwork: lookups > 1);
+        });
+        await controller.open(code: _code);
         controller.codeController.text = _otherCode;
 
-        final MagicStarterDeviceApproveOutcome outcome = await controller
-            .approve();
+        expect(controller.canApprove, isFalse);
+        expect(controller.needsLookup, isTrue);
+        expect(
+          await controller.approve(),
+          MagicStarterDeviceApproveOutcome.stopped,
+        );
+        expect(posts(), isEmpty);
 
-        expect(outcome, MagicStarterDeviceApproveOutcome.stopped);
+        await controller.lookup();
+
+        expect(sent().last.url, _path(_otherCode));
+        expect(controller.needsLookup, isFalse);
+        expect(controller.mustType, isFalse);
+        expect(controller.canApprove, isTrue);
+
+        await controller.approve();
+
         expect(posts().single.url, _path(_otherCode, 'approve'));
         expect(posts().single.data, {'entry': 'typed'});
       },
@@ -226,9 +257,9 @@ void main() {
   });
 
   group('approving', () {
-    test('a link on the same network goes up as entry link', () async {
+    test('a route code on the same network goes up as entry link', () async {
       arrange();
-      await controller.open(code: _code, entry: 'link');
+      await controller.open(code: _code);
 
       final MagicStarterDeviceApproveOutcome outcome = await controller
           .approve();
@@ -240,30 +271,16 @@ void main() {
     });
 
     test(
-      'a link whose code the viewer retyped the same stays a link',
+      'a route code the viewer retyped the same stays a link code',
       () async {
         arrange();
-        await controller.open(code: _code, entry: 'link');
+        await controller.open(code: _code);
         controller.codeController.text = 'bcdf ghjk';
 
         await controller.approve();
 
         expect(posts().single.url, _path(_code, 'approve'));
         expect(posts().single.data, {'entry': 'link'});
-      },
-    );
-
-    test(
-      'a link whose code the viewer changed goes up as entry typed',
-      () async {
-        arrange();
-        await controller.open(code: _code, entry: 'link');
-        controller.codeController.text = _otherCode;
-
-        await controller.approve();
-
-        expect(posts().single.url, _path(_otherCode, 'approve'));
-        expect(posts().single.data, {'entry': 'typed'});
       },
     );
 
@@ -287,7 +304,7 @@ void main() {
 
       expect(first, MagicStarterDeviceApproveOutcome.needsProof);
       expect(controller.status, MagicStarterDeviceApproveStatus.ready);
-      expect(posts().single.data, {'entry': 'typed'});
+      expect(posts().single.data, {'entry': 'link'});
 
       final MagicStarterDeviceApproveOutcome second = await controller.approve(
         proof: {'password': 'secret-pass'},
@@ -296,7 +313,7 @@ void main() {
       expect(second, MagicStarterDeviceApproveOutcome.approved);
       expect(controller.status, MagicStarterDeviceApproveStatus.approved);
       expect(posts().last.url, _path(_code, 'approve'));
-      expect(posts().last.data, {'entry': 'typed', 'password': 'secret-pass'});
+      expect(posts().last.data, {'entry': 'link', 'password': 'secret-pass'});
     });
 
     test('a refused proof comes back as the server\'s sentence', () async {
@@ -354,7 +371,7 @@ void main() {
   group('denying', () {
     test('posts deny for the looked-up code and shows it was denied', () async {
       arrange();
-      await controller.open(code: _code, entry: 'link');
+      await controller.open(code: _code);
 
       await controller.deny();
 
@@ -363,10 +380,10 @@ void main() {
     });
 
     test(
-      'a link from another network is denied with the code it held',
+      'a route code from another network is denied with the code it held',
       () async {
         arrange(lookup: _facts(sameNetwork: false));
-        await controller.open(code: _code, entry: 'link');
+        await controller.open(code: _code);
 
         await controller.deny();
 
@@ -386,6 +403,145 @@ void main() {
     });
   });
 
+  group('an answer that outlives its visit', () {
+    test('a slow lookup never replaces a newer visit\'s facts', () async {
+      final Completer<MagicResponse> slow = Completer<MagicResponse>();
+      server = Http.fake((MagicRequest request) async {
+        if (request.method != 'GET') return _noContent();
+        if (request.url == _path(_code)) return slow.future;
+
+        return _facts();
+      });
+
+      final Future<void> first = controller.open(code: _code);
+      await controller.open(code: _otherCode);
+      slow.complete(_facts(sameNetwork: false));
+      await first;
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+      expect(controller.facts!.sameNetwork, isTrue);
+      expect(controller.codeController.text, 'NPQR-STVW');
+
+      await controller.deny();
+
+      expect(posts().single.url, _path(_otherCode, 'deny'));
+    });
+
+    test('a lookup answered after forget leaves the screen empty', () async {
+      final Completer<MagicResponse> slow = Completer<MagicResponse>();
+      server = Http.fake((MagicRequest request) => slow.future);
+
+      final Future<void> pending = controller.open(code: _code);
+      controller.forget();
+      slow.complete(_facts());
+      await pending;
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.facts, isNull);
+    });
+
+    test('an approval answered after forget changes nothing', () async {
+      final Completer<MagicResponse> slow = Completer<MagicResponse>();
+      server = Http.fake((MagicRequest request) async {
+        if (request.method == 'GET') return _facts();
+
+        return slow.future;
+      });
+      await controller.open(code: _code);
+
+      final Future<MagicStarterDeviceApproveOutcome> pending = controller
+          .approve();
+      controller.forget();
+      slow.complete(_noContent());
+
+      expect(await pending, MagicStarterDeviceApproveOutcome.stopped);
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.isBusy, isFalse);
+    });
+
+    test('a denial answered after forget changes nothing', () async {
+      final Completer<MagicResponse> slow = Completer<MagicResponse>();
+      server = Http.fake((MagicRequest request) async {
+        if (request.method == 'GET') return _facts();
+
+        return slow.future;
+      });
+      await controller.open(code: _code);
+
+      final Future<void> pending = controller.deny();
+      controller.forget();
+      slow.complete(_noContent());
+      await pending;
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.isBusy, isFalse);
+    });
+  });
+
+  group('a request that never answers', () {
+    late FakeLogManager log;
+
+    /// Throws like a dropped connection for [method]; answers the rest.
+    void failTransport(String method) {
+      log = Log.fake();
+      server = Http.fake((MagicRequest request) {
+        if (request.method == method) throw StateError('connection reset');
+
+        return request.method == 'GET' ? _facts() : _noContent();
+      });
+    }
+
+    void expectNoCodeLogged() {
+      expect(log.entries, isNotEmpty);
+      for (final FakeLogEntry entry in log.entries) {
+        final String line = '${entry.message} ${entry.context}';
+        expect(line, isNot(contains(_code)));
+        expect(line, isNot(contains('BCDF-GHJK')));
+      }
+    }
+
+    test('a lookup ends in the field with the failure, retryable', () async {
+      failTransport('GET');
+
+      await controller.open(code: _code);
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.error, trans('magic_starter.device_approve.failed'));
+      expect(controller.codeController.text, 'BCDF-GHJK');
+      expectNoCodeLogged();
+    });
+
+    test(
+      'an approval keeps the facts, says so and is no longer busy',
+      () async {
+        failTransport('POST');
+        await controller.open(code: _code);
+
+        final MagicStarterDeviceApproveOutcome outcome = await controller
+            .approve();
+
+        expect(outcome, MagicStarterDeviceApproveOutcome.stopped);
+        expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+        expect(controller.isBusy, isFalse);
+        expect(controller.canApprove, isTrue);
+        expect(controller.error, trans('magic_starter.device_approve.failed'));
+        expectNoCodeLogged();
+      },
+    );
+
+    test('a denial keeps the facts, says so and is no longer busy', () async {
+      failTransport('POST');
+      await controller.open(code: _code);
+
+      await controller.deny();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+      expect(controller.isBusy, isFalse);
+      expect(controller.error, trans('magic_starter.device_approve.failed'));
+      expectNoCodeLogged();
+    });
+  });
+
   group('the approve route', () {
     RouteDefinition? approveRoute() {
       MagicRouter.reset();
@@ -398,17 +554,31 @@ void main() {
       ];
 
       return routes
-          .where((route) => route.fullPath == '/auth/device/approve')
+          .where(
+            (route) =>
+                route.fullPath == MagicStarterConfig.deviceApproveRoute(),
+          )
           .firstOrNull;
     }
 
     test('sits behind the auth middleware, in the auth prefix', () {
       final RouteDefinition route = approveRoute()!;
 
+      expect(MagicStarterConfig.deviceApproveRoute(), '/auth/device/approve');
       expect(route.routeTitle, 'magic_starter.titles.device_approve');
       expect(route.middlewares, contains('auth'));
       expect(route.middlewares, isNot(contains('guest')));
       expect(MagicStarter.view.has('auth.device_approve'), isTrue);
+    });
+
+    test('follows a configured auth prefix', () {
+      Config.set('magic_starter.routes.auth_prefix', '/account');
+
+      expect(
+        MagicStarterConfig.deviceApproveRoute(),
+        '/account/device/approve',
+      );
+      expect(approveRoute(), isNotNull);
     });
 
     test('is not registered while the feature is off', () {

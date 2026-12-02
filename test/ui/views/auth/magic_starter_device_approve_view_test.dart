@@ -185,19 +185,29 @@ void main() {
       );
     });
 
-    testWidgets('names what the server saw and marks the name as reported', (
-      tester,
-    ) async {
+    testWidgets('marks the agent and the name as reported, beside the server '
+        'facts', (tester) async {
       arrange();
 
       await visit(tester, {'code': _code});
 
+      expect(
+        text('magic_starter.device_approve.reported_by_device'),
+        findsOneWidget,
+      );
       expect(find.text('tvOS - Watchools'), findsOneWidget);
       expect(
         text('magic_starter.device_approve.reported_name', {
           'name': 'Living room TV',
         }),
         findsOneWidget,
+      );
+      expect(
+        text('magic_starter.device_approve.network_warning', {
+          'issue_country': 'Germany',
+          'approver_country': 'Turkey',
+        }),
+        findsNothing,
       );
       expect(
         text('magic_starter.device_approve.issue_country', {
@@ -238,46 +248,150 @@ void main() {
     });
   });
 
-  group('a link from another network', () {
-    testWidgets('empties the field and shows the strong warning', (
+  testWidgets('a lookup with no answer shows the failure and retries', (
+    tester,
+  ) async {
+    int lookups = 0;
+    server = Http.fake((MagicRequest request) {
+      lookups++;
+      if (lookups == 1) throw StateError('offline');
+
+      return _facts();
+    });
+
+    await visit(tester, {'code': _code});
+
+    expect(text('magic_starter.device_approve.failed'), findsOneWidget);
+    await tester.tap(button('magic_starter.device_approve.lookup_button'));
+    await tester.pumpAndSettle();
+
+    expect(
+      button('magic_starter.device_approve.approve_button'),
+      findsOneWidget,
+    );
+    expect(find.text('BCDF-GHJK'), findsOneWidget);
+  });
+
+  Finder networkWarning() => text(
+    'magic_starter.device_approve.network_warning',
+    {'issue_country': 'Germany', 'approver_country': 'Turkey'},
+  );
+
+  // A code in the route is a link code whatever `entry` claims: a forwarded
+  // link can drop the parameter or say `typed`.
+  for (final Map<String, String> query in [
+    {'code': _code},
+    {'code': _code, 'entry': 'typed'},
+    {'code': _code, 'entry': 'link'},
+  ]) {
+    group('a route code ($query) from another network', () {
+      testWidgets('empties the field and shows both warnings', (tester) async {
+        arrange(lookup: _facts(sameNetwork: false));
+
+        await visit(tester, query);
+
+        expect(find.byType(EditableText), findsOneWidget);
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          isEmpty,
+        );
+        expect(networkWarning(), findsOneWidget);
+        expect(
+          text('magic_starter.device_approve.link_warning'),
+          findsOneWidget,
+        );
+        expect(find.text('BCDF-GHJK'), findsNothing);
+      });
+
+      testWidgets(
+        'Approve stays inert until the code is typed, then sends typed',
+        (tester) async {
+          arrange(lookup: _facts(sameNetwork: false));
+          await visit(tester, query);
+
+          final Finder approve = button(
+            'magic_starter.device_approve.approve_button',
+          );
+          await tester.tap(approve);
+          await tester.pumpAndSettle();
+          expect(posts(), isEmpty);
+
+          await tester.enterText(find.byType(EditableText), 'bcdf-ghjk');
+          await tester.pumpAndSettle();
+          await tester.tap(approve);
+          await tester.pumpAndSettle();
+
+          expect(posts().single.url, '/auth/device/$_code/approve');
+          expect(posts().single.data, {'entry': 'typed'});
+          expect(text('magic_starter.device_approve.approved'), findsOneWidget);
+        },
+      );
+    });
+
+    testWidgets('a route code ($query) on the same network approves as link '
+        'without retyping', (tester) async {
+      arrange();
+      await visit(tester, query);
+
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+
+      expect(posts().single.url, '/auth/device/$_code/approve');
+      expect(posts().single.data, {'entry': 'link'});
+    });
+  }
+
+  group('a typed code', () {
+    testWidgets('from another network shows the warning and keeps the code', (
       tester,
     ) async {
       arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester);
 
-      await visit(tester, {'code': _code, 'entry': 'link'});
+      await tester.enterText(find.byType(EditableText), 'bcdf-ghjk');
+      await tester.pumpAndSettle();
+      await tester.tap(button('magic_starter.device_approve.lookup_button'));
+      await tester.pumpAndSettle();
 
-      expect(find.byType(EditableText), findsOneWidget);
-      expect(
-        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
-        isEmpty,
-      );
-      expect(text('magic_starter.device_approve.link_warning'), findsOneWidget);
-      expect(find.text('BCDF-GHJK'), findsNothing);
+      expect(networkWarning(), findsOneWidget);
+      expect(text('magic_starter.device_approve.link_warning'), findsNothing);
+      expect(find.text('BCDF-GHJK'), findsOneWidget);
+
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+
+      expect(posts().single.data, {'entry': 'typed'});
     });
 
-    testWidgets(
-      'Approve stays inert until the code is typed, then sends typed',
-      (tester) async {
-        arrange(lookup: _facts(sameNetwork: false));
-        await visit(tester, {'code': _code, 'entry': 'link'});
+    testWidgets('other than the one on screen is looked up before Approve', (
+      tester,
+    ) async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
 
-        final Finder approve = button(
-          'magic_starter.device_approve.approve_button',
-        );
-        await tester.tap(approve);
-        await tester.pumpAndSettle();
-        expect(posts(), isEmpty);
+      await tester.enterText(find.byType(EditableText), 'npqr-stvw');
+      await tester.pumpAndSettle();
 
-        await tester.enterText(find.byType(EditableText), 'bcdf-ghjk');
-        await tester.pumpAndSettle();
-        await tester.tap(approve);
-        await tester.pumpAndSettle();
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsNothing,
+      );
+      await tester.tap(button('magic_starter.device_approve.lookup_button'));
+      await tester.pumpAndSettle();
 
-        expect(posts().single.url, '/auth/device/$_code/approve');
-        expect(posts().single.data, {'entry': 'typed'});
-        expect(text('magic_starter.device_approve.approved'), findsOneWidget);
-      },
-    );
+      expect(server.recorded.last.$1.url, '/auth/device/NPQRSTVW');
+      expect(posts(), isEmpty);
+      expect(find.text('NPQR-STVW'), findsOneWidget);
+
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+
+      expect(posts().single.url, '/auth/device/NPQRSTVW/approve');
+      expect(posts().single.data, {'entry': 'typed'});
+    });
   });
 
   group('approving and denying', () {
@@ -315,7 +429,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(MagicStarterPasswordConfirmDialog), findsOneWidget);
-        expect(posts().single.data, {'entry': 'typed'});
+        expect(posts().single.data, {'entry': 'link'});
 
         await tester.enterText(
           find.descendant(
@@ -329,10 +443,7 @@ void main() {
 
         expect(find.byType(MagicStarterPasswordConfirmDialog), findsNothing);
         expect(posts().last.url, '/auth/device/$_code/approve');
-        expect(posts().last.data, {
-          'entry': 'typed',
-          'password': 'secret-pass',
-        });
+        expect(posts().last.data, {'entry': 'link', 'password': 'secret-pass'});
         expect(text('magic_starter.device_approve.approved'), findsOneWidget);
       },
     );
@@ -385,7 +496,7 @@ void main() {
       );
     });
 
-    testWidgets('Approve and Deny share one size and one className', (
+    testWidgets('Approve and Deny share one intent, size and className', (
       tester,
     ) async {
       arrange();
@@ -398,9 +509,34 @@ void main() {
         button('magic_starter.device_approve.deny_button'),
       );
 
+      expect(approve.intent, deny.intent);
       expect(approve.size, deny.size);
       expect(approve.className, deny.className);
       expect(approve.size, ButtonSize.lg);
+    });
+
+    testWidgets('draws text through the semantic foreground roles', (
+      tester,
+    ) async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+
+      // The card's title and subtitle and the field's label take the auth and
+      // form themes' classes, which a host sets; everything the screen draws
+      // itself is checked.
+      final Set<String> themed = {
+        trans('magic_starter.titles.device_approve'),
+        trans('magic_starter.device_approve.subtitle'),
+        trans('magic_starter.device_approve.code_label'),
+      };
+      final Iterable<WText> drawn = tester
+          .widgetList<WText>(find.byType(WText))
+          .where((WText widget) => !themed.contains(widget.data));
+      expect(drawn, isNotEmpty);
+      for (final WText widget in drawn) {
+        expect(widget.className ?? '', isNot(contains('text-gray-')));
+        expect(widget.className ?? '', isNot(contains('text-white')));
+      }
     });
 
     testWidgets('Close leaves for home', (tester) async {

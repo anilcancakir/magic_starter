@@ -9,20 +9,23 @@ import '../../../support/confirms_identity.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// The approval page of the device-code sign-in
-/// (`/auth/device/approve?code=&entry=`), opened on a signed-in phone or
-/// desktop.
+/// (`MagicStarterConfig.deviceApproveRoute()`, `?code=`), opened on a
+/// signed-in phone or desktop.
 ///
-/// Opening it only looks the code up, once, with the route's `code` and
-/// `entry`: it never approves. With no code it shows a field to type the one
-/// on the TV. With one it shows what the server knows (the client that asked,
-/// the name that client gave itself marked as reported, both countries, how
-/// long ago), asks the person to approve only if the code is the one on the
-/// TV, and puts Approve and Deny side by side at the same size.
+/// Opening it only looks the route's `code` up, once: it never approves, and
+/// the URL's `entry` is not read. With no code it shows a field to type the one
+/// on the TV. With one it shows what the device reported about itself (its
+/// client and the name it gave, under one "reported" marker) apart from the
+/// server's own facts (both countries, how long ago), asks the person to
+/// approve only if the code is the one on the TV, and gives Approve and Deny
+/// the same intent and size.
 ///
-/// A link that came from another network arrives with its code cleared and a
-/// strong warning: the code has to be typed from the TV. An account with
-/// two-factor confirmed is asked to prove who is approving, in the dialog the
-/// profile screens use, and the approval is sent again with the proof.
+/// Facts from another network come with a strong warning naming both
+/// countries. A route code from another network also arrives with its field
+/// cleared: the code has to be typed from the TV. A typed code other than the
+/// one on screen hides the facts and turns Approve into a lookup. An account
+/// with two-factor confirmed is asked to prove who is approving, in the dialog
+/// the profile screens use, and the approval is sent again with the proof.
 class MagicStarterDeviceApproveView
     extends MagicStatefulView<MagicStarterDeviceApproveController> {
   const MagicStarterDeviceApproveView({super.key});
@@ -49,11 +52,9 @@ class _MagicStarterDeviceApproveViewState
     if (_started) return;
     _started = true;
 
-    final MagicRouter router = MagicRouter.instance;
-    final String? code = router.queryParameterOf(context, 'code');
-    final String? entry = router.queryParameterOf(context, 'entry');
+    final String? code = MagicRouter.instance.queryParameterOf(context, 'code');
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) controller.open(code: code, entry: entry);
+      if (mounted) controller.open(code: code);
     });
   }
 
@@ -111,58 +112,90 @@ class _MagicStarterDeviceApproveViewState
     );
   }
 
+  // The field drives what is shown: facts that no longer match what is typed
+  // are hidden, and Approve turns into a lookup for another code.
   Widget _buildReady() {
+    return ListenableBuilder(
+      listenable: controller.codeController,
+      builder: (context, _) {
+        final MagicStarterDeviceApproveFacts facts = controller.facts!;
+        final bool showFacts = controller.factsMatchField;
+
+        return WDiv(
+          className: 'w-full flex flex-col items-stretch gap-4',
+          children: [
+            if (showFacts && !facts.sameNetwork) _buildNetworkWarning(facts),
+            if (controller.mustType)
+              _buildWarning('magic_starter.device_approve.link_warning'),
+            if (showFacts) _buildFacts(facts),
+            if (controller.mustType) _buildCodeField() else _buildCodeToMatch(),
+            if (showFacts)
+              WText(
+                trans('magic_starter.device_approve.confirm_prompt'),
+                className: 'text-center font-medium text-fg',
+              ),
+            _buildDecision(),
+          ],
+        );
+      },
+    );
+  }
+
+  /// One intent and one size: neither answer is the quieter one to miss.
+  Widget _buildDecision() {
     return WDiv(
-      className: 'w-full flex flex-col items-stretch gap-4',
+      className: 'w-full flex flex-col items-stretch gap-3',
       children: [
-        if (controller.mustType) _buildLinkWarning(),
-        _buildFacts(controller.facts!),
-        if (controller.mustType) _buildCodeField() else _buildCodeToMatch(),
-        WText(
-          trans('magic_starter.device_approve.confirm_prompt'),
-          className: 'text-center font-medium text-gray-900 dark:text-white',
+        if (controller.needsLookup)
+          _buildDecisionButton(
+            labelKey: 'magic_starter.device_approve.lookup_button',
+            onPressed: controller.lookup,
+          )
+        else
+          _buildDecisionButton(
+            labelKey: 'magic_starter.device_approve.approve_button',
+            onPressed: controller.canApprove ? _approve : null,
+            isLoading: controller.isBusy,
+          ),
+        _buildDecisionButton(
+          labelKey: 'magic_starter.device_approve.deny_button',
+          onPressed: controller.isBusy ? null : controller.deny,
         ),
-        _buildDecision(),
       ],
     );
   }
 
-  /// Equal in size and width: neither answer is the quieter one to miss.
-  Widget _buildDecision() {
-    return ListenableBuilder(
-      listenable: controller.codeController,
-      builder: (context, _) => WDiv(
-        className: 'w-full flex flex-col items-stretch gap-3',
-        children: [
-          MSButton(
-            onPressed: controller.canApprove ? _approve : null,
-            isLoading: controller.isBusy,
-            size: ButtonSize.lg,
-            className: 'w-full',
-            child: WText(
-              trans('magic_starter.device_approve.approve_button'),
-              className: 'text-center',
-            ),
-          ),
-          MSButton(
-            onPressed: controller.isBusy ? null : controller.deny,
-            intent: ButtonIntent.secondary,
-            size: ButtonSize.lg,
-            className: 'w-full',
-            child: WText(
-              trans('magic_starter.device_approve.deny_button'),
-              className: 'text-center',
-            ),
-          ),
-        ],
-      ),
+  Widget _buildDecisionButton({
+    required String labelKey,
+    required VoidCallback? onPressed,
+    bool isLoading = false,
+  }) {
+    return MSButton(
+      onPressed: onPressed,
+      isLoading: isLoading,
+      intent: ButtonIntent.secondary,
+      size: ButtonSize.lg,
+      className: 'w-full',
+      child: WText(trans(labelKey), className: 'text-center'),
     );
   }
 
-  Widget _buildLinkWarning() {
+  /// Shown whenever the facts say another network, typed code or route code.
+  Widget _buildNetworkWarning(MagicStarterDeviceApproveFacts facts) {
+    final String unknownCountry = trans(
+      'magic_starter.device_approve.country_unknown',
+    );
+
+    return _buildWarning('magic_starter.device_approve.network_warning', {
+      'issue_country': facts.issueCountry ?? unknownCountry,
+      'approver_country': facts.approverCountry ?? unknownCountry,
+    });
+  }
+
+  Widget _buildWarning(String key, [Map<String, String>? replace]) {
     return WDiv(
       className: MagicStarter.authTheme.errorBannerClassName,
-      child: WText(trans('magic_starter.device_approve.link_warning')),
+      child: WText(trans(key, replace)),
     );
   }
 
@@ -185,56 +218,70 @@ class _MagicStarterDeviceApproveViewState
       children: [
         WText(
           trans('magic_starter.device_approve.code_label'),
-          className: 'text-sm text-gray-600 dark:text-gray-400',
+          className: 'text-sm text-fg-muted',
         ),
         WText(
-          controller.codeController.text,
-          className:
-              'text-4xl font-mono font-bold tracking-widest text-gray-900 '
-              'dark:text-white',
+          controller.lookedUpCode!,
+          className: 'text-4xl font-mono font-bold tracking-widest text-fg',
         ),
       ],
     );
   }
 
+  /// What the device said about itself, under one "reported" marker, then
+  /// what the server read itself.
   Widget _buildFacts(MagicStarterDeviceApproveFacts facts) {
     final String unknownCountry = trans(
       'magic_starter.device_approve.country_unknown',
     );
 
     return WDiv(
-      className: 'w-full flex flex-col gap-1',
+      className: 'w-full flex flex-col gap-3',
       children: [
-        WText(
-          facts.device.isEmpty
-              ? trans('magic_starter.device_approve.unknown_device')
-              : facts.device,
-          className: 'text-lg font-semibold text-gray-900 dark:text-white',
+        WDiv(
+          className: 'w-full flex flex-col gap-1',
+          children: [
+            WText(
+              trans('magic_starter.device_approve.reported_by_device'),
+              className: 'text-xs font-medium text-fg-muted',
+            ),
+            WText(
+              facts.device.isEmpty
+                  ? trans('magic_starter.device_approve.unknown_device')
+                  : facts.device,
+              className: 'text-lg font-semibold text-fg',
+            ),
+            if (facts.reportedName != null)
+              WText(
+                trans('magic_starter.device_approve.reported_name', {
+                  'name': facts.reportedName!,
+                }),
+                className: 'text-sm text-fg-muted',
+              ),
+          ],
         ),
-        if (facts.reportedName != null)
-          WText(
-            trans('magic_starter.device_approve.reported_name', {
-              'name': facts.reportedName!,
-            }),
-            className: 'text-sm text-gray-600 dark:text-gray-400',
-          ),
-        WText(
-          trans('magic_starter.device_approve.issue_country', {
-            'country': facts.issueCountry ?? unknownCountry,
-          }),
-          className: 'text-sm text-gray-600 dark:text-gray-400',
-        ),
-        WText(
-          trans('magic_starter.device_approve.approver_country', {
-            'country': facts.approverCountry ?? unknownCountry,
-          }),
-          className: 'text-sm text-gray-600 dark:text-gray-400',
-        ),
-        WText(
-          trans('magic_starter.device_approve.issued', {
-            'minutes': '${controller.issuedMinutesAgo}',
-          }),
-          className: 'text-sm text-gray-600 dark:text-gray-400',
+        WDiv(
+          className: 'w-full flex flex-col gap-1',
+          children: [
+            WText(
+              trans('magic_starter.device_approve.issue_country', {
+                'country': facts.issueCountry ?? unknownCountry,
+              }),
+              className: 'text-sm text-fg-muted',
+            ),
+            WText(
+              trans('magic_starter.device_approve.approver_country', {
+                'country': facts.approverCountry ?? unknownCountry,
+              }),
+              className: 'text-sm text-fg-muted',
+            ),
+            WText(
+              trans('magic_starter.device_approve.issued', {
+                'minutes': '${controller.issuedMinutesAgo}',
+              }),
+              className: 'text-sm text-fg-muted',
+            ),
+          ],
         ),
       ],
     );
@@ -244,10 +291,7 @@ class _MagicStarterDeviceApproveViewState
     return WDiv(
       className: 'w-full flex flex-col items-stretch gap-4',
       children: [
-        WText(
-          trans(messageKey),
-          className: 'text-center text-gray-900 dark:text-white',
-        ),
+        WText(trans(messageKey), className: 'text-center text-fg'),
         MSButton(
           onPressed: controller.close,
           size: ButtonSize.lg,

@@ -732,6 +732,9 @@ class MagicStarterConfig {
   /// Full path for the device-code sign-in page.
   static String deviceCodeRoute() => '${authPrefix()}/device';
 
+  /// Full path for the device-code approval page, without its `code` query.
+  static String deviceApproveRoute() => '${authPrefix()}/device/approve';
+
   /// Returns whether a handoff asks "Sign in as ...?" when no session is open
   /// (`magic_starter.handoff.confirm_without_session`, default `true`).
   ///

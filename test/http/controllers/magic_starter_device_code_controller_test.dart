@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -150,12 +152,12 @@ void main() {
 
       await tester.pump(const Duration(seconds: 1));
       expect(pollsSent(), 1);
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 6));
       expect(pollsSent(), 2);
       expect(controller.status, MagicStarterDeviceCodeStatus.waiting);
       auth.assertLoginCount(0);
 
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 6));
       expect(pollsSent(), 3);
       auth.assertLoginCount(1);
       auth.assertLoggedIn();
@@ -163,6 +165,26 @@ void main() {
       await tester.pump(const Duration(seconds: 60));
       expect(pollsSent(), 3);
       auth.assertLoginCount(1);
+    });
+
+    testWidgets('waits a whole interval after an answer before the next poll', (
+      tester,
+    ) async {
+      arrange(polls: [_error('authorization_pending')]);
+
+      controller.start();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(pollsSent(), 1);
+
+      // The answer lands partway through a tick; five ticks later is less
+      // than five seconds after it, which the server answers with slow_down.
+      await tester.pump(const Duration(seconds: 5));
+      expect(pollsSent(), 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(pollsSent(), 2);
+
+      controller.cancel();
     });
 
     testWidgets('posts the device code and nothing else', (tester) async {
@@ -187,13 +209,13 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       expect(pollsSent(), 1);
 
-      await tester.pump(const Duration(seconds: 9));
+      await tester.pump(const Duration(seconds: 10));
       expect(pollsSent(), 1);
       await tester.pump(const Duration(seconds: 1));
       expect(pollsSent(), 2);
 
       // The step is kept: the next wait is ten seconds again, not five.
-      await tester.pump(const Duration(seconds: 9));
+      await tester.pump(const Duration(seconds: 10));
       expect(pollsSent(), 2);
       await tester.pump(const Duration(seconds: 1));
       expect(pollsSent(), 3);
@@ -252,8 +274,26 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       expect(controller.status, MagicStarterDeviceCodeStatus.waiting);
 
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 6));
       auth.assertLoginCount(1);
+    });
+
+    testWidgets('a session body that does not read as one ends in failed', (
+      tester,
+    ) async {
+      arrange(
+        polls: [
+          Http.response({'data': <Object?>[]}),
+        ],
+      );
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      auth.assertLoginCount(0);
+      await tester.pump(const Duration(seconds: 60));
+      expect(pollsSent(), 1);
     });
 
     testWidgets('the countdown reaching zero expires the code', (tester) async {
@@ -298,15 +338,53 @@ void main() {
       expect(pollsSent(), 1);
     });
 
-    testWidgets('a poll answered after cancel signs nobody in', (tester) async {
-      arrange(polls: [_session()]);
+    // The fake records a request only once it is answered, so the polls
+    // asked are counted here.
+    int pollsAsked = 0;
+
+    /// Holds every poll's answer until the returned completer is released.
+    Completer<MagicResponse> holdPolls() {
+      final Completer<MagicResponse> held = Completer<MagicResponse>();
+      pollsAsked = 0;
+      server = Http.fake((MagicRequest request) async {
+        if (request.url == MagicStarterDeviceCodeController.issuePath) {
+          return _issued();
+        }
+        pollsAsked++;
+
+        return held.future;
+      });
+
+      return held;
+    }
+
+    testWidgets('a poll in flight at cancel signs nobody in', (tester) async {
+      final Completer<MagicResponse> held = holdPolls();
 
       controller.start();
-      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(seconds: 5));
+      expect(pollsAsked, 1);
+
       controller.cancel();
-      await tester.pump(const Duration(seconds: 10));
+      held.complete(_session());
+      await tester.pump(const Duration(seconds: 1));
 
       auth.assertLoginCount(0);
+    });
+
+    testWidgets('the same held poll signs in when nothing cancels it', (
+      tester,
+    ) async {
+      final Completer<MagicResponse> held = holdPolls();
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      expect(pollsAsked, 1);
+
+      held.complete(_session());
+      await tester.pump(const Duration(seconds: 1));
+
+      auth.assertLoginCount(1);
     });
 
     testWidgets('start again issues a fresh code and polls anew', (
@@ -344,7 +422,7 @@ void main() {
       );
 
       controller.start();
-      await tester.pump(const Duration(seconds: 15));
+      await tester.pump(const Duration(seconds: 17));
 
       expect(log.entries, isNotEmpty);
       for (final FakeLogEntry entry in log.entries) {
@@ -359,10 +437,14 @@ void main() {
   group('the route', () {
     RouteDefinition? deviceRoute() {
       return [
-        ...MagicRouter.instance.routes,
-        for (final layout in MagicRouter.instance.mergedLayouts)
-          ...layout.children,
-      ].where((route) => route.fullPath == '/auth/device').firstOrNull;
+            ...MagicRouter.instance.routes,
+            for (final layout in MagicRouter.instance.mergedLayouts)
+              ...layout.children,
+          ]
+          .where(
+            (route) => route.fullPath == MagicStarterConfig.deviceCodeRoute(),
+          )
+          .firstOrNull;
     }
 
     test('is absent while the feature is off', () {

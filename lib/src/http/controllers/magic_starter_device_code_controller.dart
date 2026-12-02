@@ -34,15 +34,18 @@ enum MagicStarterDeviceCodeStatus {
 ///
 /// [start] asks `POST auth/device/code` for a pair: a short `user_code` and
 /// verification address that go on screen, and a secret `device_code` that
-/// stays here. Then, every `interval` seconds, `POST auth/device/token` asks
-/// whether the code was approved. The answers, as the backend sends them:
+/// stays here. Then `POST auth/device/token` asks whether the code was
+/// approved: first `interval` seconds after the issue, then never sooner than
+/// `interval` seconds after the last answer, which is what the server measures
+/// before it answers `slow_down`. The answers, as the backend sends them:
 ///
 /// - `authorization_pending` (HTTP 400): keep waiting.
 /// - `slow_down` (HTTP 400): the wait grows by five seconds, for good.
 /// - `access_denied` / `expired_token` (HTTP 400): stop; the screen offers
 ///   [start] again, and nothing is re-issued unless the viewer asks.
 /// - a session (`data.token`, `data.user`): concluded through
-///   [completeSignIn], the shared path every sign-in takes.
+///   [completeSignIn], the shared path every sign-in takes. A success whose
+///   body does not read as a session ends in `failed`.
 ///
 /// A failed poll (a dropped connection, a 5xx) is not an answer, so the loop
 /// keeps its rhythm and the countdown bounds it. Reaching zero on the
@@ -78,8 +81,8 @@ class MagicStarterDeviceCodeController extends MagicController
   /// Seconds between two polls; grows on `slow_down`.
   int _interval = 5;
 
-  /// Seconds since the last poll was answered.
-  int _sincePoll = 0;
+  /// Ticks left before the next poll leaves.
+  int _untilPoll = 0;
 
   bool _polling = false;
   Timer? _ticker;
@@ -139,7 +142,8 @@ class MagicStarterDeviceCodeController extends MagicController
       _verificationUriComplete = verificationUriComplete;
       _secondsRemaining = expiresIn;
       _interval = interval;
-      _sincePoll = 0;
+      // The ticker starts now, so its ticks are whole seconds from the issue.
+      _untilPoll = interval;
       _status = MagicStarterDeviceCodeStatus.waiting;
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick(epoch));
     } else {
@@ -222,8 +226,8 @@ class MagicStarterDeviceCodeController extends MagicController
       return;
     }
 
-    _sincePoll++;
-    if (_sincePoll >= _interval && !_polling) unawaited(_poll(epoch));
+    _untilPoll--;
+    if (_untilPoll <= 0 && !_polling) unawaited(_poll(epoch));
     refreshUI();
   }
 
@@ -250,7 +254,9 @@ class MagicStarterDeviceCodeController extends MagicController
     } finally {
       if (epoch == _epoch) {
         _polling = false;
-        _sincePoll = 0;
+        // The answer lands partway through a tick, so the tick after it is not
+        // a whole second: one more keeps the gap at a full interval at least.
+        _untilPoll = _interval + 1;
       }
     }
   }
@@ -263,8 +269,7 @@ class MagicStarterDeviceCodeController extends MagicController
       _ticker?.cancel();
       _ticker = null;
 
-      final bool signedIn =
-          body is Map<String, dynamic> && await completeSignIn(body);
+      final bool signedIn = await _completeSession(body);
       if (!signedIn && epoch == _epoch) {
         _end(MagicStarterDeviceCodeStatus.failed);
       }
@@ -287,6 +292,25 @@ class MagicStarterDeviceCodeController extends MagicController
           '[MagicStarterDeviceCodeController] the poll was refused '
           '(${response.statusCode}).',
         );
+    }
+  }
+
+  /// Concludes an approved poll's [body]; `false` when it does not read as a
+  /// session. The ticker is already stopped, so a body the shared sign-in path
+  /// throws on (a `data` that is not a map) has to end the flow here, or the
+  /// screen would wait with nothing left to drive it.
+  Future<bool> _completeSession(Object? body) async {
+    if (body is! Map<String, dynamic>) return false;
+
+    try {
+      return await completeSignIn(body);
+    } on TypeError catch (error) {
+      Log.warning(
+        '[MagicStarterDeviceCodeController] the session answer did not read '
+        '(${error.runtimeType}).',
+      );
+
+      return false;
     }
   }
 
