@@ -82,16 +82,14 @@ class _MagicStarterDeviceCodeViewState
     );
   }
 
+  // From `md` up the QR sits beside the code: a television is a wide, short
+  // screen (1280 by 720 logical points under a 1.5x scale), and stacked the
+  // code, QR, address and actions run past its bottom edge.
   Widget _buildWaiting() {
     return WDiv(
-      className: 'w-full flex flex-col items-center gap-4',
+      className:
+          'w-full flex flex-col md:flex-row items-center justify-center gap-6',
       children: [
-        WText(
-          controller.userCode!,
-          className:
-              'text-5xl font-mono font-bold tracking-widest text-gray-900 '
-              'dark:text-white',
-        ),
         // The quiet zone and the white ground stay on a dark theme: a QR code
         // inverted by the theme is one a phone camera cannot read.
         WDiv(
@@ -99,7 +97,7 @@ class _MagicStarterDeviceCodeViewState
               'p-3 bg-white dark:bg-white rounded-xl border border-gray-200 '
               'dark:border-gray-200',
           child: WDiv(
-            className: 'w-56 h-56',
+            className: 'w-44 h-44',
             child: PrettyQrView.data(
               data: controller.verificationUriComplete!,
               errorCorrectLevel: QrErrorCorrectLevel.M,
@@ -107,23 +105,35 @@ class _MagicStarterDeviceCodeViewState
           ),
         ),
         WDiv(
-          className: 'flex flex-col items-center gap-1',
+          className: 'flex flex-col items-center md:items-start gap-3',
           children: [
             WText(
-              trans('magic_starter.device_code.url_label'),
-              className: 'text-sm text-gray-600 dark:text-gray-400',
+              controller.userCode!,
+              className:
+                  'text-4xl font-mono font-bold tracking-widest text-gray-900 '
+                  'dark:text-white',
+            ),
+            WDiv(
+              className: 'flex flex-col items-center md:items-start gap-1',
+              children: [
+                WText(
+                  trans('magic_starter.device_code.url_label'),
+                  className: 'text-sm text-gray-600 dark:text-gray-400',
+                ),
+                WText(
+                  controller.verificationUri!,
+                  className:
+                      'text-lg font-medium text-gray-900 dark:text-white',
+                ),
+              ],
             ),
             WText(
-              controller.verificationUri!,
-              className: 'text-xl font-medium text-gray-900 dark:text-white',
+              trans('magic_starter.device_code.expires_in', {
+                'time': _clock(controller.secondsRemaining),
+              }),
+              className: 'text-sm text-gray-600 dark:text-gray-400',
             ),
           ],
-        ),
-        WText(
-          trans('magic_starter.device_code.expires_in', {
-            'time': _clock(controller.secondsRemaining),
-          }),
-          className: 'text-sm text-gray-600 dark:text-gray-400',
         ),
       ],
     );
