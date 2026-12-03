@@ -268,6 +268,7 @@
       "step_up_description": "Confirm it is you to approve this sign-in.",
       "step_up_title": "Confirm it is you",
       "subtitle": "A TV is asking to sign in to your account. Check that the code is the one on your TV before you approve.",
+      "throttled": "Too many attempts. Wait a minute and try again.",
       "unknown_device": "Unknown device"
     },
     "device_code": {

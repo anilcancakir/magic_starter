@@ -2,7 +2,7 @@
 
 > Ready-made Magic screens for sign-in, profile and security settings, teams, notifications, billing and support. Each feature is an opt-in toggle in `lib/config/magic_starter.dart` (all default `false`), every screen, layout and modal is replaceable by key through `MagicStarter.view`, and the screens are the client of `magic-starter-laravel`'s `api/v1` routes.
 
-**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.3.0 · Runtime deps: `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `pretty_qr_code`, `args`, `path` · Pure Dart, no native code · A `magic-starter-laravel` backend (or one serving the same routes) for anything that signs in.
+**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.4.0 · Runtime deps: `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `pretty_qr_code`, `args`, `path` · Pure Dart, no native code · A `magic-starter-laravel` backend (or one serving the same routes) for anything that signs in.
 
 **Setup**:
 

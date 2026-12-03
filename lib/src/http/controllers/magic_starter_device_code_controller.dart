@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
@@ -76,7 +77,10 @@ class MagicStarterDeviceCodeController extends MagicController
   String? _userCode;
   String? _verificationUri;
   String? _verificationUriComplete;
-  int _secondsRemaining = 0;
+
+  /// Ticks every second on its own, apart from [refreshUI], so a tick repaints
+  /// the countdown and not the screen around it.
+  final ValueNotifier<int> _remaining = ValueNotifier<int>(0);
 
   /// Seconds between two polls; grows on `slow_down`.
   int _interval = 5;
@@ -108,7 +112,11 @@ class MagicStarterDeviceCodeController extends MagicController
   String? get verificationUriComplete => _verificationUriComplete;
 
   /// Seconds until the code expires.
-  int get secondsRemaining => _secondsRemaining;
+  int get secondsRemaining => _remaining.value;
+
+  /// [secondsRemaining] to listen to. Its ticks do not notify this controller's
+  /// listeners: a countdown on screen listens here instead.
+  ValueListenable<int> get remaining => _remaining;
 
   /// Issues a fresh code and starts polling it, dropping any code before it.
   ///
@@ -140,11 +148,16 @@ class MagicStarterDeviceCodeController extends MagicController
       _userCode = userCode;
       _verificationUri = verificationUri;
       _verificationUriComplete = verificationUriComplete;
-      _secondsRemaining = expiresIn;
       _interval = interval;
-      // The ticker starts now, so its ticks are whole seconds from the issue.
       _untilPoll = interval;
       _status = MagicStarterDeviceCodeStatus.waiting;
+
+      // 3. Publishing the countdown runs its listeners right here, and one may
+      //    cancel or restart the flow: no ticker for a flow already left.
+      _remaining.value = expiresIn;
+      if (epoch != _epoch) return;
+
+      // The ticker starts now, so its ticks are whole seconds from the issue.
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick(epoch));
     } else {
       _status = MagicStarterDeviceCodeStatus.failed;
@@ -170,6 +183,7 @@ class MagicStarterDeviceCodeController extends MagicController
   @override
   void onClose() {
     cancel();
+    _remaining.dispose();
     super.onClose();
   }
 
@@ -215,20 +229,24 @@ class MagicStarterDeviceCodeController extends MagicController
     return defaultTargetPlatform.name;
   }
 
+  /// One second of the countdown. Setting [_remaining] runs its listeners
+  /// synchronously, and one may cancel or restart the flow, so the epoch is
+  /// read again before the tick acts on a flow that may be gone.
   void _tick(int epoch) {
     if (epoch != _epoch) return;
 
-    _secondsRemaining--;
-    if (_secondsRemaining <= 0) {
-      _secondsRemaining = 0;
-      _end(MagicStarterDeviceCodeStatus.expired);
+    if (_remaining.value <= 1) {
+      _remaining.value = 0;
+      if (epoch == _epoch) _end(MagicStarterDeviceCodeStatus.expired);
 
       return;
     }
 
+    _remaining.value--;
+    if (epoch != _epoch) return;
+
     _untilPoll--;
     if (_untilPoll <= 0 && !_polling) unawaited(_poll(epoch));
-    refreshUI();
   }
 
   /// Asks once whether the code was approved and acts on the answer.

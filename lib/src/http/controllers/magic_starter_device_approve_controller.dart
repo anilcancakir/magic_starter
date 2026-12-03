@@ -449,7 +449,8 @@ class MagicStarterDeviceApproveController extends MagicController
   /// Ends the step on a refusal, or on no answer at all ([response] `null`).
   /// A 404 is the one answer for a code that is wrong, expired or already
   /// decided, and sends the person back to the field; anything else keeps the
-  /// screen, which can be retried, and says the request failed.
+  /// screen, which can be retried, and says the request failed, or, on a 429,
+  /// that the person has to wait before trying again.
   void _fail(MagicResponse? response) {
     if (response != null && response.notFound) {
       _setError('magic_starter.device_approve.invalid');
@@ -457,13 +458,17 @@ class MagicStarterDeviceApproveController extends MagicController
       return;
     }
 
+    final String key = response?.statusCode == 429
+        ? 'magic_starter.device_approve.throttled'
+        : 'magic_starter.device_approve.failed';
+
     if (_status == MagicStarterDeviceApproveStatus.looking) {
-      _setError('magic_starter.device_approve.failed');
+      _setError(key);
 
       return;
     }
 
-    _error = trans('magic_starter.device_approve.failed');
+    _error = trans(key);
     refreshUI();
   }
 
