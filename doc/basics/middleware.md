@@ -39,7 +39,7 @@ Call `registerMiddleware()` once from your bootstrap, before the router builds i
 
 Redirects an unauthenticated visitor to `MagicStarterConfig.loginRoute()`. It leaves the login route itself alone so the redirect can never loop: `go_router` raises past five successive redirects.
 
-Before it redirects, it records the location it bounced as the router's intended url (`MagicRouter.setIntendedUrl`), so a successful sign-in lands there through `navigateHome()`. Nothing is recorded for the login route or for the guest-only auth pages (register, forgot and reset password, two-factor challenge, OTP). The location carries no query string, so a recorded intent loses a `?token=...` the original link had.
+Before it redirects, it records the location it bounced as the router's intended url (`MagicRouter.setIntendedUrl`), so a successful sign-in lands there through `navigateHome()`. Nothing is recorded for the login route or for the guest-only auth pages (register, forgot and reset password, two-factor challenge, OTP, the device-code screen at `/auth/device`). The location carries no query string, so a recorded intent loses a `?token=...` the original link had (and the `?code=` of a device approval link: the phone returns to an empty code field).
 
 ```dart
 MagicRoute.group(
@@ -73,7 +73,8 @@ The starter's own route groups assume these aliases are registered:
 
 | Route group | Alias | File |
 |:------------|:------|:-----|
-| Auth (login, register, forgot/reset password, two-factor challenge, OTP) | `guest` | `lib/src/routes/auth_routes.dart` |
+| Auth (login, register, forgot/reset password, two-factor challenge, OTP, device code `/auth/device`) | `guest` | `lib/src/routes/auth_routes.dart` |
+| Device approval (`/auth/device/approve`) | `auth` | `lib/src/routes/auth_routes.dart` |
 | Profile / settings | `auth` | `lib/src/routes/profile_routes.dart` |
 | Teams | `auth` | `lib/src/routes/team_routes.dart` |
 | Notifications | `auth` | `lib/src/routes/notification_routes.dart` |
