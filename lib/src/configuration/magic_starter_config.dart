@@ -48,6 +48,7 @@ class MagicStarterConfig {
   static const bool _defaultReleases = false;
   static const bool _defaultAppUpdate = false;
   static const bool _defaultHandoff = false;
+  static const bool _defaultDeviceCode = false;
   static const bool _defaultEmailIdentity = true;
   static const bool _defaultPhoneIdentity = false;
 
@@ -347,6 +348,16 @@ class MagicStarterConfig {
           _defaultHandoff,
         ) ??
         _defaultHandoff;
+  }
+
+  /// Returns whether the device-code sign-in page (`/auth/device`) is enabled
+  /// (`magic_starter.features.device_code`).
+  static bool hasDeviceCodeFeatures() {
+    return Config.get<bool>(
+          'magic_starter.features.device_code',
+          _defaultDeviceCode,
+        ) ??
+        _defaultDeviceCode;
   }
 
   /// Returns how many files one support message can carry
@@ -717,6 +728,12 @@ class MagicStarterConfig {
 
   /// Full path for the sign-in handoff page.
   static String handoffRoute() => '${authPrefix()}/handoff';
+
+  /// Full path for the device-code sign-in page.
+  static String deviceCodeRoute() => '${authPrefix()}/device';
+
+  /// Full path for the device-code approval page, without its `code` query.
+  static String deviceApproveRoute() => '${authPrefix()}/device/approve';
 
   /// Returns whether a handoff asks "Sign in as ...?" when no session is open
   /// (`magic_starter.handoff.confirm_without_session`, default `true`).

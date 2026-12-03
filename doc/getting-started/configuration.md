@@ -58,6 +58,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'releases': false,
       'app_update': false,
       'handoff': false,
+      'device_code': false,
     },
     'auth': {
       'email': true,
@@ -150,6 +151,7 @@ Each toggle controls whether routes are registered, views are put in the registr
 | `releases` | `false` | The "What's new" changelog page (`/settings/changelog`) and the version caption, read from the backend's `GET releases`. Needs `Features::releases()` on `magic-starter-laravel`; see [Releases](../basics/releases.md). |
 | `app_update` | `false` | `MagicStarterAppUpdateBanner` in the app layout: Reload when a new web deploy appears in `version.json`, Update when the store has a newer build. The store path reads `GET releases`; see [Releases](../basics/releases.md). |
 | `handoff` | `false` | The sign-in handoff page `/auth/handoff?code=&next=`: it trades a one-time code for a session, after asking "Sign in as ...?", and opens `next`. See [Sign-in handoff](../basics/authentication.md#handoff). |
+| `device_code` | `false` | Device-code sign-in: `/auth/device` shows a code and a QR code on a device that cannot type in, and `/auth/device/approve?code=` lets a signed-in phone approve it. Needs `Features::deviceCode()` on `magic-starter-laravel`. See [Device-Code Sign-In](../basics/device-code-sign-in.md). |
 
 The handoff keys sit beside the toggle. `handoff.confirm_without_session` (default `true`) keeps the question when nobody is signed in, which is what stops a link carrying an attacker's own code from signing a visitor in to the attacker's account; `false` only saves the tap. `handoff.signed_out_route` (default `null`, meaning `routes.login`) is where a signed-out visit without a code goes, carrying `?next=`.
 
@@ -188,7 +190,7 @@ The `routes` block controls the URL paths the starter registers:
 |:----|:--------|:------------|
 | `home` | `'/'` | Where a successful sign-in lands (unless an intended URL or a `next` path says otherwise) and where `RedirectIfAuthenticated` sends a signed-in visitor. |
 | `login` | `'/auth/login'` | Where `EnsureAuthenticated` sends a signed-out visitor. |
-| `auth_prefix` | `'/auth'` | Prefix of the auth routes (login, register, forgot and reset password, two-factor challenge, OTP, verify email, handoff). |
+| `auth_prefix` | `'/auth'` | Prefix of the auth routes (login, register, forgot and reset password, two-factor challenge, OTP, verify email, handoff, device code and its approval). |
 | `teams_prefix` | `'/teams'` | Prefix of the team routes (create, settings). |
 | `profile_prefix` | `'/settings'` | Prefix of the settings hub and its sub-pages. |
 | `notifications_prefix` | `'/notifications'` | The notifications list page. |
@@ -205,6 +207,7 @@ MagicStarterConfig.notificationsRoute();        // '/notifications'
 MagicStarterConfig.notificationPreferencesRoute(); // '/settings/notifications'
 MagicStarterConfig.twoFactorChallengeRoute();   // '/auth/two-factor-challenge'
 MagicStarterConfig.handoffRoute();              // '/auth/handoff'
+MagicStarterConfig.deviceCodeRoute();           // '/auth/device'
 ```
 
 Changing a prefix updates every path built from it: setting `profile_prefix` to `'/account'` makes `profileRoute()` return `'/account/profile'` and `notificationPreferencesRoute()` return `'/account/notifications'`.

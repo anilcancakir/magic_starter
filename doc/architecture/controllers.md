@@ -44,6 +44,8 @@ class MagicStarterAuthController extends MagicController
 | `MagicStarterOtpController` | `MagicStateMixin` | `ValidatesRequests`, `NavigatesRoutes`, `CompletesSignIn` |
 | `MagicStarterGuestAuthController` | `MagicStateMixin<bool>` | `ValidatesRequests`, `NavigatesRoutes`, `CompletesSignIn` |
 | `MagicStarterHandoffController` | none | `NavigatesRoutes`, `CompletesSignIn`, `SessionScoped` |
+| `MagicStarterDeviceCodeController` | none | `NavigatesRoutes`, `CompletesSignIn` |
+| `MagicStarterDeviceApproveController` | none | `NavigatesRoutes` |
 | `MagicStarterProfileController` | `MagicStateMixin<bool>` | `ValidatesRequests`, `NavigatesRoutes` |
 | `MagicStarterNewsletterController` | `MagicStateMixin` | `ValidatesRequests` |
 | `MagicStarterAnalyticsPreferenceController` | `MagicStateMixin` | `ValidatesRequests`, `SessionScoped` |

@@ -2,7 +2,7 @@
 
 ## Controllers
 
-Each is a `MagicController` reached through `.instance` (`Magic.findOrPut`), except billing, which the host registers with `Magic.put`. All but four mix in `MagicStateMixin`: support, feedback, handoff and billing do not. A view resolves its controller; it never constructs one.
+Each is a `MagicController` reached through `.instance` (`Magic.findOrPut`), except billing, which the host registers with `Magic.put`. All but six mix in `MagicStateMixin`: support, feedback, handoff, the two device-code controllers and billing do not. A view resolves its controller; it never constructs one.
 
 | Controller | Owns |
 |:-----------|:-----|
@@ -10,6 +10,8 @@ Each is a `MagicController` reached through `.instance` (`Magic.findOrPut`), exc
 | `MagicStarterGuestAuthController` | `doGuestLogin` (navigates home), `openGuestSession()` (answers whether a session exists, navigates nowhere, keeps a session already held) |
 | `MagicStarterOtpController` | Send and verify a phone one-time code |
 | `MagicStarterHandoffController` | Trading a handoff code for a session |
+| `MagicStarterDeviceCodeController` | The TV side of the device-code sign-in: `start()` issues a code and polls, `cancel()` stops it, `useEmail()` |
+| `MagicStarterDeviceApproveController` | The signed-in side: `open(code:)`, `lookup()`, `approve(proof:)` (answers a `MagicStarterDeviceApproveOutcome`), `deny()`, `forget()` |
 | `MagicStarterProfileController` | `doUpdateProfile`, `doUpdatePassword`, `doSetPassword`, photo upload and removal, two-factor, recovery codes, sessions, `beginSocialConnect`, `doConnectSocialAccount`, `doDisconnectSocialAccount`, `doDeleteAccount` |
 | `MagicStarterTeamController` | `doCreate`, `doUpdate`, `doInvite`, members, invitations, `switchTeam`, `doAcceptInvitation`; implements `SessionScoped` |
 | `MagicStarterNewsletterController` | The newsletter subscription |
@@ -27,14 +29,15 @@ A controller of your own follows the same shape: [State Management](https://anil
 
 | Function | Group | Paths (defaults) |
 |:---------|:------|:-----------------|
-| `registerMagicStarterAuthRoutes()` | `guest` middleware, `layout.guest`, prefix `routes.auth_prefix` | `/auth/login`, `/auth/forgot-password`, `/auth/reset-password`; `/auth/register` (`registration`), `/auth/two-factor-challenge` (`two_factor`), `/auth/otp` (`phone_otp`) |
+| `registerMagicStarterAuthRoutes()` | `guest` middleware, `layout.guest`, prefix `routes.auth_prefix` | `/auth/login`, `/auth/forgot-password`, `/auth/reset-password`; `/auth/register` (`registration`), `/auth/two-factor-challenge` (`two_factor`), `/auth/otp` (`phone_otp`), `/auth/device` (`device_code`) |
 | (same function, own groups) | outside `guest` | `/auth/verify-email` (`email_verification`), `/auth/handoff` (`handoff`) |
+| (same function, own group) | `auth`, `layout.guest` | `/auth/device/approve?code=` (`device_code`) |
 | `registerMagicStarterProfileRoutes()` | `auth`, `layout.app` | `/settings` (hub), `/settings/profile`, `/settings/appearance`, `/settings/security/password`; `/settings/language`, `/settings/timezone`, `/settings/newsletter`, `/settings/changelog`, `/settings/security/two-factor`, `/settings/security/sessions`, `/settings/security/connected-accounts` behind their toggles |
 | `registerMagicStarterTeamRoutes()` | `auth`, `layout.app`; no-op without `teams` | `/teams/create`, `/teams/settings`, `/invitations/:token/accept` |
 | `registerMagicStarterNotificationRoutes()` | `auth`, `layout.app`; no-op without `notifications` | `routes.notifications_prefix` (`/notifications`), `/settings/notifications` |
 | `registerMagicStarterSupportRoutes()` | `auth`, `layout.app`; no-op without `support` | `/support`, `/support/new`, `/support/:id`, `/support/feedback` (`support_feedback`) |
 
-Build a link with the matching `MagicStarterConfig.*Route()` (`settingsHubRoute()`, `profileRoute()`, `settingsPasswordRoute()`, `teamCreateRoute()`, `notificationsRoute()`, `supportRoute()`, `handoffRoute()`, `billingRoute()`, ...); a changed prefix moves every path built from it. The settings sub-pages, team create and settings, the notification pages and the support create, thread and feedback pages are `.stacked()`, so they push and pop; the hub, the auth pages and the invitation page replace. A stacked route names no transition, so it follows `MagicRouter.defaultTransition`.
+Build a link with the matching `MagicStarterConfig.*Route()` (`settingsHubRoute()`, `profileRoute()`, `settingsPasswordRoute()`, `teamCreateRoute()`, `notificationsRoute()`, `supportRoute()`, `handoffRoute()`, `deviceCodeRoute()`, `billingRoute()`, ...); a changed prefix moves every path built from it. The settings sub-pages, team create and settings, the notification pages and the support create, thread and feedback pages are `.stacked()`, so they push and pop; the hub, the auth pages and the invitation page replace. A stacked route names no transition, so it follows `MagicRouter.defaultTransition`.
 
 ## Middleware
 

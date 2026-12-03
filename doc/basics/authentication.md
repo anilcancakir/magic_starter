@@ -9,6 +9,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
 - [Verify Email](#verify-email)
 - [Landing After Sign-In](#next)
 - [Sign-In Handoff](#handoff)
+- [Device-Code Sign-In](#device-code)
 - [Reset Password](#reset-password)
 - [Two-Factor Authentication](#two-factor-authentication)
     - [Two-Factor Challenge](#two-factor-challenge)
@@ -153,6 +154,11 @@ The route sits outside the `guest` group and carries no `auth` middleware: a vis
 The code stays in the browser history entry of `/auth/handoff?code=...`. It is single use, but removing it from history is the app's job; the starter does not rewrite the address bar. A web host should also send `<meta name="referrer" content="strict-origin">` so the code never rides a same-origin `Referer` into a server log.
 
 The exchange mints its token before the visitor confirms. A visitor who closes the tab on "Sign in as ...?" leaves that token alive until it is revoked by hand, because the page can only revoke on Cancel or when it is left through the app.
+
+<a name="device-code"></a>
+## Device-Code Sign-In
+
+Registered with `magic_starter.features.device_code`. A device that cannot type in (an Apple TV) shows a code and a QR code at `/auth/device`, and a signed-in phone approves it at `/auth/device/approve?code=`; the TV's poll then receives the session and concludes through `completeSignIn`. A link code approved from another network has to be typed from the TV, and an account with two-factor confirmed is asked for proof. The registry keys are `auth.device_code` and `auth.device_approve`. The page is [Device-Code Sign-In](./device-code-sign-in.md).
 
 <a name="reset-password"></a>
 ## Reset Password
@@ -451,11 +457,12 @@ Authentication features are controlled by these configuration toggles. All defau
 | `magic_starter.features.analytics` | `hasAnalyticsFeatures()` | The account's analytics opt-out applied on boot, sign-in and sign-out |
 | `magic_starter.features.email_verification` | `hasEmailVerificationFeatures()` | Email verification flow |
 | `magic_starter.features.handoff` | `hasHandoffFeatures()` | Sign-in handoff route and view |
+| `magic_starter.features.device_code` | `hasDeviceCodeFeatures()` | Device-code sign-in: the TV screen and the signed-in approval screen |
 | `magic_starter.auth.email` | `emailIdentity()` | Email field in login/register (default `true`) |
 | `magic_starter.auth.phone` | `phoneIdentity()` | Phone field in login/register (default `false`) |
 
 > [!TIP]
-> A feature that is disabled registers no route, so navigating to its path hits the router's not-found handling: magic logs `Route not found` and nothing opens. A few view keys are registered only while their feature is on (`auth.verify_email`, `auth.two_factor_challenge`, `auth.handoff`, `auth.otp_verify` and the settings pages that mirror a toggle), and `MagicStarter.view.make` throws a `StateError` for one of them when the feature is off. `auth.login`, `auth.register`, `auth.forgot_password` and `auth.reset_password` are always registered; only their routes follow the toggles. Check the config before navigating programmatically.
+> A feature that is disabled registers no route, so navigating to its path hits the router's not-found handling: magic logs `Route not found` and nothing opens. A few view keys are registered only while their feature is on (`auth.verify_email`, `auth.two_factor_challenge`, `auth.handoff`, `auth.otp_verify`, `auth.device_code`, `auth.device_approve` and the settings pages that mirror a toggle), and `MagicStarter.view.make` throws a `StateError` for one of them when the feature is off. `auth.login`, `auth.register`, `auth.forgot_password` and `auth.reset_password` are always registered; only their routes follow the toggles. Check the config before navigating programmatically.
 
 <a name="controllers"></a>
 ## Controllers
@@ -466,6 +473,8 @@ Authentication features are controlled by these configuration toggles. All defau
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
 | `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `step`, `phoneNumber` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |
+| `MagicStarterDeviceCodeController` | `.instance` | `start()`, `cancel()`, `useEmail()`, `status`, `userCode`, `verificationUri`, `verificationUriComplete`, `secondsRemaining` |
+| `MagicStarterDeviceApproveController` | `.instance` | `open()`, `lookup()`, `approve()`, `deny()`, `forget()`, `status`, `facts`, `mustType`, `canApprove` |
 
 All controllers use the `NavigatesRoutes` mixin for safe navigation. Never call `context.go()` directly in a controller: the navigator context may not be mounted. The mixin checks `MagicRouter.instance.navigatorKey.currentContext` and no-ops when unavailable.
 
@@ -486,6 +495,8 @@ All views extend `MagicStatefulView<ControllerType>` and are registered in the v
 | `auth.two_factor_challenge` | `MagicStarterTwoFactorChallengeView` | `layout.guest` |
 | `auth.otp_verify` | `MagicStarterOtpVerifyView` | `layout.guest` |
 | `auth.handoff` | `MagicStarterHandoffView` | `layout.guest` |
+| `auth.device_code` | `MagicStarterDeviceCodeView` | `layout.guest` |
+| `auth.device_approve` | `MagicStarterDeviceApproveView` | `layout.guest` |
 
 Views are instantiated through the registry (`MagicStarter.view.make('auth.login')`) and wrapped in the appropriate layout (`MagicStarter.view.makeLayout('layout.guest', child: view)`). The host app can override any view by registering a custom builder under the same key.
 

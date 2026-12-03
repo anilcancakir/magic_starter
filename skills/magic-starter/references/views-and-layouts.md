@@ -14,6 +14,8 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `auth.two_factor_challenge` | `two_factor` | `MagicStarterTwoFactorChallengeView` |
 | `auth.otp_verify` | `phone_otp` | `MagicStarterOtpVerifyView` |
 | `auth.handoff` | `handoff` | `MagicStarterHandoffView` |
+| `auth.device_code` | `device_code` | `MagicStarterDeviceCodeView` (the TV's code, QR and poll) |
+| `auth.device_approve` | `device_code` | `MagicStarterDeviceApproveView` (the signed-in phone approves or denies) |
 | `settings.hub` | always | `MagicStarterSettingsHubView` |
 | `profile.profile` | always | `MagicStarterProfileSubPageView` |
 | `settings.appearance` | always | `MagicStarterAppearanceView` |

@@ -26,6 +26,8 @@ export 'src/http/controllers/magic_starter_team_controller.dart';
 export 'src/http/controllers/magic_starter_otp_controller.dart';
 export 'src/http/controllers/magic_starter_guest_auth_controller.dart';
 export 'src/http/controllers/magic_starter_handoff_controller.dart';
+export 'src/http/controllers/magic_starter_device_code_controller.dart';
+export 'src/http/controllers/magic_starter_device_approve_controller.dart';
 export 'src/http/controllers/magic_starter_billing_controller.dart';
 
 /// `BillingCycle` is re-exported because `MagicStarterBillingController.cycle`
@@ -57,6 +59,8 @@ export 'src/ui/views/auth/magic_starter_verify_email_view.dart';
 export 'src/ui/views/auth/magic_starter_two_factor_challenge_view.dart';
 export 'src/ui/views/auth/magic_starter_otp_verify_view.dart';
 export 'src/ui/views/auth/magic_starter_handoff_view.dart';
+export 'src/ui/views/auth/magic_starter_device_code_view.dart';
+export 'src/ui/views/auth/magic_starter_device_approve_view.dart';
 export 'src/ui/views/profile/magic_starter_profile_settings_view.dart';
 
 /// The account-deletion flow is shared by the sessions and profile screens and

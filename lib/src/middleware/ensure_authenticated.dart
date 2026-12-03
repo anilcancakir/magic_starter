@@ -16,8 +16,9 @@ import '../configuration/magic_starter_config.dart';
 /// the user back there once they authenticate. Nothing is recorded for the
 /// login route itself (nothing to return to) or for any other guest-only
 /// route registered in `auth_routes.dart` (register, forgot-password,
-/// reset-password, two-factor-challenge, otp): a visitor bounced off one of
-/// those cannot use it as a post-login destination either.
+/// reset-password, two-factor-challenge, otp, and the device-code screen while
+/// `device_code` is on): a visitor bounced off one of those cannot use it as a
+/// post-login destination either.
 ///
 /// **Known limit**: [redirectTarget] receives `state.matchedLocation` (see
 /// `magic_router.dart`'s `_handleRedirect`), which carries no query string,
@@ -74,7 +75,16 @@ class EnsureAuthenticated extends MagicMiddleware {
   /// dead. It is dead for us and live for an adopter, and the two tests over
   /// it call [redirectTarget] directly, so nothing shows the router reaching
   /// it.
+  ///
+  /// The device-code TV screen counts only while `device_code` is on: with it
+  /// off the starter registers nothing there, and a host may use the path for
+  /// a protected page of its own.
   bool _isGuestRoute(String location) {
+    if (MagicStarterConfig.hasDeviceCodeFeatures() &&
+        location == MagicStarterConfig.deviceCodeRoute()) {
+      return true;
+    }
+
     final String authPrefix = MagicStarterConfig.authPrefix();
     return _guestRouteSuffixes.any(
       (suffix) => location == '$authPrefix$suffix',

@@ -729,6 +729,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `auth.verify_email` | `MagicStarterVerifyEmailView` | `hasEmailVerificationFeatures()` |
 | `auth.two_factor_challenge` | `MagicStarterTwoFactorChallengeView` | `hasTwoFactorFeatures()` |
 | `auth.handoff` | `MagicStarterHandoffView` | `hasHandoffFeatures()` |
+| `auth.device_code`, `auth.device_approve` | `MagicStarterDeviceCodeView`, `MagicStarterDeviceApproveView` | `hasDeviceCodeFeatures()` |
 | `auth.otp_verify` | `MagicStarterOtpVerifyView` | `hasPhoneOtpFeatures()` |
 | `settings.hub`, `profile.profile`, `settings.appearance`, `settings.security.password` | `MagicStarterSettingsHubView`, `MagicStarterProfileSubPageView`, `MagicStarterAppearanceView`, `MagicStarterPasswordView` | Always |
 | `settings.language` | `MagicStarterLanguageView` | `hasExtendedProfileFeatures()` |

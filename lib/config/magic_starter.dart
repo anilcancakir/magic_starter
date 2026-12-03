@@ -33,6 +33,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'releases': false,
       'app_update': false,
       'handoff': false,
+      'device_code': false,
     },
     'auth': {'email': true, 'phone': false},
     'defaults': {'locale': 'en', 'timezone': 'UTC'},

@@ -31,6 +31,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'releases': {{ feature_releases }},
       'app_update': {{ feature_app_update }},
       'handoff': {{ feature_handoff }},
+      'device_code': {{ feature_device_code }},
     },
     'auth': {
       'email': true,
