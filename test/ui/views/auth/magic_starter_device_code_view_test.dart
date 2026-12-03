@@ -124,6 +124,34 @@ void main() {
       expect(find.textContaining(_deviceCode), findsNothing);
     });
 
+    testWidgets('a theme without the foreground aliases paints the fallback '
+        'pair', (tester) async {
+      arrange();
+
+      await mount(tester);
+
+      Color? painted(String data) => tester
+          .widget<RichText>(
+            find.descendant(
+              of: find.byWidgetPredicate(
+                (Widget widget) => widget is WText && widget.data == data,
+              ),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .style
+          ?.color;
+
+      final WindThemeData stock = WindThemeData();
+      expect(painted(_userCode), stock.getColor('gray', 900));
+      expect(painted(_uri), stock.getColor('gray', 900));
+      expect(
+        painted(trans('magic_starter.device_code.url_label')),
+        stock.getColor('gray', 500),
+      );
+    });
+
     testWidgets('counts down the code lifetime', (tester) async {
       arrange();
 

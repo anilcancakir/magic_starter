@@ -1,7 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart'
-    show ButtonIntent, ButtonSize, MSButton, MSSpinner, SpinnerSize;
+    show
+        ButtonIntent,
+        ButtonSize,
+        MSButton,
+        MSSpinner,
+        MagicStarterTokens,
+        SpinnerSize;
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 import '../../../configuration/magic_starter_config.dart';
@@ -47,6 +53,14 @@ class _MagicStarterDeviceCodeViewState
 
   @override
   void onClose() => controller.cancel();
+
+  // A host theme without the foreground aliases would have Wind drop a bare
+  // `text-fg`; the role falls back to the shipped pair there.
+  String get _fg =>
+      MagicStarterTokens.role(WindTheme.maybeDataOf(context), 'text-fg');
+
+  String get _fgMuted =>
+      MagicStarterTokens.role(WindTheme.maybeDataOf(context), 'text-fg-muted');
 
   @override
   Widget build(BuildContext context) {
@@ -109,18 +123,18 @@ class _MagicStarterDeviceCodeViewState
           children: [
             WText(
               controller.userCode!,
-              className: 'text-4xl font-mono font-bold tracking-widest text-fg',
+              className: 'text-4xl font-mono font-bold tracking-widest $_fg',
             ),
             WDiv(
               className: 'flex flex-col items-center md:items-start gap-1',
               children: [
                 WText(
                   trans('magic_starter.device_code.url_label'),
-                  className: 'text-sm text-fg-muted',
+                  className: 'text-sm $_fgMuted',
                 ),
                 WText(
                   controller.verificationUri!,
-                  className: 'text-lg font-medium text-fg',
+                  className: 'text-lg font-medium $_fg',
                 ),
               ],
             ),
@@ -128,7 +142,7 @@ class _MagicStarterDeviceCodeViewState
               trans('magic_starter.device_code.expires_in', {
                 'time': _clock(controller.secondsRemaining),
               }),
-              className: 'text-sm text-fg-muted',
+              className: 'text-sm $_fgMuted',
             ),
           ],
         ),
@@ -140,7 +154,7 @@ class _MagicStarterDeviceCodeViewState
     return WDiv(
       className: 'w-full flex flex-col items-stretch gap-4',
       children: [
-        WText(trans(messageKey), className: 'text-center text-fg'),
+        WText(trans(messageKey), className: 'text-center $_fg'),
         MSButton(
           onPressed: controller.start,
           size: ButtonSize.lg,
