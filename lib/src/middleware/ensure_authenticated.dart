@@ -16,7 +16,7 @@ import '../configuration/magic_starter_config.dart';
 /// the user back there once they authenticate. Nothing is recorded for the
 /// login route itself (nothing to return to) or for any other guest-only
 /// route registered in `auth_routes.dart` (register, forgot-password,
-/// reset-password, two-factor-challenge, otp): a visitor bounced off one of
+/// reset-password, two-factor-challenge, otp, device): a visitor bounced off one of
 /// those cannot use it as a post-login destination either.
 ///
 /// **Known limit**: [redirectTarget] receives `state.matchedLocation` (see
