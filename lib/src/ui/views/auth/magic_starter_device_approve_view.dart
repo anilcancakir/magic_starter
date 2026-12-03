@@ -18,8 +18,10 @@ import '../../widgets/magic_starter_auth_form_card.dart';
 /// (`MagicStarterConfig.deviceApproveRoute()`, `?code=`), opened on a
 /// signed-in phone or desktop.
 ///
-/// Opening it only looks the route's `code` up, once: it never approves, and
-/// the URL's `entry` is not read. With no code it shows a field to type the one
+/// Opening it only looks the route's `code` up, once per visit: it never
+/// approves, and the URL's `entry` is not read. A visit to another location of
+/// this route (a new `code`, or none) drops what the last one left and starts
+/// over. With no code it shows a field to type the one
 /// on the TV. With one it shows what the device reported about itself (its
 /// client and the name it gave, under one "reported" marker) apart from the
 /// server's own facts (both countries, how long ago), asks the person to
@@ -47,18 +49,24 @@ class _MagicStarterDeviceApproveViewState
           MagicStarterDeviceApproveController,
           MagicStarterDeviceApproveView
         > {
-  bool _started = false;
+  /// The location this screen last opened on.
+  Uri? _opened;
 
   // The route state cannot be read in initState, and the lookup notifies the
   // controller's listeners, which cannot happen inside this frame: it starts
   // after it.
+  //
+  // A move to this route that changes only the query rebuilds the page rather
+  // than remounting it, so a new location is a new visit and opens afresh;
+  // any other dependency (the theme, the window size) keeps the visit.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
+    final Uri location = GoRouterState.of(context).uri;
+    if (location == _opened) return;
+    _opened = location;
 
-    final String? code = MagicRouter.instance.queryParameterOf(context, 'code');
+    final String? code = location.queryParameters['code'];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) controller.open(code: code);
     });

@@ -42,6 +42,14 @@ class _MagicStarterDeviceCodeViewState
           MagicStarterDeviceCodeController,
           MagicStarterDeviceCodeView
         > {
+  /// A window shorter than this draws the waiting state tighter: a television
+  /// is 720 logical points high, and at full size the code, QR, address and
+  /// both actions run past its bottom edge under a host's header.
+  static const double _shortScreenHeight = 800;
+
+  /// The card width from which the QR fits beside a code-wide text column.
+  static const double _besideMinWidth = 400;
+
   // The first request notifies the controller's listeners, which cannot happen
   // inside this frame: it starts after it.
   @override
@@ -64,15 +72,18 @@ class _MagicStarterDeviceCodeViewState
 
   @override
   Widget build(BuildContext context) {
+    final bool compact = MediaQuery.sizeOf(context).height < _shortScreenHeight;
+
     return MagicStarterAuthFormCard(
       title: trans('magic_starter.titles.device_code'),
       subtitle: trans('magic_starter.device_code.subtitle'),
       child: WDiv(
-        className: 'w-full flex flex-col items-center gap-6',
+        className:
+            'w-full flex flex-col items-center ${compact ? 'gap-4' : 'gap-6'}',
         children: [
           switch (controller.status) {
             MagicStarterDeviceCodeStatus.issuing => _buildIssuing(),
-            MagicStarterDeviceCodeStatus.waiting => _buildWaiting(),
+            MagicStarterDeviceCodeStatus.waiting => _buildWaiting(compact),
             MagicStarterDeviceCodeStatus.denied => _buildRetry(
               'magic_starter.device_code.denied',
             ),
@@ -96,57 +107,80 @@ class _MagicStarterDeviceCodeViewState
     );
   }
 
-  // From `md` up the QR sits beside the code: a television is a wide, short
-  // screen (1280 by 720 logical points under a 1.5x scale), and stacked the
-  // code, QR, address and actions run past its bottom edge.
-  Widget _buildWaiting() {
-    return WDiv(
-      className:
-          'w-full flex flex-col md:flex-row items-center justify-center gap-6',
-      children: [
-        // The quiet zone and the white ground stay on a dark theme: a QR code
-        // inverted by the theme is one a phone camera cannot read.
-        WDiv(
-          className:
-              'p-3 bg-white dark:bg-white rounded-xl border border-gray-200 '
-              'dark:border-gray-200',
-          child: WDiv(
-            className: 'w-44 h-44',
-            child: PrettyQrView.data(
-              data: controller.verificationUriComplete!,
-              errorCorrectLevel: QrErrorCorrectLevel.M,
-            ),
-          ),
-        ),
-        WDiv(
-          className: 'flex flex-col items-center md:items-start gap-3',
+  // The QR sits beside the code when the card is wide enough for both, which
+  // is measured here rather than read off a breakpoint: a breakpoint reads the
+  // window, and a 1280 wide window can hold a 480 wide guest card.
+  Widget _buildWaiting(bool compact) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool beside = constraints.maxWidth >= _besideMinWidth;
+        final String align = beside ? 'items-start' : 'items-center';
+
+        return WDiv(
+          className: beside
+              ? 'w-full flex flex-row items-center ${compact ? 'gap-4' : 'gap-6'}'
+              : 'w-full flex flex-col items-center ${compact ? 'gap-4' : 'gap-6'}',
           children: [
-            WText(
-              controller.userCode!,
-              className: 'text-4xl font-mono font-bold tracking-widest $_fg',
-            ),
+            _buildQr(compact),
             WDiv(
-              className: 'flex flex-col items-center md:items-start gap-1',
+              className:
+                  '${beside ? 'flex-1 ' : ''}flex flex-col $align '
+                  '${compact ? 'gap-2' : 'gap-3'}',
               children: [
                 WText(
-                  trans('magic_starter.device_code.url_label'),
-                  className: 'text-sm $_fgMuted',
+                  controller.userCode!,
+                  className:
+                      '${compact ? 'text-3xl' : 'text-4xl'} font-mono '
+                      'font-bold tracking-widest $_fg',
                 ),
-                WText(
-                  controller.verificationUri!,
-                  className: 'text-lg font-medium $_fg',
+                WDiv(
+                  className: 'flex flex-col $align gap-1',
+                  children: [
+                    WText(
+                      trans('magic_starter.device_code.url_label'),
+                      className: 'text-sm $_fgMuted',
+                    ),
+                    WText(
+                      controller.verificationUri!,
+                      className:
+                          '${compact ? 'text-base' : 'text-lg'} font-medium '
+                          '$_fg',
+                    ),
+                  ],
+                ),
+                // The one part that moves every second, so the only part a
+                // tick rebuilds: the QR code beside it is costly to lay out.
+                ValueListenableBuilder<int>(
+                  valueListenable: controller.remaining,
+                  builder: (context, seconds, _) => WText(
+                    trans('magic_starter.device_code.expires_in', {
+                      'time': _clock(seconds),
+                    }),
+                    className: 'text-sm $_fgMuted',
+                  ),
                 ),
               ],
             ),
-            WText(
-              trans('magic_starter.device_code.expires_in', {
-                'time': _clock(controller.secondsRemaining),
-              }),
-              className: 'text-sm $_fgMuted',
-            ),
           ],
+        );
+      },
+    );
+  }
+
+  // The quiet zone and the white ground stay on a dark theme: a QR code
+  // inverted by the theme is one a phone camera cannot read.
+  Widget _buildQr(bool compact) {
+    return WDiv(
+      className:
+          '${compact ? 'p-2' : 'p-3'} bg-white dark:bg-white rounded-xl '
+          'border border-gray-200 dark:border-gray-200',
+      child: WDiv(
+        className: compact ? 'w-32 h-32' : 'w-44 h-44',
+        child: PrettyQrView.data(
+          data: controller.verificationUriComplete!,
+          errorCorrectLevel: QrErrorCorrectLevel.M,
         ),
-      ],
+      ),
     );
   }
 

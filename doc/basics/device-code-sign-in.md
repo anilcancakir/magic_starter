@@ -42,7 +42,7 @@ The screen draws the QR code with `pretty_qr_code`, a direct dependency of the s
 `MagicStarterDeviceCodeView` opens with `MagicStarterDeviceCodeController.start()`, once:
 
 1. `POST auth/device/code` sends `device_name` (`tvOS`, `web`, or the platform name) and receives `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in` and `interval`. The `device_code` stays in the controller and is never drawn.
-2. The page shows the `XXXX-XXXX` code in large type, the verification address, a QR code of `verification_uri_complete` on a white ground (a QR inverted by a dark theme cannot be read by a camera) and a countdown.
+2. The page shows the `XXXX-XXXX` code in large type, the verification address, a QR code of `verification_uri_complete` on a white ground (a QR inverted by a dark theme cannot be read by a camera) and a countdown. The QR sits beside the code when the card is at least 400 wide and above it otherwise, measured on the card rather than read off a breakpoint. On a window under 800 high (a television is 720) the QR, the code and the gaps are drawn smaller so every element and both actions fit; the guest layout's scroll covers a host whose header leaves even less. Only the countdown repaints each second: the controller's ticks go through `remaining`, not through the controller's listeners.
 3. `POST auth/device/token` asks whether the code was approved, first `interval` seconds after the issue and then never sooner than `interval` seconds after the previous answer (the backend answers `slow_down` to a poll that arrives earlier). The backend's refusals are HTTP 400 answers with an `error` field:
 
 | Answer | What the controller does |
@@ -69,7 +69,7 @@ The `device_code`, the `user_code` and the token never reach a log line.
 
 Opening the page only ever looks the code up: it never approves. Approve and Deny share one intent and one size, under the sentence "Approve only if this code is on your TV". Approve sends `POST auth/device/{code}/approve`, Deny sends `POST auth/device/{code}/deny`, and either one ends the screen with a message and a Close button that goes home.
 
-Approve acts only on the code whose facts are on screen. A typed code other than that one hides the facts and turns Approve into **Continue**, which looks the new code up and shows its facts first. A request that gets no answer (offline, a timeout) leaves the screen where it was with the failure sentence, so the person can press the same button again; an answer that arrives after the screen was left or a newer lookup began is dropped.
+Approve acts only on the code whose facts are on screen. A typed code other than that one hides the facts and turns Approve into **Continue**, which looks the new code up and shows its facts first. A request that gets no answer (offline, a timeout) leaves the screen where it was with the failure sentence, so the person can press the same button again. A `429` from the backend's throttle does the same with its own sentence, "Too many attempts. Wait a minute and try again." (`magic_starter.device_approve.throttled`), for the lookup, Approve and Deny alike. Every visit to another location of the route (a new `code`, or none after a finished approval) drops what the last one left and opens again, and a code it carries is only looked up, as above; an answer that arrives after the screen was left or a newer lookup began is dropped.
 
 The code is normalised before it goes anywhere: upper case, then every character outside the alphabet `BCDFGHJKLMNPQRSTVWXZ` dropped, so `bcdf-ghjk` and `BCDFGHJK` are the same code. A code that is not eight characters long costs no request. The backend answers `404 invalid_code` identically for a wrong, expired or already decided code, and the screen sends the person back to the field with one sentence.
 
@@ -135,7 +135,7 @@ MagicStarter.view.register(
 );
 ```
 
-Your view extends `MagicStatefulView<MagicStarterDeviceCodeController>`, calls `controller.start()` once after its first frame, reads `status`, `userCode`, `verificationUri`, `verificationUriComplete` and `secondsRemaining`, and calls `controller.cancel()` when it closes. An approval view does the same with `MagicStarterDeviceApproveController`: `open`, `lookup`, `approve`, `deny`, `forget`, and the getters `status`, `facts`, `lookedUpCode`, `error`, `mustType`, `canApprove`, `needsLookup`, `factsMatchField` and `isBusy`.
+Your view extends `MagicStatefulView<MagicStarterDeviceCodeController>`, calls `controller.start()` once after its first frame, reads `status`, `userCode`, `verificationUri`, `verificationUriComplete` and `secondsRemaining`, listens to `remaining` (a `ValueListenable<int>`, for example through a `ValueListenableBuilder`) for the countdown, since a tick does not notify the controller's listeners, and calls `controller.cancel()` when it closes. An approval view does the same with `MagicStarterDeviceApproveController`: `open`, `lookup`, `approve`, `deny`, `forget`, and the getters `status`, `facts`, `lookedUpCode`, `error`, `mustType`, `canApprove`, `needsLookup`, `factsMatchField` and `isBusy`.
 
 <a name="the-backend"></a>
 ## The Backend

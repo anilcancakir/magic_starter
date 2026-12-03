@@ -613,6 +613,47 @@ void main() {
     });
   });
 
+  // The backend throttles the lookup and the decisions per account: a 429 is
+  // the person going too fast, not a broken connection, and says so.
+  group('a throttled request', () {
+    MagicResponse throttled() =>
+        Http.response({'message': 'Too Many Attempts.'}, 429);
+
+    test('a lookup ends in the field, retryable, saying to wait', () async {
+      arrange(lookup: throttled());
+
+      await controller.open(code: _code);
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.error, trans('magic_starter.device_approve.throttled'));
+      expect(controller.codeController.text, 'BCDF-GHJK');
+    });
+
+    test('an approval keeps the facts and says to wait', () async {
+      arrange(writes: [throttled()]);
+      await controller.open(code: _code);
+
+      final MagicStarterDeviceApproveOutcome outcome = await controller
+          .approve();
+
+      expect(outcome, MagicStarterDeviceApproveOutcome.stopped);
+      expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+      expect(controller.canApprove, isTrue);
+      expect(controller.error, trans('magic_starter.device_approve.throttled'));
+    });
+
+    test('a denial keeps the facts and says to wait', () async {
+      arrange(writes: [throttled()]);
+      await controller.open(code: _code);
+
+      await controller.deny();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+      expect(controller.canDeny, isTrue);
+      expect(controller.error, trans('magic_starter.device_approve.throttled'));
+    });
+  });
+
   group('the approve route', () {
     RouteDefinition? approveRoute() {
       MagicRouter.reset();

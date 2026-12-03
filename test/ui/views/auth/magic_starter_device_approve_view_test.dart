@@ -620,6 +620,68 @@ void main() {
       expect(deny().onPressed, isNotNull);
     });
 
+    // An unstacked route keeps its page on a move that only changes the
+    // query, so the screen rebuilds rather than remounting.
+    testWidgets('visiting again without a code after an approval starts over '
+        'at the field', (tester) async {
+      arrange();
+      await visit(tester, {'code': _code});
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+      expect(text('magic_starter.device_approve.approved'), findsOneWidget);
+
+      MagicRoute.to('/auth/device/approve');
+      await tester.pumpAndSettle();
+
+      expect(text('magic_starter.device_approve.approved'), findsNothing);
+      expect(find.byType(EditableText), findsOneWidget);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        isEmpty,
+      );
+      expect(
+        MagicStarterDeviceApproveController.instance.status,
+        MagicStarterDeviceApproveStatus.entering,
+      );
+      expect(posts(), hasLength(1));
+    });
+
+    testWidgets('visiting again with another code looks it up and approves '
+        'nothing', (tester) async {
+      arrange();
+      await visit(tester, {'code': _code});
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+
+      MagicRoute.to('/auth/device/approve', query: {'code': 'NPQRSTVW'});
+      await tester.pumpAndSettle();
+
+      expect(server.recorded.last.$1.url, '/auth/device/NPQRSTVW');
+      expect(posts(), hasLength(1));
+      expect(find.text('NPQR-STVW'), findsOneWidget);
+      expect(text('magic_starter.device_approve.approved'), findsNothing);
+
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+
+      expect(posts().last.url, '/auth/device/NPQRSTVW/approve');
+      expect(posts().last.data, {'entry': 'link'});
+    });
+
+    testWidgets('a theme change while the facts are up keeps them', (
+      tester,
+    ) async {
+      arrange();
+      await visit(tester, {'code': _code});
+
+      final BuildContext context = tester.element(find.text('BCDF-GHJK'));
+      WindTheme.of(context).toggleTheme();
+      await tester.pumpAndSettle();
+
+      expect(find.text('BCDF-GHJK'), findsOneWidget);
+      expect(server.recorded, hasLength(1));
+    });
+
     testWidgets('Close leaves for home', (tester) async {
       arrange();
       await visit(tester, {'code': _code});
