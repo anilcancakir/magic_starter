@@ -116,6 +116,7 @@ void main() {
   Future<void> visit(
     WidgetTester tester, [
     Map<String, String> query = const {},
+    WindThemeData? theme,
   ]) async {
     tester.view.physicalSize = const Size(1200, 1800);
     tester.view.devicePixelRatio = 1.0;
@@ -137,7 +138,7 @@ void main() {
       MaterialApp.router(
         routerConfig: MagicRouter.instance.routerConfig,
         builder: (context, child) => WindTheme(
-          data: WindThemeData(),
+          data: theme ?? WindThemeData(),
           child: Scaffold(body: SingleChildScrollView(child: child)),
         ),
       ),
@@ -515,28 +516,108 @@ void main() {
       expect(approve.size, ButtonSize.lg);
     });
 
-    testWidgets('draws text through the semantic foreground roles', (
+    // The painted colour of the text the screen draws itself, not its
+    // className: an alias the theme lacks is dropped by Wind without a trace.
+    Color? painted(WidgetTester tester, String data) {
+      return tester
+          .widget<RichText>(
+            find.descendant(
+              of: find.byWidgetPredicate(
+                (Widget widget) => widget is WText && widget.data == data,
+              ),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .style
+          ?.color;
+    }
+
+    Future<void> expectForeground(
+      WidgetTester tester, {
+      required Color? strong,
+      required Color? muted,
+    }) async {
+      expect(painted(tester, 'BCDF-GHJK'), strong);
+      expect(painted(tester, 'tvOS - Watchools'), strong);
+      expect(
+        painted(tester, trans('magic_starter.device_approve.confirm_prompt')),
+        strong,
+      );
+      expect(
+        painted(
+          tester,
+          trans('magic_starter.device_approve.issue_country', {
+            'country': 'Germany',
+          }),
+        ),
+        muted,
+      );
+      expect(
+        painted(
+          tester,
+          trans('magic_starter.device_approve.reported_by_device'),
+        ),
+        muted,
+      );
+    }
+
+    testWidgets('a theme without the foreground aliases paints the fallback '
+        'pair', (tester) async {
+      arrange();
+      await visit(tester, {'code': _code});
+
+      final WindThemeData stock = WindThemeData();
+      await expectForeground(
+        tester,
+        strong: stock.getColor('gray', 900),
+        muted: stock.getColor('gray', 500),
+      );
+    });
+
+    testWidgets('a host that defines the foreground aliases re-skins the '
+        'screen', (tester) async {
+      arrange();
+      await visit(
+        tester,
+        {'code': _code},
+        WindThemeData(
+          aliases: {
+            'text-fg': 'text-blue-700',
+            'text-fg-muted': 'text-blue-400',
+          },
+        ),
+      );
+
+      final WindThemeData stock = WindThemeData();
+      await expectForeground(
+        tester,
+        strong: stock.getColor('blue', 700),
+        muted: stock.getColor('blue', 400),
+      );
+    });
+
+    testWidgets('Deny is off while the field holds a code not yet looked up', (
       tester,
     ) async {
       arrange(lookup: _facts(sameNetwork: false));
       await visit(tester, {'code': _code});
 
-      // The card's title and subtitle and the field's label take the auth and
-      // form themes' classes, which a host sets; everything the screen draws
-      // itself is checked.
-      final Set<String> themed = {
-        trans('magic_starter.titles.device_approve'),
-        trans('magic_starter.device_approve.subtitle'),
-        trans('magic_starter.device_approve.code_label'),
-      };
-      final Iterable<WText> drawn = tester
-          .widgetList<WText>(find.byType(WText))
-          .where((WText widget) => !themed.contains(widget.data));
-      expect(drawn, isNotEmpty);
-      for (final WText widget in drawn) {
-        expect(widget.className ?? '', isNot(contains('text-gray-')));
-        expect(widget.className ?? '', isNot(contains('text-white')));
-      }
+      MSButton deny() => tester.widget<MSButton>(
+        button('magic_starter.device_approve.deny_button'),
+      );
+      expect(deny().onPressed, isNotNull);
+
+      await tester.enterText(find.byType(EditableText), 'npqr-stvw');
+      await tester.pumpAndSettle();
+      expect(deny().onPressed, isNull);
+      await tester.tap(button('magic_starter.device_approve.deny_button'));
+      await tester.pumpAndSettle();
+      expect(posts(), isEmpty);
+
+      await tester.tap(button('magic_starter.device_approve.lookup_button'));
+      await tester.pumpAndSettle();
+      expect(deny().onPressed, isNotNull);
     });
 
     testWidgets('Close leaves for home', (tester) async {

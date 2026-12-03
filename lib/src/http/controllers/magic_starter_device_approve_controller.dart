@@ -183,6 +183,11 @@ class MagicStarterDeviceApproveController extends MagicController
       _lookedUp != null &&
       normaliseCode(codeController.text) == _lookedUp;
 
+  /// Whether Deny can be pressed: nothing is in flight and the facts on screen
+  /// still belong to the field (an empty field, as after a must-type clear,
+  /// counts).
+  bool get canDeny => !_busy && factsMatchField;
+
   /// Whether the field holds a whole code other than the one whose facts are
   /// on screen: the primary action looks it up instead of approving.
   bool get needsLookup {
@@ -228,7 +233,12 @@ class MagicStarterDeviceApproveController extends MagicController
   }
 
   /// Looks up the code in the field and shows its facts.
+  ///
+  /// Refused while an approval or denial is in flight: that decision owns the
+  /// busy state until its answer lands.
   Future<void> lookup() async {
+    if (_busy) return;
+
     // 1. A code that cannot be one never costs a request.
     final String code = normaliseCode(codeController.text);
     if (code.length != _codeLength) {
@@ -337,9 +347,12 @@ class MagicStarterDeviceApproveController extends MagicController
   }
 
   /// Denies the TV: the code is spent and the TV is told no.
+  ///
+  /// Acts on the code whose facts are on screen, so it does nothing while the
+  /// field holds another code ([canDeny]).
   Future<void> deny() async {
     final String? code = _lookedUp;
-    if (code == null || _busy) return;
+    if (code == null || !canDeny) return;
 
     final int epoch = _epoch;
     _busy = true;

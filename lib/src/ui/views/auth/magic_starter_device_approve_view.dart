@@ -1,7 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart'
-    show ButtonIntent, ButtonSize, MSButton, MSSpinner, SpinnerSize;
+    show
+        ButtonIntent,
+        ButtonSize,
+        MagicStarterTokens,
+        MSButton,
+        MSSpinner,
+        SpinnerSize;
 
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_device_approve_controller.dart';
@@ -61,6 +67,14 @@ class _MagicStarterDeviceApproveViewState
   /// A code left on screen dies with the screen.
   @override
   void onClose() => controller.forget();
+
+  // A host theme without the foreground aliases would have Wind drop a bare
+  // `text-fg`; the role falls back to the shipped pair there.
+  String get _fg =>
+      MagicStarterTokens.role(WindTheme.maybeDataOf(context), 'text-fg');
+
+  String get _fgMuted =>
+      MagicStarterTokens.role(WindTheme.maybeDataOf(context), 'text-fg-muted');
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +146,7 @@ class _MagicStarterDeviceApproveViewState
             if (showFacts)
               WText(
                 trans('magic_starter.device_approve.confirm_prompt'),
-                className: 'text-center font-medium text-fg',
+                className: 'text-center font-medium $_fg',
               ),
             _buildDecision(),
           ],
@@ -159,7 +173,7 @@ class _MagicStarterDeviceApproveViewState
           ),
         _buildDecisionButton(
           labelKey: 'magic_starter.device_approve.deny_button',
-          onPressed: controller.isBusy ? null : controller.deny,
+          onPressed: controller.canDeny ? controller.deny : null,
         ),
       ],
     );
@@ -218,11 +232,11 @@ class _MagicStarterDeviceApproveViewState
       children: [
         WText(
           trans('magic_starter.device_approve.code_label'),
-          className: 'text-sm text-fg-muted',
+          className: 'text-sm $_fgMuted',
         ),
         WText(
           controller.lookedUpCode!,
-          className: 'text-4xl font-mono font-bold tracking-widest text-fg',
+          className: 'text-4xl font-mono font-bold tracking-widest $_fg',
         ),
       ],
     );
@@ -243,20 +257,20 @@ class _MagicStarterDeviceApproveViewState
           children: [
             WText(
               trans('magic_starter.device_approve.reported_by_device'),
-              className: 'text-xs font-medium text-fg-muted',
+              className: 'text-xs font-medium $_fgMuted',
             ),
             WText(
               facts.device.isEmpty
                   ? trans('magic_starter.device_approve.unknown_device')
                   : facts.device,
-              className: 'text-lg font-semibold text-fg',
+              className: 'text-lg font-semibold $_fg',
             ),
             if (facts.reportedName != null)
               WText(
                 trans('magic_starter.device_approve.reported_name', {
                   'name': facts.reportedName!,
                 }),
-                className: 'text-sm text-fg-muted',
+                className: 'text-sm $_fgMuted',
               ),
           ],
         ),
@@ -267,19 +281,19 @@ class _MagicStarterDeviceApproveViewState
               trans('magic_starter.device_approve.issue_country', {
                 'country': facts.issueCountry ?? unknownCountry,
               }),
-              className: 'text-sm text-fg-muted',
+              className: 'text-sm $_fgMuted',
             ),
             WText(
               trans('magic_starter.device_approve.approver_country', {
                 'country': facts.approverCountry ?? unknownCountry,
               }),
-              className: 'text-sm text-fg-muted',
+              className: 'text-sm $_fgMuted',
             ),
             WText(
               trans('magic_starter.device_approve.issued', {
                 'minutes': '${controller.issuedMinutesAgo}',
               }),
-              className: 'text-sm text-fg-muted',
+              className: 'text-sm $_fgMuted',
             ),
           ],
         ),
@@ -291,7 +305,7 @@ class _MagicStarterDeviceApproveViewState
     return WDiv(
       className: 'w-full flex flex-col items-stretch gap-4',
       children: [
-        WText(trans(messageKey), className: 'text-center text-fg'),
+        WText(trans(messageKey), className: 'text-center $_fg'),
         MSButton(
           onPressed: controller.close,
           size: ButtonSize.lg,

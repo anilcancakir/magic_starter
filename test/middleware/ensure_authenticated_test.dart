@@ -86,9 +86,28 @@ void main() {
 
         middleware.redirectTarget('/auth/forgot-password');
         expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+      },
+    );
 
-        middleware.redirectTarget('/auth/device');
-        expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+    test('records nothing for the device-code TV screen while device_code is '
+        'on, which registers it as a guest route', () {
+      Config.set('magic_starter.features.device_code', true);
+      Auth.fake();
+
+      EnsureAuthenticated().redirectTarget('/auth/device');
+
+      expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+    });
+
+    test(
+      'records a host\'s own /auth/device page while device_code is off',
+      () {
+        Config.set('magic_starter.features.device_code', false);
+        Auth.fake();
+
+        EnsureAuthenticated().redirectTarget('/auth/device');
+
+        expect(MagicRouter.instance.pullIntendedUrl(), '/auth/device');
       },
     );
 

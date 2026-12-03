@@ -478,6 +478,65 @@ void main() {
     });
   });
 
+  group('a lookup while a decision is pending', () {
+    for (final String action in ['approve', 'deny']) {
+      test('is refused, and the $action keeps and then frees busy', () async {
+        final Completer<MagicResponse> slow = Completer<MagicResponse>();
+        server = Http.fake((MagicRequest request) async {
+          if (request.method == 'GET') return _facts();
+
+          return slow.future;
+        });
+        await controller.open(code: _code);
+
+        final Future<void> pending = action == 'approve'
+            ? controller.approve()
+            : controller.deny();
+        expect(controller.isBusy, isTrue);
+
+        controller.codeController.text = _otherCode;
+        await controller.lookup();
+
+        expect(sent().where((r) => r.method == 'GET'), hasLength(1));
+        expect(controller.isBusy, isTrue);
+
+        slow.complete(_noContent());
+        await pending;
+
+        expect(controller.isBusy, isFalse);
+        expect(
+          controller.status,
+          action == 'approve'
+              ? MagicStarterDeviceApproveStatus.approved
+              : MagicStarterDeviceApproveStatus.denied,
+        );
+      });
+    }
+  });
+
+  group('denying a code whose facts are hidden', () {
+    test('sends nothing while the field holds another code', () async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await controller.open(code: _code);
+      controller.codeController.text = _otherCode;
+
+      expect(controller.factsMatchField, isFalse);
+      await controller.deny();
+
+      expect(posts(), isEmpty);
+      expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+    });
+
+    test('still denies with the field cleared for typing', () async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await controller.open(code: _code);
+
+      await controller.deny();
+
+      expect(posts().single.url, _path(_code, 'deny'));
+    });
+  });
+
   group('a request that never answers', () {
     late FakeLogManager log;
 

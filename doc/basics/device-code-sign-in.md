@@ -32,6 +32,8 @@ Two controllers and two views make up the feature. `MagicStarterDeviceCodeContro
 
 Set it in `lib/config/magic_starter.dart`. Read it through `MagicStarterConfig.hasDeviceCodeFeatures()`, never an inline `Config.get`. The toggle is read when the manager is first resolved, so a `Config.set` after boot registers no view key. `MagicStarterConfig.deviceCodeRoute()` builds the TV screen's path from `routes.auth_prefix` (`/auth/device` by default), for a "Sign in with your phone" button on the login screen. `MagicStarterConfig.deviceApproveRoute()` builds the approval screen's path the same way (`/auth/device/approve` by default), for a deep link or a "Approve a TV" entry in the signed-in app.
 
+An app installed before this release has its own `assets/lang/en.json` without the new copy, and with the toggle on both screens would show raw key names. Before you turn `device_code` on, merge the `magic_starter.device_code.*` and `magic_starter.device_approve.*` keys and the two titles `magic_starter.titles.device_code` and `magic_starter.titles.device_approve` by hand from `assets/stubs/install/en.stub`: `starter:publish --tag=lang` skips an `en.json` that already exists unless you pass `--force`, which overwrites your own strings. Do the same in every other language file the app ships.
+
 The screen draws the QR code with `pretty_qr_code`, a direct dependency of the starter; a host adds nothing.
 
 <a name="the-tv-screen"></a>
