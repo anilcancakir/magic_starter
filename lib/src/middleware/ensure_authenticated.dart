@@ -6,23 +6,21 @@ import '../configuration/magic_starter_config.dart';
 ///
 /// Register as the `'auth'` alias so every gated route group (profile,
 /// teams, notifications) redirects an unauthenticated visitor. It overrides
-/// [redirectTarget] (a pre-build synchronous redirect) instead of [handle]
+/// [redirectTargetFor] (a pre-build synchronous redirect) instead of [handle]
 /// (a post-build remount): the router evaluates the redirect inside its
 /// `redirect` callback before any page builds, so an unauthenticated boot
 /// lands on the login route and the gated page never mounts.
 ///
-/// Before bouncing to login it records [location] via
-/// [MagicRouter.setIntendedUrl], so `NavigatesRoutes.navigateHome` can send
-/// the user back there once they authenticate. Nothing is recorded for the
-/// login route itself (nothing to return to) or for any other guest-only
-/// route registered in `auth_routes.dart` (register, forgot-password,
-/// reset-password, two-factor-challenge, otp, and the device-code screen while
-/// `device_code` is on): a visitor bounced off one of those cannot use it as a
-/// post-login destination either.
-///
-/// **Known limit**: [redirectTarget] receives `state.matchedLocation` (see
-/// `magic_router.dart`'s `_handleRedirect`), which carries no query string,
-/// so a recorded intent loses any `?token=...` the original link carried.
+/// Before bouncing to login it records the full navigated uri, query
+/// included, via [MagicRouter.setIntendedUrl], so
+/// `NavigatesRoutes.navigateHome` can send the user back to the exact link
+/// (a device approval's `?code=`, a `?token=`) once they authenticate. Nothing
+/// is recorded for the login route itself (nothing to return to) or for any
+/// other guest-only route registered in `auth_routes.dart` (register,
+/// forgot-password, reset-password, two-factor-challenge, otp, and the
+/// device-code screen while `device_code` is on): a visitor bounced off one of
+/// those cannot use it as a post-login destination either. Those are matched
+/// on the location, which carries no query.
 ///
 /// ```dart
 /// MagicRoute.group(
@@ -43,7 +41,7 @@ class EnsureAuthenticated extends MagicMiddleware {
   ];
 
   @override
-  String? redirectTarget(String location) {
+  String? redirectTargetFor(Uri uri, String location) {
     if (Auth.check()) return null;
 
     // Guard the login route itself so the redirect can never loop: go_router
@@ -52,7 +50,7 @@ class EnsureAuthenticated extends MagicMiddleware {
     if (location == login) return null;
 
     if (!_isGuestRoute(location)) {
-      MagicRouter.instance.setIntendedUrl(location);
+      MagicRouter.instance.setIntendedUrl(uri.toString());
     }
 
     return login;
@@ -73,8 +71,8 @@ class EnsureAuthenticated extends MagicMiddleware {
   ///
   /// Named here because a reviewer asked three times whether the branch was
   /// dead. It is dead for us and live for an adopter, and the two tests over
-  /// it call [redirectTarget] directly, so nothing shows the router reaching
-  /// it.
+  /// it call [redirectTargetFor] directly, so nothing shows the router
+  /// reaching it.
   ///
   /// The device-code TV screen counts only while `device_code` is on: with it
   /// off the starter registers nothing there, and a host may use the path for

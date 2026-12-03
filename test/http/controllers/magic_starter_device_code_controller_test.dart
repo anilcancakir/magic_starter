@@ -427,6 +427,50 @@ void main() {
 
       controller.cancel();
     });
+
+    // `remaining` notifies its listeners synchronously, inside the
+    // controller's own step, so a listener can end or replace the flow there.
+    testWidgets('a countdown listener that cancels on the first value leaves '
+        'no ticker behind', (tester) async {
+      arrange(polls: [_error('authorization_pending')]);
+      controller.remaining.addListener(controller.cancel);
+
+      controller.start();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 10));
+
+      expect(pollsSent(), 0);
+      // A ticker left running fails the test as a pending timer.
+    });
+
+    testWidgets('a countdown listener that restarts on a tick never lets the '
+        'old tick poll', (tester) async {
+      arrange(polls: [_error('authorization_pending')], interval: 2);
+      bool restarted = false;
+      void restartOnce() {
+        if (restarted || controller.secondsRemaining != 598) return;
+        restarted = true;
+        controller.start();
+      }
+
+      controller.remaining.addListener(restartOnce);
+
+      controller.start();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      expect(restarted, isTrue);
+      await tester.pump(const Duration(seconds: 2));
+
+      final List<Object?> sentCodes = [
+        for (final entry in server.recorded)
+          if (entry.$1.url == MagicStarterDeviceCodeController.tokenPath)
+            (entry.$1.data as Map<String, dynamic>)['device_code'],
+      ];
+      expect(sentCodes, [_deviceCode]);
+
+      controller.remaining.removeListener(restartOnce);
+      controller.cancel();
+    });
   });
 
   group('secrets', () {

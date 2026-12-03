@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Minimal authenticated user for the fake auth manager, mirroring the
 /// `_FakeUser` helper in `magic/test/routing/router_auth_refresh_test.dart`.
@@ -37,20 +38,29 @@ void main() {
     Auth.unfake();
   });
 
-  group('EnsureAuthenticated.redirectTarget', () {
+  group('EnsureAuthenticated.redirectTargetFor', () {
+    /// Asks [middleware] about [url] the way the router does: the full uri,
+    /// and the matched location, which carries no query.
+    String? redirect(EnsureAuthenticated middleware, String url) {
+      final Uri uri = Uri.parse(url);
+
+      return middleware.redirectTargetFor(uri, uri.path);
+    }
+
     test('redirects an unauthenticated navigation to the login route', () {
       Auth.fake();
       final middleware = EnsureAuthenticated();
 
-      expect(middleware.redirectTarget('/'), MagicStarterConfig.loginRoute());
+      expect(redirect(middleware, '/'), MagicStarterConfig.loginRoute());
     });
 
     test('allows a guest already resting on the login route (no loop)', () {
       Auth.fake();
       final middleware = EnsureAuthenticated();
 
+      expect(redirect(middleware, MagicStarterConfig.loginRoute()), isNull);
       expect(
-        middleware.redirectTarget(MagicStarterConfig.loginRoute()),
+        redirect(middleware, '${MagicStarterConfig.loginRoute()}?next=/x'),
         isNull,
       );
     });
@@ -59,8 +69,8 @@ void main() {
       Auth.fake(user: _fakeUser());
       final middleware = EnsureAuthenticated();
 
-      expect(middleware.redirectTarget('/'), isNull);
-      expect(middleware.redirectTarget('/monitors'), isNull);
+      expect(redirect(middleware, '/'), isNull);
+      expect(redirect(middleware, '/monitors'), isNull);
     });
 
     test('records the requested location as the intended URL before bouncing '
@@ -68,10 +78,30 @@ void main() {
       Auth.fake();
       final middleware = EnsureAuthenticated();
 
-      middleware.redirectTarget('/incidents/123');
+      redirect(middleware, '/incidents/123');
 
       expect(MagicRouter.instance.hasIntendedUrl, isTrue);
       expect(MagicRouter.instance.pullIntendedUrl(), '/incidents/123');
+    });
+
+    test('records the query with the location, so a link survives the '
+        'sign-in', () {
+      Auth.fake();
+
+      redirect(EnsureAuthenticated(), '/auth/device/approve?code=ABC');
+
+      expect(
+        MagicRouter.instance.pullIntendedUrl(),
+        '/auth/device/approve?code=ABC',
+      );
+    });
+
+    test('records nothing for a guest-only route that carries a query', () {
+      Auth.fake();
+
+      redirect(EnsureAuthenticated(), '/auth/reset-password?token=t');
+
+      expect(MagicRouter.instance.hasIntendedUrl, isFalse);
     });
 
     test(
@@ -81,10 +111,10 @@ void main() {
         Auth.fake();
         final middleware = EnsureAuthenticated();
 
-        middleware.redirectTarget('/auth/register');
+        redirect(middleware, '/auth/register');
         expect(MagicRouter.instance.hasIntendedUrl, isFalse);
 
-        middleware.redirectTarget('/auth/forgot-password');
+        redirect(middleware, '/auth/forgot-password');
         expect(MagicRouter.instance.hasIntendedUrl, isFalse);
       },
     );
@@ -94,7 +124,7 @@ void main() {
       Config.set('magic_starter.features.device_code', true);
       Auth.fake();
 
-      EnsureAuthenticated().redirectTarget('/auth/device');
+      redirect(EnsureAuthenticated(), '/auth/device');
 
       expect(MagicRouter.instance.hasIntendedUrl, isFalse);
     });
@@ -105,7 +135,7 @@ void main() {
         Config.set('magic_starter.features.device_code', false);
         Auth.fake();
 
-        EnsureAuthenticated().redirectTarget('/auth/device');
+        redirect(EnsureAuthenticated(), '/auth/device');
 
         expect(MagicRouter.instance.pullIntendedUrl(), '/auth/device');
       },
@@ -115,7 +145,7 @@ void main() {
         'to after signing in', () {
       Auth.fake();
 
-      EnsureAuthenticated().redirectTarget('/auth/device/approve');
+      redirect(EnsureAuthenticated(), '/auth/device/approve');
 
       expect(MagicRouter.instance.pullIntendedUrl(), '/auth/device/approve');
     });
@@ -124,9 +154,38 @@ void main() {
       Auth.fake(user: _fakeUser());
       final middleware = EnsureAuthenticated();
 
-      middleware.redirectTarget('/monitors');
+      redirect(middleware, '/monitors');
 
       expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+    });
+  });
+
+  // Through the real router: the redirect is evaluated inside go_router's
+  // `redirect` callback, and the sign-in lands through `navigateHome`.
+  group('a signed-out visit to a link with a query', () {
+    testWidgets('signs in and comes back to the link, query included', (
+      tester,
+    ) async {
+      Auth.fake();
+      Kernel.registerAll({'auth': () => EnsureAuthenticated()});
+      MagicRoute.page(
+        MagicStarterConfig.loginRoute(),
+        () => const Text('login-page'),
+      );
+      MagicRoute.page('/approve', () => const _CodeEcho()).middleware(['auth']);
+      MagicRouter.instance.setInitialLocation('/approve?code=ABC');
+
+      await tester.pumpWidget(
+        MaterialApp.router(routerConfig: MagicRouter.instance.routerConfig),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('login-page'), findsOneWidget);
+
+      await Auth.login({'token': 't'}, _fakeUser());
+      _Home().navigateHome();
+      await tester.pumpAndSettle();
+
+      expect(find.text('code=ABC'), findsOneWidget);
     });
   });
 
@@ -176,3 +235,18 @@ void main() {
     });
   });
 }
+
+/// Shows the `code` query of the page it sits in.
+class _CodeEcho extends StatelessWidget {
+  const _CodeEcho();
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'code=${MagicRouter.instance.queryParameterOf(context, 'code')}',
+    );
+  }
+}
+
+/// The post-sign-in seam every starter controller lands through.
+class _Home with NavigatesRoutes {}

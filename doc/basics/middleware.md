@@ -13,7 +13,7 @@ The two route guards the starter ships, `EnsureAuthenticated` and `RedirectIfAut
 <a name="introduction"></a>
 ## Introduction
 
-`EnsureAuthenticated` blocks a signed-out visitor from a protected route, and `RedirectIfAuthenticated` blocks a signed-in visitor from a guest-only page such as the login form. Both extend `MagicMiddleware` and override `redirectTarget`, so the redirect resolves inside the router's `redirect` callback before any page builds; the destination view mounts exactly once instead of building the gated page and then remounting.
+`EnsureAuthenticated` blocks a signed-out visitor from a protected route, and `RedirectIfAuthenticated` blocks a signed-in visitor from a guest-only page such as the login form. Both extend `MagicMiddleware` and override a redirect hook (`redirectTargetFor` for `EnsureAuthenticated`, which needs the query, and `redirectTarget` for `RedirectIfAuthenticated`), so the redirect resolves inside the router's `redirect` callback before any page builds; the destination view mounts exactly once instead of building the gated page and then remounting.
 
 <a name="registering-the-aliases"></a>
 ## Registering the Aliases
@@ -39,7 +39,7 @@ Call `registerMiddleware()` once from your bootstrap, before the router builds i
 
 Redirects an unauthenticated visitor to `MagicStarterConfig.loginRoute()`. It leaves the login route itself alone so the redirect can never loop: `go_router` raises past five successive redirects.
 
-Before it redirects, it records the location it bounced as the router's intended url (`MagicRouter.setIntendedUrl`), so a successful sign-in lands there through `navigateHome()`. Nothing is recorded for the login route or for the guest-only auth pages (register, forgot and reset password, two-factor challenge, OTP, and the device-code screen at `/auth/device` while `device_code` is on; with it off the path is recorded like any other, since a host may use it for its own page). The location carries no query string, so a recorded intent loses a `?token=...` the original link had (and the `?code=` of a device approval link: the phone returns to an empty code field).
+Before it redirects, it records the link it bounced, query included, as the router's intended url (`MagicRouter.setIntendedUrl`), so a successful sign-in lands there through `navigateHome()`: a `?token=...` survives the sign-in, and so does the `?code=` of a device approval link. Nothing is recorded for the login route or for the guest-only auth pages (register, forgot and reset password, two-factor challenge, OTP, and the device-code screen at `/auth/device` while `device_code` is on; with it off the path is recorded like any other, since a host may use it for its own page). Those are matched on the path alone, so a query does not change the answer. It needs `magic` 1.4.0, whose `redirectTargetFor` hands a guard the full uri.
 
 ```dart
 MagicRoute.group(
@@ -92,7 +92,7 @@ If a route names an alias that was never registered, the router throws a `StateE
 | Forgetting to register `auth` or `guest` | The router refuses to build with a `StateError` that names each route and the missing alias. Register both before the router builds. |
 | Assuming the installed Kernel uses the package classes | `starter:install` writes `lib/app/middleware/ensure_authenticated.dart` and `redirect_if_authenticated.dart` and registers those. They are plain `handle`-based copies: they redirect after the build, do not record an intended url and do not exempt a guest session. Delete them and register the package classes to get the behaviour on this page. |
 | Using a different alias name | The starter's route groups look up `auth` and `guest` literally; any other name leaves them unregistered. |
-| Expecting the intended url to keep a query string | `redirectTarget` receives the matched location without its query, so a `?token=...` is lost. |
+| Overriding `redirectTarget` in a subclass of `EnsureAuthenticated` | The class overrides `redirectTargetFor`, which the router calls; a `redirectTarget` override there is never reached. Override `redirectTargetFor` and call `super`. |
 | Putting the guest guard on the verify-email or handoff route | Those routes are deliberately outside `guest`: a signed-in reader would be sent home before the link was replayed. |
 
 <a name="related-documentation"></a>

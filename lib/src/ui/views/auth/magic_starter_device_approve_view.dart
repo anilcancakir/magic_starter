@@ -52,13 +52,17 @@ class _MagicStarterDeviceApproveViewState
   /// The location this screen last opened on.
   Uri? _opened;
 
+  /// Whether the identity prompt [_approve] opened is still up.
+  bool _prompting = false;
+
   // The route state cannot be read in initState, and the lookup notifies the
   // controller's listeners, which cannot happen inside this frame: it starts
   // after it.
   //
   // A move to this route that changes only the query rebuilds the page rather
   // than remounting it, so a new location is a new visit and opens afresh;
-  // any other dependency (the theme, the window size) keeps the visit.
+  // any other dependency (the theme, the window size) keeps the visit. A
+  // prompt opened for the last visit's code closes with it.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -68,7 +72,16 @@ class _MagicStarterDeviceApproveViewState
 
     final String? code = location.queryParameters['code'];
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) controller.open(code: code);
+      if (!mounted) return;
+      if (_prompting) {
+        // Both the dialog and the sheet form of the prompt are popup routes
+        // on the root navigator.
+        Navigator.of(
+          context,
+          rootNavigator: true,
+        ).popUntil((Route<dynamic> route) => route is! PopupRoute);
+      }
+      controller.open(code: code);
     });
   }
 
@@ -330,25 +343,43 @@ class _MagicStarterDeviceApproveViewState
   /// Approves, and on a 423 asks who is approving and sends it again with the
   /// proof the account can give. The prompt stays open on a refused proof and
   /// closes on any other end, the controller's error then on the page.
+  ///
+  /// The prompt belongs to the code and the visit it was opened for: a proof
+  /// given after either moved (another `code` in the route) is never sent, and
+  /// the prompt closes.
   Future<void> _approve() async {
+    final String? code = controller.lookedUpCode;
+    final Uri? visit = _opened;
+    bool stillShown() =>
+        mounted && _opened == visit && controller.lookedUpCode == code;
+
     final MagicStarterDeviceApproveOutcome outcome = await controller.approve();
-    if (outcome != MagicStarterDeviceApproveOutcome.needsProof || !mounted) {
+    if (outcome != MagicStarterDeviceApproveOutcome.needsProof ||
+        !mounted ||
+        !stillShown()) {
       return;
     }
 
-    await confirmIdentity(
-      context,
-      title: trans('magic_starter.device_approve.step_up_title'),
-      description: trans('magic_starter.device_approve.step_up_description'),
-      attempt: (Map<String, String> proof) async {
-        final MagicStarterDeviceApproveOutcome next = await controller.approve(
-          proof: proof,
-        );
-        if (next != MagicStarterDeviceApproveOutcome.needsProof) return null;
+    _prompting = true;
+    try {
+      await confirmIdentity(
+        context,
+        title: trans('magic_starter.device_approve.step_up_title'),
+        description: trans('magic_starter.device_approve.step_up_description'),
+        attempt: (Map<String, String> proof) async {
+          // Answering null closes the prompt; the proof goes nowhere.
+          if (!stillShown()) return null;
 
-        return controller.proofError ??
-            trans('magic_starter.device_approve.proof_refused');
-      },
-    );
+          final MagicStarterDeviceApproveOutcome next = await controller
+              .approve(proof: proof);
+          if (next != MagicStarterDeviceApproveOutcome.needsProof) return null;
+
+          return controller.proofError ??
+              trans('magic_starter.device_approve.proof_refused');
+        },
+      );
+    } finally {
+      _prompting = false;
+    }
   }
 }

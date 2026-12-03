@@ -668,6 +668,31 @@ void main() {
       expect(posts().last.data, {'entry': 'link'});
     });
 
+    // The prompt was opened to approve one code: a move to another code must
+    // not let the proof given in it approve the other device.
+    testWidgets('a new code while the step-up prompt is open closes it and '
+        'sends no proof', (tester) async {
+      arrange(
+        writes: [
+          Http.response({'error': 'step_up_required'}, 423),
+          Http.response(null, 204),
+        ],
+      );
+      await visit(tester, {'code': _code});
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MagicStarterPasswordConfirmDialog), findsOneWidget);
+
+      MagicRoute.to('/auth/device/approve', query: {'code': 'NPQRSTVW'});
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MagicStarterPasswordConfirmDialog), findsNothing);
+      expect(posts(), hasLength(1));
+      expect(posts().single.url, '/auth/device/$_code/approve');
+      expect(text('magic_starter.device_approve.approved'), findsNothing);
+      expect(find.text('NPQR-STVW'), findsOneWidget);
+    });
+
     testWidgets('a theme change while the facts are up keeps them', (
       tester,
     ) async {

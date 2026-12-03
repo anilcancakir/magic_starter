@@ -148,11 +148,16 @@ class MagicStarterDeviceCodeController extends MagicController
       _userCode = userCode;
       _verificationUri = verificationUri;
       _verificationUriComplete = verificationUriComplete;
-      _remaining.value = expiresIn;
       _interval = interval;
-      // The ticker starts now, so its ticks are whole seconds from the issue.
       _untilPoll = interval;
       _status = MagicStarterDeviceCodeStatus.waiting;
+
+      // 3. Publishing the countdown runs its listeners right here, and one may
+      //    cancel or restart the flow: no ticker for a flow already left.
+      _remaining.value = expiresIn;
+      if (epoch != _epoch) return;
+
+      // The ticker starts now, so its ticks are whole seconds from the issue.
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick(epoch));
     } else {
       _status = MagicStarterDeviceCodeStatus.failed;
@@ -224,17 +229,22 @@ class MagicStarterDeviceCodeController extends MagicController
     return defaultTargetPlatform.name;
   }
 
+  /// One second of the countdown. Setting [_remaining] runs its listeners
+  /// synchronously, and one may cancel or restart the flow, so the epoch is
+  /// read again before the tick acts on a flow that may be gone.
   void _tick(int epoch) {
     if (epoch != _epoch) return;
 
     if (_remaining.value <= 1) {
       _remaining.value = 0;
-      _end(MagicStarterDeviceCodeStatus.expired);
+      if (epoch == _epoch) _end(MagicStarterDeviceCodeStatus.expired);
 
       return;
     }
 
     _remaining.value--;
+    if (epoch != _epoch) return;
+
     _untilPoll--;
     if (_untilPoll <= 0 && !_polling) unawaited(_poll(epoch));
   }
