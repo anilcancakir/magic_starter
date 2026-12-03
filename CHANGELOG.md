@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-03
+
 ### Fixed
 
 - **A sign-in that a gated link bounced now returns to the link with its query.** `EnsureAuthenticated` overrode `redirectTarget`, which receives the matched location without its query, so the intended url it recorded dropped a `?token=...`, and a signed-out phone opening a device approval link came back to an empty code field. It now overrides `redirectTargetFor`, records the full uri (`?code=ABC` included) through `MagicRouter.setIntendedUrl`, and still matches the login route and the guest-only auth routes on the path alone. The `magic` floor rises to `^1.4.0`, the release that adds the hook. A host subclass that overrode `redirectTarget` on `EnsureAuthenticated` is no longer reached and has to override `redirectTargetFor`. `pubspec.yaml`, `lib/src/middleware/ensure_authenticated.dart`, `test/middleware/ensure_authenticated_test.dart`, `doc/basics/middleware.md`, `doc/basics/device-code-sign-in.md`, `doc/getting-started/installation.md`, `README.md`, `llms.txt`, `skills/magic-starter/`
