@@ -379,6 +379,18 @@ void main() {
       expect(posts().single.url, _path(_code, 'deny'));
     });
 
+    test('a decided code cannot be denied again', () async {
+      arrange();
+      await controller.open(code: _code);
+      await controller.deny();
+
+      expect(controller.canDeny, isFalse);
+      await controller.deny();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.denied);
+      expect(posts(), hasLength(1));
+    });
+
     test(
       'a route code from another network is denied with the code it held',
       () async {

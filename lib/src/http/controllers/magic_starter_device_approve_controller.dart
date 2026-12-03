@@ -183,10 +183,13 @@ class MagicStarterDeviceApproveController extends MagicController
       _lookedUp != null &&
       normaliseCode(codeController.text) == _lookedUp;
 
-  /// Whether Deny can be pressed: nothing is in flight and the facts on screen
-  /// still belong to the field (an empty field, as after a must-type clear,
-  /// counts).
-  bool get canDeny => !_busy && factsMatchField;
+  /// Whether Deny can be pressed: the code is still undecided, nothing is in
+  /// flight and the facts on screen still belong to the field (an empty field,
+  /// as after a must-type clear, counts).
+  bool get canDeny =>
+      _status == MagicStarterDeviceApproveStatus.ready &&
+      !_busy &&
+      factsMatchField;
 
   /// Whether the field holds a whole code other than the one whose facts are
   /// on screen: the primary action looks it up instead of approving.
