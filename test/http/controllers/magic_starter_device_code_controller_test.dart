@@ -296,6 +296,20 @@ void main() {
       expect(pollsSent(), 1);
     });
 
+    testWidgets('a sign-in that throws past the body read ends in failed', (
+      tester,
+    ) async {
+      MagicStarter.useUserModel(
+        (Map<String, dynamic> data) => throw const FormatException('bad user'),
+      );
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+    });
+
     testWidgets('the countdown reaching zero expires the code', (tester) async {
       arrange(
         polls: [_error('authorization_pending')],

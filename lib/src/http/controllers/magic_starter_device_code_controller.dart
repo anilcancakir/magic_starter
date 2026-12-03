@@ -295,19 +295,20 @@ class MagicStarterDeviceCodeController extends MagicController
     }
   }
 
-  /// Concludes an approved poll's [body]; `false` when it does not read as a
-  /// session. The ticker is already stopped, so a body the shared sign-in path
-  /// throws on (a `data` that is not a map) has to end the flow here, or the
-  /// screen would wait with nothing left to drive it.
+  /// Concludes an approved poll's [body]; `false` when it does not end in a
+  /// session. The ticker is already stopped, so anything the shared sign-in
+  /// path throws (a `data` that is not a map, a host user factory or
+  /// `Auth.login` failing) has to end the flow here as failed, with "Get a new
+  /// code", or the screen would wait with nothing left to drive it.
   Future<bool> _completeSession(Object? body) async {
     if (body is! Map<String, dynamic>) return false;
 
     try {
       return await completeSignIn(body);
-    } on TypeError catch (error) {
+    } catch (error) {
       Log.warning(
-        '[MagicStarterDeviceCodeController] the session answer did not read '
-        '(${error.runtimeType}).',
+        '[MagicStarterDeviceCodeController] the session answer did not '
+        'conclude (${error.runtimeType}).',
       );
 
       return false;
