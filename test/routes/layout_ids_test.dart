@@ -34,7 +34,12 @@ void main() {
     registerMagicStarterTeamRoutes();
     registerMagicStarterNotificationRoutes();
 
-    final layouts = MagicRouter.instance.mergedLayouts;
+    // The invitation page is the one team route in the guest card layout,
+    // since it is open without a session; every signed-in page shares the app
+    // shell.
+    final layouts = MagicRouter.instance.mergedLayouts
+        .where((layout) => layout.id != null)
+        .toList();
     expect(layouts, hasLength(1));
     expect(layouts.single.id, MagicStarterLayoutIds.app);
 
@@ -42,5 +47,6 @@ void main() {
     expect(paths, contains(MagicStarterConfig.settingsHubRoute()));
     expect(paths, contains('${MagicStarterConfig.teamsPrefix()}/create'));
     expect(paths, contains(MagicStarterConfig.notificationsRoute()));
+    expect(paths, isNot(contains('/invitations/:token/accept')));
   });
 }

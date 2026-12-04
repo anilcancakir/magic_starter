@@ -33,7 +33,16 @@ void registerMagicStarterTeamRoutes() {
         '${MagicStarterConfig.teamsPrefix()}/settings',
         MagicStarterTeamController.instance.edit,
       ).title('magic_starter.titles.team_settings').stacked();
+    },
+  );
 
+  // Without `auth`, and in the guest card layout rather than `layout.app`,
+  // which needs a session: a signed-out invitee sees the invitation first and
+  // signs in or registers from it, and a signed-in one accepts in place.
+  MagicRoute.group(
+    layout: (child) =>
+        MagicStarter.view.makeLayout('layout.guest', child: child),
+    routes: () {
       MagicRoute.page(
             '/invitations/:token/accept',
             MagicStarterTeamController.instance.acceptInvitation,

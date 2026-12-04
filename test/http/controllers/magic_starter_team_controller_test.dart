@@ -708,6 +708,278 @@ void main() {
         expect(result, isFalse);
         expect(controller.isSuccess, isFalse);
       });
+
+      test('posts no body until the mismatch is confirmed', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 200,
+          data: {},
+        );
+
+        await controller.doAcceptInvitation(token: 'abc123');
+        await controller.doAcceptInvitation(
+          token: 'abc123',
+          confirmEmailMismatch: true,
+        );
+
+        final posts = mockDriver.calls
+            .where((c) => c.method == 'POST')
+            .toList();
+        expect(posts, hasLength(2));
+        expect(posts.first.data, isNull);
+        expect(posts.last.data, {'confirm_email_mismatch': true});
+      });
+
+      test('success drops an intended url that points back at the '
+          'invitation', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 200,
+          data: {
+            'data': {'team_id': 7},
+            'message': 'Joined',
+          },
+        );
+        MagicRouter.instance.setIntendedUrl('/invitations/abc123/accept');
+
+        await controller.doAcceptInvitation(token: 'abc123');
+
+        expect(MagicRouter.instance.pullIntendedUrl(), isNull);
+      });
+
+      test('success keeps an intended url that points elsewhere', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 200,
+          data: {},
+        );
+        MagicRouter.instance.setIntendedUrl('/monitors/42');
+
+        await controller.doAcceptInvitation(token: 'abc123');
+
+        expect(MagicRouter.instance.pullIntendedUrl(), '/monitors/42');
+      });
+
+      test('409 email_mismatch asks for confirmation, not an error', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 409,
+          data: {
+            'code': 'email_mismatch',
+            'requires_confirmation': true,
+            'masked_email': 'a***@example.com',
+            'message': 'This invitation was sent to another address.',
+          },
+        );
+
+        final result = await controller.doAcceptInvitation(token: 'abc123');
+
+        expect(result, isFalse);
+        expect(
+          controller.invitationIssue,
+          MagicStarterInvitationIssue.emailMismatch,
+        );
+        expect(controller.invitationMaskedEmail, 'a***@example.com');
+        expect(controller.isError, isFalse);
+        expect(mockGuard.restoreCalled, isFalse);
+      });
+
+      test('403 wrong_email surfaces the server message', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 403,
+          data: {
+            'code': 'wrong_email',
+            'message': 'Sign in with the invited address.',
+          },
+        );
+
+        final result = await controller.doAcceptInvitation(
+          token: 'abc123',
+          confirmEmailMismatch: true,
+        );
+
+        expect(result, isFalse);
+        expect(
+          controller.invitationIssue,
+          MagicStarterInvitationIssue.wrongEmail,
+        );
+        expect(controller.isError, isTrue);
+        expect(
+          controller.rxStatus.message,
+          'Sign in with the invited address.',
+        );
+      });
+
+      test('410 marks the invitation expired', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 410,
+          data: {'code': 'expired', 'message': 'Expired'},
+        );
+
+        final result = await controller.doAcceptInvitation(token: 'abc123');
+
+        expect(result, isFalse);
+        expect(controller.invitationIssue, MagicStarterInvitationIssue.expired);
+        expect(controller.isError, isTrue);
+      });
+
+      test('404 marks the invitation not found', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 404,
+          data: {'message': 'Not Found'},
+        );
+
+        final result = await controller.doAcceptInvitation(token: 'abc123');
+
+        expect(result, isFalse);
+        expect(
+          controller.invitationIssue,
+          MagicStarterInvitationIssue.notFound,
+        );
+      });
+
+      test('a retry after a 409 clears the mismatch on success', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 409,
+          data: {
+            'code': 'email_mismatch',
+            'requires_confirmation': true,
+            'masked_email': 'a***@example.com',
+          },
+        );
+        await controller.doAcceptInvitation(token: 'abc123');
+
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 200,
+          data: {},
+        );
+        final result = await controller.doAcceptInvitation(
+          token: 'abc123',
+          confirmEmailMismatch: true,
+        );
+
+        expect(result, isTrue);
+        expect(controller.invitationIssue, isNull);
+      });
+    });
+
+    // ---------------------------------------------------------------------
+    // fetchInvitationPreview
+    // ---------------------------------------------------------------------
+
+    group('fetchInvitationPreview', () {
+      test('200 exposes the team, inviter and invited email', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123',
+          statusCode: 200,
+          data: {
+            'data': {
+              'team': {'name': 'Acme'},
+              'inviter': {'name': 'Ada'},
+              'email': 'grace@example.com',
+              'role': 'admin',
+              'expires_at': '2026-12-11T00:00:00Z',
+            },
+          },
+        );
+
+        await controller.fetchInvitationPreview('abc123');
+
+        final preview = controller.invitationPreview;
+        expect(preview, isNotNull);
+        expect(preview!.teamName, 'Acme');
+        expect(preview.inviterName, 'Ada');
+        expect(preview.email, 'grace@example.com');
+        expect(preview.role, 'admin');
+        expect(controller.invitationIssue, isNull);
+        expect(controller.isError, isFalse);
+        expect(mockDriver.calls.map((c) => '${c.method} ${c.url}'), [
+          'GET /invitations/abc123',
+        ]);
+      });
+
+      test('200 without an inviter leaves the inviter null', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123',
+          statusCode: 200,
+          data: {
+            'data': {
+              'team': {'name': 'Acme'},
+              'inviter': null,
+              'email': 'grace@example.com',
+              'role': 'member',
+              'expires_at': null,
+            },
+          },
+        );
+
+        await controller.fetchInvitationPreview('abc123');
+
+        expect(controller.invitationPreview?.inviterName, isNull);
+      });
+
+      test('404 marks the invitation not found', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123',
+          statusCode: 404,
+          data: {'message': 'Not Found'},
+        );
+
+        await controller.fetchInvitationPreview('abc123');
+
+        expect(controller.invitationPreview, isNull);
+        expect(
+          controller.invitationIssue,
+          MagicStarterInvitationIssue.notFound,
+        );
+        expect(controller.isError, isTrue);
+      });
+
+      test('410 marks the invitation expired', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123',
+          statusCode: 410,
+          data: {'code': 'expired', 'message': 'Expired'},
+        );
+
+        await controller.fetchInvitationPreview('abc123');
+
+        expect(controller.invitationPreview, isNull);
+        expect(controller.invitationIssue, MagicStarterInvitationIssue.expired);
+      });
+
+      test('another failure is an error without an issue', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123',
+          statusCode: 500,
+          data: {},
+        );
+
+        await controller.fetchInvitationPreview('abc123');
+
+        expect(controller.invitationPreview, isNull);
+        expect(controller.invitationIssue, isNull);
+        expect(controller.isError, isTrue);
+      });
+    });
+
+    // ---------------------------------------------------------------------
+    // useAnotherAccount
+    // ---------------------------------------------------------------------
+
+    group('useAnotherAccount', () {
+      test('signs the current account out', () async {
+        signIn();
+
+        await controller.useAnotherAccount('abc123');
+
+        expect(mockGuard.logoutCalled, isTrue);
+      });
     });
 
     // ---------------------------------------------------------------------
