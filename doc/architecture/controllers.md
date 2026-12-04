@@ -18,7 +18,7 @@ A view renders state and forwards user input; the controller calls the backend, 
 
 | Mixin | Provides |
 |:------|:---------|
-| `NavigatesRoutes` | `navigateTo(path, {query})` and `navigateHome()`, which are no-ops while no navigator is mounted and send the user to the intended URL or `routes.home` |
+| `NavigatesRoutes` | `navigateTo(path, {query})` and `navigateHome()`, which are no-ops while no navigator is mounted and send the user to the intended URL or `routes.home`; `forgetIntendedPath(path)` drops the stored intended URL when its path is `path` and keeps any other, for a flow that already did what the URL was going to do (a join through an invitation) |
 | `CompletesSignIn` | `completeSignIn(...)`, the one way a sign-in concludes (password, social, two-factor challenge, OTP, guest, handoff), which also announces a cancelled account deletion |
 
 Notification preferences state moved with the notification UI: `NotificationPreferencesController` lives in `magic_notifications` and follows the same lazy-singleton shape.
@@ -50,7 +50,7 @@ class MagicStarterAuthController extends MagicController
 | `MagicStarterNewsletterController` | `MagicStateMixin` | `ValidatesRequests` |
 | `MagicStarterAnalyticsPreferenceController` | `MagicStateMixin` | `ValidatesRequests`, `SessionScoped` |
 | `MagicStarterReleasesController` | `MagicStateMixin<MagicStarterReleaseFeed>` | none |
-| `MagicStarterTeamController` | `MagicStateMixin<bool>` | `ValidatesRequests`, `SessionScoped` |
+| `MagicStarterTeamController` | `MagicStateMixin<bool>` | `ValidatesRequests`, `NavigatesRoutes`, `SessionScoped` |
 | `MagicStarterSupportController` | none | `ValidatesRequests`, `SessionScoped` |
 | `MagicStarterFeedbackController` | none | `ValidatesRequests`, `SessionScoped` |
 

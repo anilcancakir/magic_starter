@@ -42,7 +42,7 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | Key | Default |
 |:----|:--------|
 | `layout.app` | `MagicStarterAppLayout`: sidebar with brand, navigation and user menu from `navigationBreakpoint` up (icon rail between it and `sidebarExpandedBreakpoint`), drawer and bottom bar below it; the notification bell and polling when `notifications` is on |
-| `layout.guest` | `MagicStarterGuestLayout`: a centred, scrolling column for the auth pages |
+| `layout.guest` | `MagicStarterGuestLayout`: a centred, scrolling column for the auth pages and the public invitation page |
 | `modal.confirm` | `MagicStarterConfirmDialog` (`ConfirmDialogVariant.primary`, `danger`, `warning`) |
 | `modal.password_confirm` | `MagicStarterPasswordConfirmDialog` |
 | `modal.two_factor` | `MagicStarterTwoFactorModal` |
