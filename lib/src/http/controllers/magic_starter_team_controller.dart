@@ -571,7 +571,9 @@ class MagicStarterTeamController extends MagicController
       await Auth.restore();
       Magic.toast(trans('teams.invite_accepted'));
       setSuccess(true);
-      _forgetIntendedInvitation(token);
+      // A sign-in that came through this invitation stored it as the intended
+      // url, and landing back on a spent invitation would be a dead end.
+      forgetIntendedPath(MagicStarterConfig.invitationAcceptRoute(token));
       navigateHome();
       return true;
     } catch (e, stackTrace) {
@@ -640,20 +642,6 @@ class MagicStarterTeamController extends MagicController
     }
 
     handleApiError(response, fallback: trans('teams.accept_invite_failed'));
-  }
-
-  /// Drops the stored intended url when it is the invitation behind [token]:
-  /// a sign-in that came through this invitation stored it, and landing back
-  /// on an accepted invitation would be a dead end.
-  void _forgetIntendedInvitation(String token) {
-    final MagicRouter router = MagicRouter.instance;
-    final String? intended = router.pullIntendedUrl();
-    if (intended == null) return;
-
-    final String? path = Uri.tryParse(intended)?.path;
-    if (path == MagicStarterConfig.invitationAcceptRoute(token)) return;
-
-    router.setIntendedUrl(intended);
   }
 
   /// Drops the previous session's team members and invitations, re-points

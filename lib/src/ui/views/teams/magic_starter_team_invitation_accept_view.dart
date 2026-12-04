@@ -443,8 +443,9 @@ class _MagicStarterTeamInvitationAcceptViewState
     return MSButton(
       onPressed: onPressed,
       intent: ButtonIntent.secondary,
-      size: ButtonSize.lg,
-      className: 'w-full',
+      // The auth screens' secondary choice, so a host's auth theme reaches it.
+      size: ButtonSize.md,
+      className: MagicStarter.authTheme.guestButtonClassName,
       child: WText(label, className: 'text-center'),
     );
   }

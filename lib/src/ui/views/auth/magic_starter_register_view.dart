@@ -66,10 +66,18 @@ class _MagicStarterRegisterViewState
     // throws there.
     if (GoRouter.maybeOf(context) == null) return;
 
-    MagicStarterNextPath.remember(
-      MagicRouter.instance.queryParameterOf(context, 'next'),
-    );
+    final MagicRouter router = MagicRouter.instance;
+    MagicStarterNextPath.remember(router.queryParameterOf(context, 'next'));
+
+    // An invitation link sends `email` and `invitation`: the address it was
+    // sent to fills the form, and the token lets the server verify that
+    // address and join the team when the visitor keeps it.
+    final String? email = router.queryParameterOf(context, 'email');
+    if (email != null && email.isNotEmpty) form.set('email', email);
+    _invitation = router.queryParameterOf(context, 'invitation');
   }
+
+  String? _invitation;
 
   @override
   void onClose() => form.dispose();
@@ -81,6 +89,7 @@ class _MagicStarterRegisterViewState
       name: form.get('name'),
       email: form.get('email'),
       phone: form.get('phone'),
+      invitation: _invitation,
       subscribeNewsletter: _subscribeNewsletter,
       password: form.get('password'),
       passwordConfirmation: form.get('password_confirmation'),

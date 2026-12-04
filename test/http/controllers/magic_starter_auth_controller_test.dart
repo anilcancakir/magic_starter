@@ -546,6 +546,94 @@ void main() {
         expect(mockGuard.lastLoginData, isNull);
       });
 
+      group('through an invitation', () {
+        setUp(() => Config.set('magic_starter.features.teams', true));
+        tearDown(() => Config.set('magic_starter.features.teams', null));
+
+        void respondRegistered({Map<String, dynamic>? joinedTeam}) {
+          mockDriver.mockResponse(
+            statusCode: 201,
+            data: {
+              'data': {
+                'token': 'reg-token',
+                'user': {'id': 2, 'name': 'Bob', 'email': 'bob@example.com'},
+              },
+              'joined_team': ?joinedTeam,
+            },
+          );
+        }
+
+        test('sends the invitation token with the registration', () async {
+          respondRegistered();
+
+          await controller.doRegister(
+            name: 'Bob',
+            email: 'bob@example.com',
+            invitation: 'inv-token',
+            password: 'secret123',
+            passwordConfirmation: 'secret123',
+          );
+
+          expect(mockDriver.lastData?['invitation'], equals('inv-token'));
+        });
+
+        test('sends no invitation while teams are off', () async {
+          Config.set('magic_starter.features.teams', false);
+          respondRegistered();
+
+          await controller.doRegister(
+            name: 'Bob',
+            email: 'bob@example.com',
+            invitation: 'inv-token',
+            password: 'secret123',
+            passwordConfirmation: 'secret123',
+          );
+
+          expect(
+            (mockDriver.lastData as Map).containsKey('invitation'),
+            isFalse,
+          );
+        });
+
+        test(
+          'a joined team drops the intended url back to the invitation',
+          () async {
+            MagicRouter.instance.setIntendedUrl(
+              '/invitations/inv-token/accept',
+            );
+            respondRegistered(joinedTeam: {'id': 't-1', 'name': 'YTC'});
+
+            await controller.doRegister(
+              name: 'Bob',
+              email: 'bob@example.com',
+              invitation: 'inv-token',
+              password: 'secret123',
+              passwordConfirmation: 'secret123',
+            );
+
+            expect(MagicRouter.instance.pullIntendedUrl(), isNull);
+          },
+        );
+
+        test('without a joined team the invitation stays the way on', () async {
+          MagicRouter.instance.setIntendedUrl('/invitations/inv-token/accept');
+          respondRegistered();
+
+          await controller.doRegister(
+            name: 'Bob',
+            email: 'bob@example.com',
+            invitation: 'inv-token',
+            password: 'secret123',
+            passwordConfirmation: 'secret123',
+          );
+
+          expect(
+            MagicRouter.instance.pullIntendedUrl(),
+            equals('/invitations/inv-token/accept'),
+          );
+        });
+      });
+
       test('failure (422) — sets error state with validation errors', () async {
         mockDriver.mockResponse(
           statusCode: 422,

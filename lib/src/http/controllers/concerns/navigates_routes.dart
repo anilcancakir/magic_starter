@@ -54,6 +54,21 @@ mixin NavigatesRoutes {
 
     navigateTo(target);
   }
+
+  /// Drops the stored intended url when its path is [path], and keeps any
+  /// other one for [navigateHome].
+  ///
+  /// For a flow that already did what the intended url was going to do, such
+  /// as a join through an invitation, where returning to the invitation would
+  /// only show a spent link.
+  void forgetIntendedPath(String path) {
+    final MagicRouter router = MagicRouter.instance;
+    final String? intended = router.pullIntendedUrl();
+    if (intended == null) return;
+    if (Uri.tryParse(intended)?.path == path) return;
+
+    router.setIntendedUrl(intended);
+  }
 }
 
 /// The `next` a link carries into a sign-in: where [NavigatesRoutes.navigateHome]

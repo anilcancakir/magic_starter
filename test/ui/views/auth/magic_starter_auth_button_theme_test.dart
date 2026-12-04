@@ -296,10 +296,27 @@ final List<_Screen> _screens = [
     },
   ),
   _Screen(
+    // A signed-out visitor: the invitation's own choices, create an account
+    // or sign in.
     'team invitation',
-    const [_Target('teams.accept_invitation', _Kind.primary)],
+    const [
+      _Target('auth.register_title', _Kind.primary),
+      _Target('auth.sign_in', _Kind.secondary),
+    ],
     (tester, wind) {
       Config.set('magic_starter.features.teams', true);
+      Config.set('magic_starter.features.registration', true);
+      Http.fake(
+        (request) => Http.response(<String, dynamic>{
+          'data': {
+            'team': {'name': 'YTC'},
+            'inviter': null,
+            'email': 'ada@example.com',
+            'role': 'member',
+            'expires_at': null,
+          },
+        }),
+      );
       final controller = MagicStarterTeamController.instance;
       addTearDown(() {
         controller.members.dispose();
