@@ -7,6 +7,7 @@ import '../http/controllers/magic_starter_device_approve_controller.dart';
 import '../http/controllers/magic_starter_device_code_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/controllers/magic_starter_otp_controller.dart';
+import 'layout_ids.dart';
 
 /// Registers auth routes provided by Magic Starter plugin.
 ///
@@ -20,6 +21,7 @@ void registerMagicStarterAuthRoutes() {
   MagicRoute.group(
     prefix: MagicStarterConfig.authPrefix(),
     middleware: ['guest'],
+    layoutId: MagicStarterLayoutIds.guest,
     layout: (child) =>
         MagicStarter.view.makeLayout('layout.guest', child: child),
     routes: () {
@@ -84,6 +86,7 @@ void registerMagicStarterAuthRoutes() {
   if (MagicStarterConfig.hasEmailVerificationFeatures()) {
     MagicRoute.group(
       prefix: MagicStarterConfig.authPrefix(),
+      layoutId: MagicStarterLayoutIds.guest,
       layout: (child) =>
           MagicStarter.view.makeLayout('layout.guest', child: child),
       routes: () {
@@ -104,6 +107,7 @@ void registerMagicStarterAuthRoutes() {
     MagicRoute.group(
       prefix: MagicStarterConfig.authPrefix(),
       middleware: ['auth'],
+      layoutId: MagicStarterLayoutIds.guest,
       layout: (child) =>
           MagicStarter.view.makeLayout('layout.guest', child: child),
       routes: () {
@@ -123,6 +127,7 @@ void registerMagicStarterAuthRoutes() {
   if (MagicStarterConfig.hasHandoffFeatures()) {
     MagicRoute.group(
       prefix: MagicStarterConfig.authPrefix(),
+      layoutId: MagicStarterLayoutIds.guest,
       layout: (child) =>
           MagicStarter.view.makeLayout('layout.guest', child: child),
       routes: () {

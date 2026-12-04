@@ -414,6 +414,41 @@ void _nextQueryTests() {
       expect(MagicRouter.instance.hasIntendedUrl, isFalse);
     });
 
+    testWidgets('prefills the email an invitation link carries', (
+      tester,
+    ) async {
+      await mount(
+        tester,
+        '/auth/register?email=ada%40example.com&invitation=inv-token',
+      );
+
+      expect(find.text('ada@example.com'), findsOneWidget);
+    });
+
+    testWidgets('sends the invitation token with the sign-up', (tester) async {
+      final calls = <Map<String, dynamic>>[];
+      Http.fake((request) {
+        calls.add(Map<String, dynamic>.from(request.data as Map));
+        return Http.response({'message': 'Validation failed'}, 422);
+      });
+      Config.set('magic_starter.features.teams', true);
+      addTearDown(() => Config.set('magic_starter.features.teams', null));
+
+      await mount(
+        tester,
+        '/auth/register?email=ada%40example.com&invitation=inv-token',
+      );
+      final fields = find.byType(EditableText);
+      await tester.enterText(fields.at(0), 'Ada');
+      await tester.enterText(fields.at(2), 'Secret123');
+      await tester.enterText(fields.at(3), 'Secret123');
+      await tester.tap(find.byType(WButton).last);
+      await tester.pumpAndSettle();
+
+      expect(calls.single['invitation'], 'inv-token');
+      expect(calls.single['email'], 'ada@example.com');
+    });
+
     testWidgets('without next it records nothing and keeps an earlier intent', (
       tester,
     ) async {

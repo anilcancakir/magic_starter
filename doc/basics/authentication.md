@@ -99,9 +99,11 @@ await MagicStarterAuthController.instance.doRegister(
 
 When the `newsletter` feature is active and `subscribeNewsletter` is `true`, the payload includes `subscribe_newsletter: true`.
 
+An invitation link opens the register route with `next`, `email` and `invitation` in the query (see [Teams](./teams.md#accepting-invitations)). `MagicStarterRegisterView` fills the email field from `?email=` and passes `?invitation=` to `doRegister(invitation: ...)`, which sends it as `invitation` while the `teams` feature is on. When the invited address is the one registered, the server verifies it, joins the team and answers a top-level `joined_team`.
+
 The response determines the post-registration flow:
 
-- **Auto-login**: when the server returns `token` + `user` in `data`, the controller calls `Auth.login()` and navigates home.
+- **Auto-login**: when the server returns `token` + `user` in `data`, the controller calls `Auth.login()` and navigates home. When an `invitation` was sent and the response carries a `joined_team` object, it first drops an intended url that points at that invitation (a spent link) and toasts `teams.invite_accepted`.
 - **Email verification required**: when no credentials are returned, the controller navigates to the login page so the user can verify their email first.
 
 > [!TIP]

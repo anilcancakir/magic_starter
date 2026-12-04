@@ -42,7 +42,7 @@ registerMagicStarterAuthRoutes();
 registerMagicStarterTeamRoutes();
 ```
 
-With `teams` off, `registerMagicStarterTeamRoutes()` is a no-op and the default team views are not registered. The routes sit under `MagicStarterConfig.teamsPrefix()` (`magic_starter.routes.teams_prefix`, default `/teams`), behind the `auth` middleware alias, inside the `layout.app` shell.
+With `teams` off, `registerMagicStarterTeamRoutes()` is a no-op and the default team views are not registered. The create and settings routes sit under `MagicStarterConfig.teamsPrefix()` (`magic_starter.routes.teams_prefix`, default `/teams`), behind the `auth` middleware alias, inside the `layout.app` shell. The invitation route is the exception: it has no middleware and renders in `layout.guest`, because an invitee often has no session yet.
 
 | Registry key | View | Route |
 |:-------------|:-----|:------|
@@ -208,21 +208,53 @@ The controller sends `POST /teams/{teamId}/invitations` and refreshes the lists 
 
 ### Accepting Invitations
 
-Accept an invitation with the token from the invitation URL:
+The invitation link opens `/invitations/:token/accept`, a public page: it needs no session. The accept view (`teams.invitation_accept`) first loads the invitation's preview from `GET /invitations/{token}` (team name, inviter or none, invited email, role, expiry), then shows the choices that fit the visitor:
+
+| Visitor | The page offers |
+|:--------|:----------------|
+| No session, or only a guest-auth one | "Create account" (the register route with `next`, `email` and `invitation` in the query; only while `registration` is on) and "Sign in" (the login route with `next`). `next` is the invitation path, so the sign-in lands back here. |
+| Signed in, same email as the invitation | "Join :team" |
+| Signed in, another email | Both addresses, with "Join with this account" (accepts with `confirm_email_mismatch: true`) and "Use another account" (signs out and opens the login route with `next` back to the invitation) |
+
+The email comparison ignores case and reads the account's `email`, else its `phone`. A `409 email_mismatch` from the accept call (the server's own check) shows the same mismatch card with the masked address the server sent. A `403 wrong_email` shows the server's message and only "Use another account". A `404` shows "Invitation not found" and a `410` "Invitation expired", each with a link to sign in or to the dashboard.
+
+Registering from the invitation link fills the email from `?email=` and sends the token as `invitation`; see [Registration](./authentication.md#registration).
+
+Accept from your own screen with the token from the URL:
 
 ```dart
-final success = await MagicStarterTeamController.instance.doAcceptInvitation(
-  token: invitationToken,
+final controller = MagicStarterTeamController.instance;
+
+await controller.fetchInvitationPreview(token);
+
+final success = await controller.doAcceptInvitation(
+  token: token,
+  confirmEmailMismatch: false,
 );
 ```
 
-This sends `POST /invitations/{token}/accept` and, on success, calls `Auth.restore()` so the user model includes the new team. The accept view (`teams.invitation_accept`) reads the token from its own route once, in `didChangeDependencies`, because route state cannot be read in `initState`:
+`fetchInvitationPreview` needs no session. It fills `invitationPreview` (a `MagicStarterInvitationPreview` with `teamName`, `inviterName`, `email`, `role` and `expiresAt`), or sets `invitationIssue` to `MagicStarterInvitationIssue.notFound` (`404`) or `expired` (`410`). Pass `quietStart: true` when calling it from a build phase.
+
+`doAcceptInvitation` sends `POST /invitations/{token}/accept`, with `{confirm_email_mismatch: true}` only when `confirmEmailMismatch` is `true`. On success it calls `Auth.restore()` so the user model includes the new team, toasts `teams.invite_accepted` and navigates home itself, dropping an intended url that points at this invitation; the server has already switched the current team. A view must not navigate after a `true` answer. A refusal answers `false`:
+
+| Answer | `invitationIssue` | Also set |
+|:-------|:------------------|:---------|
+| `409 email_mismatch` | `emailMismatch` | `invitationMaskedEmail`; no error, the view asks the user to confirm and repeats with `confirmEmailMismatch: true` |
+| `403 wrong_email` | `wrongEmail` | the server's message as the error |
+| `404` | `notFound` | an error |
+| `410` | `expired` | an error |
+
+`useAnotherAccount(token)` signs out through `MagicStarter.signOut()` and opens the login route with `next` set to the invitation path. The `next` rides in the URL because a sign-out clears the stored intended url.
+
+The accept view reads the token from its own route once, in `didChangeDependencies`, because route state cannot be read in `initState`:
 
 ```dart
 _token ??= MagicRouter.instance.pathParameterOf(context, 'token');
 ```
 
 The static `pathParameter()` would answer for whichever page was built last, which across layout shells is not always this one.
+
+The page needs `magic-starter-laravel` with the preview endpoint and the `409`, `403` and `410` answers (the next release after 1.0.10). The English copy is the `teams.invitation_*` keys in `assets/stubs/install/en.stub`; an app installed earlier adds them to its own lang files by hand.
 
 ### Cancelling Invitations
 
@@ -275,6 +307,9 @@ This sends `DELETE /teams/{teamId}/members/{memberId}` and updates the local `me
 | `invitations` | `ValueNotifier<List<Map<String, dynamic>>>` | Pending invitations |
 | `activeTeamId` | `dynamic` | `currentTeamId.value`, else the resolver's `currentTeam()` id |
 | `activeTeamName` | `String?` | The name matching `activeTeamId`, from the resolver |
+| `invitationPreview` | `MagicStarterInvitationPreview?` | The invitation the accept page shows; null until `fetchInvitationPreview` has a `200` |
+| `invitationIssue` | `MagicStarterInvitationIssue?` | What stands between the visitor and the team: `notFound`, `expired`, `emailMismatch` or `wrongEmail` |
+| `invitationMaskedEmail` | `String?` | The invited address as the server masked it in an `email_mismatch` answer |
 
 Use `ValueListenableBuilder` on `members` and `invitations` for fine-grained rebuilds. The controller's `dispose()` disposes all three notifiers, so dispose it in test `tearDown()`.
 
@@ -326,6 +361,9 @@ extension on Team {
 | Calling `Auth.restore()` in your own switch path | Apply the switch answer's user directly, as the controller does, or the session identity flips late. |
 | Setting `billable: 'team'` on one side only | `magic_starter.billing.billable` and the backend key of the same name must agree. Any value other than `'user'` or `'team'` refuses the boot. |
 | Forgetting `billing.web_origin`, or setting a relative one | Set an absolute url. Without one the web checkout button is hidden; a relative one makes Stripe refuse the checkout and the error is only logged. |
+| Navigating home in your own `teams.invitation_accept` view after `doAcceptInvitation` answers `true` | The controller already navigated. A second `MagicRoute.to` lands twice. |
+| Assuming the accept route sits behind `auth` | It has no middleware: the view must handle a visitor with no session (`Auth.check()`, `MagicStarter.isGuest()`) and a signed-in one. |
+| Upgrading without the `teams.invitation_*` keys | The invitation page reads its copy from them. Merge them into your own lang files from `assets/stubs/install/en.stub`. |
 | Expecting `members` and `invitations` to refill after a team switch | The controller refetches them only while a settings screen is mounted. Call `loadMembersAndInvitations()` from your own screen. |
 
 <a name="related-documentation"></a>

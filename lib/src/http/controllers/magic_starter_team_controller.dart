@@ -1,11 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
+import 'concerns/navigates_routes.dart';
 
 /// Team controller for Magic Starter plugin.
 class MagicStarterTeamController extends MagicController
-    with MagicStateMixin<bool>, ValidatesRequests
+    with MagicStateMixin<bool>, ValidatesRequests, NavigatesRoutes
     implements SessionScoped {
   static MagicStarterTeamController get instance =>
       Magic.findOrPut(MagicStarterTeamController.new);
@@ -22,6 +24,18 @@ class MagicStarterTeamController extends MagicController
   final ValueNotifier<List<Map<String, dynamic>>> invitations = ValueNotifier(
     [],
   );
+
+  /// The invitation the accept screen shows; null until
+  /// [fetchInvitationPreview] has a `200` for it.
+  MagicStarterInvitationPreview? invitationPreview;
+
+  /// What stands between the visitor and the team, or null while nothing
+  /// does. Set by [fetchInvitationPreview] and [doAcceptInvitation].
+  MagicStarterInvitationIssue? invitationIssue;
+
+  /// The invited address as the server masked it in an `email_mismatch`
+  /// answer; null otherwise.
+  String? invitationMaskedEmail;
 
   /// Count of currently mounted [MagicStarterTeamSettingsView] instances.
   ///
@@ -481,24 +495,86 @@ class MagicStarterTeamController extends MagicController
     );
   }
 
-  /// Accept a team invitation by token.
-  Future<bool> doAcceptInvitation({required String token}) async {
+  /// Loads the public preview of the invitation behind [token] into
+  /// [invitationPreview], or names why there is none in [invitationIssue]
+  /// (`404` not found, `410` expired). Needs no session.
+  ///
+  /// [quietStart] sets the loading state without notifying, for a caller in
+  /// a view's build phase; the answer notifies after the await.
+  Future<void> fetchInvitationPreview(
+    String token, {
+    bool quietStart = false,
+  }) async {
+    invitationPreview = null;
+    invitationIssue = null;
+    invitationMaskedEmail = null;
+    validationErrors = {};
+    setState(null, status: const RxStatus.loading(), notify: !quietStart);
+
+    try {
+      final response = await Http.get('/invitations/$token');
+
+      if (_settleDeadInvitation(response)) return;
+
+      final Object? data = response['data'];
+      if (!response.successful || data is! Map<String, dynamic>) {
+        handleApiError(
+          response,
+          fallback: trans('teams.invitation_load_failed'),
+        );
+        return;
+      }
+
+      invitationPreview = MagicStarterInvitationPreview.fromMap(data);
+      setEmpty();
+    } catch (e, stackTrace) {
+      Log.error(
+        '[MagicStarterTeamController.fetchInvitationPreview] $e\n$stackTrace',
+      );
+      setError(trans('errors.unexpected'));
+    }
+  }
+
+  /// Accept a team invitation by token, answering whether the team was joined.
+  ///
+  /// The server switches the user's current team itself, so a join restores
+  /// the session and lands through [navigateHome], minus any intended url that
+  /// points back at this invitation. A `409 email_mismatch` is not an error:
+  /// it sets [invitationIssue] to [MagicStarterInvitationIssue.emailMismatch]
+  /// and [invitationMaskedEmail], and the caller repeats with
+  /// [confirmEmailMismatch] once the user agrees. A `403 wrong_email` keeps the
+  /// server's message as the error.
+  Future<bool> doAcceptInvitation({
+    required String token,
+    bool confirmEmailMismatch = false,
+  }) async {
     if (_isSubmitting) return false;
     _isSubmitting = true;
     setLoading();
     clearErrors();
 
     try {
-      final response = await Http.post('/invitations/$token/accept');
+      final response = await Http.post(
+        '/invitations/$token/accept',
+        data: confirmEmailMismatch
+            ? <String, dynamic>{'confirm_email_mismatch': true}
+            : null,
+      );
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('teams.accept_invite_failed'));
+        _settleRefusedAccept(response);
         return false;
       }
 
+      invitationIssue = null;
+      invitationMaskedEmail = null;
       await Auth.restore();
       Magic.toast(trans('teams.invite_accepted'));
       setSuccess(true);
+      // A sign-in that came through this invitation stored it as the intended
+      // url, and landing back on a spent invitation would be a dead end.
+      forgetIntendedPath(MagicStarterConfig.invitationAcceptRoute(token));
+      navigateHome();
       return true;
     } catch (e, stackTrace) {
       Log.error(
@@ -509,6 +585,63 @@ class MagicStarterTeamController extends MagicController
     } finally {
       _isSubmitting = false;
     }
+  }
+
+  /// Signs the current account out and opens the sign-in screen with a `next`
+  /// back to the invitation behind [token].
+  ///
+  /// The `next` rides in the url because a sign-out drops the stored intended
+  /// url (see `MagicStarterServiceProvider`).
+  Future<void> useAnotherAccount(String token) async {
+    await MagicStarter.signOut();
+    navigateTo(
+      MagicStarterConfig.loginRoute(),
+      query: {'next': MagicStarterConfig.invitationAcceptRoute(token)},
+    );
+  }
+
+  /// Records a `404` or `410` answer as a dead invitation; true when it was
+  /// one.
+  bool _settleDeadInvitation(MagicResponse response) {
+    final MagicStarterInvitationIssue? issue = switch (response.statusCode) {
+      404 => MagicStarterInvitationIssue.notFound,
+      410 => MagicStarterInvitationIssue.expired,
+      _ => null,
+    };
+    if (issue == null) return false;
+
+    invitationIssue = issue;
+    setError(
+      trans(
+        issue == MagicStarterInvitationIssue.expired
+            ? 'teams.invitation_expired'
+            : 'teams.invitation_not_found',
+      ),
+    );
+
+    return true;
+  }
+
+  /// Turns a refused accept into the state the screen shows.
+  void _settleRefusedAccept(MagicResponse response) {
+    if (_settleDeadInvitation(response)) return;
+
+    final Object? code = response['code'];
+    if (response.statusCode == 409 && code == 'email_mismatch') {
+      invitationIssue = MagicStarterInvitationIssue.emailMismatch;
+      final Object? masked = response['masked_email'];
+      invitationMaskedEmail = masked is String ? masked : null;
+      setEmpty();
+      return;
+    }
+
+    if (response.statusCode == 403 && code == 'wrong_email') {
+      invitationIssue = MagicStarterInvitationIssue.wrongEmail;
+      setError(response.errorMessage ?? trans('teams.invitation_wrong_email'));
+      return;
+    }
+
+    handleApiError(response, fallback: trans('teams.accept_invite_failed'));
   }
 
   /// Drops the previous session's team members and invitations, re-points
@@ -557,5 +690,68 @@ class MagicStarterTeamController extends MagicController
     members.dispose();
     invitations.dispose();
     super.dispose();
+  }
+}
+
+/// Why an invitation cannot be accepted as it stands.
+enum MagicStarterInvitationIssue {
+  /// The token names no invitation (`404`).
+  notFound,
+
+  /// The invitation has expired (`410`).
+  expired,
+
+  /// The signed-in email differs from the invited one and the server asks the
+  /// user to confirm (`409 email_mismatch`).
+  emailMismatch,
+
+  /// The signed-in email differs and the server does not allow a confirmed
+  /// mismatch (`403 wrong_email`).
+  wrongEmail,
+}
+
+/// The public preview of an invitation, as `GET /invitations/{token}` answers
+/// it.
+@immutable
+class MagicStarterInvitationPreview {
+  /// The inviting team's name.
+  final String teamName;
+
+  /// Who sent the invitation; null when the server names nobody.
+  final String? inviterName;
+
+  /// The address the invitation was sent to.
+  final String email;
+
+  /// The role the invitee joins with.
+  final String role;
+
+  /// When the invitation stops being acceptable; null when it does not expire.
+  final DateTime? expiresAt;
+
+  const MagicStarterInvitationPreview({
+    required this.teamName,
+    required this.email,
+    required this.role,
+    this.inviterName,
+    this.expiresAt,
+  });
+
+  /// Reads the `data` object of a preview answer; a missing field reads as
+  /// empty rather than throwing, since the answer comes off the wire.
+  factory MagicStarterInvitationPreview.fromMap(Map<String, dynamic> data) {
+    final Object? team = data['team'];
+    final Object? inviter = data['inviter'];
+    final Object? expiresAt = data['expires_at'];
+
+    return MagicStarterInvitationPreview(
+      teamName: team is Map ? '${team['name'] ?? ''}' : '',
+      inviterName: inviter is Map && inviter['name'] is String
+          ? inviter['name'] as String
+          : null,
+      email: '${data['email'] ?? ''}',
+      role: '${data['role'] ?? ''}',
+      expiresAt: expiresAt is String ? DateTime.tryParse(expiresAt) : null,
+    );
   }
 }

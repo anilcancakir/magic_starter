@@ -6,14 +6,14 @@ Each is a `MagicController` reached through `.instance` (`Magic.findOrPut`), exc
 
 | Controller | Owns |
 |:-----------|:-----|
-| `MagicStarterAuthController` | `doLogin`, `doRegister`, `doSocialSignIn`, `doForgotPassword`, `doResetPassword`, `doVerifyEmail`, `doTwoFactorChallenge`, `logout` |
+| `MagicStarterAuthController` | `doLogin`, `doRegister` (`invitation:` from the register link), `doSocialSignIn`, `doForgotPassword`, `doResetPassword`, `doVerifyEmail`, `doTwoFactorChallenge`, `logout` |
 | `MagicStarterGuestAuthController` | `doGuestLogin` (navigates home), `openGuestSession()` (answers whether a session exists, navigates nowhere, keeps a session already held) |
 | `MagicStarterOtpController` | Send and verify a phone one-time code |
 | `MagicStarterHandoffController` | Trading a handoff code for a session |
 | `MagicStarterDeviceCodeController` | The TV side of the device-code sign-in: `start()` issues a code and polls, `cancel()` stops it, `useEmail()` |
 | `MagicStarterDeviceApproveController` | The signed-in side: `open(code:)`, `lookup()`, `approve(proof:)` (answers a `MagicStarterDeviceApproveOutcome`), `deny()`, `forget()` |
 | `MagicStarterProfileController` | `doUpdateProfile`, `doUpdatePassword`, `doSetPassword`, photo upload and removal, two-factor, recovery codes, sessions, `beginSocialConnect`, `doConnectSocialAccount`, `doDisconnectSocialAccount`, `doDeleteAccount` |
-| `MagicStarterTeamController` | `doCreate`, `doUpdate`, `doInvite`, members, invitations, `switchTeam`, `doAcceptInvitation`; implements `SessionScoped` |
+| `MagicStarterTeamController` | `doCreate`, `doUpdate`, `doInvite`, members, invitations, `switchTeam`, `fetchInvitationPreview`, `doAcceptInvitation({token, confirmEmailMismatch})` (navigates home itself on success), `useAnotherAccount`, and the state `invitationPreview`, `invitationIssue`, `invitationMaskedEmail`; implements `SessionScoped` |
 | `MagicStarterNewsletterController` | The newsletter subscription |
 | `MagicStarterAnalyticsPreferenceController` | The account's "Share usage data" choice; an accepted save applies the vault copy, the host's `applyAnalyticsOptOut` hook and `onAnalyticsPreferenceChanged`; every device apply (`applyOnDevice(optedOut, {isCurrent})`, `applyCachedOnDevice()`, `forgetOnDevice()`) runs one at a time in a queue that includes the hook, so a hook must not call them or `updateAnalyticsPreference` |
 | `MagicStarterSupportController` | Conversations, threads, replies, ratings, attachments, seen receipts |
@@ -33,7 +33,8 @@ A controller of your own follows the same shape: [State Management](https://anil
 | (same function, own groups) | outside `guest` | `/auth/verify-email` (`email_verification`), `/auth/handoff` (`handoff`) |
 | (same function, own group) | `auth`, `layout.guest` | `/auth/device/approve?code=` (`device_code`) |
 | `registerMagicStarterProfileRoutes()` | `auth`, `layout.app` | `/settings` (hub), `/settings/profile`, `/settings/appearance`, `/settings/security/password`; `/settings/language`, `/settings/timezone`, `/settings/newsletter`, `/settings/changelog`, `/settings/security/two-factor`, `/settings/security/sessions`, `/settings/security/connected-accounts` behind their toggles |
-| `registerMagicStarterTeamRoutes()` | `auth`, `layout.app`; no-op without `teams` | `/teams/create`, `/teams/settings`, `/invitations/:token/accept` |
+| `registerMagicStarterTeamRoutes()` | `auth`, `layout.app`; no-op without `teams` | `/teams/create`, `/teams/settings` |
+| (same function, own group) | no middleware, `layout.guest` | `/invitations/:token/accept` (public: a guest, an unregistered invitee and a signed-in one all open it) |
 | `registerMagicStarterNotificationRoutes()` | `auth`, `layout.app`; no-op without `notifications` | `routes.notifications_prefix` (`/notifications`), `/settings/notifications` |
 | `registerMagicStarterSupportRoutes()` | `auth`, `layout.app`; no-op without `support` | `/support`, `/support/new`, `/support/:id`, `/support/feedback` (`support_feedback`) |
 

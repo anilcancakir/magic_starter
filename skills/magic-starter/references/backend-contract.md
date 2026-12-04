@@ -6,7 +6,7 @@ The controllers call `magic-starter-laravel`'s routes through magic's `Http` fac
 
 | Caller | Requests |
 |:-------|:---------|
-| `MagicStarterAuthController` | `POST /auth/login`, `POST /auth/register`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/two-factor-challenge`, `GET /email/verify/{id}/{hash}` (the mailed signed query replayed) |
+| `MagicStarterAuthController` | `POST /auth/login`, `POST /auth/register` (with `invitation` when the register screen was opened from an invitation link; a top-level `joined_team` in the answer means the server already joined the team), `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/two-factor-challenge`, `GET /email/verify/{id}/{hash}` (the mailed signed query replayed) |
 | `MagicStarterOtpController` | `POST /auth/otp/send`, `POST /auth/otp/verify` |
 | `MagicStarterGuestAuthController` | `POST /auth/guest` |
 | `MagicStarterGuestClaim` | `POST /auth/guest/claim` with `guest_token`, on a bare driver built from `network.drivers.api` rather than the `Http` facade |
@@ -15,7 +15,7 @@ The controllers call `magic-starter-laravel`'s routes through magic's `Http` fac
 | `MagicStarterDeviceApproveController` | `GET /auth/device/{user_code}`, `POST /auth/device/{user_code}/approve` with `entry` (`typed` or `link`) and any step-up proof, `POST /auth/device/{user_code}/deny`; a 404 `invalid_code` is the one answer for a wrong, expired or decided code, a 422 `code_must_be_typed` refuses a link code from another network, a 423 `step_up_required` asks for proof |
 | `MagicStarterServiceProvider` | `POST /auth/logout` before sign-out while a token is held |
 | `MagicStarterProfileController` | `PUT /user/profile`, `PUT /user/password`, `POST /user/password/set`, `POST /user` with `_method: DELETE` (account deletion), `POST` and `DELETE /user/profile-photo`, `DELETE /user/social-accounts/{provider}`, `POST /two-factor-authentication` (enable; disable with `_method: DELETE`), `POST /two-factor-authentication/confirm`, `POST /two-factor-recovery-codes/show`, `POST /two-factor-recovery-codes`, `GET /sessions`, `POST /sessions/{token}` and `POST /sessions/other` with `_method: DELETE`, `POST /email/verification-notification` |
-| `MagicStarterTeamController` | `POST /teams`, `PUT /teams/{team}`, `GET /teams/{team}/members`, `DELETE /teams/{team}/members/{user}`, `GET` and `POST /teams/{team}/invitations`, `DELETE /teams/{team}/invitations/{invitation}`, `POST /invitations/{token}/accept`, `PUT /user/current-team` |
+| `MagicStarterTeamController` | `POST /teams`, `PUT /teams/{team}`, `GET /teams/{team}/members`, `DELETE /teams/{team}/members/{user}`, `GET` and `POST /teams/{team}/invitations`, `DELETE /teams/{team}/invitations/{invitation}`, `GET /invitations/{token}` (the public preview, no session), `POST /invitations/{token}/accept` (with `confirm_email_mismatch: true` once the user agrees to join under another address; answers `409 email_mismatch` with `masked_email`, `403 wrong_email`, `410`, `404`), `PUT /user/current-team` |
 | `MagicStarterNewsletterController` | `GET` and `PUT /user/newsletter` |
 | `MagicStarterAnalyticsPreferenceController`, `MagicStarterServiceProvider` | `GET` and `PUT /user/analytics` with `{"opted_out": bool}`; the provider reads it after every sign-in and confirmed restore |
 | `MagicStarterTimezoneSelect` | `GET /timezones?search=&per_page=&page=` |

@@ -71,7 +71,7 @@ MagicStarter.view.registerLayout('layout.app', (child) => MyAppShell(child: chil
 | Layout keys | Layout |
 |:------------|:-------|
 | `layout.app` | The authenticated shell with sidebar and navigation |
-| `layout.guest` | The centred shell for auth pages |
+| `layout.guest` | The centred shell for auth pages and the public invitation page |
 
 `profile.settings` is a long single-page profile view the package can publish (`starter:publish`) but no default registers. `notifications.list` and `notifications.preferences` are not on `MagicStarter.view` either: those screens belong to `magic_notifications` and live on its own `Notify.view`; see [Notifications](./notifications.md).
 
@@ -465,7 +465,7 @@ The group needs an id of its own, and a separate id is a separate shell: enterin
 <a name="guestlayout"></a>
 ## GuestLayout
 
-`MagicStarterGuestLayout` is a minimal centred wrapper for authentication pages (login, register, forgot password, reset password). It constrains content to 480 px and provides scrolling. It is registered under `layout.guest`, uses `wColor()` for theme-aware backgrounds, and pads the content with `p-4 lg:p-8`.
+`MagicStarterGuestLayout` is a minimal centred wrapper for authentication pages (login, register, forgot password, reset password) and the public team invitation page. It constrains content to 480 px and provides scrolling. It is registered under `layout.guest`, uses `wColor()` for theme-aware backgrounds, and pads the content with `p-4 lg:p-8`.
 
 Guest routes use `RouteTransition.none`, so there is no animation between auth screens.
 
@@ -742,7 +742,7 @@ The other widgets a host can place:
 | `MSSocialDivider` | The "Or continue with" divider for auth forms |
 | `MagicStarterHideBottomNav`, `MagicStarterBottomNavScope`, `MagicStarterBottomNavSlot` | Collapse the phone's bottom navigation per page; see [Hiding the bottom nav on a page](#hiding-the-bottom-nav-on-a-page) |
 | `MagicStarterHideChrome` | Hides the whole shell chrome for an immersive route; see [An immersive route](#an-immersive-route) |
-| `MagicStarterLayoutIds` | The `layoutId` values of the starter's route groups; `MagicStarterLayoutIds.app` is the one a host's own group must share |
+| `MagicStarterLayoutIds` | The `layoutId` values of the starter's route groups; `MagicStarterLayoutIds.app` is the one a host's own group must share, and `MagicStarterLayoutIds.guest` holds every `layout.guest` page (sign-in, verification, handoff, device approval, team invitation) in one shell ahead of the app shell, so a host's signed-in catch-all cannot claim them |
 
 The notification bell is not here: it moved to `magic_notifications` as `NotificationDropdown`; see [Notifications](./notifications.md).
 

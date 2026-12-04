@@ -212,10 +212,16 @@ class MagicStarterAuthController extends MagicController
   ///   - Email-only mode → `email` is sent.
   ///   - Phone-only mode → `phone` is sent.
   ///   - Both mode → sends both `email` and `phone` when non-empty.
+  ///
+  /// [invitation] is the token of the team invitation the visitor came from.
+  /// When its address is the one registered, the server verifies the address,
+  /// joins the team and answers `joined_team`; the invitation screen the
+  /// intended url points at is then spent, so the sign-up lands home instead.
   Future<void> doRegister({
     required String name,
     String? email,
     String? phone,
+    String? invitation,
     bool subscribeNewsletter = false,
     required String password,
     required String passwordConfirmation,
@@ -240,6 +246,13 @@ class MagicStarterAuthController extends MagicController
         payload['subscribe_newsletter'] = true;
       }
 
+      // 3. Carry the invitation the visitor came from, when teams are on.
+      if (MagicStarterConfig.hasTeamFeatures() &&
+          invitation != null &&
+          invitation.isNotEmpty) {
+        payload['invitation'] = invitation;
+      }
+
       final response = await Http.post('/auth/register', data: payload);
 
       if (!response.successful) {
@@ -252,17 +265,25 @@ class MagicStarterAuthController extends MagicController
       final userData = data?['user'] as Map<String, dynamic>?;
 
       if (token != null && userData != null) {
-        // 3. Auto-login when the server returns credentials immediately.
+        // 4. Auto-login when the server returns credentials immediately.
         await Auth.login({'token': token}, MagicStarter.createUser(userData));
         setSuccess(true);
         // The new credentials just worked: offer them for saving before the
         // route swap cancels the form's autofill group.
         TextInput.finishAutofillContext(shouldSave: true);
+
+        if (invitation != null && response['joined_team'] is Map) {
+          forgetIntendedPath(
+            MagicStarterConfig.invitationAcceptRoute(invitation),
+          );
+          Magic.toast(trans('teams.invite_accepted'));
+        }
+
         navigateHome();
         return;
       }
 
-      // 4. No credentials returned — e.g. email-verification flow.
+      // 5. No credentials returned, e.g. the email-verification flow.
       setSuccess(true);
       navigateTo(MagicStarterConfig.loginRoute());
     } catch (e, stackTrace) {
