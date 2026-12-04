@@ -25,6 +25,28 @@ void main() {
     expect(MagicStarterLayoutIds.app, 'app');
   });
 
+  test('the signed-out pages share one guest shell', () {
+    for (final String feature in ['teams', 'email_verification', 'handoff']) {
+      Config.set('magic_starter.features.$feature', true);
+    }
+
+    registerMagicStarterAuthRoutes();
+    registerMagicStarterTeamRoutes();
+
+    final guest = MagicRouter.instance.mergedLayouts
+        .where((layout) => layout.id == MagicStarterLayoutIds.guest)
+        .toList();
+    expect(guest, hasLength(1));
+
+    final paths = guest.single.children.map((route) => route.fullPath);
+    expect(paths, contains(MagicStarterConfig.loginRoute()));
+    expect(paths, contains('/invitations/:token/accept'));
+    expect(
+      MagicRouter.instance.mergedLayouts.where((layout) => layout.id == null),
+      isEmpty,
+    );
+  });
+
   test('profile, team and notification groups land in one app layout', () {
     for (final String feature in ['teams', 'notifications']) {
       Config.set('magic_starter.features.$feature', true);
@@ -38,10 +60,9 @@ void main() {
     // since it is open without a session; every signed-in page shares the app
     // shell.
     final layouts = MagicRouter.instance.mergedLayouts
-        .where((layout) => layout.id != null)
+        .where((layout) => layout.id == MagicStarterLayoutIds.app)
         .toList();
     expect(layouts, hasLength(1));
-    expect(layouts.single.id, MagicStarterLayoutIds.app);
 
     final paths = layouts.single.children.map((route) => route.path);
     expect(paths, contains(MagicStarterConfig.settingsHubRoute()));

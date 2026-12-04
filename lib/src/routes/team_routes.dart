@@ -39,7 +39,10 @@ void registerMagicStarterTeamRoutes() {
   // Without `auth`, and in the guest card layout rather than `layout.app`,
   // which needs a session: a signed-out invitee sees the invitation first and
   // signs in or registers from it, and a signed-in one accepts in place.
+  // Under the guest id, so the page shares the sign-in screens' shell and
+  // their place ahead of the app shell (see [MagicStarterLayoutIds.guest]).
   MagicRoute.group(
+    layoutId: MagicStarterLayoutIds.guest,
     layout: (child) =>
         MagicStarter.view.makeLayout('layout.guest', child: child),
     routes: () {
