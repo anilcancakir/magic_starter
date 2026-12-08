@@ -725,6 +725,48 @@ void main() {
       );
     });
 
+    testWidgets('measures its intrinsic size from its one-line segments', (
+      tester,
+    ) async {
+      final double rowWidth = await naturalRowWidth(tester);
+      final RenderBox control = tester.renderObject<RenderBox>(
+        find.byType(MSSegmentedControl<String>),
+      );
+      expect(control.getMaxIntrinsicWidth(double.infinity), equals(rowWidth));
+      expect(
+        control.getMinIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(rowWidth),
+      );
+      // Squeezed, the long label wraps, so the row needs more height than the
+      // single line it needs with room for every label.
+      expect(
+        control.getMinIntrinsicHeight(rowWidth - 40),
+        greaterThan(control.getMaxIntrinsicHeight(rowWidth)),
+      );
+    });
+
+    testWidgets('re-runs its segments when the reading direction flips', (
+      tester,
+    ) async {
+      final double rowWidth = await naturalRowWidth(tester);
+
+      await pumpUneven(tester, maxWidth: rowWidth - 40);
+      expect(
+        tester.getTopLeft(segmentOf(uneven[0])).dx,
+        lessThan(tester.getTopLeft(segmentOf(uneven[1])).dx),
+      );
+
+      await pumpUneven(
+        tester,
+        maxWidth: rowWidth - 40,
+        textDirection: TextDirection.rtl,
+      );
+      expect(
+        tester.getTopLeft(segmentOf(uneven[0])).dx,
+        greaterThan(tester.getTopLeft(segmentOf(uneven[1])).dx),
+      );
+    });
+
     testWidgets('answers a dry baseline inside a baseline-aligned row', (
       tester,
     ) async {
