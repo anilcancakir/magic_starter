@@ -1520,31 +1520,39 @@ void main() {
       'failing': (pending) => pending.completeError(StateError('offline')),
     };
 
+    // From material_ui 1.13.0 a modal bottom sheet's drag respects `PopScope`:
+    // with `canPop: false` the sheet springs back instead of closing, so a
+    // drag while a code is checked is blocked like Cancel, a scrim tap and back.
     for (final outcome in outcomes.entries) {
-      testWidgets(
-        'sheet: a drag down while busy waits for the ${outcome.key} check',
-        (tester) async {
-          setSize(tester, const Size(400, 900));
-          usePresentation(MagicStarterModalPresentation.sheet);
-          Object? result = #unset;
+      testWidgets('sheet: a drag down while busy leaves it open through the '
+          '${outcome.key} check', (tester) async {
+        setSize(tester, const Size(400, 900));
+        usePresentation(MagicStarterModalPresentation.sheet);
+        Object? result = #unset;
 
-          final pending = await openAndSubmit(tester, (v) => result = v);
-          final Rect panel = tester.getRect(find.byType(MSBottomSheetPanel));
-          await tester.flingFrom(
-            Offset(panel.center.dx, panel.top + 8),
-            const Offset(0, 600),
-            3000,
-          );
-          await tester.pump(const Duration(milliseconds: 500));
-          expect(find.byType(MagicStarterTwoFactorModal), findsNothing);
-          expect(result, #unset);
+        final pending = await openAndSubmit(tester, (v) => result = v);
+        final Rect panel = tester.getRect(find.byType(MSBottomSheetPanel));
+        await tester.flingFrom(
+          Offset(panel.center.dx, panel.top + 8),
+          const Offset(0, 600),
+          3000,
+        );
+        // The busy spinner never settles, so pump past the spring-back.
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(MagicStarterTwoFactorModal), findsOneWidget);
+        expect(result, #unset);
 
-          outcome.value(pending);
-          await tester.pumpAndSettle();
+        outcome.value(pending);
+        await tester.pumpAndSettle();
 
-          expect(result, outcome.key == 'accepted');
-        },
-      );
+        expect(find.byType(MagicStarterTwoFactorModal), findsOneWidget);
+        expect(result, #unset);
+        expect(
+          find.text('common.done'),
+          outcome.key == 'accepted' ? findsOneWidget : findsNothing,
+        );
+      });
     }
   });
 

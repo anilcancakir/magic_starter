@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **With `material_ui` 1.13.0 or later, a sheet-presented two-factor modal can no longer be dragged closed while a code is being checked.** `material_ui` 1.13.0 makes a modal bottom sheet's drag respect `PopScope`, and the modal already sets `canPop: false` while busy, so the sheet springs back the way Cancel, a scrim tap and back already stay put. On an older `material_ui` the drag still closes it and `MagicStarterTwoFactorModal.show` still waits for the check before it resolves. The modal test now pins the new behaviour. `test/ui/components/dialog/modal_presentation_test.dart`
+
 ### Fixed
 
 - **A short segment no longer holds space a long one needs, so `MSSegmentedControl` keeps every label on one line while the row has room for all of them.** Each segment was a loose `Flexible` and so capped at an equal share of the row: `Subdomain | Path | Custom domain` in a 394 px column wrapped "Custom domain" at 126 px while "Path" used 55 px of its own share. The segments now sit in a row that keeps them at content width while they fit together and, once they do not, lets a segment narrower than an equal share of what is left keep its width and splits the rest among the wider ones, whose labels wrap. The root keeps its padding, paint and `gap`, and a right-to-left locale runs from the right edge. The `wrap`, `flex-col` and `overflow-x-auto` root overrides keep their content-width segments, and a root that places its segments itself (`flex-row-reverse`, `justify-between`, `justify-around`, `justify-evenly`, or an `items-*` other than `items-center`) keeps the equal-share cap so that placing still reaches every segment. `lib/src/ui/components/segmented_control/segmented_control.dart`, `test/ui/components/segmented_control/segmented_control_test.dart`
