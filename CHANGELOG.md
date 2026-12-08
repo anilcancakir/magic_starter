@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-08
+
 ### Changed
 
 - **With `material_ui` 1.13.0 or later, a sheet-presented two-factor modal can no longer be dragged closed while a code is being checked.** `material_ui` 1.13.0 makes a modal bottom sheet's drag respect `PopScope`, and the modal already sets `canPop: false` while busy, so the sheet springs back the way Cancel, a scrim tap and back already stay put. On an older `material_ui` the drag still closes it and `MagicStarterTwoFactorModal.show` still waits for the check before it resolves. The modal test now pins the new behaviour. `test/ui/components/dialog/modal_presentation_test.dart`
