@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:magic/magic.dart';
+import 'package:magic/magic.dart' hide TextDirection;
 
 import '../../../facades/magic_starter.dart';
 import 'segmented_control.recipe.dart';
@@ -13,18 +16,20 @@ import 'segmented_control.recipe.dart';
 ///
 /// ### Behaviour on a narrow surface
 ///
-/// Every segment is a loosely fitted [Flexible], so the row adapts instead of
-/// overflowing: a segment keeps its content width while the labels fit, and is
-/// capped at an equal share of the row once they do not, at which point its
-/// label wraps onto another line. Labels are never shortened from the right,
-/// because a segment can carry a localised sentence (`Annual · save ~15%`) and
-/// an ellipsis would cut it before its meaning is complete.
+/// The row adapts instead of overflowing. While every label fits on one line
+/// together, each segment keeps its content width. Once they do not, a segment
+/// narrower than an equal share of what is left keeps its own width, and the
+/// rest of the row is split equally among the wider ones, whose labels wrap
+/// onto another line. A short label (`Path`) never holds space a long one
+/// (`Custom domain`) needs, which an equal share per segment did. Labels are
+/// never shortened from the right, because a segment can carry a localised
+/// sentence (`Annual · save ~15%`) and an ellipsis would cut it before its
+/// meaning is complete.
 ///
-/// The fit is [FlexFit.loose] rather than [Expanded] on purpose. Tight fits
-/// would stretch the control across the full width of any bounded parent, and
-/// would assert inside a horizontally unbounded one (a scrolling row, an
-/// intrinsic-width measure); loose fitting shrink-wraps in the first case and
-/// falls back to content width in the second.
+/// The row never stretches past its content: a segmented control that filled
+/// the page width would be a different component. Inside a horizontally
+/// unbounded parent (a scrolling row, an intrinsic-width measure) there is no
+/// width to share, so every segment keeps its content width.
 ///
 /// A caller that overrides the root slot into a wrapping, vertical, or
 /// horizontally scrolling container (`classNames: {'root': 'wrap'}`,
@@ -192,20 +197,30 @@ class _MSSegmentedControlState<T> extends State<MSSegmentedControl<T>> {
       _segmentKeys.add(GlobalKey());
     }
 
-    // 4. Build the root container with a segment per option, each one free to
-    //    shrink to an equal share of the row when the labels do not fit.
+    // 4. Build a segment per option.
+    final List<Widget> segments = List<Widget>.generate(
+      widget.options.length,
+      (index) => _buildSegment(index, slots['item'] ?? '', slots['hit'] ?? ''),
+    );
+    if (!shrinkSegments) {
+      return WDiv(className: rootClassName, children: segments);
+    }
+
+    // 5. Hand the segments to a row that shares the width by content, inside
+    //    the root's padding and paint. The row spaces them with the root's own
+    //    gap, which the root no longer applies to a single child.
     return WDiv(
       className: rootClassName,
-      children: List<Widget>.generate(widget.options.length, (index) {
-        final Widget segment = _buildSegment(
-          index,
-          slots['item'] ?? '',
-          slots['hit'] ?? '',
-        );
-        if (!shrinkSegments) return segment;
-
-        return Flexible(fit: FlexFit.loose, child: segment);
-      }),
+      children: [
+        Flexible(
+          fit: FlexFit.loose,
+          child: _SegmentRow(
+            gap: WindParser.parse(rootClassName, context).gapX ?? 0,
+            textDirection: Directionality.of(context),
+            children: segments,
+          ),
+        ),
+      ],
     );
   }
 
@@ -312,5 +327,269 @@ class _MSSegmentedControlState<T> extends State<MSSegmentedControl<T>> {
         ),
       ),
     );
+  }
+}
+
+/// The horizontal run of segments, sharing a bounded width by content.
+///
+/// See "Behaviour on a narrow surface" on [MSSegmentedControl] for the rule;
+/// [_RenderSegmentRow] carries it out.
+class _SegmentRow extends MultiChildRenderObjectWidget {
+  /// The space between two neighbouring segments, in logical pixels.
+  final double gap;
+
+  /// The order the segments run in: the first one starts at the left edge in
+  /// [TextDirection.ltr] and at the right edge in [TextDirection.rtl].
+  final TextDirection textDirection;
+
+  const _SegmentRow({
+    required this.gap,
+    required this.textDirection,
+    required super.children,
+  });
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderSegmentRow(gap, textDirection);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSegmentRow renderObject,
+  ) {
+    renderObject
+      ..gap = gap
+      ..textDirection = textDirection;
+  }
+}
+
+/// Parent data of a segment inside a [_RenderSegmentRow].
+class _SegmentRowParentData extends ContainerBoxParentData<RenderBox> {}
+
+/// The widths a [_RenderSegmentRow] hands its segments, in child order.
+///
+/// A capped segment is laid out at exactly its width, so its wrapped label is
+/// centred in the space it was given; any other segment keeps its content
+/// width.
+typedef _SegmentWidths = ({List<double> widths, List<bool> capped});
+
+/// Lays the segments out in one run, each at its content width while all of
+/// them fit, otherwise by water-filling: a segment narrower than an equal share
+/// of the width still unassigned keeps its own width, and the wider ones split
+/// the rest equally. Segments are centred on the cross axis.
+class _RenderSegmentRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SegmentRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SegmentRowParentData> {
+  _RenderSegmentRow(this._gap, this._textDirection);
+
+  double _gap;
+
+  /// The space between two neighbouring segments, in logical pixels.
+  double get gap => _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+
+  /// The order the segments run in.
+  TextDirection get textDirection => _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SegmentRowParentData) {
+      child.parentData = _SegmentRowParentData();
+    }
+  }
+
+  /// The total of the gaps between the segments.
+  double get _gaps => childCount > 1 ? _gap * (childCount - 1) : 0;
+
+  List<RenderBox> get _children {
+    final List<RenderBox> children = <RenderBox>[];
+    RenderBox? child = firstChild;
+    while (child != null) {
+      children.add(child);
+      child = childAfter(child);
+    }
+
+    return children;
+  }
+
+  /// Shares [maxWidth] among the segments, as the class doc describes.
+  _SegmentWidths _widthsFor(double maxWidth) {
+    // 1. Every segment's one-line width.
+    final List<RenderBox> children = _children;
+    final List<double> natural = [
+      for (final RenderBox child in children)
+        child.getMaxIntrinsicWidth(double.infinity),
+    ];
+    final List<bool> capped = List<bool>.filled(children.length, false);
+
+    // 2. An unbounded row, or one the segments fit in, keeps them as they are.
+    final double available = math.max(0, maxWidth - _gaps);
+    final double total = natural.fold(0, (sum, width) => sum + width);
+    if (!maxWidth.isFinite || total <= available) {
+      return (widths: natural, capped: capped);
+    }
+
+    // 3. From the narrowest up, a segment that fits an equal share of what is
+    //    left keeps its width; the first one that does not, and every wider
+    //    one after it, splits the remainder equally.
+    final List<int> order = List<int>.generate(children.length, (i) => i)
+      ..sort((a, b) => natural[a].compareTo(natural[b]));
+    final List<double> widths = List<double>.of(natural);
+    double remaining = available;
+    int left = children.length;
+
+    for (final int index in order) {
+      final double share = remaining / left;
+      if (natural[index] <= share) {
+        remaining -= natural[index];
+        left--;
+        continue;
+      }
+
+      for (final int wide in order.skip(children.length - left)) {
+        widths[wide] = share;
+        capped[wide] = true;
+      }
+      break;
+    }
+
+    return (widths: widths, capped: capped);
+  }
+
+  /// The constraints a segment of [width] is laid out with.
+  BoxConstraints _childConstraints(
+    double width,
+    bool capped,
+    double maxHeight,
+  ) {
+    return BoxConstraints(
+      minWidth: capped ? width : 0,
+      maxWidth: width,
+      maxHeight: maxHeight,
+    );
+  }
+
+  /// Lays the segments out (or measures them dry) and returns the row's size.
+  Size _layout(BoxConstraints constraints, {required bool dry}) {
+    final List<RenderBox> children = _children;
+    if (children.isEmpty) return constraints.smallest;
+
+    // 1. Size every segment from its share of the width.
+    final _SegmentWidths shares = _widthsFor(constraints.maxWidth);
+    final List<Size> sizes = <Size>[];
+    for (int i = 0; i < children.length; i++) {
+      final BoxConstraints childConstraints = _childConstraints(
+        shares.widths[i],
+        shares.capped[i],
+        constraints.maxHeight,
+      );
+      if (dry) {
+        sizes.add(children[i].getDryLayout(childConstraints));
+      } else {
+        children[i].layout(childConstraints, parentUsesSize: true);
+        sizes.add(children[i].size);
+      }
+    }
+
+    // 2. The run is as wide as its segments and as tall as the tallest one.
+    final double width =
+        sizes.fold<double>(0, (sum, size) => sum + size.width) + _gaps;
+    final double height = sizes.fold<double>(
+      0,
+      (tallest, size) => math.max(tallest, size.height),
+    );
+    final Size size = constraints.constrain(Size(width, height));
+    if (dry) return size;
+
+    // 3. Place the segments in reading order, centred on the cross axis.
+    final bool rtl = _textDirection == TextDirection.rtl;
+    double x = rtl ? size.width : 0;
+    for (int i = 0; i < children.length; i++) {
+      final _SegmentRowParentData parentData =
+          children[i].parentData! as _SegmentRowParentData;
+      if (rtl) x -= sizes[i].width;
+      parentData.offset = Offset(x, (size.height - sizes[i].height) / 2);
+      x = rtl ? x - _gap : x + sizes[i].width + _gap;
+    }
+
+    return size;
+  }
+
+  @override
+  void performLayout() {
+    size = _layout(constraints, dry: false);
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    return _layout(constraints, dry: true);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    return _children.fold<double>(
+          0,
+          (sum, child) => sum + child.getMinIntrinsicWidth(height),
+        ) +
+        _gaps;
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    return _children.fold<double>(
+          0,
+          (sum, child) => sum + child.getMaxIntrinsicWidth(height),
+        ) +
+        _gaps;
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) {
+    return _tallest(width, (child, w) => child.getMinIntrinsicHeight(w));
+  }
+
+  @override
+  double computeMaxIntrinsicHeight(double width) {
+    return _tallest(width, (child, w) => child.getMaxIntrinsicHeight(w));
+  }
+
+  /// The tallest segment by [measure], each at its share of [width].
+  double _tallest(double width, double Function(RenderBox, double) measure) {
+    final List<RenderBox> children = _children;
+    final _SegmentWidths shares = _widthsFor(width);
+    double tallest = 0;
+    for (int i = 0; i < children.length; i++) {
+      tallest = math.max(tallest, measure(children[i], shares.widths[i]));
+    }
+
+    return tallest;
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) {
+    return defaultComputeDistanceToHighestActualBaseline(baseline);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return defaultHitTestChildren(result, position: position);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
   }
 }

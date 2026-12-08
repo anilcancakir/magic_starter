@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A short segment no longer holds space a long one needs, so `MSSegmentedControl` keeps every label on one line while the row has room for all of them.** Each segment was a loose `Flexible` and so capped at an equal share of the row: `Subdomain | Path | Custom domain` in a 394 px column wrapped "Custom domain" at 126 px while "Path" used 55 px of its own share. The segments now sit in a row that keeps them at content width while they fit together and, once they do not, lets a segment narrower than an equal share of what is left keep its width and splits the rest among the wider ones, whose labels wrap. The root keeps its padding, paint and `gap`; the `wrap`, `flex-col` and `overflow-x-auto` root overrides keep their content-width segments, and a right-to-left locale runs from the right edge. `lib/src/ui/components/segmented_control/segmented_control.dart`, `test/ui/components/segmented_control/segmented_control_test.dart`
+
 ## [1.11.0] - 2026-12-04
 
 ### Added

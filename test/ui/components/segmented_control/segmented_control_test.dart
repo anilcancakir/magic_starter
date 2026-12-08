@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:magic/magic.dart';
+import 'package:magic/magic.dart' hide TextDirection;
 import 'package:magic_starter/magic_starter.dart';
 
 import '../field_theme_fixture.dart';
@@ -488,6 +488,140 @@ void main() {
       // their content width instead of asserting.
       expect(tester.takeException(), isNull);
       expect(find.text(annual), findsOneWidget);
+    });
+
+    /// Two one-letter labels beside one long one: the long segment is wider
+    /// than an equal third of a row the three only just fit in.
+    const List<String> uneven = ['A', 'B', 'Custom domain name'];
+
+    /// The segment (its anchor) that carries [label].
+    Finder segmentOf(String label) => find
+        .ancestor(of: find.text(label), matching: find.byType(WAnchor))
+        .first;
+
+    /// Mounts [uneven] in a row at most [maxWidth] wide, or unbounded when
+    /// [maxWidth] is null, and returns each segment's width in label order.
+    Future<List<double>> pumpUneven(
+      WidgetTester tester, {
+      double? maxWidth,
+    }) async {
+      final Widget control = MSSegmentedControl<String>(
+        options: uneven,
+        selectedIndex: 2,
+        onChanged: (_) {},
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          maxWidth == null
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: control,
+                )
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxWidth),
+                    child: control,
+                  ),
+                ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      return [
+        for (final String label in uneven)
+          tester.getSize(segmentOf(label)).width,
+      ];
+    }
+
+    testWidgets('labels that fit together all keep their content width', (
+      tester,
+    ) async {
+      // A short segment's unused share goes to the long one: capping every
+      // segment at an equal share wrapped the long label although the row had
+      // room for all three on one line.
+      final List<double> natural = await pumpUneven(tester);
+      final double rowWidth = tester
+          .getSize(find.byType(MSSegmentedControl<String>))
+          .width;
+      expect(natural[2], greaterThan(rowWidth / 3));
+
+      final List<double> fitted = await pumpUneven(
+        tester,
+        maxWidth: rowWidth + 1,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(fitted, equals(natural));
+      for (final String label in uneven) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(label),
+        );
+        expect(paragraph.size.height, equals(paragraph.preferredLineHeight));
+      }
+    });
+
+    testWidgets('a row too narrow for every label shrinks only the long one', (
+      tester,
+    ) async {
+      final List<double> natural = await pumpUneven(tester);
+      final double rowWidth = tester
+          .getSize(find.byType(MSSegmentedControl<String>))
+          .width;
+
+      final List<double> squeezed = await pumpUneven(
+        tester,
+        maxWidth: rowWidth - 40,
+      );
+
+      expect(tester.takeException(), isNull);
+      // The short segments fit their share, so they keep their own width.
+      expect(squeezed[0], equals(natural[0]));
+      expect(squeezed[1], equals(natural[1]));
+      // The long one takes everything the short ones leave, so the row fills
+      // the width it was given, and its label wraps inside it.
+      expect(squeezed[2], lessThan(natural[2]));
+      expect(
+        tester.getSize(find.byType(MSSegmentedControl<String>)).width,
+        closeTo(rowWidth - 40, 0.01),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text(uneven[2]),
+      );
+      expect(paragraph.size.height, greaterThan(paragraph.preferredLineHeight));
+    });
+
+    testWidgets('runs from the right edge in a right-to-left locale', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: MSSegmentedControl<String>(
+                  options: uneven,
+                  selectedIndex: 0,
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getTopLeft(segmentOf(uneven[0])).dx,
+        greaterThan(tester.getTopLeft(segmentOf(uneven[1])).dx),
+      );
+      expect(
+        tester.getTopLeft(segmentOf(uneven[1])).dx,
+        greaterThan(tester.getTopLeft(segmentOf(uneven[2])).dx),
+      );
     });
   });
 

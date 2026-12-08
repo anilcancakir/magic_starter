@@ -41,8 +41,8 @@ Map<String, String> segmentedControlRecipe({
           'flex flex-row items-center rounded-lg bg-surface-container-high '
           '${theme.segmentedPaddingClassName} gap-1',
       // `text-center` keeps a label that wrapped onto a second line (the
-      // segment is capped at an equal share of a row too narrow for its
-      // labels) centred under the first, whatever the caller aligns.
+      // segment is capped at its share of a row too narrow for its labels)
+      // centred under the first, whatever the caller aligns.
       // The ring is an outline around the segment, so focus moves nothing; the
       // root's `p-1 gap-1` (4 px) leaves room for its 2 px plus 1 px offset.
       'item':
