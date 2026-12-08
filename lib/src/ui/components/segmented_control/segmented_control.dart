@@ -35,7 +35,11 @@ import 'segmented_control.recipe.dart';
 /// horizontally scrolling container (`classNames: {'root': 'wrap'}`,
 /// `flex-col`, `overflow-x-auto`) keeps the older behaviour: the segments stay
 /// at content width and the container places them, since only a horizontal
-/// flex over a bounded width can hand a segment a share of it.
+/// flex over a bounded width can hand a segment a share of it. A root row that
+/// places its segments itself (`flex-row-reverse`, `justify-between`,
+/// `justify-around`, `justify-evenly`, or an `items-*` other than
+/// `items-center`) caps each segment at an equal share of the row instead, so
+/// that placing still reaches every segment.
 ///
 /// ### The selected segment in a scroller
 ///
@@ -153,6 +157,26 @@ class MSSegmentedControl<T> extends StatefulWidget {
 
     return display == 'flex' && direction.startsWith('flex-row');
   }
+
+  /// Whether a dividing root leaves the placing of its segments to the shared
+  /// row: it runs them in reading order, packs them together and centres them
+  /// on the cross axis, which is all [_SegmentRow] does.
+  ///
+  /// `flex-row-reverse`, a space-distributing `justify-*` and an `items-*`
+  /// other than `items-center` are about the root's own children, so a root
+  /// carrying one keeps the segments as its children instead.
+  static bool _rowSharesByContent(WindStyle root) {
+    const Set<MainAxisAlignment> spreading = {
+      MainAxisAlignment.spaceBetween,
+      MainAxisAlignment.spaceAround,
+      MainAxisAlignment.spaceEvenly,
+    };
+
+    return !root.flexReverse &&
+        !spreading.contains(root.mainAxisAlignment) &&
+        (root.crossAxisAlignment == null ||
+            root.crossAxisAlignment == CrossAxisAlignment.center);
+  }
 }
 
 /// State of [MSSegmentedControl]: builds the row and keeps the selected segment
@@ -206,7 +230,21 @@ class _MSSegmentedControlState<T> extends State<MSSegmentedControl<T>> {
       return WDiv(className: rootClassName, children: segments);
     }
 
-    // 5. Hand the segments to a row that shares the width by content, inside
+    // 5. A root that places its segments itself (reversed, spread apart, or
+    //    aligned off the centre line) keeps them as its own children, each
+    //    capped at an equal share; the shared row below would hide them from it.
+    final WindStyle rootStyle = WindParser.parse(rootClassName, context);
+    if (!MSSegmentedControl._rowSharesByContent(rootStyle)) {
+      return WDiv(
+        className: rootClassName,
+        children: [
+          for (final Widget segment in segments)
+            Flexible(fit: FlexFit.loose, child: segment),
+        ],
+      );
+    }
+
+    // 6. Hand the segments to a row that shares the width by content, inside
     //    the root's padding and paint. The row spaces them with the root's own
     //    gap, which the root no longer applies to a single child.
     return WDiv(
@@ -215,7 +253,7 @@ class _MSSegmentedControlState<T> extends State<MSSegmentedControl<T>> {
         Flexible(
           fit: FlexFit.loose,
           child: _SegmentRow(
-            gap: WindParser.parse(rootClassName, context).gapX ?? 0,
+            gap: rootStyle.gapX ?? 0,
             textDirection: Directionality.of(context),
             children: segments,
           ),
@@ -581,6 +619,44 @@ class _RenderSegmentRow extends RenderBox
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) {
     return defaultComputeDistanceToHighestActualBaseline(baseline);
+  }
+
+  /// The highest segment baseline a layout under [constraints] would give, as
+  /// [computeDistanceToActualBaseline] reads it from a real layout.
+  @override
+  double? computeDryBaseline(
+    covariant BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    // 1. Size every segment as `_layout` would, without laying it out.
+    final List<RenderBox> children = _children;
+    final _SegmentWidths shares = _widthsFor(constraints.maxWidth);
+    final List<BoxConstraints> childConstraints = [
+      for (int i = 0; i < children.length; i++)
+        _childConstraints(
+          shares.widths[i],
+          shares.capped[i],
+          constraints.maxHeight,
+        ),
+    ];
+    final double height = _layout(constraints, dry: true).height;
+
+    // 2. Each segment is centred on the cross axis, so its baseline sits half
+    //    the height it leaves below the row's own.
+    double? highest;
+    for (int i = 0; i < children.length; i++) {
+      final double? own = children[i].getDryBaseline(
+        childConstraints[i],
+        baseline,
+      );
+      if (own == null) continue;
+
+      final double top =
+          (height - children[i].getDryLayout(childConstraints[i]).height) / 2;
+      highest = math.min(highest ?? double.infinity, top + own);
+    }
+
+    return highest;
   }
 
   @override
