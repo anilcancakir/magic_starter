@@ -89,6 +89,56 @@ void main() {
       expect(ring, findsOneWidget);
     });
 
+    testWidgets('a focused tappable row rings on the section corner radius', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(MSSettingsRow(title: 'Language', onTap: () {})),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      final DecoratedBox ring = tester.widget<DecoratedBox>(
+        find.byWidgetPredicate(
+          (Widget w) =>
+              w is DecoratedBox && w.position == DecorationPosition.foreground,
+        ),
+      );
+      expect(
+        (ring.decoration as BoxDecoration).borderRadius,
+        BorderRadius.circular(WindThemeData().borderRadius['lg']!),
+      );
+    });
+
+    testWidgets('a host ring without a radius still rings rounded', (
+      tester,
+    ) async {
+      MagicStarter.useNavigationTheme(
+        const MagicStarterNavigationTheme(
+          settingsRowFocusClassName:
+              'focus:ring-2 focus:ring-inset focus:ring-sky-500',
+        ),
+      );
+      await tester.pumpWidget(
+        wrap(MSSettingsRow(title: 'Language', onTap: () {})),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      final DecoratedBox ring = tester.widget<DecoratedBox>(
+        find.byWidgetPredicate(
+          (Widget w) =>
+              w is DecoratedBox && w.position == DecorationPosition.foreground,
+        ),
+      );
+      expect(
+        (ring.decoration as BoxDecoration).borderRadius,
+        BorderRadius.circular(WindThemeData().borderRadius['lg']!),
+      );
+    });
+
     testWidgets('a row without onTap takes no focus classes and no focus', (
       tester,
     ) async {
@@ -100,6 +150,12 @@ void main() {
           .widgetList<WDiv>(find.byType(WDiv))
           .where((WDiv d) => d.className?.contains(focusClasses) ?? false);
       expect(ringed, isEmpty);
+      expect(
+        tester
+            .widgetList<WDiv>(find.byType(WDiv))
+            .where((WDiv d) => d.className?.contains('focus:') ?? false),
+        isEmpty,
+      );
 
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();

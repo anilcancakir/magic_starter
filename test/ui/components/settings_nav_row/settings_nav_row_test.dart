@@ -202,6 +202,56 @@ void main() {
     );
   });
 
+  testWidgets('a focused row rings on the section corner radius', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(const MSSettingsNavRow(title: 'Profile', to: '/settings/profile')),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    final DecoratedBox ring = tester.widget<DecoratedBox>(
+      find.byWidgetPredicate(
+        (Widget w) =>
+            w is DecoratedBox && w.position == DecorationPosition.foreground,
+      ),
+    );
+    expect(
+      (ring.decoration as BoxDecoration).borderRadius,
+      BorderRadius.circular(WindThemeData().borderRadius['lg']!),
+    );
+  });
+
+  testWidgets('a host ring without a radius still rings rounded', (
+    tester,
+  ) async {
+    MagicStarter.useNavigationTheme(
+      const MagicStarterNavigationTheme(
+        settingsRowFocusClassName:
+            'focus:ring-2 focus:ring-inset focus:ring-sky-500',
+      ),
+    );
+    await tester.pumpWidget(
+      wrap(const MSSettingsNavRow(title: 'Profile', to: '/settings/profile')),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    final DecoratedBox ring = tester.widget<DecoratedBox>(
+      find.byWidgetPredicate(
+        (Widget w) =>
+            w is DecoratedBox && w.position == DecorationPosition.foreground,
+      ),
+    );
+    expect(
+      (ring.decoration as BoxDecoration).borderRadius,
+      BorderRadius.circular(WindThemeData().borderRadius['lg']!),
+    );
+  });
+
   testWidgets('the host colours the ring through the navigation theme', (
     tester,
   ) async {
