@@ -12,15 +12,20 @@ const String kSettingsNavRowLayoutDefault = 'default';
 /// handle light/dark automatically. The row uses the same horizontal inset
 /// (`px-5 py-3.5`) and 44-pt minimum height (`min-h-11`) as iOS list rows.
 ///
-/// The focus ring is not here: [MSSettingsNavRow] adds the host's
-/// `MagicStarterNavigationTheme.settingsRowFocusClassName`.
+/// The focus ring's colour is not here: [MSSettingsNavRow] adds the host's
+/// `MagicStarterNavigationTheme.settingsRowFocusClassName`. The radius is,
+/// on the focus state only (`focus:rounded-lg`, the section card's radius): the
+/// row is square, so the inset ring's corners would otherwise fall outside the
+/// card's rounded clip, while a plain `rounded-lg` would round the hover
+/// background of a middle row.
 ///
 /// Emission order: `base ++ layout-variant`.
 const WindRecipe settingsNavRowRecipe = WindRecipe(
   base:
       'w-full flex flex-row items-center min-h-12 px-5 py-4 '
       'bg-surface-container '
-      'hover:bg-surface-container-high',
+      'hover:bg-surface-container-high '
+      'focus:rounded-lg',
   variants: {
     kSettingsNavRowLayoutAxis: {kSettingsNavRowLayoutDefault: ''},
   },

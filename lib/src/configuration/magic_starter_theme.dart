@@ -126,8 +126,12 @@ class MagicStarterNavigationTheme {
   /// Each token must carry the `focus:` prefix. Keep the ring inset
   /// (`focus:ring-inset`): [MSSettingsSection] clips its rows, so an outside
   /// ring is cut at the card's edges, and an inset ring also takes no wind_kit
-  /// focus lift. A row without `onTap` gets none of it, because a `focus:`
-  /// class alone makes a div a focus stop.
+  /// focus lift. An inset ring alone is not enough at the first and last row,
+  /// whose square corners fall outside the card's rounded clip: the rows add
+  /// `focus:rounded-lg` (the card's radius) themselves, ahead of this className,
+  /// so a host keeps the rounded ring and may still set its own `focus:rounded-*`
+  /// here. A row without `onTap` gets none of it, because a `focus:` class alone
+  /// makes a div a focus stop.
   ///
   /// Defaults to an inset `primary-500` ring (`primary-400` dark).
   final String settingsRowFocusClassName;

@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A focused settings row now rings on the section card's rounded corners, so the focus ring is fully visible on the first and last row.** `MSSettingsSection` clips its rows to a `rounded-lg` card, but the rows are square, so the inset ring's corners fell outside the clip and were cut off (the first row of Settings > Appearance lost its ring at the top corners). `MSSettingsNavRow` and a tappable `MSSettingsRow` now add `focus:rounded-lg` ahead of the theme's `settingsRowFocusClassName`, on the focus state only, so an unfocused row and its hover background look as before, a host that overrides `settingsRowFocusClassName` keeps the rounded ring, and a row without `onTap` still takes no focus classes. `lib/src/ui/components/settings_row/settings_row.dart`, `lib/src/ui/components/settings_nav_row/settings_nav_row.recipe.dart`, `lib/src/configuration/magic_starter_theme.dart`, `test/ui/components/settings_row/settings_row_test.dart`, `test/ui/components/settings_nav_row/settings_nav_row_test.dart`
+
 ## [1.11.1] - 2026-12-08
 
 ### Changed
