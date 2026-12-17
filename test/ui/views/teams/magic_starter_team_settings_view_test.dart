@@ -383,6 +383,8 @@ void main() {
         'message': 'Team deleted.',
       },
       int deleteStatus = 200,
+      Object userId = 1,
+      List<MagicStarterTeam>? allTeams,
     }) {
       MagicApp.reset();
       Magic.flush();
@@ -392,7 +394,7 @@ void main() {
       Config.set('wind.colors.primary', 'indigo');
       Auth.fake(
         user: MagicStarterAuthUser.fromMap({
-          'id': 1,
+          'id': userId,
           'name': 'Ada',
           'current_team_id': 1,
         }),
@@ -408,7 +410,7 @@ void main() {
       });
       MagicStarter.useTeamResolver(
         currentTeam: () => team,
-        allTeams: () => [team],
+        allTeams: () => allTeams ?? [team],
         onSwitch: (dynamic id) => MagicStarter.switchTeam('$id'),
       );
       controller = MagicStarterTeamController.instance;
@@ -531,6 +533,71 @@ void main() {
       network.assertNotSent((r) => r.method == 'DELETE');
     });
 
+    testWidgets('shows for the owner when user ids are UUID strings', (
+      tester,
+    ) async {
+      const uuid = '9b2f6c1e-4d3a-4f7b-8e21-5a6c7d8e9f01';
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [
+          {...ownerRow, 'id': uuid},
+        ],
+        userId: uuid,
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      expect(deleteButton(), findsOneWidget);
+    });
+
+    // The owner row belongs to team 1; offering team 2's delete off it would
+    // aim the delete at a team whose owner nobody checked.
+    testWidgets('is absent while the members belong to another team', (
+      tester,
+    ) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        allTeams: const [
+          MagicStarterTeam(id: 1, name: 'Team X'),
+          MagicStarterTeam(id: 2, name: 'Team Y'),
+        ],
+        members: [ownerRow],
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+      expect(deleteButton(), findsOneWidget);
+
+      controller.currentTeamId.value = 2;
+      controller.refreshUI();
+      await tester.pump();
+
+      expect(deleteButton(), findsNothing);
+    });
+
+    testWidgets('sits after the host\'s afterSection:members slot', (
+      tester,
+    ) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [ownerRow],
+      );
+      MagicStarter.view.slot(
+        'teams.settings',
+        'afterSection:members',
+        (ctx) => const Text('After Members'),
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('After Members')).dy,
+        lessThan(tester.getTopLeft(deleteButton()).dy),
+      );
+    });
+
     testWidgets('a refused delete shows the server message on the card', (
       tester,
     ) async {
@@ -540,7 +607,7 @@ void main() {
         members: [ownerRow],
         deleteStatus: 422,
         deleteAnswer: const {
-          'message': refusal,
+          'message': 'The given data was invalid.',
           'errors': {
             'team': [refusal],
           },

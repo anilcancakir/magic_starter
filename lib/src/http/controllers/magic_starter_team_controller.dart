@@ -3,6 +3,7 @@ import 'package:magic/magic.dart';
 
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
+import '../../models/magic_starter_team.dart';
 import 'concerns/navigates_routes.dart';
 
 /// Team controller for Magic Starter plugin.
@@ -19,6 +20,11 @@ class MagicStarterTeamController extends MagicController
 
   /// Current team members.
   final ValueNotifier<List<Map<String, dynamic>>> members = ValueNotifier([]);
+
+  /// The team [members] were loaded for, or null while none were: a reader
+  /// that acts on the active team checks the list is that team's.
+  dynamic get membersTeamId => _membersTeamId;
+  dynamic _membersTeamId;
 
   /// Pending invitations.
   final ValueNotifier<List<Map<String, dynamic>>> invitations = ValueNotifier(
@@ -137,6 +143,7 @@ class MagicStarterTeamController extends MagicController
       if (membersResponse.successful) {
         final data = membersResponse['data'];
         if (data is List) {
+          _membersTeamId = teamId;
           members.value = data
               .map((e) => Map<String, dynamic>.from(e as Map))
               .toList();
@@ -316,8 +323,9 @@ class MagicStarterTeamController extends MagicController
   /// The server refuses a personal team, and a team a subscription still
   /// bills, with a `422` on `team`: the message lands in `getError('team')`
   /// and the error state. On success the server has already moved the user's
-  /// current team to the next one, so the user is read back before this
-  /// returns (see [_applyServerUser]) and [currentTeamId] follows it.
+  /// current team to the next one, so the session follows it before this
+  /// returns (see [_leaveDeletedTeam]). Once the DELETE succeeded the answer
+  /// is `true`: the team is gone whatever happens while settling the session.
   Future<bool> deleteTeam() async {
     if (_isSubmitting) return false;
     _isSubmitting = true;
@@ -340,10 +348,7 @@ class MagicStarterTeamController extends MagicController
         return false;
       }
 
-      await _applyServerUser();
-      // A session reset only re-points this when the identity moved, and the
-      // deleted team must not stay selected either way.
-      currentTeamId.value = MagicStarter.teamResolver?.currentTeam()?.id;
+      await _leaveDeletedTeam(teamId);
 
       final Object? message = response['message'];
       Magic.toast(
@@ -362,25 +367,113 @@ class MagicStarterTeamController extends MagicController
     }
   }
 
-  /// Reads the signed-in user back from the server and applies it through
-  /// [_applySwitchedUser], for a write whose answer carries no user while the
-  /// server moved the current team. `Auth.restore()` alone would put the
-  /// CACHED user back, still on the team that is gone.
+  /// Puts the session on a team that still exists once [deletedId] is gone.
   ///
-  /// Reads the endpoint magic's own guards sync from (`auth.endpoints.user`,
-  /// `/auth/user` by default). A failed read falls back to the restore.
-  Future<void> _applyServerUser() async {
+  /// The delete answer carries no user, so the user is read back and applied
+  /// through [_applySwitchedUser]. When the read fails or names no signed-in
+  /// user, `Auth.restore()` is no answer: it puts the CACHED user back, still
+  /// on the deleted team, and the session identity never moves. A remaining
+  /// team is switched to instead. Whatever happens, [currentTeamId] does not
+  /// end on [deletedId]; a failure is logged, not rethrown, since the team is
+  /// already gone.
+  Future<void> _leaveDeletedTeam(Object deletedId) async {
+    try {
+      // 1. Follow the team the server already moved the user to.
+      final Map<String, dynamic>? user = await _readServerUser();
+      if (user != null && _isSignedInUser(user)) {
+        await _applySwitchedUser({'data': user});
+      } else {
+        // 2. Nothing to follow: move the server to a remaining team ourselves.
+        await _switchAfterDelete(_teamToLandOnAfter(deletedId));
+      }
+
+      // 3. A resolver that still calls the deleted team current (a switch
+      // answer with no user falls back to the restore) is not followed.
+      final Object? current = MagicStarter.teamResolver?.currentTeam()?.id;
+      currentTeamId.value = current != null && '$current' != '$deletedId'
+          ? current
+          : _teamToLandOnAfter(deletedId)?.id;
+    } catch (e, stackTrace) {
+      Log.error(
+        '[MagicStarterTeamController.deleteTeam] settling the session after '
+        'the delete failed: $e\n$stackTrace',
+      );
+      if ('${currentTeamId.value}' == '$deletedId') currentTeamId.value = null;
+    }
+  }
+
+  /// Reads the signed-in user from the server, or null when the read fails
+  /// or its answer holds no user.
+  ///
+  /// Through the active guard's own `userEndpoint` and `extractUserData` when
+  /// it is a [BaseGuard], so the read matches the guard's own sync; any other
+  /// guard reads `auth.endpoints.user` (`/auth/user` by default) and takes the
+  /// user from `data`.
+  Future<Map<String, dynamic>?> _readServerUser() async {
+    final Guard guard = Auth.guard();
     final String endpoint =
-        Config.get<String>('auth.endpoints.user') ?? '/auth/user';
+        (guard is BaseGuard ? guard.userEndpoint : null) ??
+        Config.get<String>('auth.endpoints.user') ??
+        '/auth/user';
+
     final MagicResponse response = await Http.get(endpoint);
     if (!response.successful) {
       Log.error(
-        '[MagicStarterTeamController] user read after a team delete failed '
-        '(${response.statusCode})',
+        '[MagicStarterTeamController.deleteTeam] user read after the delete '
+        'failed (${response.statusCode})',
       );
+      return null;
     }
 
-    await _applySwitchedUser(response.successful ? response.data : null);
+    final Object? body = response.data;
+    if (body is! Map<String, dynamic>) return null;
+    if (guard is BaseGuard) return guard.extractUserData(body);
+
+    final Object? user = body['data'];
+    return user is Map<String, dynamic> ? user : null;
+  }
+
+  /// The team to land on once [deletedId] is gone: the personal team, else
+  /// the first other team the resolver lists; null when it lists none.
+  MagicStarterTeam? _teamToLandOnAfter(Object deletedId) {
+    final List<MagicStarterTeam> remaining = [
+      ...?MagicStarter.teamResolver?.allTeams().where(
+        (MagicStarterTeam team) => '${team.id}' != '$deletedId',
+      ),
+    ];
+    if (remaining.isEmpty) return null;
+
+    return remaining.firstWhere(
+      (MagicStarterTeam team) => team.isPersonalTeam,
+      orElse: () => remaining.first,
+    );
+  }
+
+  /// Switches the server's current team to [team] and applies the answer the
+  /// way [switchTeam] does; logs and leaves the session as it is when there
+  /// is no team or the switch is refused.
+  Future<void> _switchAfterDelete(MagicStarterTeam? team) async {
+    if (team == null) {
+      Log.error(
+        '[MagicStarterTeamController.deleteTeam] no remaining team to switch '
+        'to after the delete',
+      );
+      return;
+    }
+
+    final MagicResponse response = await Http.put(
+      '/user/current-team',
+      data: {'team_id': team.id},
+    );
+    if (!response.successful) {
+      Log.error(
+        '[MagicStarterTeamController.deleteTeam] switch to team ${team.id} '
+        'after the delete failed (${response.statusCode})',
+      );
+      return;
+    }
+
+    await _applySwitchedUser(response.data);
   }
 
   /// Invite member to current team.
@@ -745,6 +838,7 @@ class MagicStarterTeamController extends MagicController
   Future<void> resetForSession() async {
     _memberReads.invalidate();
     _loadingMembersFor = null;
+    _membersTeamId = null;
     members.value = [];
     invitations.value = [];
     currentTeamId.value = MagicStarter.teamResolver?.currentTeam()?.id;

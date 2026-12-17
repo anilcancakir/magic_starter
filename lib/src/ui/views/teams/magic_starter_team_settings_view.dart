@@ -192,8 +192,8 @@ class _MagicStarterTeamSettingsViewState
         ?headerSlot,
         _buildGeneralSection(),
         _buildMembersSection(),
-        ?_buildDangerZone(),
         ?afterMembersSlot,
+        ?_buildDangerZone(),
         ?footerSlot,
       ],
     );
@@ -379,11 +379,14 @@ class _MagicStarterTeamSettingsViewState
   /// so the page's section gap does not open around nothing.
   ///
   /// Reads [MagicStarterTeamController.members] directly rather than through
-  /// a listenable builder: every write to it is followed by a controller
-  /// notification, which rebuilds this view.
+  /// a listenable builder, which could not return null. A load or a session
+  /// reset notifies the controller after writing the list; `removeMember`
+  /// notifies just before its write, in the same synchronous step, so the
+  /// rebuild still sees the new list, and it never removes the owner anyway.
   Widget? _buildDangerZone() {
     final team = _activeTeam();
     if (team == null || team.isPersonalTeam) return null;
+    if ('${controller.membersTeamId}' != '${team.id}') return null;
     if (!_ownsTeam(controller.members.value)) return null;
 
     final destructiveText = MagicStarterTokens.role(

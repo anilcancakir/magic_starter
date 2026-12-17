@@ -554,9 +554,121 @@ void main() {
         );
       });
 
-      test('a failed user read after the delete falls back to Auth.restore() '
-          'and still reports the delete', () async {
+      // `Auth.restore()` would put back the CACHED user, still on the deleted
+      // team, and the session identity would never move. A failed read
+      // switches to a remaining team instead, the personal one first.
+      test('a failed user read after the delete switches to the personal '
+          'team rather than restoring the cached user', () async {
         signIn();
+        MagicStarter.useTeamResolver(
+          currentTeam: () {
+            final Object? id = Auth.user<Model>()?.getAttribute(
+              'current_team_id',
+            );
+            return id == null ? null : MagicStarterTeam(id: id, name: 'T$id');
+          },
+          allTeams: () => const [
+            MagicStarterTeam(id: 5, name: 'T5'),
+            MagicStarterTeam(id: 6, name: 'T6'),
+            MagicStarterTeam(id: 7, name: 'T7', isPersonalTeam: true),
+          ],
+          onSwitch: (_) async {},
+        );
+        controller.currentTeamId.value = 5;
+        mockDriver.stubResponse('/teams/5', statusCode: 200, data: {});
+        mockDriver.stubResponse('/auth/user', statusCode: 500, data: {});
+        mockDriver.stubResponse(
+          '/user/current-team',
+          statusCode: 200,
+          data: {
+            'data': {'id': 1, 'name': 'Ada', 'current_team_id': 7},
+          },
+        );
+
+        final result = await controller.deleteTeam();
+
+        expect(result, isTrue);
+        expect(mockGuard.restoreCalled, isFalse);
+        expect(
+          mockDriver.calls
+              .where((c) => c.method == 'PUT' && c.url == '/user/current-team')
+              .map((c) => c.data),
+          [
+            {'team_id': 7},
+          ],
+        );
+        expect(Auth.user<Model>()?.getAttribute('current_team_id'), 7);
+        expect(controller.activeTeamId, 7);
+      });
+
+      // The resolver still calls the deleted team current: the switch answer
+      // carried no user, so it fell back to a restore of the cached one.
+      test('never ends on the deleted team when the resolver still calls it '
+          'current', () async {
+        signIn();
+        MagicStarter.useTeamResolver(
+          currentTeam: () => const MagicStarterTeam(id: 5, name: 'T5'),
+          allTeams: () => const [
+            MagicStarterTeam(id: 5, name: 'T5'),
+            MagicStarterTeam(id: 6, name: 'T6'),
+          ],
+          onSwitch: (_) async {},
+        );
+        controller.currentTeamId.value = 5;
+        mockDriver.stubResponse('/teams/5', statusCode: 200, data: {});
+        mockDriver.stubResponse('/auth/user', statusCode: 500, data: {});
+        mockDriver.stubResponse(
+          '/user/current-team',
+          statusCode: 200,
+          data: {},
+        );
+
+        final result = await controller.deleteTeam();
+
+        expect(result, isTrue);
+        expect(controller.currentTeamId.value, 6);
+        expect(controller.activeTeamId, 6);
+      });
+
+      test('a user read that names another account is not applied', () async {
+        signIn();
+        useUserTeamResolver();
+        controller.currentTeamId.value = 5;
+        mockDriver.stubResponse('/teams/5', statusCode: 200, data: {});
+        mockDriver.stubResponse(
+          '/auth/user',
+          statusCode: 200,
+          data: {
+            'data': {'id': 2, 'name': 'Grace', 'current_team_id': 6},
+          },
+        );
+        mockDriver.stubResponse(
+          '/user/current-team',
+          statusCode: 200,
+          data: {
+            'data': {'id': 1, 'name': 'Ada', 'current_team_id': 6},
+          },
+        );
+
+        final result = await controller.deleteTeam();
+
+        expect(result, isTrue);
+        expect(Auth.id(), 1);
+        expect(controller.activeTeamId, 6);
+        expect(mockDriver.calls.where((c) => c.method == 'PUT'), hasLength(1));
+      });
+
+      // The team is gone on the server once the DELETE succeeds, so a
+      // failure while settling the session afterwards is logged, not
+      // reported as a failed delete with the card still up.
+      test('a throw after a successful delete still reports the delete and '
+          'leaves the deleted team', () async {
+        signIn();
+        MagicStarter.useTeamResolver(
+          currentTeam: () => throw StateError('resolver broke'),
+          allTeams: () => throw StateError('resolver broke'),
+          onSwitch: (_) async {},
+        );
         controller.currentTeamId.value = 5;
         mockDriver.stubResponse('/teams/5', statusCode: 200, data: {});
         mockDriver.stubResponse('/auth/user', statusCode: 500, data: {});
@@ -564,7 +676,8 @@ void main() {
         final result = await controller.deleteTeam();
 
         expect(result, isTrue);
-        expect(mockGuard.restoreCalled, isTrue);
+        expect(controller.isSuccess, isTrue);
+        expect(controller.currentTeamId.value, isNot(5));
       });
 
       test(
@@ -1172,6 +1285,25 @@ void main() {
         expect(controller.members.value, hasLength(2));
         expect(controller.invitations.value, hasLength(1));
         expect(controller.isSuccess, isTrue);
+      });
+
+      test('records the team the members were loaded for, and a session '
+          'reset forgets it', () async {
+        controller.currentTeamId.value = 5;
+        mockDriver.setDefaultResponse(
+          statusCode: 200,
+          data: {
+            'data': [
+              {'id': 1, 'name': 'Alice'},
+            ],
+          },
+        );
+
+        await controller.loadMembersAndInvitations();
+        expect(controller.membersTeamId, 5);
+
+        await controller.resetForSession();
+        expect(controller.membersTeamId, isNull);
       });
 
       test('does nothing when no active team', () async {
