@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **An owner can now delete a team that is not personal from Team Settings, and a refusal shows the server's reason on the screen.** `magic-starter-laravel` has always served `DELETE /teams/{team}`, but the starter had no client for it. `MagicStarterTeamController.deleteTeam()` sends it for the active team and answers whether it went through. A `422` on `team` (a personal team, or one a store or Stripe subscription still bills) answers `false` with the server's message in `getError('team')` and the error state. On success the server has already moved the user to the next team and its answer carries no user, so the controller reads the user from `auth.endpoints.user` (`/auth/user` by default) and applies it the way a team switch does, rather than `Auth.restore()`, which would put back the cached user on the deleted team; `currentTeamId` follows the resolver's new current team, and the toast shows the server's `message`, else `teams.deleted`. `MagicStarterTeamSettingsView` adds a delete card after the members section, shown only when the signed-in user is the team's `owner` in the member list and the resolver does not mark the team personal; it confirms through a danger `MagicStarterConfirmDialog`, lands on `MagicStarterConfig.homeRoute()` after a delete and shows a refusal on the card. The English copy ships as `teams.delete_failed`, `teams.delete_team`, `teams.delete_team_confirm_description`, `teams.delete_team_confirm_title`, `teams.delete_team_description` and `teams.deleted` in `assets/stubs/install/en.stub`; an app installed earlier merges the six keys into its own lang files. `lib/src/http/controllers/magic_starter_team_controller.dart`, `lib/src/ui/views/teams/magic_starter_team_settings_view.dart`, `assets/stubs/install/en.stub`, `test/http/controllers/magic_starter_team_controller_test.dart`, `test/ui/views/teams/magic_starter_team_settings_view_test.dart`, `doc/basics/teams.md`, `skills/magic-starter/references/controllers-and-routes.md`
+
 ## [1.11.2] - 2026-12-16
 
 ### Fixed

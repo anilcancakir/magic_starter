@@ -311,6 +311,78 @@ class MagicStarterTeamController extends MagicController
     }
   }
 
+  /// Delete the active team.
+  ///
+  /// The server refuses a personal team, and a team a subscription still
+  /// bills, with a `422` on `team`: the message lands in `getError('team')`
+  /// and the error state. On success the server has already moved the user's
+  /// current team to the next one, so the user is read back before this
+  /// returns (see [_applyServerUser]) and [currentTeamId] follows it.
+  Future<bool> deleteTeam() async {
+    if (_isSubmitting) return false;
+    _isSubmitting = true;
+
+    final teamId = activeTeamId;
+    if (teamId == null) {
+      _isSubmitting = false;
+      setError(trans('teams.no_team_selected'));
+      return false;
+    }
+
+    setLoading();
+    clearErrors();
+
+    try {
+      final response = await Http.delete('/teams/$teamId');
+
+      if (!response.successful) {
+        handleApiError(response, fallback: trans('teams.delete_failed'));
+        return false;
+      }
+
+      await _applyServerUser();
+      // A session reset only re-points this when the identity moved, and the
+      // deleted team must not stay selected either way.
+      currentTeamId.value = MagicStarter.teamResolver?.currentTeam()?.id;
+
+      final Object? message = response['message'];
+      Magic.toast(
+        message is String && message.isNotEmpty
+            ? message
+            : trans('teams.deleted'),
+      );
+      setSuccess(true);
+      return true;
+    } catch (e, stackTrace) {
+      Log.error('[MagicStarterTeamController.deleteTeam] $e\n$stackTrace');
+      setError(trans('errors.unexpected'));
+      return false;
+    } finally {
+      _isSubmitting = false;
+    }
+  }
+
+  /// Reads the signed-in user back from the server and applies it through
+  /// [_applySwitchedUser], for a write whose answer carries no user while the
+  /// server moved the current team. `Auth.restore()` alone would put the
+  /// CACHED user back, still on the team that is gone.
+  ///
+  /// Reads the endpoint magic's own guards sync from (`auth.endpoints.user`,
+  /// `/auth/user` by default). A failed read falls back to the restore.
+  Future<void> _applyServerUser() async {
+    final String endpoint =
+        Config.get<String>('auth.endpoints.user') ?? '/auth/user';
+    final MagicResponse response = await Http.get(endpoint);
+    if (!response.successful) {
+      Log.error(
+        '[MagicStarterTeamController] user read after a team delete failed '
+        '(${response.statusCode})',
+      );
+    }
+
+    await _applySwitchedUser(response.successful ? response.data : null);
+  }
+
   /// Invite member to current team.
   Future<bool> doInvite({required String email, required String role}) async {
     if (_isSubmitting) return false;
@@ -421,8 +493,8 @@ class MagicStarterTeamController extends MagicController
     }
   }
 
-  /// Puts the session on the team the switch landed on, before [switchTeam]
-  /// or [doCreate] returns.
+  /// Puts the session on the team the switch landed on, before [switchTeam],
+  /// [doCreate] or [deleteTeam] returns.
   ///
   /// `PUT /user/current-team` answers the fresh user in `data`, and applying
   /// it here is what flips the session identity: `Auth.restore()` would put

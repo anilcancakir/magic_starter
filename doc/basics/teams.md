@@ -19,6 +19,7 @@ Create teams, switch between them, invite members and manage team settings throu
 - [Team Settings](#team-settings)
     - [Updating the Team Name](#updating-the-team-name)
     - [Managing Members](#managing-members)
+    - [Deleting a Team](#deleting-a-team)
 - [Controller](#controller)
 - [Overriding a View](#overriding-a-view)
 - [MSTeamSelector](#msteamselector)
@@ -294,6 +295,16 @@ final removed = await MagicStarterTeamController.instance.removeMember(memberId)
 ```
 
 This sends `DELETE /teams/{teamId}/members/{memberId}` and updates the local `members` list.
+
+### Deleting a Team
+
+```dart
+final deleted = await MagicStarterTeamController.instance.deleteTeam();
+```
+
+This sends `DELETE /teams/{teamId}`. Only the owner may delete, and the server refuses a personal team, or a team a store or Stripe subscription still bills, with a `422` on `team`: `deleteTeam()` answers `false` and the message is in `getError('team')` and the error state. On success the server has already moved the user's current team to the next one, but its answer carries no user, so the controller reads the user from `auth.endpoints.user` (`/auth/user` by default), applies it the way a switch does (falling back to `Auth.restore()` when that read fails) and points `currentTeamId` at the resolver's new current team. The toast shows the server's `message`, else `teams.deleted`.
+
+The settings view shows a delete card after the members section, only to the owner of a team that is not personal: ownership is read from the member list, where the server lists the owner with the `owner` role, since `MagicStarterTeam` names no owner. The button opens a danger `MagicStarterConfirmDialog`; on a `true` answer the view navigates to `MagicStarterConfig.homeRoute()`, and on a refusal it shows the server's message on the card. The copy is the `teams.delete_*` and `teams.deleted` keys in `assets/stubs/install/en.stub`; an app installed earlier adds them to its own lang files by hand.
 
 <a name="controller"></a>
 ## Controller

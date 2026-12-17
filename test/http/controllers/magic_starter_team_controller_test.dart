@@ -472,6 +472,135 @@ void main() {
     });
 
     // ---------------------------------------------------------------------
+    // deleteTeam
+    // ---------------------------------------------------------------------
+
+    group('deleteTeam', () {
+      // A resolver that reads the current team off the signed-in user, the
+      // way a host's resolver does, so a fresh user moves it.
+      void useUserTeamResolver() {
+        MagicStarter.useTeamResolver(
+          currentTeam: () {
+            final Object? id = Auth.user<Model>()?.getAttribute(
+              'current_team_id',
+            );
+            return id == null ? null : MagicStarterTeam(id: id, name: 'T$id');
+          },
+          allTeams: () => const [
+            MagicStarterTeam(id: 5, name: 'T5'),
+            MagicStarterTeam(id: 6, name: 'T6'),
+          ],
+          onSwitch: (_) async {},
+        );
+      }
+
+      test('returns false when no active team', () async {
+        final result = await controller.deleteTeam();
+
+        expect(result, isFalse);
+        expect(controller.isError, isTrue);
+        expect(mockDriver.calls, isEmpty);
+      });
+
+      test('sends DELETE to the active team', () async {
+        controller.currentTeamId.value = 5;
+        mockDriver.setDefaultResponse(statusCode: 200, data: {});
+
+        await controller.deleteTeam();
+
+        expect(
+          mockDriver.calls.where(
+            (c) => c.method == 'DELETE' && c.url == '/teams/5',
+          ),
+          hasLength(1),
+        );
+      });
+
+      // The delete answer carries no user, while the server has already
+      // moved current_team_id to the next team. `Auth.restore()` would put
+      // the CACHED user back, still on the deleted team, so the user is read
+      // back from the server and applied before deleteTeam returns.
+      test('success applies the server user and lands on the team the server '
+          'switched to', () async {
+        signIn();
+        useUserTeamResolver();
+        controller.currentTeamId.value = 5;
+        mockDriver.stubResponse(
+          '/teams/5',
+          statusCode: 200,
+          data: {'data': null, 'message': 'Team deleted.'},
+        );
+        mockDriver.stubResponse(
+          '/auth/user',
+          statusCode: 200,
+          data: {
+            'data': {'id': 1, 'name': 'Ada', 'current_team_id': 6},
+          },
+        );
+
+        final result = await controller.deleteTeam();
+
+        expect(result, isTrue);
+        expect(controller.isSuccess, isTrue);
+        expect(Auth.user<Model>()?.getAttribute('current_team_id'), 6);
+        expect(controller.currentTeamId.value, 6);
+        expect(controller.activeTeamId, 6);
+        expect(mockGuard.restoreCalled, isFalse);
+        expect(
+          mockDriver.calls.where(
+            (c) => c.method == 'GET' && c.url == '/auth/user',
+          ),
+          hasLength(1),
+        );
+      });
+
+      test('a failed user read after the delete falls back to Auth.restore() '
+          'and still reports the delete', () async {
+        signIn();
+        controller.currentTeamId.value = 5;
+        mockDriver.stubResponse('/teams/5', statusCode: 200, data: {});
+        mockDriver.stubResponse('/auth/user', statusCode: 500, data: {});
+
+        final result = await controller.deleteTeam();
+
+        expect(result, isTrue);
+        expect(mockGuard.restoreCalled, isTrue);
+      });
+
+      test(
+        'a 422 on team returns false and surfaces the server message',
+        () async {
+          controller.currentTeamId.value = 5;
+          mockDriver.stubResponse(
+            '/teams/5',
+            statusCode: 422,
+            data: {
+              'message': 'You may not delete your personal team.',
+              'errors': {
+                'team': ['You may not delete your personal team.'],
+              },
+            },
+          );
+
+          final result = await controller.deleteTeam();
+
+          expect(result, isFalse);
+          expect(controller.isError, isTrue);
+          expect(
+            controller.getError('team'),
+            'You may not delete your personal team.',
+          );
+          expect(
+            controller.rxStatus.message,
+            'You may not delete your personal team.',
+          );
+          expect(controller.currentTeamId.value, 5);
+          expect(mockDriver.calls.where((c) => c.url == '/auth/user'), isEmpty);
+        },
+      );
+    });
+
+    // ---------------------------------------------------------------------
     // doInvite
     // ---------------------------------------------------------------------
 
