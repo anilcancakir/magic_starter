@@ -150,6 +150,9 @@ class MockGuard implements Guard {
   bool restoreCalled = false;
   bool logoutCalled = false;
 
+  /// Thrown by [restore] when set, the way an unreadable vault throws.
+  Object? restoreError;
+
   @override
   Future<void> login(Map<String, dynamic> data, Authenticatable user) async {
     _user = user;
@@ -188,6 +191,8 @@ class MockGuard implements Guard {
   @override
   Future<void> restore() async {
     restoreCalled = true;
+    final Object? error = restoreError;
+    if (error != null) throw error;
   }
 
   @override
@@ -531,6 +536,8 @@ void main() {
           ),
           hasLength(1),
         );
+        // No user came back and no resolver lists a team to switch to.
+        expect(mockGuard.restoreCalled, isTrue);
       });
 
       // The delete answer carries no user, while the server has already
@@ -663,6 +670,21 @@ void main() {
         expect(result, isTrue);
         expect(mockGuard.restoreCalled, isTrue);
         expect(controller.currentTeamId.value, 6);
+      });
+
+      test('a restore that throws still leaves the deleted team', () async {
+        signIn();
+        useUserTeamResolver();
+        mockGuard.restoreError = StateError('vault unreadable');
+        controller.currentTeamId.value = 5;
+        mockDriver.stubResponse('/teams/5', statusCode: 200, data: {});
+        mockDriver.stubResponse('/auth/user', statusCode: 0, data: {});
+        mockDriver.stubResponse('/user/current-team', statusCode: 0, data: {});
+
+        final result = await controller.deleteTeam();
+
+        expect(result, isTrue);
+        expect(controller.activeTeamId, 6);
       });
 
       // A BaseGuard names its own user endpoint and payload shape; the read

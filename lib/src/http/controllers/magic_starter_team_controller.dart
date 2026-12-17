@@ -371,11 +371,12 @@ class MagicStarterTeamController extends MagicController
   ///
   /// The delete answer carries no user, so the user is read back and applied
   /// through [_applySwitchedUser]. When the read fails or names no signed-in
-  /// user, `Auth.restore()` is no answer: it puts the CACHED user back, still
-  /// on the deleted team, and the session identity never moves. A remaining
-  /// team is switched to instead. Whatever happens, [currentTeamId] does not
-  /// end on [deletedId]; a failure is logged, not rethrown, since the team is
-  /// already gone.
+  /// user, `Auth.restore()` is not the first answer: it puts the CACHED user
+  /// back, still on the deleted team, and the session identity waits for a
+  /// background sync. A remaining team is switched to instead, and the restore
+  /// is left for when that is not possible either (see [_switchAfterDelete]).
+  /// Whatever happens, [currentTeamId] does not end on [deletedId]; a failure
+  /// is logged, not rethrown, since the team is already gone.
   Future<void> _leaveDeletedTeam(Object deletedId) async {
     try {
       // 1. Follow the team the server already moved the user to.
@@ -384,7 +385,11 @@ class MagicStarterTeamController extends MagicController
         await _applySwitchedUser({'data': user});
       } else {
         // 2. Nothing to follow: move the server to a remaining team ourselves.
-        await _switchAfterDelete(_teamToLandOnAfter(deletedId));
+        // Pointed there first, so a throw on the way does not leave
+        // [activeTeamId] falling back to a resolver still on the old team.
+        final MagicStarterTeam? next = _teamToLandOnAfter(deletedId);
+        currentTeamId.value = next?.id;
+        await _switchAfterDelete(next);
       }
 
       // 3. A resolver that still calls the deleted team current (a switch
