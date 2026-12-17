@@ -385,6 +385,7 @@ void main() {
       int deleteStatus = 200,
       Object userId = 1,
       List<MagicStarterTeam>? allTeams,
+      Map<String, dynamic>? userAnswer,
     }) {
       MagicApp.reset();
       Magic.flush();
@@ -405,6 +406,11 @@ void main() {
         }
         if (request.method == 'DELETE' && request.url == '/teams/1') {
           return Http.response(deleteAnswer, deleteStatus);
+        }
+        if (userAnswer != null &&
+            request.method == 'GET' &&
+            request.url == '/auth/user') {
+          return Http.response(userAnswer);
         }
         return Http.response({'data': []});
       });
@@ -508,6 +514,72 @@ void main() {
       await tester.pumpAndSettle();
 
       network.assertSent((r) => r.method == 'DELETE' && r.url == '/teams/1');
+    });
+
+    // Under a real router, so the move home after the delete is observable;
+    // the user read answers with the team the server switched to.
+    testWidgets('a confirmed delete lands on the home route', (tester) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [ownerRow],
+        allTeams: const [
+          MagicStarterTeam(id: 1, name: 'Team X'),
+          MagicStarterTeam(id: 2, name: 'Ada', isPersonalTeam: true),
+        ],
+        userAnswer: const {
+          'data': {'id': 1, 'name': 'Ada', 'current_team_id': 2},
+        },
+      );
+      MagicRouter.reset();
+      addTearDown(MagicRouter.reset);
+      MagicRoute.page('/', () => const Text('home page'));
+      MagicRoute.page(
+        '/teams/settings',
+        () => const SingleChildScrollView(
+          child: SizedBox(
+            width: 1200,
+            height: 2000,
+            child: MagicStarterTeamSettingsView(),
+          ),
+        ),
+      );
+      MagicRouter.instance.setInitialLocation('/teams/settings');
+      final themeData = WindThemeData(
+        colors: {
+          'primary': Colors.indigo,
+          'danger': Colors.red,
+          'warning': Colors.amber,
+        },
+      );
+
+      await tester.pumpWidget(
+        WindTheme(
+          data: themeData,
+          child: MaterialApp.router(
+            theme: themeData.toThemeData(),
+            routerConfig: MagicRouter.instance.routerConfig,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(deleteButton());
+      await tester.tap(deleteButton());
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MagicStarterConfirmDialog),
+          matching: find.text('teams.delete_team'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      network.assertSent((r) => r.method == 'GET' && r.url == '/auth/user');
+      expect(MagicRouter.instance.currentPath, '/');
+      expect(find.text('home page'), findsOneWidget);
+
+      // Let the "team deleted" toast run out before the tree is torn down.
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('cancelling the danger dialog deletes nothing', (tester) async {

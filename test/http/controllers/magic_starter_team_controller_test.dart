@@ -194,6 +194,23 @@ class MockGuard implements Guard {
   ValueNotifier<int> get stateNotifier => ValueNotifier(0);
 }
 
+/// A [BaseGuard] with its own user endpoint, whose payload nests the user
+/// under `data.user`, the shape [BaseGuard.extractUserData] reads first.
+class _ShapedGuard extends BaseGuard {
+  _ShapedGuard() : super(userEndpoint: '/api/me');
+
+  @override
+  Future<void> login(Map<String, dynamic> data, Authenticatable user) async {
+    setUser(user);
+  }
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  Future<void> restore() async {}
+}
+
 /// A [SessionScoped] controller standing in for billing or a host screen.
 class _ScopedProbe extends MagicController implements SessionScoped {
   int resets = 0;
@@ -628,6 +645,63 @@ void main() {
         expect(result, isTrue);
         expect(controller.currentTeamId.value, 6);
         expect(controller.activeTeamId, 6);
+      });
+
+      // The connection that lost the user read usually loses the switch too.
+      // Nothing else would start a user sync then, so the restore queues one.
+      test('a failed read and a failed switch hand the session to a restore '
+          'so a user sync is queued', () async {
+        signIn();
+        useUserTeamResolver();
+        controller.currentTeamId.value = 5;
+        mockDriver.stubResponse('/teams/5', statusCode: 200, data: {});
+        mockDriver.stubResponse('/auth/user', statusCode: 0, data: {});
+        mockDriver.stubResponse('/user/current-team', statusCode: 0, data: {});
+
+        final result = await controller.deleteTeam();
+
+        expect(result, isTrue);
+        expect(mockGuard.restoreCalled, isTrue);
+        expect(controller.currentTeamId.value, 6);
+      });
+
+      // A BaseGuard names its own user endpoint and payload shape; the read
+      // after the delete has to follow both, as the guard's own sync does.
+      test('the user read follows a BaseGuard endpoint and payload '
+          'shape', () async {
+        final _ShapedGuard shaped = _ShapedGuard();
+        Auth.manager.forgetGuards();
+        Auth.manager.extend('mock', (_) => shaped);
+        shaped.setUser(
+          MagicStarter.createUser({
+            'id': 1,
+            'name': 'Ada',
+            'current_team_id': 5,
+          }),
+        );
+        useUserTeamResolver();
+        controller.currentTeamId.value = 5;
+        mockDriver.stubResponse('/teams/5', statusCode: 200, data: {});
+        mockDriver.stubResponse(
+          '/api/me',
+          statusCode: 200,
+          data: {
+            'data': {
+              'user': {'id': 1, 'name': 'Ada', 'current_team_id': 6},
+            },
+          },
+        );
+
+        final result = await controller.deleteTeam();
+
+        expect(result, isTrue);
+        expect(Auth.user<Model>()?.getAttribute('current_team_id'), 6);
+        expect(controller.activeTeamId, 6);
+        expect(
+          mockDriver.calls.where((c) => c.method == 'GET').map((c) => c.url),
+          ['/api/me'],
+        );
+        expect(mockDriver.calls.where((c) => c.method == 'PUT'), isEmpty);
       });
 
       test('a user read that names another account is not applied', () async {

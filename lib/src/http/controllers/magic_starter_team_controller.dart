@@ -450,14 +450,20 @@ class MagicStarterTeamController extends MagicController
   }
 
   /// Switches the server's current team to [team] and applies the answer the
-  /// way [switchTeam] does; logs and leaves the session as it is when there
-  /// is no team or the switch is refused.
+  /// way [switchTeam] does.
+  ///
+  /// When there is no team or the switch fails (the connection that lost the
+  /// user read usually loses this too), the session is handed to
+  /// `Auth.restore()`: it keeps the cached user for now, but queues the user
+  /// sync that nothing else would start, and the server already moved the
+  /// user off the deleted team when it answered the DELETE.
   Future<void> _switchAfterDelete(MagicStarterTeam? team) async {
     if (team == null) {
       Log.error(
         '[MagicStarterTeamController.deleteTeam] no remaining team to switch '
         'to after the delete',
       );
+      await Auth.restore();
       return;
     }
 
@@ -470,6 +476,7 @@ class MagicStarterTeamController extends MagicController
         '[MagicStarterTeamController.deleteTeam] switch to team ${team.id} '
         'after the delete failed (${response.statusCode})',
       );
+      await Auth.restore();
       return;
     }
 
