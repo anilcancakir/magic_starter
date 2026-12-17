@@ -358,6 +358,353 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
+  // Danger zone: delete team
+  // -------------------------------------------------------------------------
+
+  group('MagicStarterTeamSettingsView, delete team', () {
+    late MagicStarterTeamController controller;
+    late FakeNetworkDriver network;
+
+    const ownerRow = {
+      'id': 1,
+      'name': 'Ada',
+      'email': 'ada@example.com',
+      'role': 'owner',
+    };
+
+    /// Boots the screen for signed-in user 1 on team 1, with [team] as the
+    /// resolver's view of it, [members] as the server's member list and
+    /// [deleteAnswer] as the answer to `DELETE /teams/1`.
+    void boot({
+      required MagicStarterTeam team,
+      required List<Map<String, dynamic>> members,
+      Map<String, dynamic> deleteAnswer = const {
+        'data': null,
+        'message': 'Team deleted.',
+      },
+      int deleteStatus = 200,
+      Object userId = 1,
+      List<MagicStarterTeam>? allTeams,
+      Map<String, dynamic>? userAnswer,
+    }) {
+      MagicApp.reset();
+      Magic.flush();
+      Magic.singleton('log', () => LogManager());
+      Magic.singleton('magic_starter', () => MagicStarterManager());
+      Config.set('magic_starter.features.teams', true);
+      Config.set('wind.colors.primary', 'indigo');
+      Auth.fake(
+        user: MagicStarterAuthUser.fromMap({
+          'id': userId,
+          'name': 'Ada',
+          'current_team_id': 1,
+        }),
+      );
+      network = Http.fake((MagicRequest request) {
+        if (request.method == 'GET' && request.url == '/teams/1/members') {
+          return Http.response({'data': members});
+        }
+        if (request.method == 'DELETE' && request.url == '/teams/1') {
+          return Http.response(deleteAnswer, deleteStatus);
+        }
+        if (userAnswer != null &&
+            request.method == 'GET' &&
+            request.url == '/auth/user') {
+          return Http.response(userAnswer);
+        }
+        return Http.response({'data': []});
+      });
+      MagicStarter.useTeamResolver(
+        currentTeam: () => team,
+        allTeams: () => allTeams ?? [team],
+        onSwitch: (dynamic id) => MagicStarter.switchTeam('$id'),
+      );
+      controller = MagicStarterTeamController.instance;
+    }
+
+    tearDown(() {
+      Auth.unfake();
+      Http.unfake();
+      controller.members.dispose();
+      controller.invitations.dispose();
+      controller.currentTeamId.dispose();
+    });
+
+    Finder deleteButton() => find.widgetWithText(MSButton, 'teams.delete_team');
+
+    testWidgets('shows for the owner of a non-personal team', (tester) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [ownerRow],
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('teams.delete_team_description'), findsOneWidget);
+      expect(deleteButton(), findsOneWidget);
+    });
+
+    testWidgets('is absent on a personal team', (tester) async {
+      boot(
+        team: const MagicStarterTeam(
+          id: 1,
+          name: 'Ada\'s Team',
+          isPersonalTeam: true,
+        ),
+        members: [ownerRow],
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('teams.delete_team_description'), findsNothing);
+      expect(deleteButton(), findsNothing);
+    });
+
+    testWidgets('is absent for a member who does not own the team', (
+      tester,
+    ) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [
+          {
+            'id': 10,
+            'name': 'Owen',
+            'email': 'owen@example.com',
+            'role': 'owner',
+          },
+          {'id': 1, 'name': 'Ada', 'email': 'ada@example.com', 'role': 'admin'},
+        ],
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('teams.delete_team_description'), findsNothing);
+      expect(deleteButton(), findsNothing);
+    });
+
+    testWidgets('confirming the danger dialog deletes the team', (
+      tester,
+    ) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [ownerRow],
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(deleteButton());
+      await tester.tap(deleteButton());
+      await tester.pumpAndSettle();
+
+      final Finder dialog = find.byType(MagicStarterConfirmDialog);
+      expect(dialog, findsOneWidget);
+      expect(
+        tester.widget<MagicStarterConfirmDialog>(dialog).variant,
+        ConfirmDialogVariant.danger,
+      );
+      network.assertNotSent((r) => r.method == 'DELETE');
+
+      await tester.tap(
+        find.descendant(of: dialog, matching: find.text('teams.delete_team')),
+      );
+      await tester.pumpAndSettle();
+
+      network.assertSent((r) => r.method == 'DELETE' && r.url == '/teams/1');
+    });
+
+    // Under a real router, so the move home after the delete is observable;
+    // the user read answers with the team the server switched to.
+    testWidgets('a confirmed delete lands on the home route', (tester) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [ownerRow],
+        allTeams: const [
+          MagicStarterTeam(id: 1, name: 'Team X'),
+          MagicStarterTeam(id: 2, name: 'Ada', isPersonalTeam: true),
+        ],
+        userAnswer: const {
+          'data': {'id': 1, 'name': 'Ada', 'current_team_id': 2},
+        },
+      );
+      MagicRouter.reset();
+      addTearDown(MagicRouter.reset);
+      MagicRoute.page('/', () => const Text('home page'));
+      MagicRoute.page(
+        '/teams/settings',
+        () => const SingleChildScrollView(
+          child: SizedBox(
+            width: 1200,
+            height: 2000,
+            child: MagicStarterTeamSettingsView(),
+          ),
+        ),
+      );
+      MagicRouter.instance.setInitialLocation('/teams/settings');
+      final themeData = WindThemeData(
+        colors: {
+          'primary': Colors.indigo,
+          'danger': Colors.red,
+          'warning': Colors.amber,
+        },
+      );
+
+      await tester.pumpWidget(
+        WindTheme(
+          data: themeData,
+          child: MaterialApp.router(
+            theme: themeData.toThemeData(),
+            routerConfig: MagicRouter.instance.routerConfig,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(deleteButton());
+      await tester.tap(deleteButton());
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MagicStarterConfirmDialog),
+          matching: find.text('teams.delete_team'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      network.assertSent((r) => r.method == 'GET' && r.url == '/auth/user');
+      expect(MagicRouter.instance.currentPath, '/');
+      expect(find.text('home page'), findsOneWidget);
+
+      // Let the "team deleted" toast run out before the tree is torn down.
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('cancelling the danger dialog deletes nothing', (tester) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [ownerRow],
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(deleteButton());
+      await tester.tap(deleteButton());
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MagicStarterConfirmDialog),
+          matching: find.text('common.cancel'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      network.assertNotSent((r) => r.method == 'DELETE');
+    });
+
+    testWidgets('shows for the owner when user ids are UUID strings', (
+      tester,
+    ) async {
+      const uuid = '9b2f6c1e-4d3a-4f7b-8e21-5a6c7d8e9f01';
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [
+          {...ownerRow, 'id': uuid},
+        ],
+        userId: uuid,
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      expect(deleteButton(), findsOneWidget);
+    });
+
+    // The owner row belongs to team 1; offering team 2's delete off it would
+    // aim the delete at a team whose owner nobody checked.
+    testWidgets('is absent while the members belong to another team', (
+      tester,
+    ) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        allTeams: const [
+          MagicStarterTeam(id: 1, name: 'Team X'),
+          MagicStarterTeam(id: 2, name: 'Team Y'),
+        ],
+        members: [ownerRow],
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+      expect(deleteButton(), findsOneWidget);
+
+      controller.currentTeamId.value = 2;
+      controller.refreshUI();
+      await tester.pump();
+
+      expect(deleteButton(), findsNothing);
+    });
+
+    testWidgets('sits after the host\'s afterSection:members slot', (
+      tester,
+    ) async {
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [ownerRow],
+      );
+      MagicStarter.view.slot(
+        'teams.settings',
+        'afterSection:members',
+        (ctx) => const Text('After Members'),
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('After Members')).dy,
+        lessThan(tester.getTopLeft(deleteButton()).dy),
+      );
+    });
+
+    testWidgets('a refused delete shows the server message on the card', (
+      tester,
+    ) async {
+      const refusal = 'The team cannot be deleted while it is billed.';
+      boot(
+        team: const MagicStarterTeam(id: 1, name: 'Team X'),
+        members: [ownerRow],
+        deleteStatus: 422,
+        deleteAnswer: const {
+          'message': 'The given data was invalid.',
+          'errors': {
+            'team': [refusal],
+          },
+        },
+      );
+
+      await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(deleteButton());
+      await tester.tap(deleteButton());
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MagicStarterConfirmDialog),
+          matching: find.text('teams.delete_team'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(refusal), findsOneWidget);
+    });
+  });
+
+  // -------------------------------------------------------------------------
   // Session scope reset: a team switch must refresh THIS mounted screen
   // without a full app remount (see MagicStarterServiceProvider's
   // _ReloadOnAuthRestored and MagicStarterTeamController.resetForSession).

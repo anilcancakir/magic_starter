@@ -5,9 +5,11 @@ import 'package:magic/magic.dart';
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_team_controller.dart';
+import '../../../models/magic_starter_team.dart';
 import '../../components/button/index.dart';
 import '../../components/card/card.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
+import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_confirm_dialog.dart';
 
 class MagicStarterTeamSettingsView
@@ -39,6 +41,10 @@ class _MagicStarterTeamSettingsViewState
   /// DIFFERENT team from any other controller notification.
   dynamic _seededTeamId;
 
+  /// Why the last delete was refused, shown on the danger card; null while
+  /// there is nothing to show.
+  String? _deleteError;
+
   @override
   void onInit() {
     _seededTeamId = controller.activeTeamId;
@@ -69,6 +75,7 @@ class _MagicStarterTeamSettingsViewState
     final activeId = controller.activeTeamId;
     if (activeId == _seededTeamId) return;
     _seededTeamId = activeId;
+    _deleteError = null;
     _seedNameField();
   }
 
@@ -95,6 +102,58 @@ class _MagicStarterTeamSettingsViewState
     if (success) {
       inviteForm.set('email', '');
     }
+  }
+
+  Future<void> _confirmDeleteTeam(String teamName) async {
+    final confirmed = await MagicStarterConfirmDialog.show(
+      context,
+      title: trans('teams.delete_team_confirm_title', {'name': teamName}),
+      description: trans('teams.delete_team_confirm_description'),
+      confirmLabel: trans('teams.delete_team'),
+      variant: ConfirmDialogVariant.danger,
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _deleteError = null);
+    final deleted = await controller.deleteTeam();
+    if (!mounted) return;
+
+    if (deleted) {
+      controller.navigateTo(MagicStarterConfig.homeRoute());
+      return;
+    }
+
+    setState(() {
+      _deleteError = controller.getError('team') ?? controller.rxStatus.message;
+    });
+  }
+
+  /// The active team as the team resolver knows it, or null when it does
+  /// not know it.
+  MagicStarterTeam? _activeTeam() {
+    final resolver = MagicStarter.teamResolver;
+    final activeId = controller.activeTeamId;
+    if (resolver == null || activeId == null) return null;
+
+    for (final team in resolver.allTeams()) {
+      if ('${team.id}' == '$activeId') return team;
+    }
+
+    final current = resolver.currentTeam();
+    return current != null && '${current.id}' == '$activeId' ? current : null;
+  }
+
+  /// Whether the signed-in user owns the team [members] belongs to.
+  ///
+  /// Read off the member list, where the server puts the owner with the
+  /// `owner` role: a [MagicStarterTeam] names no owner. Ids are compared as
+  /// strings because a backend may key users by int or by UUID.
+  bool _ownsTeam(List<Map<String, dynamic>> members) {
+    final owners = members.where((member) => member['role'] == 'owner');
+    if (owners.isEmpty || !Auth.check()) return false;
+
+    final userId = '${Auth.id()}';
+    return owners.any((member) => '${member['id']}' == userId);
   }
 
   @override
@@ -134,6 +193,7 @@ class _MagicStarterTeamSettingsViewState
         _buildGeneralSection(),
         _buildMembersSection(),
         ?afterMembersSlot,
+        ?_buildDangerZone(),
         ?footerSlot,
       ],
     );
@@ -309,6 +369,55 @@ class _MagicStarterTeamSettingsViewState
           },
         ),
       ],
+    );
+  }
+
+  // -- Danger Zone ------------------------------------------------------------
+
+  /// Delete team, for the owner of a team that is not personal: the server
+  /// refuses everyone else, so nobody else is offered it. Null while hidden,
+  /// so the page's section gap does not open around nothing.
+  ///
+  /// Reads [MagicStarterTeamController.members] directly rather than through
+  /// a listenable builder, which could not return null. A load or a session
+  /// reset notifies the controller after writing the list; `removeMember`
+  /// notifies just before its write, in the same synchronous step, so the
+  /// rebuild still sees the new list, and it never removes the owner anyway.
+  Widget? _buildDangerZone() {
+    final team = _activeTeam();
+    if (team == null || team.isPersonalTeam) return null;
+    if ('${controller.membersTeamId}' != '${team.id}') return null;
+    if (!_ownsTeam(controller.members.value)) return null;
+
+    final destructiveText = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-destructive',
+    );
+
+    return MSCard(
+      title: trans('teams.delete_team'),
+      child: WDiv(
+        className: 'flex flex-col gap-4',
+        children: [
+          WText(
+            trans('teams.delete_team_description'),
+            className: 'text-sm text-fg-muted',
+          ),
+          if (_deleteError != null)
+            WText(_deleteError!, className: 'text-sm $destructiveText'),
+          WDiv(
+            className: 'flex justify-end',
+            children: [
+              MSButton(
+                intent: ButtonIntent.destructive,
+                onPressed: () => _confirmDeleteTeam(team.name ?? ''),
+                isLoading: controller.isLoading,
+                child: WText(trans('teams.delete_team')),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
