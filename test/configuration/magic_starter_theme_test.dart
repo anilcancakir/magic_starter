@@ -51,6 +51,18 @@ void main() {
 
         expect(theme.linkClassName, contains('text-primary'));
       });
+
+      test('focusRingClassName is a ring of focus: tokens only', () {
+        const theme = MagicStarterFormTheme();
+
+        expect(theme.focusRingClassName, contains('focus:ring-2'));
+        expect(
+          theme.focusRingClassName
+              .split(' ')
+              .every((String token) => token.contains('focus:')),
+          isTrue,
+        );
+      });
     });
 
     group('custom overrides', () {
@@ -1054,6 +1066,11 @@ void main() {
         (t) => t.checkboxLabelClassName,
         (t) => t.copyWith(checkboxLabelClassName: 'changed'),
       ),
+      field<MagicStarterFormTheme>(
+        'focusRingClassName',
+        (t) => t.focusRingClassName,
+        (t) => t.copyWith(focusRingClassName: 'changed'),
+      ),
     ];
 
     const distinctForm = MagicStarterFormTheme(
@@ -1065,6 +1082,7 @@ void main() {
       secondaryButtonClassName: 'form-secondary',
       linkClassName: 'form-link',
       checkboxLabelClassName: 'form-checkbox-label',
+      focusRingClassName: 'form-focus-ring',
     );
 
     final modalFields = [

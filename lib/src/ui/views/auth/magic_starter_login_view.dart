@@ -161,6 +161,9 @@ class _MagicStarterLoginViewState
                   WFormCheckbox(
                     value: form.value<bool>('remember_me'),
                     onChanged: (value) => form.setValue('remember_me', value),
+                    className:
+                        '${MagicStarter.formTheme.focusRingClassName} '
+                        'focus:rounded',
                     // A class token rather than a Flexible: the theme's class
                     // is the host's, and WText wraps itself when it carries a
                     // flex token of its own, which a second wrapper would turn
@@ -173,9 +176,13 @@ class _MagicStarterLoginViewState
                   ),
                   WAnchor(
                     onTap: () => MagicRoute.to('/auth/forgot-password'),
-                    child: WText(
-                      trans('auth.forgot_password'),
-                      className: MagicStarter.formTheme.linkClassName,
+                    // A WText paints no ring, so the div around it does.
+                    child: WDiv(
+                      className: MagicStarter.formTheme.focusRingClassName,
+                      child: WText(
+                        trans('auth.forgot_password'),
+                        className: MagicStarter.formTheme.linkClassName,
+                      ),
                     ),
                   ),
                 ],
@@ -222,20 +229,26 @@ class _MagicStarterLoginViewState
                 WAnchor(
                   onTap: () => MagicRoute.to('/auth/register'),
                   child: WDiv(
-                    className: 'flex flex-row justify-center gap-1',
-                    children: [
-                      WText(
-                        trans('auth.dont_have_account'),
-                        className:
-                            MagicStarter.authTheme.registrationLinkClassName,
-                      ),
-                      WText(
-                        trans('auth.sign_up'),
-                        className: MagicStarter
-                            .authTheme
-                            .registrationLinkTextClassName,
-                      ),
-                    ],
+                    className: 'flex flex-row justify-center',
+                    // The ring hugs the line rather than the full-width row.
+                    child: WDiv(
+                      className:
+                          'flex flex-row gap-1 '
+                          '${MagicStarter.formTheme.focusRingClassName}',
+                      children: [
+                        WText(
+                          trans('auth.dont_have_account'),
+                          className:
+                              MagicStarter.authTheme.registrationLinkClassName,
+                        ),
+                        WText(
+                          trans('auth.sign_up'),
+                          className: MagicStarter
+                              .authTheme
+                              .registrationLinkTextClassName,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

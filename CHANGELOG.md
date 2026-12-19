@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MagicStarterFormTheme.focusRingClassName` styles the focus ring of the auth screens' small controls in one place.** Every token carries the `focus:` prefix; the default is a `primary-500` ring (`primary-400` dark) with `rounded-lg` corners, and `''` leaves the controls with no ring. `copyWith` and `useWindTheme()` carry it like the other form fields. `lib/src/configuration/magic_starter_theme.dart`, `lib/src/magic_starter_manager.dart`, `test/configuration/magic_starter_theme_test.dart`, `test/facades/magic_starter_use_wind_theme_test.dart`, `doc/architecture/manager.md`, `skills/magic-starter/references/theming.md`
+
+### Fixed
+
+- **The password eye, the remember-me and newsletter boxes, the theme toggle and the text links on the auth screens now draw a focus ring when the keyboard reaches them.** Tab already stopped on each of them, but only the buttons showed it, so on a desktop browser a keyboard user could not see that focus sat on the eye, the box or "Forgot password?". The ring comes from `focusRingClassName` and sits on a `WDiv` inside each control's `WAnchor`, so it adds no Tab stop, and an unfocused control looks as before. The links are "Forgot password?", "Sign up", "Sign in", the terms and privacy links, "Back to sign in", the recovery code switch, and the one-time code screen's resend and back links. A checkbox box keeps its own corner radius when focused. The eye is shared, so the password settings screen, the profile screens and the password confirmation dialog ring it too. `lib/src/ui/widgets/magic_starter_password_toggle.dart`, `lib/src/ui/widgets/magic_starter_auth_form_card.dart`, `lib/src/ui/views/auth/magic_starter_login_view.dart`, `lib/src/ui/views/auth/magic_starter_register_view.dart`, `lib/src/ui/views/auth/magic_starter_forgot_password_view.dart`, `lib/src/ui/views/auth/magic_starter_reset_password_view.dart`, `lib/src/ui/views/auth/magic_starter_two_factor_challenge_view.dart`, `lib/src/ui/views/auth/magic_starter_otp_verify_view.dart`, `test/ui/views/auth/auth_focus_rings_test.dart`
+
 ## [1.11.4] - 2026-12-19
 
 ### Added

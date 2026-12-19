@@ -774,6 +774,20 @@ void main() {
         expect(MagicStarter.fieldTheme.inputSizeClassName, 'py-[11px]');
       });
 
+      test('keeps a host focus ring set before it', () {
+        MagicStarter.useFormTheme(
+          const MagicStarterFormTheme(
+            focusRingClassName: 'focus:ring-2 focus:ring-bg-primary',
+          ),
+        );
+        MagicStarter.useWindTheme(windTheme);
+
+        expect(
+          MagicStarter.formTheme.focusRingClassName,
+          'focus:ring-2 focus:ring-bg-primary',
+        );
+      });
+
       test('keeps a host builder set before it', () {
         Widget brand(BuildContext context) => const SizedBox();
         MagicStarter.useNavigationTheme(

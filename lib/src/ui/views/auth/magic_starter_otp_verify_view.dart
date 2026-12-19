@@ -145,9 +145,12 @@ class _MagicStarterOtpVerifyViewState
               onTap: () => MagicRoute.to('/auth/login'),
               child: WDiv(
                 className: 'flex flex-row justify-center',
-                child: WText(
-                  trans('auth.back_to_login'),
-                  className: MagicStarter.formTheme.linkClassName,
+                child: WDiv(
+                  className: MagicStarter.formTheme.focusRingClassName,
+                  child: WText(
+                    trans('auth.back_to_login'),
+                    className: MagicStarter.formTheme.linkClassName,
+                  ),
                 ),
               ),
             ),
@@ -217,8 +220,13 @@ class _MagicStarterOtpVerifyViewState
             const WSpacer(className: 'h-4'),
             WAnchor(
               onTap: _resendCode,
+              // The ring goes on the row, not around the text: the text's
+              // hover: reads the nearest anchor, and a wrapper of its own would
+              // shrink the hover area from the row to the glyphs.
               child: WDiv(
-                className: 'flex flex-row justify-center',
+                className:
+                    'flex flex-row justify-center '
+                    '${MagicStarter.formTheme.focusRingClassName}',
                 child: WText(
                   trans('magic_starter.otp.resend_link'),
                   className:
@@ -232,9 +240,12 @@ class _MagicStarterOtpVerifyViewState
               onTap: controller.resetToPhoneInput,
               child: WDiv(
                 className: 'flex flex-row justify-center',
-                child: WText(
-                  trans('magic_starter.otp.back_button'),
-                  className: MagicStarter.formTheme.linkClassName,
+                child: WDiv(
+                  className: MagicStarter.formTheme.focusRingClassName,
+                  child: WText(
+                    trans('magic_starter.otp.back_button'),
+                    className: MagicStarter.formTheme.linkClassName,
+                  ),
                 ),
               ),
             ),

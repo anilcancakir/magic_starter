@@ -504,6 +504,19 @@ class MagicStarterFormTheme {
   /// `'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 ml-1'`.
   final String checkboxLabelClassName;
 
+  /// Focus className for the auth screens' small controls: the password eye,
+  /// the box of a checkbox, the theme toggle and every inline text link.
+  ///
+  /// Each token must carry the `focus:` prefix. The classes sit on a `WDiv`
+  /// inside the control's `WAnchor`, so Wind lights them the moment the control
+  /// holds primary focus and they add no Tab stop of their own. Without them a
+  /// keyboard user cannot see which of these controls is focused. A checkbox
+  /// box keeps its own corner radius over a `focus:rounded-*` given here.
+  ///
+  /// Defaults to a `primary-500` ring (`primary-400` dark) with `rounded-lg`
+  /// corners; `''` leaves the controls with no ring.
+  final String focusRingClassName;
+
   const MagicStarterFormTheme({
     this.inputClassName = 'w-full px-3 py-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white focus:border-primary error:border-red-500',
     this.labelClassName =
@@ -515,6 +528,9 @@ class MagicStarterFormTheme {
     this.secondaryButtonClassName = 'w-full bg-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:opacity-90',
     this.linkClassName = 'text-sm font-medium text-primary',
     this.checkboxLabelClassName = 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 ml-1',
+    this.focusRingClassName =
+        'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
+        'focus:rounded-lg',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -538,6 +554,7 @@ class MagicStarterFormTheme {
     String? secondaryButtonClassName,
     String? linkClassName,
     String? checkboxLabelClassName,
+    String? focusRingClassName,
   }) {
     return MagicStarterFormTheme(
       inputClassName: inputClassName ?? this.inputClassName,
@@ -551,6 +568,7 @@ class MagicStarterFormTheme {
       linkClassName: linkClassName ?? this.linkClassName,
       checkboxLabelClassName:
           checkboxLabelClassName ?? this.checkboxLabelClassName,
+      focusRingClassName: focusRingClassName ?? this.focusRingClassName,
     );
   }
 }

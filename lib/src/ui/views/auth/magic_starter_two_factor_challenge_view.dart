@@ -136,11 +136,14 @@ class _MagicStarterTwoFactorChallengeViewState
                   _useRecoveryCode = !_useRecoveryCode;
                   _codeController.clear();
                 }),
-                child: WText(
-                  _useRecoveryCode
-                      ? trans('auth.use_authentication_code')
-                      : trans('auth.use_recovery_code'),
-                  className: MagicStarter.formTheme.linkClassName,
+                child: WDiv(
+                  className: MagicStarter.formTheme.focusRingClassName,
+                  child: WText(
+                    _useRecoveryCode
+                        ? trans('auth.use_authentication_code')
+                        : trans('auth.use_recovery_code'),
+                    className: MagicStarter.formTheme.linkClassName,
+                  ),
                 ),
               ),
             ],
