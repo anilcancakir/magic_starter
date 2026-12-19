@@ -504,6 +504,8 @@ MagicStarter.useFormTheme(
 );
 ```
 
+`focusRingClassName` is the focus ring of the auth screens' small controls: the password eye, a checkbox box, the theme toggle and every inline text link. Each token carries the `focus:` prefix and lights while the control holds keyboard focus, without adding a Tab stop. It defaults to a `primary-500` ring (`primary-400` dark) with `rounded-lg` corners; a checkbox box keeps its own corner radius, and `''` turns the ring off.
+
 `useFormTheme()` assigns the whole struct, so every field you leave out goes back to its default, including the ones `useWindTheme()` derived. To change one string and keep the rest, copy the active theme. Every sub-theme has the same `copyWith`:
 
 ```dart

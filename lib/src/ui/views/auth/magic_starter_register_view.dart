@@ -211,6 +211,9 @@ class _MagicStarterRegisterViewState
                     value: _subscribeNewsletter,
                     onChanged: (value) =>
                         setState(() => _subscribeNewsletter = value),
+                    className:
+                        '${MagicStarter.formTheme.focusRingClassName} '
+                        'focus:rounded',
                     label: Flexible(
                       child: WText(
                         MagicStarter.manager.newsletterLabel ??
@@ -257,19 +260,26 @@ class _MagicStarterRegisterViewState
               WAnchor(
                 onTap: () => MagicRoute.to('/auth/login'),
                 child: WDiv(
-                  className: 'flex flex-row justify-center gap-1',
-                  children: [
-                    WText(
-                      trans('auth.already_have_account'),
-                      className:
-                          MagicStarter.authTheme.registrationLinkClassName,
-                    ),
-                    WText(
-                      trans('auth.sign_in'),
-                      className:
-                          MagicStarter.authTheme.registrationLinkTextClassName,
-                    ),
-                  ],
+                  className: 'flex flex-row justify-center',
+                  // The ring hugs the line rather than the full-width row.
+                  child: WDiv(
+                    className:
+                        'flex flex-row gap-1 '
+                        '${MagicStarter.formTheme.focusRingClassName}',
+                    children: [
+                      WText(
+                        trans('auth.already_have_account'),
+                        className:
+                            MagicStarter.authTheme.registrationLinkClassName,
+                      ),
+                      WText(
+                        trans('auth.sign_in'),
+                        className: MagicStarter
+                            .authTheme
+                            .registrationLinkTextClassName,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               ?footerSlot,
@@ -359,10 +369,13 @@ class _MagicStarterRegisterViewState
         if (termsUrl != null)
           WAnchor(
             onTap: () => Launch.url(termsUrl),
-            child: WText(
-              trans('auth.terms_of_service'),
-              className:
-                  'text-xs font-semibold text-primary dark:text-primary/80',
+            child: WDiv(
+              className: MagicStarter.formTheme.focusRingClassName,
+              child: WText(
+                trans('auth.terms_of_service'),
+                className:
+                    'text-xs font-semibold text-primary dark:text-primary/80',
+              ),
             ),
           ),
         if (termsUrl != null && privacyUrl != null)
@@ -370,10 +383,13 @@ class _MagicStarterRegisterViewState
         if (privacyUrl != null)
           WAnchor(
             onTap: () => Launch.url(privacyUrl),
-            child: WText(
-              trans('auth.privacy_policy'),
-              className:
-                  'text-xs font-semibold text-primary dark:text-primary/80',
+            child: WDiv(
+              className: MagicStarter.formTheme.focusRingClassName,
+              child: WText(
+                trans('auth.privacy_policy'),
+                className:
+                    'text-xs font-semibold text-primary dark:text-primary/80',
+              ),
             ),
           ),
       ],

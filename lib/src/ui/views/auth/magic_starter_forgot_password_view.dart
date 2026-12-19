@@ -76,9 +76,12 @@ class _MagicStarterForgotPasswordViewState
           const WSpacer(className: 'h-2'),
           WAnchor(
             onTap: () => MagicRoute.to('/auth/login'),
-            child: WText(
-              trans('auth.back_to_login'),
-              className: MagicStarter.formTheme.linkClassName,
+            child: WDiv(
+              className: MagicStarter.formTheme.focusRingClassName,
+              child: WText(
+                trans('auth.back_to_login'),
+                className: MagicStarter.formTheme.linkClassName,
+              ),
             ),
           ),
           if (footerSlot != null) ...[
@@ -143,9 +146,12 @@ class _MagicStarterForgotPasswordViewState
               onTap: () => MagicRoute.to('/auth/login'),
               child: WDiv(
                 className: 'flex flex-row justify-center',
-                child: WText(
-                  trans('auth.back_to_login'),
-                  className: MagicStarter.formTheme.linkClassName,
+                child: WDiv(
+                  className: MagicStarter.formTheme.focusRingClassName,
+                  child: WText(
+                    trans('auth.back_to_login'),
+                    className: MagicStarter.formTheme.linkClassName,
+                  ),
                 ),
               ),
             ),

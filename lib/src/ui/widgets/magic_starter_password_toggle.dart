@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../facades/magic_starter.dart';
 import '../../support/control_name.dart';
 
 /// The show-or-hide eye at the end of a password field.
@@ -40,7 +41,8 @@ class MagicStarterPasswordToggle extends StatelessWidget {
       child: WDiv(
         className:
             'w-[44px] h-[44px] lg:w-[40px] lg:h-[40px] '
-            'flex items-center justify-center',
+            'flex items-center justify-center '
+            '${MagicStarter.formTheme.focusRingClassName}',
         child: WIcon(
           obscured ? _iconVisible : _iconHidden,
           className: 'text-fg-muted text-xl',
