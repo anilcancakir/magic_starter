@@ -1328,10 +1328,17 @@ class MagicStarterAuthTheme {
 
   /// Registration link container text className (e.g. "Don't have an account?").
   ///
+  /// Both labels sit in a row that hugs them so the focus ring fits the line,
+  /// and that row has no width bound: a flex-grow token here (`flex-1`,
+  /// `w-full`) cannot lay out.
+  ///
   /// Defaults to `'text-sm text-gray-500 dark:text-gray-400'`.
   final String registrationLinkClassName;
 
   /// Registration link action text className (e.g. "Sign up").
+  ///
+  /// Shares the hugging row of [registrationLinkClassName], so it takes no
+  /// flex-grow token either.
   ///
   /// Defaults to `'text-sm font-semibold text-primary'`.
   final String registrationLinkTextClassName;
