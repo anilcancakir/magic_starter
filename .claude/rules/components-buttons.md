@@ -13,7 +13,7 @@ paths:
 ## Recipe and theme
 
 - The recipe is `buildButtonRecipe(MagicStarter.buttonTheme)`, not a const. `shapeClassName` sits where `rounded-lg` was in the base; `smClassName`, `mdClassName` and `lgClassName` carry the padding, minimum height and label type of a size.
-- `secondaryBorderClassName` is the one colour field, because a border costs layout: `''` drops it, while `border-0` paints a hairline. Every other colour stays in the recipe as a semantic alias, so `useWindTheme()` derives nothing here and keeps the theme you set; `useTheme()` resets it.
+- Two fields carry colour. `secondaryBorderClassName`, because a border costs layout: `''` drops it, while `border-0` paints a hairline. `ghostClassName`, the whole ghost intent (fill, label, edge, hover), for a design whose low-emphasis button is a tinted surface. Every other colour stays in the recipe as a semantic alias, so `useWindTheme()` derives nothing here and keeps the theme you set; `useTheme()` resets it.
 - The default theme emits the previous classNames byte for byte; a test pins all 12 intent and size pairs.
 - A caller `className` is appended after the theme and wins on any family it names.
 
