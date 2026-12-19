@@ -1629,8 +1629,8 @@ class MagicStarterButtonTheme {
 
   /// Width and colour of the edge of a `ButtonIntent.secondary` button.
   ///
-  /// The one colour-bearing field, because the border is the only part of an
-  /// intent that costs layout: it adds its width to the box. An empty string
+  /// A colour-bearing field, because the border is the part of an intent that
+  /// costs layout: it adds its width to the box. An empty string
   /// leaves the secondary button borderless, which is not the same as
   /// `border-0` (Flutter paints a zero-width border as a hairline).
   /// [buttonDangerOutlineClassName] only recolours this border, so it reads as
@@ -1639,12 +1639,25 @@ class MagicStarterButtonTheme {
   /// Defaults to `'border border-color-border'`.
   final String secondaryBorderClassName;
 
+  /// Fill, label colour, edge and hover of a `ButtonIntent.ghost` button.
+  ///
+  /// The whole intent, so a host whose design draws the low-emphasis button
+  /// as a tinted surface (a frosted glass fill with a hairline edge) states
+  /// it once here instead of handing every ghost button the same className.
+  /// A string with a `border` adds its width to the box, so pair it with a
+  /// padding one pixel shorter in a fixed-height design.
+  ///
+  /// Defaults to `'bg-transparent text-fg hover:bg-surface-container-high'`.
+  final String ghostClassName;
+
   const MagicStarterButtonTheme({
     this.shapeClassName = 'rounded-lg',
     this.smClassName = 'px-3 py-1.5 text-sm',
     this.mdClassName = 'px-4 py-2 text-sm',
     this.lgClassName = 'px-5 py-3 text-base',
     this.secondaryBorderClassName = 'border border-color-border',
+    this.ghostClassName =
+        'bg-transparent text-fg hover:bg-surface-container-high',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -1657,6 +1670,7 @@ class MagicStarterButtonTheme {
     String? mdClassName,
     String? lgClassName,
     String? secondaryBorderClassName,
+    String? ghostClassName,
   }) {
     return MagicStarterButtonTheme(
       shapeClassName: shapeClassName ?? this.shapeClassName,
@@ -1665,6 +1679,7 @@ class MagicStarterButtonTheme {
       lgClassName: lgClassName ?? this.lgClassName,
       secondaryBorderClassName:
           secondaryBorderClassName ?? this.secondaryBorderClassName,
+      ghostClassName: ghostClassName ?? this.ghostClassName,
     );
   }
 }

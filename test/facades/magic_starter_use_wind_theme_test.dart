@@ -133,6 +133,7 @@ void main() {
         button.secondaryBorderClassName,
         defaults.secondaryBorderClassName,
       );
+      expect(button.ghostClassName, defaults.ghostClassName);
     });
 
     test('leaves the field theme at its defaults', () {
@@ -756,13 +757,20 @@ void main() {
       });
 
       test('keeps a host button and field theme set before it', () {
-        const button = MagicStarterButtonTheme(shapeClassName: 'rounded-full');
+        const button = MagicStarterButtonTheme(
+          shapeClassName: 'rounded-full',
+          ghostClassName: 'bg-glass text-fg border border-color-glass-border',
+        );
         const field = MagicStarterFieldTheme(inputSizeClassName: 'py-[11px]');
         MagicStarter.useButtonTheme(button);
         MagicStarter.useFieldTheme(field);
         MagicStarter.useWindTheme(windTheme);
 
         expect(MagicStarter.buttonTheme.shapeClassName, 'rounded-full');
+        expect(
+          MagicStarter.buttonTheme.ghostClassName,
+          'bg-glass text-fg border border-color-glass-border',
+        );
         expect(MagicStarter.fieldTheme.inputSizeClassName, 'py-[11px]');
       });
 
