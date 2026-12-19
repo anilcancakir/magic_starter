@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MagicStarterButtonTheme.ghostClassName` sets the look of every `ButtonIntent.ghost` button in one place.** The ghost intent was a fixed transparent string in the recipe, so a host whose design draws the low-emphasis button as a tinted surface (a glass fill with a hairline edge) had to hand the same className to each ghost button and keep them in step. The new field holds the whole intent (fill, label colour, edge and hover); its default is the string the recipe painted, so a host that never sets it sees no change. `copyWith` and `useWindTheme()` carry it like the other button fields. `lib/src/configuration/magic_starter_theme.dart`, `lib/src/ui/components/button/button.recipe.dart`, `lib/src/magic_starter_manager.dart`, `test/ui/components/button/button_test.dart`, `test/configuration/magic_starter_theme_test.dart`, `test/facades/magic_starter_use_wind_theme_test.dart`, `doc/guides/wind-theme-adoption.md`, `skills/magic-starter/references/theming.md`
+
 ## [1.11.3] - 2026-12-17
 
 ### Added

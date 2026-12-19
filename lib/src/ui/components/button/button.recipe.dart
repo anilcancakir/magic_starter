@@ -77,11 +77,11 @@ enum ButtonSize {
 /// Builds the button [WindRecipe] from a [MagicStarterButtonTheme].
 ///
 /// The recipe is theme-driven (not a top-level const) because the shape, the
-/// three size classes and the secondary border are overridable through
-/// `MagicStarter.useButtonTheme()`. The colour classes stay in here, written as
-/// semantic aliases, so a `DESIGN.md` alias map re-skins every button without
-/// the theme. With the default theme the output is byte-identical to the const
-/// recipe this replaced.
+/// three size classes, the secondary border and the ghost intent are
+/// overridable through `MagicStarter.useButtonTheme()`. The other colour
+/// classes stay in here, written as semantic aliases, so a `DESIGN.md` alias
+/// map re-skins every button without the theme. With the default theme the
+/// output is byte-identical to the const recipe this replaced.
 ///
 /// Emission order: `base ++ intent-classes ++ size-classes ++ compound`.
 ///
@@ -109,7 +109,7 @@ WindRecipe buildButtonRecipe(MagicStarterButtonTheme theme) {
           theme.secondaryBorderClassName,
           'hover:bg-surface-container-high hover:opacity-80',
         ].where((part) => part.isNotEmpty).join(' '),
-        'ghost': 'bg-transparent text-fg hover:bg-surface-container-high',
+        'ghost': theme.ghostClassName,
         'destructive':
             'bg-destructive text-on-destructive hover:opacity-90 '
             'focus:ring-bg-destructive',

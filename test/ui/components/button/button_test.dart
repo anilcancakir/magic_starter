@@ -732,6 +732,38 @@ void main() {
       expect(cls, contains('bg-surface-container-high text-fg hover:'));
     });
 
+    test('the ghost intent paints the theme ghost classes', () {
+      final recipe = buildButtonRecipe(
+        const MagicStarterButtonTheme(
+          ghostClassName: 'bg-glass text-fg border border-color-glass-border',
+        ),
+      );
+      final cls = recipe(variants: {kButtonIntentAxis: 'ghost'});
+
+      expect(
+        cls,
+        contains('bg-glass text-fg border border-color-glass-border'),
+      );
+      expect(cls, isNot(contains('bg-transparent')));
+      for (final intent in ['primary', 'secondary', 'destructive']) {
+        expect(
+          recipe(variants: {kButtonIntentAxis: intent}),
+          isNot(contains('bg-glass')),
+        );
+      }
+    });
+
+    test('the default ghost classes are the ones the recipe painted', () {
+      final cls = buildButtonRecipe(const MagicStarterButtonTheme())(
+        variants: {kButtonIntentAxis: 'ghost'},
+      );
+
+      expect(
+        cls,
+        contains('bg-transparent text-fg hover:bg-surface-container-high'),
+      );
+    });
+
     test('the secondary border only exists on the secondary intent', () {
       final recipe = buildButtonRecipe(
         const MagicStarterButtonTheme(secondaryBorderClassName: 'border-2'),

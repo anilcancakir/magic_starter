@@ -133,6 +133,7 @@ void main() {
         button.secondaryBorderClassName,
         defaults.secondaryBorderClassName,
       );
+      expect(button.ghostClassName, defaults.ghostClassName);
     });
 
     test('leaves the field theme at its defaults', () {

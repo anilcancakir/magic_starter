@@ -642,6 +642,15 @@ void main() {
 
         expect(theme.secondaryBorderClassName, 'border border-color-border');
       });
+
+      test('ghost stays transparent with a surface hover', () {
+        const theme = MagicStarterButtonTheme();
+
+        expect(
+          theme.ghostClassName,
+          'bg-transparent text-fg hover:bg-surface-container-high',
+        );
+      });
     });
 
     group('custom overrides', () {
@@ -1873,6 +1882,11 @@ void main() {
             (t) => t.secondaryBorderClassName,
             (t) => t.copyWith(secondaryBorderClassName: 'changed'),
           ),
+          field(
+            'ghostClassName',
+            (t) => t.ghostClassName,
+            (t) => t.copyWith(ghostClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterButtonTheme(
           shapeClassName: 'button-shape',
@@ -1880,6 +1894,7 @@ void main() {
           mdClassName: 'button-md',
           lgClassName: 'button-lg',
           secondaryBorderClassName: 'button-border',
+          ghostClassName: 'button-ghost',
         ),
         defaults: const MagicStarterButtonTheme(),
         copy: (t) => t.copyWith(),
