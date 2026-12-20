@@ -348,6 +348,9 @@ class MagicStarterAuthController extends MagicController
       Log.error(
         '[MagicStarterAuthController.doForgotPassword] $e\n$stackTrace',
       );
+      // Logged either way; shown only on the page that asked, since the
+      // controller is shared with the sign-in screens.
+      if (epoch != _resetLinkEpoch) return;
       setError(trans('errors.unexpected'));
     } finally {
       _isSubmitting = false;

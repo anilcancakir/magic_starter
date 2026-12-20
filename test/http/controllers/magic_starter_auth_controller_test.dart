@@ -21,10 +21,14 @@ class MockNetworkDriver implements NetworkDriver {
     nextResponse = MagicResponse(data: data ?? {}, statusCode: statusCode);
   }
 
+  /// Thrown by the next request instead of answering, when set.
+  Object? nextError;
+
   MagicResponse _respond(String method, String url, {dynamic data}) {
     lastMethod = method;
     lastUrl = url;
     lastData = data;
+    if (nextError case final Object error) throw error;
     return nextResponse ?? MagicResponse(data: {}, statusCode: 500);
   }
 
@@ -732,6 +736,19 @@ void main() {
 
         expect(controller.resetLinkEmail, isNull);
         expect(controller.resendCountdown.value, 0);
+      });
+
+      test('a request failing after forgetResetLink sets no error', () async {
+        mockDriver.nextError = StateError('connection reset');
+
+        final Future<void> request = controller.doForgotPassword(
+          email: 'alice@example.com',
+        );
+        controller.setEmpty();
+        controller.forgetResetLink();
+        await request;
+
+        expect(controller.isError, isFalse);
       });
 
       test('a link answered after dispose touches nothing', () async {
