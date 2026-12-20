@@ -1,0 +1,438 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic/magic.dart';
+import 'package:magic_starter/magic_starter.dart';
+
+/// The auth screens' theme hooks, measured on the render tree: what a host
+/// sets on [MagicStarterAuthTheme] reaches the register, forgot password and
+/// reset password screens, and the stock theme draws them as before.
+void main() {
+  late MagicStarterAuthController controller;
+
+  void setUpApp() {
+    MagicApp.reset();
+    Magic.flush();
+    MagicRouter.reset();
+    Magic.singleton('log', () => LogManager());
+    Magic.singleton('magic_starter', () => MagicStarterManager());
+    controller = MagicStarterAuthController();
+    Magic.put(controller);
+  }
+
+  Future<void> setSurface(WidgetTester tester, Size size) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  Future<void> mount(
+    WidgetTester tester,
+    Widget view, {
+    bool television = false,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WindTheme(
+          data: WindThemeData(television: television),
+          child: Scaffold(body: SingleChildScrollView(child: view)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// The reset screen reads its link off the router, so it is mounted on one.
+  Future<void> mountReset(
+    WidgetTester tester, {
+    bool television = false,
+  }) async {
+    MagicRoute.page(
+      '/auth/reset-password',
+      () => const MagicStarterResetPasswordView(),
+    );
+    MagicRouter.instance.setInitialLocation('/auth/reset-password?token=t');
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: MagicRouter.instance.routerConfig,
+        builder: (context, child) => WindTheme(
+          data: WindThemeData(television: television),
+          child: Scaffold(body: SingleChildScrollView(child: child)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder submitOf(String label) => find.widgetWithText(MSButton, trans(label));
+
+  Finder inputOf(String label) =>
+      find.widgetWithText(WFormInput, trans(label)).first;
+
+  /// The circle around the success check: the nearest box above the icon.
+  Finder successMark() => find
+      .ancestor(
+        of: find.byIcon(Icons.check_circle_outline),
+        matching: find.byType(WDiv),
+      )
+      .first;
+
+  group('success mark', () {
+    setUp(setUpApp);
+
+    const perde = MagicStarterAuthTheme(
+      successMarkClassName:
+          'w-[72px] h-[72px] rounded-full bg-primary/10 '
+          'flex items-center justify-center',
+      successMarkIconClassName: 'text-[40px] text-green-500',
+      successMessageClassName: 'text-base text-fg-muted text-center',
+    );
+
+    testWidgets('forgot password draws the stock 64 px mark by default', (
+      tester,
+    ) async {
+      await mount(tester, const MagicStarterForgotPasswordView());
+      controller.setSuccess(true);
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(successMark()), const Size(64, 64));
+      expect(
+        tester.getSize(find.byIcon(Icons.check_circle_outline)),
+        const Size(32, 32),
+      );
+      expect(_PaintedText(tester, trans('auth.reset_link_sent')).fontSize, 14);
+    });
+
+    testWidgets('forgot password draws the host mark and message', (
+      tester,
+    ) async {
+      MagicStarter.useAuthTheme(perde);
+
+      await mount(tester, const MagicStarterForgotPasswordView());
+      controller.setSuccess(true);
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(successMark()), const Size(72, 72));
+      expect(
+        tester.getSize(find.byIcon(Icons.check_circle_outline)),
+        const Size(40, 40),
+      );
+      final _PaintedText message = _PaintedText(
+        tester,
+        trans('auth.reset_link_sent'),
+      );
+      expect(message.fontSize, 16);
+    });
+
+    testWidgets('reset password draws the host mark and message', (
+      tester,
+    ) async {
+      MagicStarter.useAuthTheme(perde);
+
+      await mountReset(tester);
+      controller.setSuccess(true);
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(successMark()), const Size(72, 72));
+      final _PaintedText message = _PaintedText(
+        tester,
+        trans('auth.password_reset_success'),
+      );
+      expect(message.fontSize, 16);
+    });
+  });
+
+  group('legal line', () {
+    setUp(() {
+      setUpApp();
+      Config.set('magic_starter.legal.terms_url', 'https://example.test/t');
+      Config.set('magic_starter.legal.privacy_url', 'https://example.test/p');
+    });
+
+    testWidgets('centres the stock line in extra-small type', (tester) async {
+      await setSurface(tester, const Size(1280, 1400));
+      await mount(tester, const MagicStarterRegisterView());
+
+      final Rect lead = tester.getRect(find.text(trans('auth.agree_to_legal')));
+      final Rect field = tester.getRect(inputOf('attributes.name'));
+      expect(lead.left, greaterThan(field.left));
+      expect(_PaintedText(tester, trans('auth.terms_of_service')).fontSize, 12);
+    });
+
+    testWidgets('a TV host starts the line at the form edge in its type', (
+      tester,
+    ) async {
+      await setSurface(tester, const Size(1280, 1400));
+      MagicStarter.useAuthTheme(
+        const MagicStarterAuthTheme(
+          legalClassName: 'wrap justify-center tv:justify-start gap-1',
+          legalTextClassName: 'text-[13px] text-fg-muted',
+          legalLinkClassName: 'text-[13px] font-semibold text-fg underline',
+        ),
+      );
+
+      await mount(tester, const MagicStarterRegisterView(), television: true);
+
+      final Rect lead = tester.getRect(find.text(trans('auth.agree_to_legal')));
+      final Rect field = tester.getRect(inputOf('attributes.name'));
+      expect(lead.left, field.left);
+      expect(_PaintedText(tester, trans('auth.agree_to_legal')).fontSize, 13);
+      final _PaintedText link = _PaintedText(
+        tester,
+        trans('auth.privacy_policy'),
+      );
+      expect(link.fontSize, 13);
+      expect(link.decoration, TextDecoration.underline);
+    });
+  });
+
+  group('link row', () {
+    setUp(setUpApp);
+
+    testWidgets('keeps the stock row on one centred line', (tester) async {
+      await setSurface(tester, const Size(1280, 1400));
+      await mount(tester, const MagicStarterRegisterView());
+
+      final Rect lead = tester.getRect(
+        find.text(trans('auth.already_have_account')),
+      );
+      final Rect link = tester.getRect(find.text(trans('auth.sign_in')));
+      expect(link.top, lead.top);
+      expect(
+        lead.left,
+        greaterThan(tester.getRect(inputOf('attributes.name')).left),
+      );
+    });
+
+    testWidgets('a host row wraps on a narrow screen instead of overflowing', (
+      tester,
+    ) async {
+      await setSurface(tester, const Size(400, 1600));
+      MagicStarter.useAuthTheme(
+        const MagicStarterAuthTheme(
+          linkRowClassName: 'flex flex-col items-center',
+          linkRowContentClassName: 'wrap justify-center gap-x-1',
+        ),
+      );
+
+      await mount(tester, const MagicStarterRegisterView());
+
+      expect(tester.takeException(), isNull);
+      final Rect lead = tester.getRect(
+        find.text(trans('auth.already_have_account')),
+      );
+      final Rect link = tester.getRect(find.text(trans('auth.sign_in')));
+      expect(link.top, greaterThanOrEqualTo(lead.bottom));
+    });
+
+    testWidgets('a TV host starts the back link at the form edge', (
+      tester,
+    ) async {
+      await setSurface(tester, const Size(1280, 900));
+      MagicStarter.useAuthTheme(
+        const MagicStarterAuthTheme(
+          linkRowClassName: 'flex flex-col items-center tv:items-start',
+        ),
+      );
+
+      await mount(
+        tester,
+        const MagicStarterForgotPasswordView(),
+        television: true,
+      );
+
+      final Rect back = tester.getRect(find.text(trans('auth.back_to_login')));
+      final Rect field = tester.getRect(inputOf('attributes.email'));
+      expect(back.left, field.left);
+    });
+  });
+
+  group('submit button', () {
+    setUp(setUpApp);
+
+    const tvSubmit = MagicStarterAuthTheme(
+      submitButtonClassName: 'tv:min-w-[360px] bg-primary text-white',
+      submitContainerClassName: 'flex flex-col items-stretch tv:items-start',
+    );
+
+    final screens =
+        <(String, String, String, Future<void> Function(WidgetTester, bool))>[
+          (
+            'register',
+            'auth.register_title',
+            'attributes.name',
+            (tester, tv) =>
+                mount(tester, const MagicStarterRegisterView(), television: tv),
+          ),
+          (
+            'forgot password',
+            'auth.send_reset_link',
+            'attributes.email',
+            (tester, tv) => mount(
+              tester,
+              const MagicStarterForgotPasswordView(),
+              television: tv,
+            ),
+          ),
+          (
+            'reset password',
+            'auth.reset_password_button',
+            'attributes.email',
+            (tester, tv) => mountReset(tester, television: tv),
+          ),
+        ];
+
+    for (final (name, label, field, mountScreen) in screens) {
+      testWidgets('$name falls back to the form theme primary button', (
+        tester,
+      ) async {
+        await setSurface(tester, const Size(1280, 1400));
+        await mountScreen(tester, false);
+
+        expect(
+          tester.widget<MSButton>(submitOf(label)).className,
+          MagicStarter.formTheme.primaryButtonClassName,
+        );
+        expect(
+          tester.getSize(submitOf(label)).width,
+          tester.getSize(inputOf(field)).width,
+        );
+      });
+
+      testWidgets('$name draws the host submit at its own width on a TV', (
+        tester,
+      ) async {
+        await setSurface(tester, const Size(1280, 1400));
+        MagicStarter.useAuthTheme(tvSubmit);
+
+        await mountScreen(tester, true);
+
+        expect(
+          tester.widget<MSButton>(submitOf(label)).className,
+          tvSubmit.submitButtonClassName,
+        );
+        final Rect button = tester.getRect(submitOf(label));
+        final Rect input = tester.getRect(inputOf(field));
+        expect(button.width, greaterThanOrEqualTo(360));
+        expect(button.width, lessThan(input.width));
+        expect(button.left, input.left);
+      });
+
+      testWidgets('$name keeps the host submit full width off a TV', (
+        tester,
+      ) async {
+        await setSurface(tester, const Size(1280, 1400));
+        MagicStarter.useAuthTheme(tvSubmit);
+
+        await mountScreen(tester, false);
+
+        final Rect button = tester.getRect(submitOf(label));
+        expect(button.width, tester.getSize(inputOf(field)).width);
+        expect(
+          tester
+              .getCenter(
+                find.descendant(
+                  of: submitOf(label),
+                  matching: find.text(trans(label)),
+                ),
+              )
+              .dx,
+          closeTo(button.center.dx, 1),
+        );
+      });
+    }
+  });
+
+  group('register fields', () {
+    setUp(setUpApp);
+
+    testWidgets('stack in one column by default', (tester) async {
+      await setSurface(tester, const Size(1280, 1400));
+      await mount(tester, const MagicStarterRegisterView(), television: true);
+
+      final Rect name = tester.getRect(inputOf('attributes.name'));
+      final Rect email = tester.getRect(inputOf('attributes.email'));
+      expect(email.left, name.left);
+      expect(email.top - name.bottom, 16);
+    });
+
+    testWidgets('a TV host lays them out in two columns', (tester) async {
+      await setSurface(tester, const Size(1280, 1400));
+      MagicStarter.useAuthTheme(
+        const MagicStarterAuthTheme(
+          registerFieldsClassName:
+              'flex flex-col items-stretch gap-4 '
+              'tv:grid tv:grid-cols-2 tv:items-start tv:gap-x-8 tv:gap-y-4',
+        ),
+      );
+
+      await mount(tester, const MagicStarterRegisterView(), television: true);
+
+      final Rect name = tester.getRect(inputOf('attributes.name'));
+      final Rect email = tester.getRect(inputOf('attributes.email'));
+      final Rect password = tester.getRect(inputOf('attributes.password'));
+      expect(email.top, name.top);
+      expect(email.left, greaterThan(name.right));
+      expect(password.left, name.left);
+      expect(password.top, greaterThan(name.bottom));
+    });
+  });
+
+  group('theme toggle', () {
+    setUp(setUpApp);
+
+    const hiddenOnTv = MagicStarterAuthTheme(
+      themeToggleRowClassName:
+          'w-full flex flex-row justify-end mb-2 tv:hidden',
+    );
+
+    testWidgets('shows by default', (tester) async {
+      final handle = tester.ensureSemantics();
+      await mount(tester, const MagicStarterRegisterView(), television: true);
+
+      expect(find.bySemanticsLabel('Toggle theme'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('a host hides it on a TV', (tester) async {
+      final handle = tester.ensureSemantics();
+      MagicStarter.useAuthTheme(hiddenOnTv);
+
+      await mount(tester, const MagicStarterLoginView(), television: true);
+
+      expect(find.bySemanticsLabel('Toggle theme'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('the same host keeps it off a TV', (tester) async {
+      final handle = tester.ensureSemantics();
+      MagicStarter.useAuthTheme(hiddenOnTv);
+
+      await mount(tester, const MagicStarterLoginView());
+
+      expect(find.bySemanticsLabel('Toggle theme'), findsOneWidget);
+      handle.dispose();
+    });
+  });
+}
+
+/// The text style a [RichText] painted for [text], read off its render
+/// object rather than the className that asked for it.
+class _PaintedText {
+  _PaintedText(WidgetTester tester, String text)
+    : _style = tester
+          .widget<RichText>(
+            find.descendant(
+              of: find.text(text),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .style;
+
+  final TextStyle? _style;
+
+  double? get fontSize => _style?.fontSize;
+
+  TextDecoration? get decoration => _style?.decoration;
+}

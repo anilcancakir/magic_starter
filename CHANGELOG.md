@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MagicStarterAuthTheme` styles the fixed parts of the register, forgot password and reset password screens, so a host lays them out per device without forking a view.** Twelve fields, each defaulting to the class the screen drew before: `themeToggleRowClassName` (the theme toggle row on every auth card; `hidden md:flex ... tv:hidden` drops the toggle on a phone and a television), `registerFieldsClassName` (the register fields are now the direct children of one box, so a `tv:grid tv:grid-cols-2` puts them in two columns), `legalClassName`, `legalTextClassName` and `legalLinkClassName` (the terms line), `linkRowClassName` and `linkRowContentClassName` (the register and forgot password link rows, which can now wrap), `submitButtonClassName` (the three forms' submit, falling back to `formTheme.primaryButtonClassName` while null) with `submitContainerClassName` (whose `items-*` sets the button's width, so a television button can take its own width at the form edge), and `successMarkClassName`, `successMarkIconClassName` and `successMessageClassName` (the forgot and reset success states). `copyWith` and `useWindTheme()` carry every field; `useWindTheme()` derives none of them. The title needed no new field: `titleClassName` already takes a `tv:` size. `lib/src/configuration/magic_starter_theme.dart`, `lib/src/magic_starter_manager.dart`, `lib/src/ui/widgets/magic_starter_auth_form_card.dart`, `lib/src/ui/views/auth/magic_starter_register_view.dart`, `lib/src/ui/views/auth/magic_starter_forgot_password_view.dart`, `lib/src/ui/views/auth/magic_starter_reset_password_view.dart`, `test/configuration/magic_starter_theme_test.dart`, `test/facades/magic_starter_use_wind_theme_test.dart`, `test/ui/views/auth/auth_theme_hooks_test.dart`, `doc/architecture/manager.md`, `doc/guides/wind-theme-adoption.md`, `skills/magic-starter/references/theming.md`
+
 ## [1.11.5] - 2026-12-20
 
 ### Added

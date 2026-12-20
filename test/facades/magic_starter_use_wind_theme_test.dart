@@ -788,6 +788,57 @@ void main() {
         );
       });
 
+      test('keeps the auth screen hooks a host set before it', () {
+        MagicStarter.useAuthTheme(
+          const MagicStarterAuthTheme(
+            themeToggleRowClassName: 'hidden md:flex tv:hidden',
+            registerFieldsClassName: 'flex flex-col gap-4 tv:grid',
+            legalClassName: 'wrap tv:justify-start',
+            legalTextClassName: 'type-label-sm text-fg-muted',
+            legalLinkClassName: 'type-label-sm font-semibold text-fg underline',
+            linkRowClassName: 'flex flex-col items-center',
+            linkRowContentClassName: 'wrap gap-x-1',
+            submitButtonClassName: 'tv:min-w-[360px] bg-primary',
+            submitContainerClassName: 'flex flex-col tv:items-start',
+            successMarkClassName: 'w-[72px] h-[72px] bg-primary-container',
+            successMarkIconClassName: 'text-success',
+            successMessageClassName: 'type-body-md text-fg-muted',
+          ),
+        );
+        MagicStarter.useWindTheme(windTheme);
+
+        final MagicStarterAuthTheme auth = MagicStarter.authTheme;
+        expect(auth.themeToggleRowClassName, 'hidden md:flex tv:hidden');
+        expect(auth.registerFieldsClassName, 'flex flex-col gap-4 tv:grid');
+        expect(auth.legalClassName, 'wrap tv:justify-start');
+        expect(auth.legalTextClassName, 'type-label-sm text-fg-muted');
+        expect(
+          auth.legalLinkClassName,
+          'type-label-sm font-semibold text-fg underline',
+        );
+        expect(auth.linkRowClassName, 'flex flex-col items-center');
+        expect(auth.linkRowContentClassName, 'wrap gap-x-1');
+        expect(auth.submitButtonClassName, 'tv:min-w-[360px] bg-primary');
+        expect(auth.submitContainerClassName, 'flex flex-col tv:items-start');
+        expect(
+          auth.successMarkClassName,
+          'w-[72px] h-[72px] bg-primary-container',
+        );
+        expect(auth.successMarkIconClassName, 'text-success');
+        expect(auth.successMessageClassName, 'type-body-md text-fg-muted');
+      });
+
+      test('leaves the auth screen hooks a host did not set at stock', () {
+        MagicStarter.useWindTheme(windTheme);
+
+        const stock = MagicStarterAuthTheme();
+        final MagicStarterAuthTheme auth = MagicStarter.authTheme;
+        expect(auth.submitButtonClassName, isNull);
+        expect(auth.successMarkClassName, stock.successMarkClassName);
+        expect(auth.legalLinkClassName, stock.legalLinkClassName);
+        expect(auth.registerFieldsClassName, stock.registerFieldsClassName);
+      });
+
       test('keeps a host builder set before it', () {
         Widget brand(BuildContext context) => const SizedBox();
         MagicStarter.useNavigationTheme(
