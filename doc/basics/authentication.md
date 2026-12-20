@@ -120,7 +120,29 @@ await MagicStarterAuthController.instance.doForgotPassword(
 );
 ```
 
-On success, the controller sets success state. The view should display a confirmation message. No navigation occurs; the user stays on the same page.
+On success the controller keeps the address as `resetLinkEmail`, starts `resendCountdown` (a `ValueListenable<int>` of seconds) and sets success state. No navigation occurs: `MagicStarterForgotPasswordView` turns into the sent page, which shows:
+
+- `auth.reset_link_sent_title` in the auth theme's `titleClassName`;
+- `auth.reset_link_sent_to` and the address masked by `magicStarterMaskEmail` (`alice@example.com` reads `a***@example.com`: the first character, three stars whatever the length, the whole domain; a value without a local part or an `@` reads `***`);
+- `auth.reset_link_expires` with `:minutes` from `magic_starter.password_reset.link_expires_minutes` (default `60`, Laravel's `auth.passwords.users.expire`);
+- `auth.reset_link_junk_hint`;
+- a primary "Back to Sign In" button (`auth.back_to_login`) to `routes.login`;
+- a ghost resend button reading `auth.resend_reset_link_in` with `:time` as `m:ss` while the countdown runs, and `auth.resend_reset_link` once it reaches zero.
+
+The countdown starts from `magic_starter.password_reset.resend_seconds` (default `60`, Laravel's `auth.passwords.users.throttle`): inside that window the password broker sends no second link while `magic-starter-laravel` still answers 200, so a shorter wait would offer a resend that never arrives. A resend calls `doForgotPassword` again with the same address and restarts the countdown. A refused resend (the `429` of the `magic-starter-auth-password-reset` limiter, or a `422`) keeps the sent page and shows the message in the card's error banner, as the form does. The `footer` slot renders on both the form and the sent page. Leaving the page calls `forgetResetLink()`, which drops the address and stops the countdown, so the next visit opens on the form. The address is never logged.
+
+The sent page reads these keys, with their English defaults in `assets/stubs/install/en.stub`:
+
+| Key | English default |
+|:----|:----------------|
+| `auth.reset_link_sent_title` | `Check your email` |
+| `auth.reset_link_sent_to` | `We sent a password reset link to` |
+| `auth.reset_link_expires` | `The link is valid for :minutes minutes.` |
+| `auth.reset_link_junk_hint` | `Not there? Check your junk folder.` |
+| `auth.resend_reset_link` | `Resend link` |
+| `auth.resend_reset_link_in` | `Resend link · :time` |
+
+A fresh `starter:install` writes them to `assets/lang/en.json`; an existing app adds them, and its other locales, by hand. `auth.reset_link_sent` is no longer read.
 
 <a name="verify-email"></a>
 ## Verify Email
@@ -471,7 +493,7 @@ Authentication features are controlled by these configuration toggles. All defau
 
 | Controller | Singleton | Key Methods |
 |-----------|----------|-------------|
-| `MagicStarterAuthController` | `.instance` | `doLogin()`, `doRegister()`, `doForgotPassword()`, `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
+| `MagicStarterAuthController` | `.instance` | `doLogin()`, `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
 | `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `step`, `phoneNumber` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |

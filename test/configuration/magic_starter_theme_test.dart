@@ -503,6 +503,19 @@ void main() {
 
         expect(theme.registrationLinkTextClassName, contains('text-primary'));
       });
+
+      test('the sent page parts default to the shipped auth greys', () {
+        const theme = MagicStarterAuthTheme();
+
+        expect(theme.sentEmailClassName, contains('font-semibold'));
+        expect(theme.sentEmailClassName, contains('text-gray-900'));
+        expect(theme.sentEmailClassName, contains('dark:text-white'));
+        expect(theme.sentNoteClassName, contains('text-gray-600'));
+        expect(theme.sentNoteClassName, contains('dark:text-gray-400'));
+        expect(theme.sentHintClassName, contains('text-gray-500'));
+        expect(theme.sentHintClassName, contains('dark:text-gray-400'));
+        expect(theme.resendButtonClassName, 'w-full');
+      });
     });
 
     group('custom overrides', () {
@@ -1839,6 +1852,26 @@ void main() {
             (t) => t.copyWith(registrationLinkTextClassName: 'changed'),
           ),
           field(
+            'sentEmailClassName',
+            (t) => t.sentEmailClassName,
+            (t) => t.copyWith(sentEmailClassName: 'changed'),
+          ),
+          field(
+            'sentNoteClassName',
+            (t) => t.sentNoteClassName,
+            (t) => t.copyWith(sentNoteClassName: 'changed'),
+          ),
+          field(
+            'sentHintClassName',
+            (t) => t.sentHintClassName,
+            (t) => t.copyWith(sentHintClassName: 'changed'),
+          ),
+          field(
+            'resendButtonClassName',
+            (t) => t.resendButtonClassName,
+            (t) => t.copyWith(resendButtonClassName: 'changed'),
+          ),
+          field(
             'themeToggleRowClassName',
             (t) => t.themeToggleRowClassName,
             (t) => t.copyWith(themeToggleRowClassName: 'changed'),
@@ -1932,6 +1965,10 @@ void main() {
           guestButtonClassName: 'auth-guest',
           registrationLinkClassName: 'auth-registration',
           registrationLinkTextClassName: 'auth-registration-text',
+          sentEmailClassName: 'auth-sent-email',
+          sentNoteClassName: 'auth-sent-note',
+          sentHintClassName: 'auth-sent-hint',
+          resendButtonClassName: 'auth-resend',
           themeToggleRowClassName: 'auth-toggle-row',
           registerFieldsClassName: 'auth-register-fields',
           legalClassName: 'auth-legal',

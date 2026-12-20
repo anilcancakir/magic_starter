@@ -522,6 +522,8 @@ MagicStarter.useModalTheme(
 
 `MagicStarterAuthTheme` overrides the class names for the auth form card, title, subtitle, error banner, social divider, and link styles on login/register/forgot/reset pages.
 
+The forgot-password sent page takes its heading from `titleClassName` and its own parts from four fields: `sentEmailClassName` (the masked address, `text-base font-semibold` in the shipped greys), `sentNoteClassName` (where the link went and how long it lasts, `text-sm` muted), `sentHintClassName` (the junk-folder hint, `text-xs` muted) and `resendButtonClassName` (`w-full`, on a `ButtonIntent.ghost` button whose fill is the button theme's). `copyWith` and `useWindTheme()` carry them like the other auth fields.
+
 ```dart
 MagicStarter.useAuthTheme(
   MagicStarterAuthTheme(
@@ -546,7 +548,7 @@ The remaining fields style the parts of the register, forgot password and reset 
 | `submitContainerClassName` | `'flex flex-col items-stretch'` | The box around that button; its `items-*` sets the button's width |
 | `successMarkClassName` | `'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center'` | The circle around the check on the forgot and reset success states |
 | `successMarkIconClassName` | `'text-[32px] text-green-600 dark:text-green-400'` | The check icon; its text size is the icon size |
-| `successMessageClassName` | `'text-sm text-fg-muted text-center'` | The sentence under the mark |
+| `successMessageClassName` | `'text-sm text-fg-muted text-center'` | The sentence under the mark of the reset password success state; the forgot password sent page styles its text with the `sent*ClassName` fields |
 
 The `tv:` variant reaches a television, so one theme serves every device. This one hides the toggle on a phone and a television, puts the register fields in two columns there, and starts the terms line, the link rows and a button of its own width at the form edge:
 

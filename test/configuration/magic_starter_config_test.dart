@@ -681,5 +681,35 @@ void main() {
         expect(MagicStarterConfig.supportMessageMaxLength(), equals(500));
       });
     });
+
+    group('passwordResetLinkExpiresMinutes()', () {
+      test('returns 60 by default, Laravel\'s passwords expire', () {
+        expect(
+          MagicStarterConfig.passwordResetLinkExpiresMinutes(),
+          equals(60),
+        );
+      });
+
+      test('follows magic_starter.password_reset.link_expires_minutes', () {
+        Config.set('magic_starter.password_reset.link_expires_minutes', 30);
+
+        expect(
+          MagicStarterConfig.passwordResetLinkExpiresMinutes(),
+          equals(30),
+        );
+      });
+    });
+
+    group('passwordResetResendSeconds()', () {
+      test('returns 60 by default, Laravel\'s passwords throttle', () {
+        expect(MagicStarterConfig.passwordResetResendSeconds(), equals(60));
+      });
+
+      test('follows magic_starter.password_reset.resend_seconds', () {
+        Config.set('magic_starter.password_reset.resend_seconds', 90);
+
+        expect(MagicStarterConfig.passwordResetResendSeconds(), equals(90));
+      });
+    });
   });
 }

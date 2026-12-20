@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show TextInput;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
@@ -32,6 +33,13 @@ class MagicStarterAuthController extends MagicController
   bool _isSubmitting = false;
   int _socialAttempt = 0;
   String? _pendingSocialProvider;
+  String? _resetLinkEmail;
+  final ValueNotifier<int> _resendCountdown = ValueNotifier<int>(0);
+  Timer? _resendTicker;
+
+  /// Moves on every [forgetResetLink] and on close, so a reset request that
+  /// answers after its page left is dropped.
+  int _resetLinkEpoch = 0;
 
   /// The provider whose sign-in flow is open, or `null` when none is.
   ///
@@ -294,10 +302,27 @@ class MagicStarterAuthController extends MagicController
     }
   }
 
+  /// The address the last reset link went to, or `null` before one went out.
+  ///
+  /// Kept for the sent page, which shows it masked and resends to it; a
+  /// refused resend leaves it in place. Never logged.
+  String? get resetLinkEmail => _resetLinkEmail;
+
+  /// Seconds before the sent page offers "Resend", counting down to 0.
+  ///
+  /// Its ticks do not notify this controller's listeners: the button listens
+  /// here, so a tick repaints the label and nothing around it.
+  ValueListenable<int> get resendCountdown => _resendCountdown;
+
   /// Request a password reset link.
+  ///
+  /// On success it keeps [email] as [resetLinkEmail] and starts
+  /// [resendCountdown] from [MagicStarterConfig.passwordResetResendSeconds];
+  /// the sent page resends through this same call.
   Future<void> doForgotPassword({required String email}) async {
     if (_isSubmitting) return;
     _isSubmitting = true;
+    final int epoch = _resetLinkEpoch;
     setLoading();
     clearErrors();
 
@@ -307,20 +332,65 @@ class MagicStarterAuthController extends MagicController
         data: {'email': email},
       );
 
+      // The page left, or the controller closed, while the request was out:
+      // an answer now would reopen a sent page nobody asked to see again.
+      if (epoch != _resetLinkEpoch) return;
+
       if (!response.successful) {
         handleApiError(response, fallback: trans('auth.reset_link_failed'));
         return;
       }
 
+      _resetLinkEmail = email;
+      _startResendCountdown();
       setSuccess(true);
     } catch (e, stackTrace) {
       Log.error(
         '[MagicStarterAuthController.doForgotPassword] $e\n$stackTrace',
       );
+      // Logged either way; shown only on the page that asked, since the
+      // controller is shared with the sign-in screens.
+      if (epoch != _resetLinkEpoch) return;
       setError(trans('errors.unexpected'));
     } finally {
       _isSubmitting = false;
     }
+  }
+
+  /// Drops [resetLinkEmail] and stops [resendCountdown], without notifying:
+  /// the forgot-password page calls it as it leaves, so the next visit opens
+  /// on the form. A reset request still out when it runs is dropped on its
+  /// answer.
+  void forgetResetLink() {
+    _resetLinkEpoch++;
+    _resendTicker?.cancel();
+    _resendTicker = null;
+    _resetLinkEmail = null;
+    _resendCountdown.value = 0;
+  }
+
+  /// Holds "Resend" back for the configured seconds, from now.
+  void _startResendCountdown() {
+    _resendTicker?.cancel();
+    _resendTicker = null;
+    _resendCountdown.value = MagicStarterConfig.passwordResetResendSeconds();
+    if (_resendCountdown.value <= 0) return;
+
+    _resendTicker = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      if (_resendCountdown.value <= 1) {
+        timer.cancel();
+        _resendTicker = null;
+      }
+      _resendCountdown.value--;
+    });
+  }
+
+  @override
+  void onClose() {
+    _resetLinkEpoch++;
+    _resendTicker?.cancel();
+    _resendCountdown.dispose();
+    super.onClose();
   }
 
   /// Reset password with token.

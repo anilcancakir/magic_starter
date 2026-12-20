@@ -65,6 +65,10 @@ Map<String, dynamic> get magicStarterConfig => {
     // signed-out visit without a code goes, carrying `next` (null: routes.login).
     'handoff': {'confirm_without_session': true, 'signed_out_route': null},
     'legal': {'terms_url': null, 'privacy_url': null},
+    // The forgot-password sent page. link_expires_minutes is the lifetime it
+    // states, the backend's auth.passwords.users.expire; resend_seconds is how
+    // long it holds "Resend" back, the backend's auth.passwords.users.throttle.
+    'password_reset': {'link_expires_minutes': 60, 'resend_seconds': 60},
     // Where a card-billed subscription is cancelled and the account deleted.
     // A refused account deletion offers it as its one action; null offers none.
     'account': {'deletion_url': null},

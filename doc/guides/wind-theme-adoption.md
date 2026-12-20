@@ -396,6 +396,9 @@ to the padding where the input's sits inside it.
 | `guestButtonClassName` | `text-fg-muted`, `bg-surface-container` (hover); the border is the button theme's |
 | `registrationLinkClassName` | `text-fg-muted` |
 | `registrationLinkTextClassName` | `text-primary` |
+| `sentEmailClassName` | `text-fg` |
+| `sentNoteClassName` | `text-fg-muted` |
+| `sentHintClassName` | `text-fg-muted` |
 
 The screen hooks (`registerFieldsClassName`, `legalClassName`, `linkRowClassName`, `submitButtonClassName`, `successMarkClassName` and the rest, listed in [Manager](../architecture/manager.md#auth-theme)) take no role: `useWindTheme` keeps the host's value or the stock default. The stock success mark is a raw green pair, since the semantic roles have no success container.
 

@@ -342,6 +342,17 @@ The `account` block names where a card-billed subscription is cancelled and the 
 
 A refused account deletion offers that page as its one action; with `null` (the default), or a blank string, it offers none.
 
+The `password_reset` block feeds the forgot-password sent page (see [Authentication](../basics/authentication.md#forgot-password)):
+
+```dart
+'password_reset': {
+  'link_expires_minutes': 60,
+  'resend_seconds': 60,
+},
+```
+
+`link_expires_minutes` is the lifetime the page states; the backend's `auth.passwords.users.expire` is what expires the token, so change both together. `resend_seconds` is how long the page holds "Resend" back; keep it at least the backend's `auth.passwords.users.throttle`, inside which a request is answered 200 and sends nothing. Both default to `60` and are read through `MagicStarterConfig.passwordResetLinkExpiresMinutes()` and `MagicStarterConfig.passwordResetResendSeconds()`.
+
 <a name="accessing-values"></a>
 ## Accessing Values
 

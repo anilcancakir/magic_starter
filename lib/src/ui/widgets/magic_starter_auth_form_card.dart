@@ -8,17 +8,20 @@ import '../../support/control_name.dart';
 ///
 /// Provides title, subtitle, optional error banner, theme toggle, and content area.
 /// Matches the Magic Starter AuthFormCard pattern — constrained width, centered content.
+///
+/// A result page that carries its own heading (the forgot-password sent page)
+/// leaves [title] and [subtitle] out, and the card draws neither.
 class MagicStarterAuthFormCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
+  final String? title;
+  final String? subtitle;
   final String? errorMessage;
   final Widget child;
 
   const MagicStarterAuthFormCard({
     super.key,
-    required this.title,
-    required this.subtitle,
     required this.child,
+    this.title,
+    this.subtitle,
     this.errorMessage,
   });
 
@@ -49,12 +52,16 @@ class MagicStarterAuthFormCard extends StatelessWidget {
         ),
 
         // Title
-        WText(title, className: MagicStarter.authTheme.titleClassName),
-        const WSpacer(className: 'h-1'),
+        if (title case final String title) ...[
+          WText(title, className: MagicStarter.authTheme.titleClassName),
+          const WSpacer(className: 'h-1'),
+        ],
 
         // Subtitle
-        WText(subtitle, className: MagicStarter.authTheme.subtitleClassName),
-        const WSpacer(className: 'h-6'),
+        if (subtitle case final String subtitle) ...[
+          WText(subtitle, className: MagicStarter.authTheme.subtitleClassName),
+          const WSpacer(className: 'h-6'),
+        ],
 
         // Error Banner
         if (errorMessage != null) ...[

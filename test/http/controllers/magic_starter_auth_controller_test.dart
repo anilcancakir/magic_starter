@@ -21,10 +21,14 @@ class MockNetworkDriver implements NetworkDriver {
     nextResponse = MagicResponse(data: data ?? {}, statusCode: statusCode);
   }
 
+  /// Thrown by the next request instead of answering, when set.
+  Object? nextError;
+
   MagicResponse _respond(String method, String url, {dynamic data}) {
     lastMethod = method;
     lastUrl = url;
     lastData = data;
+    if (nextError case final Object error) throw error;
     return nextResponse ?? MagicResponse(data: {}, statusCode: 500);
   }
 
@@ -689,6 +693,84 @@ void main() {
         await controller.doForgotPassword(email: 'nobody@example.com');
 
         expect(controller.isSuccess, isFalse);
+      });
+
+      test('success — keeps the address and holds the resend back', () async {
+        Config.set('magic_starter.password_reset.resend_seconds', 45);
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+
+        await controller.doForgotPassword(email: 'alice@example.com');
+
+        expect(controller.resetLinkEmail, 'alice@example.com');
+        expect(controller.resendCountdown.value, 45);
+      });
+
+      test('failure — keeps no address and holds nothing back', () async {
+        mockDriver.mockResponse(statusCode: 429, data: {'message': 'Slow'});
+
+        await controller.doForgotPassword(email: 'alice@example.com');
+
+        expect(controller.resetLinkEmail, isNull);
+        expect(controller.resendCountdown.value, 0);
+      });
+
+      test('a refused resend keeps the address it was sent to', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+        await controller.doForgotPassword(email: 'alice@example.com');
+        mockDriver.mockResponse(statusCode: 429, data: {'message': 'Slow'});
+
+        await controller.doForgotPassword(email: 'alice@example.com');
+
+        expect(controller.isError, isTrue);
+        expect(controller.resetLinkEmail, 'alice@example.com');
+      });
+
+      test('a link answered after forgetResetLink is dropped', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+
+        final Future<void> request = controller.doForgotPassword(
+          email: 'alice@example.com',
+        );
+        controller.forgetResetLink();
+        await request;
+
+        expect(controller.resetLinkEmail, isNull);
+        expect(controller.resendCountdown.value, 0);
+      });
+
+      test('a request failing after forgetResetLink sets no error', () async {
+        mockDriver.nextError = StateError('connection reset');
+
+        final Future<void> request = controller.doForgotPassword(
+          email: 'alice@example.com',
+        );
+        controller.setEmpty();
+        controller.forgetResetLink();
+        await request;
+
+        expect(controller.isError, isFalse);
+      });
+
+      test('a link answered after dispose touches nothing', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+
+        final Future<void> request = controller.doForgotPassword(
+          email: 'alice@example.com',
+        );
+        controller.dispose();
+
+        await expectLater(request, completes);
+        expect(controller.resetLinkEmail, isNull);
+      });
+
+      test('forgetResetLink drops the address and the countdown', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+        await controller.doForgotPassword(email: 'alice@example.com');
+
+        controller.forgetResetLink();
+
+        expect(controller.resetLinkEmail, isNull);
+        expect(controller.resendCountdown.value, 0);
       });
     });
 

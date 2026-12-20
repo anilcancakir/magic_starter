@@ -1255,15 +1255,16 @@ class MagicStarterLayoutTheme {
 /// password, reset password) and their shared widgets.
 ///
 /// Controls Wind UI class names for the auth form card, title, error banner,
-/// theme toggle, social divider, guest/registration links, and the parts of
-/// the register, forgot password and reset password screens a host lays out
-/// per device: the field grid, the terms line, the link row, the submit
-/// button, the success mark and, with the sign-in form, where the social
-/// block sits.
+/// theme toggle, social divider, guest/registration links, the parts of the
+/// register, forgot password and reset password screens a host lays out per
+/// device (the field grid, the terms line, the link row, the submit button,
+/// the success mark and, with the sign-in form, where the social block sits),
+/// and the text and resend button of the forgot-password sent page.
 ///
 /// All fields are optional; defaults preserve the current dark-mode-aware style.
-/// [MagicStarter.useWindTheme] derives none of the screen hooks: they keep
-/// their default or the host's value.
+/// [MagicStarter.useWindTheme] derives none of the per-device screen hooks:
+/// they keep their default or the host's value. It derives the sent page's
+/// text colours from the foreground roles.
 ///
 /// ### Example
 /// ```dart
@@ -1348,6 +1349,29 @@ class MagicStarterAuthTheme {
   ///
   /// Defaults to `'text-sm font-semibold text-primary'`.
   final String registrationLinkTextClassName;
+
+  /// The masked address on the forgot-password sent page.
+  ///
+  /// Defaults to
+  /// `'text-base font-semibold text-gray-900 dark:text-white text-center'`.
+  final String sentEmailClassName;
+
+  /// The sent page's sentences: where the link went and how long it lasts.
+  ///
+  /// Defaults to `'text-sm text-gray-600 dark:text-gray-400 text-center'`.
+  final String sentNoteClassName;
+
+  /// The sent page's junk-folder hint.
+  ///
+  /// Defaults to `'text-xs text-gray-500 dark:text-gray-400 text-center'`.
+  final String sentHintClassName;
+
+  /// The sent page's "Resend" button, a `ButtonIntent.ghost` `MSButton` of
+  /// `ButtonSize.lg`: the fill, the shape and the label size are
+  /// [MagicStarterButtonTheme]'s, and a host string that names one still wins.
+  ///
+  /// Defaults to `'w-full'`.
+  final String resendButtonClassName;
 
   /// The row above the title that holds the theme toggle, on every screen
   /// drawn in `MagicStarterAuthFormCard`.
@@ -1452,8 +1476,10 @@ class MagicStarterAuthTheme {
   /// Defaults to `'text-[32px] text-green-600 dark:text-green-400'`.
   final String successMarkIconClassName;
 
-  /// The sentence under the success mark (`auth.reset_link_sent`,
-  /// `auth.password_reset_success`).
+  /// The sentence under the success mark of the reset password success state
+  /// (`auth.password_reset_success`). The forgot-password sent page styles its
+  /// text with [sentNoteClassName], [sentEmailClassName] and
+  /// [sentHintClassName].
   ///
   /// Defaults to `'text-sm text-fg-muted text-center'`.
   final String successMessageClassName;
@@ -1507,6 +1533,13 @@ class MagicStarterAuthTheme {
     this.guestButtonClassName = 'w-full bg-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:opacity-90',
     this.registrationLinkClassName = 'text-sm text-gray-500 dark:text-gray-400',
     this.registrationLinkTextClassName = 'text-sm font-semibold text-primary',
+    this.sentEmailClassName =
+        'text-base font-semibold text-gray-900 dark:text-white text-center',
+    this.sentNoteClassName =
+        'text-sm text-gray-600 dark:text-gray-400 text-center',
+    this.sentHintClassName =
+        'text-xs text-gray-500 dark:text-gray-400 text-center',
+    this.resendButtonClassName = 'w-full',
     this.themeToggleRowClassName = 'w-full flex flex-row justify-end mb-2',
     this.registerFieldsClassName = 'flex flex-col items-stretch gap-4',
     this.legalClassName = 'flex flex-row justify-center gap-1 wrap',
@@ -1546,6 +1579,10 @@ class MagicStarterAuthTheme {
     String? guestButtonClassName,
     String? registrationLinkClassName,
     String? registrationLinkTextClassName,
+    String? sentEmailClassName,
+    String? sentNoteClassName,
+    String? sentHintClassName,
+    String? resendButtonClassName,
     String? themeToggleRowClassName,
     String? registerFieldsClassName,
     String? legalClassName,
@@ -1582,6 +1619,11 @@ class MagicStarterAuthTheme {
           registrationLinkClassName ?? this.registrationLinkClassName,
       registrationLinkTextClassName:
           registrationLinkTextClassName ?? this.registrationLinkTextClassName,
+      sentEmailClassName: sentEmailClassName ?? this.sentEmailClassName,
+      sentNoteClassName: sentNoteClassName ?? this.sentNoteClassName,
+      sentHintClassName: sentHintClassName ?? this.sentHintClassName,
+      resendButtonClassName:
+          resendButtonClassName ?? this.resendButtonClassName,
       themeToggleRowClassName:
           themeToggleRowClassName ?? this.themeToggleRowClassName,
       registerFieldsClassName:
@@ -2354,6 +2396,9 @@ class MagicStarterTheme {
             'w-full bg-transparent $fgMuted $hoverSurfaceContainer hover:opacity-90',
         registrationLinkClassName: 'text-sm $fgMuted',
         registrationLinkTextClassName: 'text-sm font-semibold $textPrimary',
+        sentEmailClassName: 'text-base font-semibold $fg text-center',
+        sentNoteClassName: 'text-sm $fgMuted text-center',
+        sentHintClassName: 'text-xs $fgMuted text-center',
       ),
       dropdown: MagicStarterDropdownTheme(
         panelClassName: '$surfaceContainer border $border',

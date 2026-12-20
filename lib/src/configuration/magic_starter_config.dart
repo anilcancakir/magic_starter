@@ -88,6 +88,13 @@ class MagicStarterConfig {
     'pdf',
   ];
 
+  /// Laravel's `auth.passwords.users.expire`, the lifetime of a reset token.
+  static const int _defaultPasswordResetLinkExpiresMinutes = 60;
+
+  /// Laravel's `auth.passwords.users.throttle`: inside it the password broker
+  /// sends no second link, and magic-starter-laravel still answers 200.
+  static const int _defaultPasswordResetResendSeconds = 60;
+
   static const int _defaultStoreReviewMinAccountDays = 7;
   static const int _defaultStoreReviewIntervalDays = 120;
 
@@ -454,6 +461,33 @@ class MagicStarterConfig {
           _defaultSupportMessageMaxLength,
         ) ??
         _defaultSupportMessageMaxLength;
+  }
+
+  /// Returns how many minutes a password reset link stays valid, as the sent
+  /// page states it (`magic_starter.password_reset.link_expires_minutes`).
+  ///
+  /// Display only: the backend's `auth.passwords.users.expire` is what expires
+  /// the token, so a host that changes one changes the other.
+  static int passwordResetLinkExpiresMinutes() {
+    return Config.get<int>(
+          'magic_starter.password_reset.link_expires_minutes',
+          _defaultPasswordResetLinkExpiresMinutes,
+        ) ??
+        _defaultPasswordResetLinkExpiresMinutes;
+  }
+
+  /// Returns how many seconds the sent page holds "Resend" back after a link
+  /// went out (`magic_starter.password_reset.resend_seconds`).
+  ///
+  /// Matches the backend's `auth.passwords.users.throttle`: a request inside
+  /// that window is answered 200 and sends nothing, so a shorter wait here
+  /// would show a resend that never arrives.
+  static int passwordResetResendSeconds() {
+    return Config.get<int>(
+          'magic_starter.password_reset.resend_seconds',
+          _defaultPasswordResetResendSeconds,
+        ) ??
+        _defaultPasswordResetResendSeconds;
   }
 
   /// Returns whether email-based identity is enabled.
