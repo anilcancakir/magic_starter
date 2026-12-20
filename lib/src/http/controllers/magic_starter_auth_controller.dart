@@ -37,6 +37,10 @@ class MagicStarterAuthController extends MagicController
   final ValueNotifier<int> _resendCountdown = ValueNotifier<int>(0);
   Timer? _resendTicker;
 
+  /// Moves on every [forgetResetLink] and on close, so a reset request that
+  /// answers after its page left is dropped.
+  int _resetLinkEpoch = 0;
+
   /// The provider whose sign-in flow is open, or `null` when none is.
   ///
   /// Drives the busy state of the social buttons; the controller's own state
@@ -318,6 +322,7 @@ class MagicStarterAuthController extends MagicController
   Future<void> doForgotPassword({required String email}) async {
     if (_isSubmitting) return;
     _isSubmitting = true;
+    final int epoch = _resetLinkEpoch;
     setLoading();
     clearErrors();
 
@@ -326,6 +331,10 @@ class MagicStarterAuthController extends MagicController
         '/auth/forgot-password',
         data: {'email': email},
       );
+
+      // The page left, or the controller closed, while the request was out:
+      // an answer now would reopen a sent page nobody asked to see again.
+      if (epoch != _resetLinkEpoch) return;
 
       if (!response.successful) {
         handleApiError(response, fallback: trans('auth.reset_link_failed'));
@@ -347,8 +356,10 @@ class MagicStarterAuthController extends MagicController
 
   /// Drops [resetLinkEmail] and stops [resendCountdown], without notifying:
   /// the forgot-password page calls it as it leaves, so the next visit opens
-  /// on the form.
+  /// on the form. A reset request still out when it runs is dropped on its
+  /// answer.
   void forgetResetLink() {
+    _resetLinkEpoch++;
     _resendTicker?.cancel();
     _resendTicker = null;
     _resetLinkEmail = null;
@@ -373,6 +384,7 @@ class MagicStarterAuthController extends MagicController
 
   @override
   void onClose() {
+    _resetLinkEpoch++;
     _resendTicker?.cancel();
     _resendCountdown.dispose();
     super.onClose();

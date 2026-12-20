@@ -721,6 +721,31 @@ void main() {
         expect(controller.resetLinkEmail, 'alice@example.com');
       });
 
+      test('a link answered after forgetResetLink is dropped', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+
+        final Future<void> request = controller.doForgotPassword(
+          email: 'alice@example.com',
+        );
+        controller.forgetResetLink();
+        await request;
+
+        expect(controller.resetLinkEmail, isNull);
+        expect(controller.resendCountdown.value, 0);
+      });
+
+      test('a link answered after dispose touches nothing', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+
+        final Future<void> request = controller.doForgotPassword(
+          email: 'alice@example.com',
+        );
+        controller.dispose();
+
+        await expectLater(request, completes);
+        expect(controller.resetLinkEmail, isNull);
+      });
+
       test('forgetResetLink drops the address and the countdown', () async {
         mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
         await controller.doForgotPassword(email: 'alice@example.com');
