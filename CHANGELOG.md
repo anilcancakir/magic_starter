@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.11.5] - 2026-12-20
+
 ### Added
 
 - **`MagicStarterFormTheme.focusRingClassName` styles the focus ring of the auth screens' small controls in one place.** Every token carries the `focus:` prefix; the default is a `primary-500` ring (`primary-400` dark) with `rounded-lg` corners, and `''` leaves the controls with no ring. `copyWith` and `useWindTheme()` carry it like the other form fields. `lib/src/configuration/magic_starter_theme.dart`, `lib/src/magic_starter_manager.dart`, `test/configuration/magic_starter_theme_test.dart`, `test/facades/magic_starter_use_wind_theme_test.dart`, `doc/architecture/manager.md`, `skills/magic-starter/references/theming.md`
