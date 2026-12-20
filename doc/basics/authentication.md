@@ -122,7 +122,7 @@ await MagicStarterAuthController.instance.doForgotPassword(
 
 On success the controller keeps the address as `resetLinkEmail`, starts `resendCountdown` (a `ValueListenable<int>` of seconds) and sets success state. No navigation occurs: `MagicStarterForgotPasswordView` turns into the sent page, which shows:
 
-- `auth.reset_link_sent_title` in the auth theme's `titleClassName`;
+- `auth.reset_link_sent_title` in the auth theme's `sentTitleClassName`, or its `titleClassName` when that is null;
 - `auth.reset_link_sent_to` and the address masked by `magicStarterMaskEmail` (`alice@example.com` reads `a***@example.com`: the first character, three stars whatever the length, the whole domain; a value without a local part or an `@` reads `***`);
 - `auth.reset_link_expires` with `:minutes` from `magic_starter.password_reset.link_expires_minutes` (default `60`, Laravel's `auth.passwords.users.expire`);
 - `auth.reset_link_junk_hint`;

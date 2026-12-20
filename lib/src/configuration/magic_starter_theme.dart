@@ -1394,7 +1394,7 @@ class MagicStarterAuthTheme {
   /// envelope passes `Icons.mail_outline`.
   ///
   /// A theme carries an [IconData] here because the glyph is a single value
-  /// the screen cannot derive, as [MagicStarterNavItem.icon] is for a nav
+  /// the screen cannot derive, as `MagicStarterNavItem.icon` is for a nav
   /// item; a className cannot name one.
   ///
   /// Defaults to `Icons.check_circle_outline`.

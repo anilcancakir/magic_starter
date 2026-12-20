@@ -494,7 +494,7 @@ void main() {
       sentActionsClassName:
           'flex flex-col items-stretch gap-3 '
           'tv:flex-row tv:justify-center tv:items-center tv:gap-4',
-      sentPrimaryButtonClassName: 'bg-primary tv:px-8',
+      sentPrimaryButtonClassName: 'bg-primary text-on-primary tv:px-8',
       resendButtonClassName: 'tv:px-8',
     );
 
