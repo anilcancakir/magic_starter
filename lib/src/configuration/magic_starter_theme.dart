@@ -1258,7 +1258,8 @@ class MagicStarterLayoutTheme {
 /// theme toggle, social divider, guest/registration links, and the parts of
 /// the register, forgot password and reset password screens a host lays out
 /// per device: the field grid, the terms line, the link row, the submit
-/// button and the success mark.
+/// button, the success mark and, with the sign-in form, where the social
+/// block sits.
 ///
 /// All fields are optional; defaults preserve the current dark-mode-aware style.
 /// [MagicStarter.useWindTheme] derives none of the screen hooks: they keep
@@ -1457,6 +1458,38 @@ class MagicStarterAuthTheme {
   /// Defaults to `'text-sm text-fg-muted text-center'`.
   final String successMessageClassName;
 
+  /// The social sign-in block above the fields of the sign-in and register
+  /// forms: the provider buttons, then a divider. It is drawn only when
+  /// social login is on and a bridge is set.
+  ///
+  /// The block exists in two places, here and under the submit
+  /// ([socialBelowSubmitClassName]), and Wind's `hidden` takes either one
+  /// out of the tree, so the two classes pick the placement per breakpoint:
+  /// `'flex flex-col items-stretch gap-3 md:hidden'` here and
+  /// `'hidden md:flex flex-col items-stretch'` below put the buttons over the
+  /// form on a phone and under it from `md` up. Hide one wherever the other
+  /// shows, or the buttons are drawn twice.
+  ///
+  /// Defaults to `'hidden'`.
+  final String socialAboveFieldsClassName;
+
+  /// The social sign-in block under the submit of the same two forms: a
+  /// divider, then the provider buttons. See [socialAboveFieldsClassName].
+  ///
+  /// Defaults to `'flex flex-col items-stretch'`.
+  final String socialBelowSubmitClassName;
+
+  /// The translation key of the divider under the block above the fields,
+  /// which separates the providers from the email form ("or with email").
+  ///
+  /// Defaults to `'auth.or_continue_with'`.
+  final String socialAboveFieldsDividerLabelKey;
+
+  /// The translation key of the divider over the block under the submit.
+  ///
+  /// Defaults to `'auth.or_continue_with'`.
+  final String socialBelowSubmitDividerLabelKey;
+
   const MagicStarterAuthTheme({
     this.cardClassName = 'rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 lg:p-8 flex flex-col items-center',
     this.titleClassName =
@@ -1490,6 +1523,10 @@ class MagicStarterAuthTheme {
     this.successMarkIconClassName =
         'text-[32px] text-green-600 dark:text-green-400',
     this.successMessageClassName = 'text-sm text-fg-muted text-center',
+    this.socialAboveFieldsClassName = 'hidden',
+    this.socialBelowSubmitClassName = 'flex flex-col items-stretch',
+    this.socialAboveFieldsDividerLabelKey = 'auth.or_continue_with',
+    this.socialBelowSubmitDividerLabelKey = 'auth.or_continue_with',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -1521,6 +1558,10 @@ class MagicStarterAuthTheme {
     String? successMarkClassName,
     String? successMarkIconClassName,
     String? successMessageClassName,
+    String? socialAboveFieldsClassName,
+    String? socialBelowSubmitClassName,
+    String? socialAboveFieldsDividerLabelKey,
+    String? socialBelowSubmitDividerLabelKey,
   }) {
     return MagicStarterAuthTheme(
       cardClassName: cardClassName ?? this.cardClassName,
@@ -1560,6 +1601,16 @@ class MagicStarterAuthTheme {
           successMarkIconClassName ?? this.successMarkIconClassName,
       successMessageClassName:
           successMessageClassName ?? this.successMessageClassName,
+      socialAboveFieldsClassName:
+          socialAboveFieldsClassName ?? this.socialAboveFieldsClassName,
+      socialBelowSubmitClassName:
+          socialBelowSubmitClassName ?? this.socialBelowSubmitClassName,
+      socialAboveFieldsDividerLabelKey:
+          socialAboveFieldsDividerLabelKey ??
+          this.socialAboveFieldsDividerLabelKey,
+      socialBelowSubmitDividerLabelKey:
+          socialBelowSubmitDividerLabelKey ??
+          this.socialBelowSubmitDividerLabelKey,
     );
   }
 }

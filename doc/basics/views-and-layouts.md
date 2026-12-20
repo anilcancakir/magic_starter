@@ -741,7 +741,7 @@ The other widgets a host can place:
 | `MagicStarterTimezoneSelect` | A searchable timezone dropdown over `GET /timezones`; see [Profile](./profile.md#timezone-and-language) |
 | `MSTeamSelector` | The current-team switcher; needs a registered team resolver (see [Teams](./teams.md#msteamselector)) |
 | `MSUserProfileDropdown` | The avatar menu with user info, profile links, the theme toggle and logout; accepts a custom `triggerBuilder` |
-| `MSSocialDivider` | The "Or continue with" divider for auth forms |
+| `MSSocialDivider` | The "Or continue with" divider for auth forms; `labelKey` names another translation key |
 | `MagicStarterHideBottomNav`, `MagicStarterBottomNavScope`, `MagicStarterBottomNavSlot` | Collapse the phone's bottom navigation per page; see [Hiding the bottom nav on a page](#hiding-the-bottom-nav-on-a-page) |
 | `MagicStarterHideChrome` | Hides the whole shell chrome for an immersive route; see [An immersive route](#an-immersive-route) |
 | `MagicStarterLayoutIds` | The `layoutId` values of the starter's route groups; `MagicStarterLayoutIds.app` is the one a host's own group must share, and `MagicStarterLayoutIds.guest` holds every `layout.guest` page (sign-in, verification, handoff, device approval, team invitation) in one shell ahead of the app shell, so a host's signed-in catch-all cannot claim them |

@@ -1267,6 +1267,14 @@ MagicStarterAuthTheme _mergeAuth(_WindMerge<MagicStarterAuthTheme> m) {
     successMarkClassName: m.pick((t) => t.successMarkClassName),
     successMarkIconClassName: m.pick((t) => t.successMarkIconClassName),
     successMessageClassName: m.pick((t) => t.successMessageClassName),
+    socialAboveFieldsClassName: m.pick((t) => t.socialAboveFieldsClassName),
+    socialBelowSubmitClassName: m.pick((t) => t.socialBelowSubmitClassName),
+    socialAboveFieldsDividerLabelKey: m.pick(
+      (t) => t.socialAboveFieldsDividerLabelKey,
+    ),
+    socialBelowSubmitDividerLabelKey: m.pick(
+      (t) => t.socialBelowSubmitDividerLabelKey,
+    ),
   );
 }
 
