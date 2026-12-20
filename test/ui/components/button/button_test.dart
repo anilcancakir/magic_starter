@@ -440,6 +440,80 @@ void main() {
       handle.dispose();
     });
 
+    for (final entry in {'phone': phone, 'desktop': desktop}.entries) {
+      testWidgets('a stretched lg fills its parent on a ${entry.key}', (
+        tester,
+      ) async {
+        // A parent that hands the button a tight width stretches it on every
+        // screen, not only from lg up, where no hit area wraps it.
+        await pumpAt(
+          tester,
+          entry.value,
+          SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MSButton(
+                  size: ButtonSize.lg,
+                  onPressed: () {},
+                  child: const WText('Save'),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(WButton)).width, 300);
+      });
+
+      testWidgets('a loose sm keeps its own width on a ${entry.key}', (
+        tester,
+      ) async {
+        await pumpAt(
+          tester,
+          entry.value,
+          SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [smallButton(onPressed: () {})],
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(WButton)).width, lessThan(300));
+      });
+    }
+
+    testWidgets('the hit area reports the same baseline dry as laid out', (
+      tester,
+    ) async {
+      // A baseline row asks the hit area for its dry baseline when it is
+      // measured dry, and for its real one when it is laid out; the two
+      // agree only when the dry baseline counts the centring offset.
+      const rowKey = Key('baseline-row');
+      await pumpAt(
+        tester,
+        phone,
+        Row(
+          key: rowKey,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            const Text('Label', style: TextStyle(fontSize: 30)),
+            smallButton(onPressed: () {}),
+          ],
+        ),
+      );
+
+      final RenderBox row = tester.renderObject(find.byKey(rowKey));
+
+      expect(row.getDryLayout(row.constraints), row.size);
+    });
+
     testWidgets('sm paints at the same size on a phone and on desktop', (
       tester,
     ) async {

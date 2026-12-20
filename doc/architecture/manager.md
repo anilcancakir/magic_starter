@@ -531,6 +531,45 @@ MagicStarter.useAuthTheme(
 );
 ```
 
+The remaining fields style the parts of the register, forgot password and reset password screens a host lays out per device. Each default is the class the screen drew before the field existed, so a host that sets none of them sees no change.
+
+| Field | Default | Styles |
+|:------|:--------|:-------|
+| `themeToggleRowClassName` | `'w-full flex flex-row justify-end mb-2'` | The row holding the theme toggle on every auth card; `hidden` removes the toggle and its focus stop |
+| `registerFieldsClassName` | `'flex flex-col items-stretch gap-4'` | The box around the register fields, each field one child, so a `grid` lays them in columns |
+| `legalClassName` | `'flex flex-row justify-center gap-1 wrap'` | The register terms line; its `justify-*` aligns the wrapped words |
+| `legalTextClassName` | `'text-xs text-fg-muted'` | The lead sentence and the "and" of the terms line |
+| `legalLinkClassName` | `'text-xs font-semibold text-primary dark:text-primary/80'` | The terms and privacy links |
+| `linkRowClassName` | `'flex flex-row justify-center'` | The text link row under the register form and the forgot password form |
+| `linkRowContentClassName` | `'flex flex-row gap-1'` | The two labels of the register link row; the focus ring is appended |
+| `submitButtonClassName` | `null` | The submit button of the three forms; null draws `formTheme.primaryButtonClassName` |
+| `submitContainerClassName` | `'flex flex-col items-stretch'` | The box around that button; its `items-*` sets the button's width |
+| `successMarkClassName` | `'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center'` | The circle around the check on the forgot and reset success states |
+| `successMarkIconClassName` | `'text-[32px] text-green-600 dark:text-green-400'` | The check icon; its text size is the icon size |
+| `successMessageClassName` | `'text-sm text-fg-muted text-center'` | The sentence under the mark |
+
+The `tv:` variant reaches a television, so one theme serves every device. This one hides the toggle on a phone and a television, puts the register fields in two columns there, and starts the terms line, the link rows and a button of its own width at the form edge:
+
+```dart
+MagicStarter.useAuthTheme(
+  MagicStarter.authTheme.copyWith(
+    themeToggleRowClassName:
+        'hidden md:flex w-full flex-row justify-end mb-2 tv:hidden',
+    registerFieldsClassName:
+        'flex flex-col items-stretch gap-4 '
+        'tv:grid tv:grid-cols-2 tv:items-start tv:gap-x-8',
+    legalClassName: 'wrap justify-center tv:justify-start gap-1',
+    linkRowClassName: 'flex flex-col items-center tv:items-start',
+    linkRowContentClassName: 'wrap justify-center tv:justify-start gap-x-1',
+    submitContainerClassName: 'flex flex-col items-stretch tv:items-start',
+    submitButtonClassName:
+        'tv:min-w-[360px] bg-primary hover:bg-primary/80 text-on-primary',
+  ),
+);
+```
+
+Leave `w-full` out of `submitButtonClassName`: the container already stretches the button, and Wind has no utility that undoes `w-full` on one device. A wrapping link row needs a column in `linkRowClassName`, because a `flex-row` row hands its content an unbounded width. Under a `grid` in `registerFieldsClassName`, `items-start` leaves each cell its own height, while `items-stretch` makes every cell of a row as tall as the tallest, so a field showing a validation error also lengthens the cell beside it. `useWindTheme()` derives none of these fields; it keeps the host's value or the default.
+
 <a name="card-theme"></a>
 ## Card Theme
 

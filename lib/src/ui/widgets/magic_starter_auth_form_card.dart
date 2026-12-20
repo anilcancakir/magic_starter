@@ -27,9 +27,9 @@ class MagicStarterAuthFormCard extends StatelessWidget {
     return WDiv(
       className: MagicStarter.authTheme.cardClassName,
       children: [
-        // Theme Toggle
+        // Theme Toggle: the row's className may hide it per device.
         WDiv(
-          className: 'w-full flex flex-row justify-end mb-2',
+          className: MagicStarter.authTheme.themeToggleRowClassName,
           child: WAnchor(
             onTap: () => context.windTheme.toggleTheme(),
             semanticLabel: magicStarterControlName(

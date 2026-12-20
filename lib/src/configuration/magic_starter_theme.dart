@@ -1255,9 +1255,14 @@ class MagicStarterLayoutTheme {
 /// password, reset password) and their shared widgets.
 ///
 /// Controls Wind UI class names for the auth form card, title, error banner,
-/// theme toggle, social divider, and guest/registration links.
+/// theme toggle, social divider, guest/registration links, and the parts of
+/// the register, forgot password and reset password screens a host lays out
+/// per device: the field grid, the terms line, the link row, the submit
+/// button and the success mark.
 ///
 /// All fields are optional; defaults preserve the current dark-mode-aware style.
+/// [MagicStarter.useWindTheme] derives none of the screen hooks: they keep
+/// their default or the host's value.
 ///
 /// ### Example
 /// ```dart
@@ -1343,6 +1348,115 @@ class MagicStarterAuthTheme {
   /// Defaults to `'text-sm font-semibold text-primary'`.
   final String registrationLinkTextClassName;
 
+  /// The row above the title that holds the theme toggle, on every screen
+  /// drawn in `MagicStarterAuthFormCard`.
+  ///
+  /// Wind's `hidden` takes the toggle out of the tree, focus stop included, so
+  /// a host that wants it only on some screens writes the variant here:
+  /// `'hidden md:flex w-full flex-row justify-end mb-2 tv:hidden'` keeps it on
+  /// a wide screen and drops it on a phone and a television.
+  ///
+  /// Defaults to `'w-full flex flex-row justify-end mb-2'`.
+  final String themeToggleRowClassName;
+
+  /// The box around the register screen's name, identity and password
+  /// fields, which are its direct children: the email and phone fields are
+  /// two cells when both identities are on.
+  ///
+  /// A `grid` lays the fields out in columns:
+  /// `'flex flex-col items-stretch gap-4 tv:grid tv:grid-cols-2 tv:items-start tv:gap-x-8'`
+  /// puts two side by side on a television. `items-start` leaves each cell
+  /// its own height; under a grid, `items-stretch` makes every cell of a row
+  /// as tall as the tallest, so a field showing a validation error also
+  /// lengthens the cell beside it.
+  ///
+  /// Defaults to `'flex flex-col items-stretch gap-4'`.
+  final String registerFieldsClassName;
+
+  /// The register screen's terms line: the box holding the lead sentence and
+  /// the terms and privacy links. Its children are separate words of the
+  /// line, so a `wrap` box flows them over lines and its `justify-*` sets the
+  /// alignment (`tv:justify-start` starts it at the form edge on a
+  /// television).
+  ///
+  /// Defaults to `'flex flex-row justify-center gap-1 wrap'`.
+  final String legalClassName;
+
+  /// The lead sentence and the "and" of the terms line.
+  ///
+  /// Defaults to `'text-xs text-fg-muted'`.
+  final String legalTextClassName;
+
+  /// The terms and privacy links of the terms line. The focus ring is
+  /// [MagicStarterFormTheme.focusRingClassName], drawn around the link.
+  ///
+  /// Defaults to `'text-xs font-semibold text-primary dark:text-primary/80'`.
+  final String legalLinkClassName;
+
+  /// The row of a text link under the form: `auth.already_have_account` and
+  /// `auth.sign_in` on the register screen, `auth.back_to_login` on the
+  /// forgot password form. The whole row is the tap target.
+  ///
+  /// The row places its content; a `flex flex-row` row gives it an unbounded
+  /// width, so a [linkRowContentClassName] that wraps needs a column here
+  /// (`'flex flex-col items-center'`, with `tv:items-start` to start it at
+  /// the form edge on a television).
+  ///
+  /// Defaults to `'flex flex-row justify-center'`.
+  final String linkRowClassName;
+
+  /// The content of the register screen's link row: the two labels, styled
+  /// by [registrationLinkClassName] and [registrationLinkTextClassName]. The
+  /// focus ring ([MagicStarterFormTheme.focusRingClassName]) is appended, so
+  /// it hugs the labels. `'wrap justify-center gap-x-1'` lets the action move
+  /// to a second line when the sentence does not fit.
+  ///
+  /// Defaults to `'flex flex-row gap-1'`.
+  final String linkRowContentClassName;
+
+  /// The submit button of the register, forgot password and reset password
+  /// forms, handed to a `ButtonSize.lg` primary `MSButton` like
+  /// [MagicStarterFormTheme.primaryButtonClassName]. The sign-in form and the
+  /// other screens keep the form theme's button.
+  ///
+  /// Null, the default, draws [MagicStarterFormTheme.primaryButtonClassName].
+  /// A string replaces it whole. The button takes the width
+  /// [submitContainerClassName] hands it, so leave `w-full` out: Wind has no
+  /// utility to undo it on one device. A minimum width here
+  /// (`tv:min-w-[360px]`) sizes the button where the container does not
+  /// stretch it.
+  final String? submitButtonClassName;
+
+  /// The box around the submit button of the same three forms. Its
+  /// `items-*` sets the button's width: `items-stretch` fills the form,
+  /// `tv:items-start` lets the button take its own width at the form edge on
+  /// a television.
+  ///
+  /// Defaults to `'flex flex-col items-stretch'`.
+  final String submitContainerClassName;
+
+  /// The circle around the check on the forgot password and reset password
+  /// success states. Its size is the mark's size.
+  ///
+  /// The default greens are raw palette pairs, because the shipped semantic
+  /// roles have no success container; a host with one writes it here.
+  ///
+  /// Defaults to
+  /// `'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center'`.
+  final String successMarkClassName;
+
+  /// The check icon inside [successMarkClassName]; its text size is the
+  /// icon's size.
+  ///
+  /// Defaults to `'text-[32px] text-green-600 dark:text-green-400'`.
+  final String successMarkIconClassName;
+
+  /// The sentence under the success mark (`auth.reset_link_sent`,
+  /// `auth.password_reset_success`).
+  ///
+  /// Defaults to `'text-sm text-fg-muted text-center'`.
+  final String successMessageClassName;
+
   const MagicStarterAuthTheme({
     this.cardClassName = 'rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 lg:p-8 flex flex-col items-center',
     this.titleClassName =
@@ -1360,6 +1474,22 @@ class MagicStarterAuthTheme {
     this.guestButtonClassName = 'w-full bg-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:opacity-90',
     this.registrationLinkClassName = 'text-sm text-gray-500 dark:text-gray-400',
     this.registrationLinkTextClassName = 'text-sm font-semibold text-primary',
+    this.themeToggleRowClassName = 'w-full flex flex-row justify-end mb-2',
+    this.registerFieldsClassName = 'flex flex-col items-stretch gap-4',
+    this.legalClassName = 'flex flex-row justify-center gap-1 wrap',
+    this.legalTextClassName = 'text-xs text-fg-muted',
+    this.legalLinkClassName =
+        'text-xs font-semibold text-primary dark:text-primary/80',
+    this.linkRowClassName = 'flex flex-row justify-center',
+    this.linkRowContentClassName = 'flex flex-row gap-1',
+    this.submitButtonClassName,
+    this.submitContainerClassName = 'flex flex-col items-stretch',
+    this.successMarkClassName =
+        'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 '
+        'flex items-center justify-center',
+    this.successMarkIconClassName =
+        'text-[32px] text-green-600 dark:text-green-400',
+    this.successMessageClassName = 'text-sm text-fg-muted text-center',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -1379,6 +1509,18 @@ class MagicStarterAuthTheme {
     String? guestButtonClassName,
     String? registrationLinkClassName,
     String? registrationLinkTextClassName,
+    String? themeToggleRowClassName,
+    String? registerFieldsClassName,
+    String? legalClassName,
+    String? legalTextClassName,
+    String? legalLinkClassName,
+    String? linkRowClassName,
+    String? linkRowContentClassName,
+    String? submitButtonClassName,
+    String? submitContainerClassName,
+    String? successMarkClassName,
+    String? successMarkIconClassName,
+    String? successMessageClassName,
   }) {
     return MagicStarterAuthTheme(
       cardClassName: cardClassName ?? this.cardClassName,
@@ -1399,6 +1541,25 @@ class MagicStarterAuthTheme {
           registrationLinkClassName ?? this.registrationLinkClassName,
       registrationLinkTextClassName:
           registrationLinkTextClassName ?? this.registrationLinkTextClassName,
+      themeToggleRowClassName:
+          themeToggleRowClassName ?? this.themeToggleRowClassName,
+      registerFieldsClassName:
+          registerFieldsClassName ?? this.registerFieldsClassName,
+      legalClassName: legalClassName ?? this.legalClassName,
+      legalTextClassName: legalTextClassName ?? this.legalTextClassName,
+      legalLinkClassName: legalLinkClassName ?? this.legalLinkClassName,
+      linkRowClassName: linkRowClassName ?? this.linkRowClassName,
+      linkRowContentClassName:
+          linkRowContentClassName ?? this.linkRowContentClassName,
+      submitButtonClassName:
+          submitButtonClassName ?? this.submitButtonClassName,
+      submitContainerClassName:
+          submitContainerClassName ?? this.submitContainerClassName,
+      successMarkClassName: successMarkClassName ?? this.successMarkClassName,
+      successMarkIconClassName:
+          successMarkIconClassName ?? this.successMarkIconClassName,
+      successMessageClassName:
+          successMessageClassName ?? this.successMessageClassName,
     );
   }
 }
