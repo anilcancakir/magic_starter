@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../configuration/magic_starter_config.dart';
@@ -17,6 +18,13 @@ import 'layout_ids.dart';
 /// `magic_starter.titles.*` and, like every other key this package references,
 /// are supplied by the CONSUMER's catalogue; `assets/stubs/install/en.stub`
 /// carries them for a fresh install, and an existing app merges them once.
+///
+/// Every group of the guest shell passes `clipBehavior: Clip.none`: the guest
+/// layout sizes the shell's navigator to the card, and the navigator's default
+/// hard-edge clip cut off the outset focus ring of every control flush with
+/// the card's edge. A merged shell takes the first group's clip, and a host
+/// may register the team routes (whose invitation page shares the shell)
+/// first, so no group of the shell leaves it out.
 void registerMagicStarterAuthRoutes() {
   MagicRoute.group(
     prefix: MagicStarterConfig.authPrefix(),
@@ -24,6 +32,7 @@ void registerMagicStarterAuthRoutes() {
     layoutId: MagicStarterLayoutIds.guest,
     layout: (child) =>
         MagicStarter.view.makeLayout('layout.guest', child: child),
+    clipBehavior: Clip.none,
     routes: () {
       MagicRoute.page(
         '/login',
@@ -89,6 +98,7 @@ void registerMagicStarterAuthRoutes() {
       layoutId: MagicStarterLayoutIds.guest,
       layout: (child) =>
           MagicStarter.view.makeLayout('layout.guest', child: child),
+      clipBehavior: Clip.none,
       routes: () {
         MagicRoute.page(
               '/verify-email',
@@ -110,6 +120,7 @@ void registerMagicStarterAuthRoutes() {
       layoutId: MagicStarterLayoutIds.guest,
       layout: (child) =>
           MagicStarter.view.makeLayout('layout.guest', child: child),
+      clipBehavior: Clip.none,
       routes: () {
         MagicRoute.page(
               '/device/approve',
@@ -130,6 +141,7 @@ void registerMagicStarterAuthRoutes() {
       layoutId: MagicStarterLayoutIds.guest,
       layout: (child) =>
           MagicStarter.view.makeLayout('layout.guest', child: child),
+      clipBehavior: Clip.none,
       routes: () {
         MagicRoute.page(
               '/handoff',

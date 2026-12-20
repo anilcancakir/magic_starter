@@ -31,8 +31,10 @@ dependencies:
   # store review, the store-install check and the update banner read to keep
   # the iOS arms off tvOS. 1.4.0 is the first release with
   # `MagicMiddleware.redirectTargetFor`, through which `EnsureAuthenticated`
-  # records the intended url with its query.
-  magic: ^1.4.0
+  # records the intended url with its query. 1.8.1 is the first release with
+  # `MagicRoute.group(clipBehavior:)`, through which the guest shell stops
+  # clipping the focus rings on the card's edge.
+  magic: ^1.8.1
   magic_picker: ^1.0.0
   magic_socket: ^1.0.0
   dowel: ^1.0.0

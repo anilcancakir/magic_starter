@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Clip;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -46,6 +47,39 @@ void main() {
       isEmpty,
     );
   });
+
+  // The guest layout sizes the shell to the card, and the shell navigator
+  // clipped to that box cut the outset focus ring off every control flush
+  // with the card's edge. Every guest group declares the clip, since a merged
+  // shell takes the first group's and a host may register teams first.
+  for (final bool teamsFirst in [false, true]) {
+    test('the guest shell does not clip the card '
+        '(${teamsFirst ? 'teams' : 'auth'} registered first)', () {
+      for (final String feature in [
+        'teams',
+        'email_verification',
+        'handoff',
+        'device_code',
+      ]) {
+        Config.set('magic_starter.features.$feature', true);
+      }
+
+      if (teamsFirst) registerMagicStarterTeamRoutes();
+      registerMagicStarterAuthRoutes();
+      if (!teamsFirst) registerMagicStarterTeamRoutes();
+
+      final layouts = MagicRouter.instance.mergedLayouts;
+      final guest = layouts.singleWhere(
+        (layout) => layout.id == MagicStarterLayoutIds.guest,
+      );
+      final app = layouts.singleWhere(
+        (layout) => layout.id == MagicStarterLayoutIds.app,
+      );
+
+      expect(guest.clipBehavior, Clip.none);
+      expect(app.clipBehavior, Clip.hardEdge);
+    });
+  }
 
   test('profile, team and notification groups land in one app layout', () {
     for (final String feature in ['teams', 'notifications']) {
