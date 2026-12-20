@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart'
@@ -35,8 +34,6 @@ class _MagicStarterForgotPasswordViewState
           MagicStarterAuthController,
           MagicStarterForgotPasswordView
         > {
-  static const _iconCheck = Icons.check_circle_outline;
-
   late final form = MagicFormData({'email': ''}, controller: controller);
 
   @override
@@ -102,18 +99,19 @@ class _MagicStarterForgotPasswordViewState
         className: 'w-full flex flex-col items-stretch',
         children: [
           WDiv(
-            className: 'flex flex-col items-center gap-3',
+            className: authTheme.sentBodyClassName,
             children: [
               WDiv(
-                className: authTheme.successMarkClassName,
+                className: authTheme.sentMarkClassName,
                 child: WIcon(
-                  _iconCheck,
-                  className: authTheme.successMarkIconClassName,
+                  authTheme.sentMarkIcon,
+                  className: authTheme.sentMarkIconClassName,
                 ),
               ),
               WText(
                 trans('auth.reset_link_sent_title'),
-                className: authTheme.titleClassName,
+                className:
+                    authTheme.sentTitleClassName ?? authTheme.titleClassName,
               ),
               WText(
                 trans('auth.reset_link_sent_to'),
@@ -137,14 +135,28 @@ class _MagicStarterForgotPasswordViewState
             ],
           ),
           const WSpacer(className: 'h-6'),
-          MSButton(
-            onPressed: () => MagicRoute.to(MagicStarterConfig.loginRoute()),
-            size: ButtonSize.lg,
-            className: MagicStarter.formTheme.primaryButtonClassName,
-            child: WText(trans('auth.back_to_login'), className: 'text-center'),
+          // The container's `items-*` sets the buttons' width: Wind stretches
+          // only a Wind child, so each button sits in a bare WDiv.
+          WDiv(
+            className: authTheme.sentActionsClassName,
+            children: [
+              WDiv(
+                child: MSButton(
+                  onPressed: () =>
+                      MagicRoute.to(MagicStarterConfig.loginRoute()),
+                  size: ButtonSize.lg,
+                  className:
+                      authTheme.sentPrimaryButtonClassName ??
+                      MagicStarter.formTheme.primaryButtonClassName,
+                  child: WText(
+                    trans('auth.back_to_login'),
+                    className: 'text-center',
+                  ),
+                ),
+              ),
+              WDiv(child: _buildResend(email)),
+            ],
           ),
-          const WSpacer(className: 'h-3'),
-          _buildResend(email),
           if (footerSlot != null) ...[
             const WSpacer(className: 'h-4'),
             footerSlot,

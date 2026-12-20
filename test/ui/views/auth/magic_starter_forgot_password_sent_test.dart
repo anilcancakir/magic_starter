@@ -95,6 +95,14 @@ void main() {
     (Widget widget) => widget is WText && widget.data == data,
   );
 
+  /// The circle around [icon]: the nearest box above it.
+  Finder markOf(IconData icon) =>
+      find.ancestor(of: find.byIcon(icon), matching: find.byType(WDiv)).first;
+
+  /// The nearest box above [inner].
+  Finder boxAbove(Finder inner) =>
+      find.ancestor(of: inner, matching: find.byType(WDiv)).first;
+
   String resendIn(String time) =>
       trans('auth.resend_reset_link_in', {'time': time});
 
@@ -249,6 +257,128 @@ void main() {
             .widget<WText>(wText(trans('auth.reset_link_sent_title')))
             .className,
         MagicStarter.authTheme.titleClassName,
+      );
+    });
+
+    testWidgets(
+      'draws the mark, body, actions and buttons as before by default',
+      (tester) async {
+        arrange();
+        await mount(tester);
+
+        await sendLink(tester);
+
+        expect(
+          tester.widget<WDiv>(markOf(Icons.check_circle_outline)).className,
+          'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 '
+          'flex items-center justify-center',
+        );
+        expect(
+          tester
+              .widget<WIcon>(
+                find.byWidgetPredicate(
+                  (Widget widget) =>
+                      widget is WIcon &&
+                      widget.icon == Icons.check_circle_outline,
+                ),
+              )
+              .className,
+          'text-[32px] text-green-600 dark:text-green-400',
+        );
+        expect(
+          tester
+              .widget<WDiv>(
+                boxAbove(wText(trans('auth.reset_link_sent_title'))),
+              )
+              .className,
+          'flex flex-col items-center gap-3',
+        );
+        expect(
+          find.descendant(
+            of: find.byWidgetPredicate(
+              (Widget widget) =>
+                  widget is WDiv &&
+                  widget.className == 'flex flex-col items-stretch gap-3',
+            ),
+            matching: find.byType(MSButton),
+          ),
+          findsNWidgets(2),
+        );
+        expect(
+          tester.widget<MSButton>(find.byType(MSButton).first).className,
+          MagicStarter.formTheme.primaryButtonClassName,
+        );
+        expect(
+          tester.widget<MSButton>(find.byType(MSButton).last).className,
+          'w-full',
+        );
+      },
+    );
+
+    testWidgets('paints the mark, title, body, actions and buttons with the '
+        'sent hooks', (tester) async {
+      MagicStarter.useAuthTheme(
+        MagicStarter.authTheme.copyWith(
+          sentMarkClassName: 'sent-mark flex items-center justify-center',
+          sentMarkIconClassName: 'sent-mark-icon',
+          sentMarkIcon: Icons.mail_outline,
+          sentTitleClassName: 'sent-title',
+          sentBodyClassName: 'sent-body flex flex-col items-center',
+          sentActionsClassName: 'sent-actions flex flex-col items-center',
+          sentPrimaryButtonClassName: 'sent-primary',
+          resendButtonClassName: 'sent-resend',
+        ),
+      );
+      arrange();
+      await mount(tester);
+
+      await sendLink(tester);
+
+      expect(find.byIcon(Icons.check_circle_outline), findsNothing);
+      expect(
+        tester.widget<WDiv>(markOf(Icons.mail_outline)).className,
+        'sent-mark flex items-center justify-center',
+      );
+      expect(
+        tester
+            .widget<WIcon>(
+              find.byWidgetPredicate(
+                (Widget widget) =>
+                    widget is WIcon && widget.icon == Icons.mail_outline,
+              ),
+            )
+            .className,
+        'sent-mark-icon',
+      );
+      expect(
+        tester
+            .widget<WText>(wText(trans('auth.reset_link_sent_title')))
+            .className,
+        'sent-title',
+      );
+      expect(
+        find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is WDiv &&
+              widget.className == 'sent-body flex flex-col items-center',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is WDiv &&
+              widget.className == 'sent-actions flex flex-col items-center',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<MSButton>(find.byType(MSButton).first).className,
+        'sent-primary',
+      );
+      expect(
+        tester.widget<MSButton>(find.byType(MSButton).last).className,
+        'sent-resend',
       );
     });
 

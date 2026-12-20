@@ -400,7 +400,7 @@ to the padding where the input's sits inside it.
 | `sentNoteClassName` | `text-fg-muted` |
 | `sentHintClassName` | `text-fg-muted` |
 
-The screen hooks (`registerFieldsClassName`, `legalClassName`, `linkRowClassName`, `submitButtonClassName`, `successMarkClassName` and the rest, listed in [Manager](../architecture/manager.md#auth-theme)) take no role: `useWindTheme` keeps the host's value or the stock default. The stock success mark is a raw green pair, since the semantic roles have no success container.
+The screen hooks (`registerFieldsClassName`, `legalClassName`, `linkRowClassName`, `submitButtonClassName`, `successMarkClassName`, `sentMarkClassName`, `sentActionsClassName` and the rest, listed in [Manager](../architecture/manager.md#auth-theme)) take no role: `useWindTheme` keeps the host's value or the stock default. The stock success mark is a raw green pair, since the semantic roles have no success container.
 
 <a name="install-the-same-windthemedata-as-the-ambient-theme"></a>
 ## Install the same WindThemeData as the ambient theme

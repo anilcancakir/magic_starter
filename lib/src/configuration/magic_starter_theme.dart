@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 
 import '../ui/theme/magic_starter_tokens.dart';
 
@@ -1259,7 +1260,8 @@ class MagicStarterLayoutTheme {
 /// register, forgot password and reset password screens a host lays out per
 /// device (the field grid, the terms line, the link row, the submit button,
 /// the success mark and, with the sign-in form, where the social block sits),
-/// and the text and resend button of the forgot-password sent page.
+/// and the text, mark, buttons and their layout on the forgot-password sent
+/// page.
 ///
 /// All fields are optional; defaults preserve the current dark-mode-aware style.
 /// [MagicStarter.useWindTheme] derives none of the per-device screen hooks:
@@ -1373,6 +1375,62 @@ class MagicStarterAuthTheme {
   /// Defaults to `'w-full'`.
   final String resendButtonClassName;
 
+  /// The circle around the glyph at the top of the forgot-password sent page.
+  /// Its size is the mark's size. The reset password success state has its own,
+  /// [successMarkClassName].
+  ///
+  /// Like [successMarkClassName], the default greens are raw palette pairs.
+  ///
+  /// Defaults to
+  /// `'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center'`.
+  final String sentMarkClassName;
+
+  /// The glyph inside [sentMarkClassName]; its text size is the glyph's size.
+  ///
+  /// Defaults to `'text-[32px] text-green-600 dark:text-green-400'`.
+  final String sentMarkIconClassName;
+
+  /// The glyph the sent page draws inside its mark: a host that wants an
+  /// envelope passes `Icons.mail_outline`.
+  ///
+  /// A theme carries an [IconData] here because the glyph is a single value
+  /// the screen cannot derive, as `MagicStarterNavItem.icon` is for a nav
+  /// item; a className cannot name one.
+  ///
+  /// Defaults to `Icons.check_circle_outline`.
+  final IconData sentMarkIcon;
+
+  /// The sent page's heading.
+  ///
+  /// Null, the default, draws [titleClassName]. A string replaces it whole, so
+  /// a television can size the heading apart from the other auth screens
+  /// (`'text-2xl tv:text-[40px] font-bold text-fg text-center'`).
+  final String? sentTitleClassName;
+
+  /// The box around the sent page's mark, heading and sentences, laid out as
+  /// a column by default.
+  ///
+  /// Defaults to `'flex flex-col items-center gap-3'`.
+  final String sentBodyClassName;
+
+  /// The box around the sent page's two buttons, below the sentences with
+  /// 24 px between. Each button sits in a bare box of its own, so this
+  /// container's `items-*` sets the buttons' width: `items-stretch` fills the
+  /// card, and a `tv:flex-row tv:justify-center tv:items-center tv:gap-4` row
+  /// lays them side by side at their own width on a television. Leave `w-full`
+  /// out of [sentPrimaryButtonClassName] and [resendButtonClassName] then,
+  /// since Wind has no utility to undo it on one device.
+  ///
+  /// Defaults to `'flex flex-col items-stretch gap-3'`.
+  final String sentActionsClassName;
+
+  /// The sent page's "Back to Sign In" button, handed to a `ButtonSize.lg`
+  /// primary `MSButton` like [MagicStarterFormTheme.primaryButtonClassName].
+  ///
+  /// Null, the default, draws [MagicStarterFormTheme.primaryButtonClassName].
+  /// A string replaces it whole.
+  final String? sentPrimaryButtonClassName;
+
   /// The row above the title that holds the theme toggle, on every screen
   /// drawn in `MagicStarterAuthFormCard`.
   ///
@@ -1460,8 +1518,9 @@ class MagicStarterAuthTheme {
   /// Defaults to `'flex flex-col items-stretch'`.
   final String submitContainerClassName;
 
-  /// The circle around the check on the forgot password and reset password
-  /// success states. Its size is the mark's size.
+  /// The circle around the check on the reset password success state. Its
+  /// size is the mark's size. The forgot-password sent page has its own,
+  /// [sentMarkClassName].
   ///
   /// The default greens are raw palette pairs, because the shipped semantic
   /// roles have no success container; a host with one writes it here.
@@ -1540,6 +1599,16 @@ class MagicStarterAuthTheme {
     this.sentHintClassName =
         'text-xs text-gray-500 dark:text-gray-400 text-center',
     this.resendButtonClassName = 'w-full',
+    this.sentMarkClassName =
+        'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 '
+        'flex items-center justify-center',
+    this.sentMarkIconClassName =
+        'text-[32px] text-green-600 dark:text-green-400',
+    this.sentMarkIcon = Icons.check_circle_outline,
+    this.sentTitleClassName,
+    this.sentBodyClassName = 'flex flex-col items-center gap-3',
+    this.sentActionsClassName = 'flex flex-col items-stretch gap-3',
+    this.sentPrimaryButtonClassName,
     this.themeToggleRowClassName = 'w-full flex flex-row justify-end mb-2',
     this.registerFieldsClassName = 'flex flex-col items-stretch gap-4',
     this.legalClassName = 'flex flex-row justify-center gap-1 wrap',
@@ -1583,6 +1652,13 @@ class MagicStarterAuthTheme {
     String? sentNoteClassName,
     String? sentHintClassName,
     String? resendButtonClassName,
+    String? sentMarkClassName,
+    String? sentMarkIconClassName,
+    IconData? sentMarkIcon,
+    String? sentTitleClassName,
+    String? sentBodyClassName,
+    String? sentActionsClassName,
+    String? sentPrimaryButtonClassName,
     String? themeToggleRowClassName,
     String? registerFieldsClassName,
     String? legalClassName,
@@ -1624,6 +1700,15 @@ class MagicStarterAuthTheme {
       sentHintClassName: sentHintClassName ?? this.sentHintClassName,
       resendButtonClassName:
           resendButtonClassName ?? this.resendButtonClassName,
+      sentMarkClassName: sentMarkClassName ?? this.sentMarkClassName,
+      sentMarkIconClassName:
+          sentMarkIconClassName ?? this.sentMarkIconClassName,
+      sentMarkIcon: sentMarkIcon ?? this.sentMarkIcon,
+      sentTitleClassName: sentTitleClassName ?? this.sentTitleClassName,
+      sentBodyClassName: sentBodyClassName ?? this.sentBodyClassName,
+      sentActionsClassName: sentActionsClassName ?? this.sentActionsClassName,
+      sentPrimaryButtonClassName:
+          sentPrimaryButtonClassName ?? this.sentPrimaryButtonClassName,
       themeToggleRowClassName:
           themeToggleRowClassName ?? this.themeToggleRowClassName,
       registerFieldsClassName:

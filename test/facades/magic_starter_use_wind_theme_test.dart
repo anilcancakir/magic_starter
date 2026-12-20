@@ -816,6 +816,50 @@ void main() {
         );
       });
 
+      test('keeps the sent page layout hooks a host set before it', () {
+        MagicStarter.useAuthTheme(
+          const MagicStarterAuthTheme(
+            sentMarkClassName: 'w-32 h-32 rounded-full bg-primary-container',
+            sentMarkIconClassName: 'text-[52px] text-primary',
+            sentMarkIcon: Icons.mail_outline,
+            sentTitleClassName: 'text-2xl tv:text-[40px] font-bold text-fg',
+            sentBodyClassName: 'flex flex-col items-center gap-4',
+            sentActionsClassName: 'flex flex-col gap-3 tv:flex-row',
+            sentPrimaryButtonClassName: 'bg-primary tv:px-8',
+          ),
+        );
+        MagicStarter.useWindTheme(windTheme);
+
+        final MagicStarterAuthTheme auth = MagicStarter.authTheme;
+        expect(
+          auth.sentMarkClassName,
+          'w-32 h-32 rounded-full bg-primary-container',
+        );
+        expect(auth.sentMarkIconClassName, 'text-[52px] text-primary');
+        expect(auth.sentMarkIcon, Icons.mail_outline);
+        expect(
+          auth.sentTitleClassName,
+          'text-2xl tv:text-[40px] font-bold text-fg',
+        );
+        expect(auth.sentBodyClassName, 'flex flex-col items-center gap-4');
+        expect(auth.sentActionsClassName, 'flex flex-col gap-3 tv:flex-row');
+        expect(auth.sentPrimaryButtonClassName, 'bg-primary tv:px-8');
+      });
+
+      test('leaves the sent page layout hooks a host did not set at stock', () {
+        MagicStarter.useWindTheme(windTheme);
+
+        const stock = MagicStarterAuthTheme();
+        final MagicStarterAuthTheme auth = MagicStarter.authTheme;
+        expect(auth.sentMarkClassName, stock.sentMarkClassName);
+        expect(auth.sentMarkIconClassName, stock.sentMarkIconClassName);
+        expect(auth.sentMarkIcon, stock.sentMarkIcon);
+        expect(auth.sentTitleClassName, isNull);
+        expect(auth.sentBodyClassName, stock.sentBodyClassName);
+        expect(auth.sentActionsClassName, stock.sentActionsClassName);
+        expect(auth.sentPrimaryButtonClassName, isNull);
+      });
+
       test('keeps the auth screen hooks a host set before it', () {
         MagicStarter.useAuthTheme(
           const MagicStarterAuthTheme(

@@ -122,7 +122,7 @@ await MagicStarterAuthController.instance.doForgotPassword(
 
 On success the controller keeps the address as `resetLinkEmail`, starts `resendCountdown` (a `ValueListenable<int>` of seconds) and sets success state. No navigation occurs: `MagicStarterForgotPasswordView` turns into the sent page, which shows:
 
-- `auth.reset_link_sent_title` in the auth theme's `titleClassName`;
+- `auth.reset_link_sent_title` in the auth theme's `sentTitleClassName`, or its `titleClassName` when that is null;
 - `auth.reset_link_sent_to` and the address masked by `magicStarterMaskEmail` (`alice@example.com` reads `a***@example.com`: the first character, three stars whatever the length, the whole domain; a value without a local part or an `@` reads `***`);
 - `auth.reset_link_expires` with `:minutes` from `magic_starter.password_reset.link_expires_minutes` (default `60`, Laravel's `auth.passwords.users.expire`);
 - `auth.reset_link_junk_hint`;
@@ -143,6 +143,17 @@ The sent page reads these keys, with their English defaults in `assets/stubs/ins
 | `auth.resend_reset_link_in` | `Resend link · :time` |
 
 A fresh `starter:install` writes them to `assets/lang/en.json`; an existing app adds them, and its other locales, by hand. `auth.reset_link_sent` is no longer read.
+
+The sent page is themed through `MagicStarterAuthTheme`, and every default is the look above:
+
+- `sentMarkClassName`, `sentMarkIconClassName` and `sentMarkIcon` style the round mark and its glyph (a green check by default; pass `Icons.mail_outline` for an envelope). The reset password success state keeps its own `successMark*` fields.
+- `sentTitleClassName` styles the heading; null falls back to `titleClassName`.
+- `sentEmailClassName`, `sentNoteClassName` and `sentHintClassName` style the address, the two sentences and the junk-folder hint.
+- `sentBodyClassName` is the column around the mark, heading and sentences.
+- `sentActionsClassName` is the box around "Back to Sign In" and "Resend". Its `items-*` sets the buttons' width, so `'flex flex-col items-stretch gap-3 tv:flex-row tv:justify-center tv:items-center tv:gap-4'` stacks them full width on a phone and puts them side by side at their own width on a television, provided `sentPrimaryButtonClassName` and `resendButtonClassName` leave out `w-full`.
+- `sentPrimaryButtonClassName` styles "Back to Sign In"; null falls back to `formTheme.primaryButtonClassName`.
+
+See [Manager](../architecture/manager.md#auth-theme) for the defaults and a television example.
 
 <a name="verify-email"></a>
 ## Verify Email

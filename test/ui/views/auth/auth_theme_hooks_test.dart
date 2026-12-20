@@ -69,13 +69,23 @@ void main() {
   Finder inputOf(String label) =>
       find.widgetWithText(WFormInput, trans(label)).first;
 
-  /// The circle around the success check: the nearest box above the icon.
-  Finder successMark() => find
-      .ancestor(
-        of: find.byIcon(Icons.check_circle_outline),
-        matching: find.byType(WDiv),
-      )
-      .first;
+  /// The circle around [icon]: the nearest box above it.
+  Finder markAround(IconData icon) =>
+      find.ancestor(of: find.byIcon(icon), matching: find.byType(WDiv)).first;
+
+  /// The circle around the success check.
+  Finder successMark() => markAround(Icons.check_circle_outline);
+
+  /// The forgot password sent page appears once a link really went out, so
+  /// the request is sent against a fake server that accepts it.
+  Future<void> sendResetLink(WidgetTester tester) async {
+    Http.fake((MagicRequest _) => Http.response({'message': 'Sent.'}));
+    addTearDown(Http.unfake);
+    await tester.enterText(find.byType(EditableText), 'alice@example.com');
+    await tester.tap(submitOf('auth.send_reset_link'));
+    await tester.pump();
+    await tester.pump();
+  }
 
   group('success mark', () {
     setUp(setUpApp);
@@ -87,17 +97,6 @@ void main() {
       successMarkIconClassName: 'text-[40px] text-green-500',
       successMessageClassName: 'text-base text-fg-muted text-center',
     );
-
-    /// The forgot password sent page appears once a link really went out, so
-    /// the request is sent against a fake server that accepts it.
-    Future<void> sendResetLink(WidgetTester tester) async {
-      Http.fake((MagicRequest _) => Http.response({'message': 'Sent.'}));
-      addTearDown(Http.unfake);
-      await tester.enterText(find.byType(EditableText), 'alice@example.com');
-      await tester.tap(submitOf('auth.send_reset_link'));
-      await tester.pump();
-      await tester.pump();
-    }
 
     testWidgets('forgot password draws the stock 64 px mark by default', (
       tester,
@@ -112,17 +111,47 @@ void main() {
       );
     });
 
-    testWidgets('forgot password draws the host mark', (tester) async {
-      MagicStarter.useAuthTheme(perde);
+    testWidgets(
+      'forgot password keeps its own mark when the reset one is set',
+      (tester) async {
+        MagicStarter.useAuthTheme(perde);
+
+        await mount(tester, const MagicStarterForgotPasswordView());
+        await sendResetLink(tester);
+
+        expect(tester.getSize(successMark()), const Size(64, 64));
+        expect(
+          tester.getSize(find.byIcon(Icons.check_circle_outline)),
+          const Size(32, 32),
+        );
+      },
+    );
+
+    testWidgets('forgot password draws the host sent mark and icon', (
+      tester,
+    ) async {
+      MagicStarter.useAuthTheme(
+        const MagicStarterAuthTheme(
+          sentMarkClassName:
+              'w-32 h-32 rounded-full bg-primary/10 '
+              'flex items-center justify-center',
+          sentMarkIconClassName: 'text-[52px] text-primary',
+          sentMarkIcon: Icons.mail_outline,
+        ),
+      );
 
       await mount(tester, const MagicStarterForgotPasswordView());
       await sendResetLink(tester);
 
-      expect(tester.getSize(successMark()), const Size(72, 72));
       expect(
-        tester.getSize(find.byIcon(Icons.check_circle_outline)),
-        const Size(40, 40),
+        tester.getSize(markAround(Icons.mail_outline)),
+        const Size(128, 128),
       );
+      expect(
+        tester.getSize(find.byIcon(Icons.mail_outline)),
+        const Size(52, 52),
+      );
+      expect(find.byIcon(Icons.check_circle_outline), findsNothing);
     });
 
     testWidgets('reset password draws the host mark and message', (
@@ -452,6 +481,122 @@ void main() {
 
       expect(find.bySemanticsLabel('Toggle theme'), findsOneWidget);
       handle.dispose();
+    });
+  });
+
+  group('forgot password sent actions', () {
+    setUp(setUpApp);
+
+    // The Perde shape: stacked and full width on a phone, a centred row of
+    // buttons at their own width on a television. Neither button string names
+    // a width: the box around the buttons sets it.
+    const perdeActions = MagicStarterAuthTheme(
+      sentActionsClassName:
+          'flex flex-col items-stretch gap-3 '
+          'tv:flex-row tv:justify-center tv:items-center tv:gap-4',
+      sentPrimaryButtonClassName: 'bg-primary text-on-primary tv:px-8',
+      resendButtonClassName: 'tv:px-8',
+    );
+
+    Finder painted(int index) => find.descendant(
+      of: find.byType(MSButton).at(index),
+      matching: find.byType(WButton),
+    );
+
+    /// The box around the whole result: the width a stretched button fills.
+    Rect column(WidgetTester tester) => tester.getRect(
+      find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is WDiv &&
+            widget.className == 'w-full flex flex-col items-stretch',
+      ),
+    );
+
+    Future<void> mountSent(
+      WidgetTester tester,
+      Size surface, {
+      bool television = false,
+    }) async {
+      await setSurface(tester, surface);
+      await mount(
+        tester,
+        const MagicStarterForgotPasswordView(),
+        television: television,
+      );
+      await sendResetLink(tester);
+    }
+
+    for (final Size surface in const [Size(600, 1600), Size(1280, 1400)]) {
+      testWidgets(
+        'stack the stock buttons full width, 12 px apart, 24 px below '
+        'the text at ${surface.width.toInt()} px',
+        (tester) async {
+          await mountSent(tester, surface);
+
+          final Rect primary = tester.getRect(painted(0));
+          final Rect resend = tester.getRect(painted(1));
+          final Rect hint = tester.getRect(
+            find.text(trans('auth.reset_link_junk_hint')),
+          );
+          expect(primary.width, column(tester).width);
+          expect(resend.left, primary.left);
+          expect(resend.width, primary.width);
+          expect(resend.top - primary.bottom, 12);
+          expect(primary.top - hint.bottom, 24);
+        },
+      );
+    }
+
+    testWidgets('a TV host lays the buttons in one centred row at their own '
+        'width', (tester) async {
+      MagicStarter.useAuthTheme(perdeActions);
+
+      await mountSent(tester, const Size(1280, 1400), television: true);
+
+      final Rect primary = tester.getRect(painted(0));
+      final Rect resend = tester.getRect(painted(1));
+      expect(resend.top, primary.top);
+      expect(resend.left - primary.right, 16);
+      expect(primary.width, lessThan(column(tester).width / 2));
+      expect(resend.width, lessThan(column(tester).width / 2));
+      expect(
+        (primary.left + resend.right) / 2,
+        closeTo(
+          tester.getCenter(find.text(trans('auth.reset_link_sent_title'))).dx,
+          1,
+        ),
+      );
+    });
+
+    testWidgets('a TV host keeps the row below lg, inside the hit areas', (
+      tester,
+    ) async {
+      MagicStarter.useAuthTheme(perdeActions);
+
+      // 1000 px is the widest surface under lg (1024): the buttons sit in
+      // their hit areas, and the raw keys of the test font still fit the row.
+      await mountSent(tester, const Size(1000, 1400), television: true);
+
+      final Rect primary = tester.getRect(painted(0));
+      final Rect resend = tester.getRect(painted(1));
+      expect(tester.takeException(), isNull);
+      expect(resend.top, primary.top);
+      expect(resend.left - primary.right, 16);
+      expect(primary.width, lessThan(column(tester).width / 2));
+    });
+
+    testWidgets('the same host stacks the buttons full width off a TV', (
+      tester,
+    ) async {
+      MagicStarter.useAuthTheme(perdeActions);
+
+      await mountSent(tester, const Size(1280, 1400));
+
+      final Rect primary = tester.getRect(painted(0));
+      final Rect resend = tester.getRect(painted(1));
+      expect(primary.width, column(tester).width);
+      expect(resend.width, primary.width);
+      expect(resend.top - primary.bottom, 12);
     });
   });
 }
