@@ -690,6 +690,46 @@ void main() {
 
         expect(controller.isSuccess, isFalse);
       });
+
+      test('success — keeps the address and holds the resend back', () async {
+        Config.set('magic_starter.password_reset.resend_seconds', 45);
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+
+        await controller.doForgotPassword(email: 'alice@example.com');
+
+        expect(controller.resetLinkEmail, 'alice@example.com');
+        expect(controller.resendCountdown.value, 45);
+      });
+
+      test('failure — keeps no address and holds nothing back', () async {
+        mockDriver.mockResponse(statusCode: 429, data: {'message': 'Slow'});
+
+        await controller.doForgotPassword(email: 'alice@example.com');
+
+        expect(controller.resetLinkEmail, isNull);
+        expect(controller.resendCountdown.value, 0);
+      });
+
+      test('a refused resend keeps the address it was sent to', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+        await controller.doForgotPassword(email: 'alice@example.com');
+        mockDriver.mockResponse(statusCode: 429, data: {'message': 'Slow'});
+
+        await controller.doForgotPassword(email: 'alice@example.com');
+
+        expect(controller.isError, isTrue);
+        expect(controller.resetLinkEmail, 'alice@example.com');
+      });
+
+      test('forgetResetLink drops the address and the countdown', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+        await controller.doForgotPassword(email: 'alice@example.com');
+
+        controller.forgetResetLink();
+
+        expect(controller.resetLinkEmail, isNull);
+        expect(controller.resendCountdown.value, 0);
+      });
     });
 
     // ---------------------------------------------------------------------

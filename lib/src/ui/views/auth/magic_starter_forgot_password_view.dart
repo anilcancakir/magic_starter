@@ -1,12 +1,25 @@
 import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
-import 'package:magic_starter/magic_starter.dart' show ButtonSize, MSButton;
+import 'package:magic_starter/magic_starter.dart'
+    show ButtonIntent, ButtonSize, MSButton;
 
+import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
+import '../../../support/masked_email.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
+/// The forgot-password page (`/auth/forgot-password`).
+///
+/// Asks for the address, then turns into the sent page once a link went out:
+/// the address masked ([magicStarterMaskEmail]), how long the link lasts
+/// ([MagicStarterConfig.passwordResetLinkExpiresMinutes]), a junk-folder hint,
+/// "Back to Sign In" and a "Resend" held back by
+/// [MagicStarterAuthController.resendCountdown]. A resend in flight or refused
+/// keeps the sent page, the refusal shown in the error banner as on the form.
+///
+/// Leaving the page forgets the address and stops the countdown.
 class MagicStarterForgotPasswordView
     extends MagicStatefulView<MagicStarterAuthController> {
   const MagicStarterForgotPasswordView({super.key});
@@ -33,23 +46,50 @@ class _MagicStarterForgotPasswordViewState
   }
 
   @override
-  void onClose() => form.dispose();
+  void onClose() {
+    controller.forgetResetLink();
+    form.dispose();
+  }
 
   Future<void> _submit() async {
     if (!form.validate()) return;
     await controller.doForgotPassword(email: form.get('email'));
   }
 
+  Future<void> _resend(String email) async {
+    await controller.doForgotPassword(email: email);
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Once a link went out the page stays on the result: a resend in flight
+    // or refused keeps the address, the countdown and the actions in place.
+    if (controller.resetLinkEmail case final String sentTo) {
+      return _buildSent(context, sentTo, errorMessage: _resendError());
+    }
+
     return controller.renderState(
-      (_) => _buildSuccess(context),
+      // A success always leaves an address, taken above.
+      (_) => _buildForm(context),
       onEmpty: _buildForm(context),
       onError: (message) => _buildForm(context, errorMessage: message),
     );
   }
 
-  Widget _buildSuccess(BuildContext context) {
+  /// The refusal of the last resend: the status message the form would show,
+  /// or the first field error of a 422 that carried no message.
+  String? _resendError() {
+    if (controller.isError) return controller.rxStatus.message;
+
+    return controller.firstError;
+  }
+
+  Widget _buildSent(
+    BuildContext context,
+    String email, {
+    String? errorMessage,
+  }) {
+    final authTheme = MagicStarter.authTheme;
     final footerSlot = MagicStarter.view.buildSlot(
       'auth.forgot_password',
       'footer',
@@ -57,40 +97,91 @@ class _MagicStarterForgotPasswordViewState
     );
 
     return MagicStarterAuthFormCard(
-      title: trans('auth.forgot_password_title'),
-      subtitle: trans('auth.forgot_password_subtitle'),
+      errorMessage: errorMessage,
       child: WDiv(
-        className: 'flex flex-col items-center gap-4',
+        className: 'w-full flex flex-col items-stretch',
         children: [
           WDiv(
-            className: 'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center',
-            child: WIcon(
-              _iconCheck,
-              className: 'text-[32px] text-green-600 dark:text-green-400',
-            ),
-          ),
-          WText(
-            trans('auth.reset_link_sent'),
-            className: 'text-sm text-fg-muted text-center',
-          ),
-          const WSpacer(className: 'h-2'),
-          WAnchor(
-            onTap: () => MagicRoute.to('/auth/login'),
-            child: WDiv(
-              className: MagicStarter.formTheme.focusRingClassName,
-              child: WText(
-                trans('auth.back_to_login'),
-                className: MagicStarter.formTheme.linkClassName,
+            className: 'flex flex-col items-center gap-3',
+            children: [
+              WDiv(
+                className: 'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center',
+                child: WIcon(
+                  _iconCheck,
+                  className: 'text-[32px] text-green-600 dark:text-green-400',
+                ),
               ),
-            ),
+              WText(
+                trans('auth.reset_link_sent_title'),
+                className: authTheme.titleClassName,
+              ),
+              WText(
+                trans('auth.reset_link_sent_to'),
+                className: authTheme.sentNoteClassName,
+              ),
+              WText(
+                magicStarterMaskEmail(email),
+                className: authTheme.sentEmailClassName,
+              ),
+              WText(
+                trans('auth.reset_link_expires', {
+                  'minutes':
+                      '${MagicStarterConfig.passwordResetLinkExpiresMinutes()}',
+                }),
+                className: authTheme.sentNoteClassName,
+              ),
+              WText(
+                trans('auth.reset_link_junk_hint'),
+                className: authTheme.sentHintClassName,
+              ),
+            ],
           ),
+          const WSpacer(className: 'h-6'),
+          MSButton(
+            onPressed: () => MagicRoute.to(MagicStarterConfig.loginRoute()),
+            size: ButtonSize.lg,
+            className: MagicStarter.formTheme.primaryButtonClassName,
+            child: WText(trans('auth.back_to_login'), className: 'text-center'),
+          ),
+          const WSpacer(className: 'h-3'),
+          _buildResend(email),
           if (footerSlot != null) ...[
-            const WSpacer(className: 'h-2'),
+            const WSpacer(className: 'h-4'),
             footerSlot,
           ],
         ],
       ),
     );
+  }
+
+  // The one part that moves every second, so the only part a tick rebuilds.
+  Widget _buildResend(String email) {
+    final isLoading = controller.isLoading;
+
+    return ValueListenableBuilder<int>(
+      valueListenable: controller.resendCountdown,
+      builder: (context, seconds, _) => MSButton(
+        onPressed: () => _resend(email),
+        intent: ButtonIntent.ghost,
+        size: ButtonSize.lg,
+        isLoading: isLoading,
+        disabled: seconds > 0,
+        className: MagicStarter.authTheme.resendButtonClassName,
+        child: WText(
+          seconds > 0
+              ? trans('auth.resend_reset_link_in', {'time': _clock(seconds)})
+              : trans('auth.resend_reset_link'),
+          className: 'text-center',
+        ),
+      ),
+    );
+  }
+
+  /// [seconds] as `m:ss`.
+  static String _clock(int seconds) {
+    final String rest = '${seconds % 60}'.padLeft(2, '0');
+
+    return '${seconds ~/ 60}:$rest';
   }
 
   Widget _buildForm(BuildContext context, {String? errorMessage}) {

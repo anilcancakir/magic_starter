@@ -522,6 +522,8 @@ MagicStarter.useModalTheme(
 
 `MagicStarterAuthTheme` overrides the class names for the auth form card, title, subtitle, error banner, social divider, and link styles on login/register/forgot/reset pages.
 
+The forgot-password sent page takes its heading from `titleClassName` and its own parts from four fields: `sentEmailClassName` (the masked address, `text-base font-semibold` in the shipped greys), `sentNoteClassName` (where the link went and how long it lasts, `text-sm` muted), `sentHintClassName` (the junk-folder hint, `text-xs` muted) and `resendButtonClassName` (`w-full`, on a `ButtonIntent.ghost` button whose fill is the button theme's). `copyWith` and `useWindTheme()` carry them like the other auth fields.
+
 ```dart
 MagicStarter.useAuthTheme(
   MagicStarterAuthTheme(

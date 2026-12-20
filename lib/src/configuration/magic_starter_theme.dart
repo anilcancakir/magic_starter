@@ -1255,7 +1255,8 @@ class MagicStarterLayoutTheme {
 /// password, reset password) and their shared widgets.
 ///
 /// Controls Wind UI class names for the auth form card, title, error banner,
-/// theme toggle, social divider, and guest/registration links.
+/// theme toggle, social divider, guest/registration links, and the parts of the
+/// forgot-password sent page.
 ///
 /// All fields are optional; defaults preserve the current dark-mode-aware style.
 ///
@@ -1343,6 +1344,29 @@ class MagicStarterAuthTheme {
   /// Defaults to `'text-sm font-semibold text-primary'`.
   final String registrationLinkTextClassName;
 
+  /// The masked address on the forgot-password sent page.
+  ///
+  /// Defaults to
+  /// `'text-base font-semibold text-gray-900 dark:text-white text-center'`.
+  final String sentEmailClassName;
+
+  /// The sent page's sentences: where the link went and how long it lasts.
+  ///
+  /// Defaults to `'text-sm text-gray-600 dark:text-gray-400 text-center'`.
+  final String sentNoteClassName;
+
+  /// The sent page's junk-folder hint.
+  ///
+  /// Defaults to `'text-xs text-gray-500 dark:text-gray-400 text-center'`.
+  final String sentHintClassName;
+
+  /// The sent page's "Resend" button, a `ButtonIntent.ghost` `MSButton` of
+  /// `ButtonSize.lg`: the fill, the shape and the label size are
+  /// [MagicStarterButtonTheme]'s, and a host string that names one still wins.
+  ///
+  /// Defaults to `'w-full'`.
+  final String resendButtonClassName;
+
   const MagicStarterAuthTheme({
     this.cardClassName = 'rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 lg:p-8 flex flex-col items-center',
     this.titleClassName =
@@ -1360,6 +1384,13 @@ class MagicStarterAuthTheme {
     this.guestButtonClassName = 'w-full bg-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:opacity-90',
     this.registrationLinkClassName = 'text-sm text-gray-500 dark:text-gray-400',
     this.registrationLinkTextClassName = 'text-sm font-semibold text-primary',
+    this.sentEmailClassName =
+        'text-base font-semibold text-gray-900 dark:text-white text-center',
+    this.sentNoteClassName =
+        'text-sm text-gray-600 dark:text-gray-400 text-center',
+    this.sentHintClassName =
+        'text-xs text-gray-500 dark:text-gray-400 text-center',
+    this.resendButtonClassName = 'w-full',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -1379,6 +1410,10 @@ class MagicStarterAuthTheme {
     String? guestButtonClassName,
     String? registrationLinkClassName,
     String? registrationLinkTextClassName,
+    String? sentEmailClassName,
+    String? sentNoteClassName,
+    String? sentHintClassName,
+    String? resendButtonClassName,
   }) {
     return MagicStarterAuthTheme(
       cardClassName: cardClassName ?? this.cardClassName,
@@ -1399,6 +1434,11 @@ class MagicStarterAuthTheme {
           registrationLinkClassName ?? this.registrationLinkClassName,
       registrationLinkTextClassName:
           registrationLinkTextClassName ?? this.registrationLinkTextClassName,
+      sentEmailClassName: sentEmailClassName ?? this.sentEmailClassName,
+      sentNoteClassName: sentNoteClassName ?? this.sentNoteClassName,
+      sentHintClassName: sentHintClassName ?? this.sentHintClassName,
+      resendButtonClassName:
+          resendButtonClassName ?? this.resendButtonClassName,
     );
   }
 }
@@ -2142,6 +2182,9 @@ class MagicStarterTheme {
             'w-full bg-transparent $fgMuted $hoverSurfaceContainer hover:opacity-90',
         registrationLinkClassName: 'text-sm $fgMuted',
         registrationLinkTextClassName: 'text-sm font-semibold $textPrimary',
+        sentEmailClassName: 'text-base font-semibold $fg text-center',
+        sentNoteClassName: 'text-sm $fgMuted text-center',
+        sentHintClassName: 'text-xs $fgMuted text-center',
       ),
       dropdown: MagicStarterDropdownTheme(
         panelClassName: '$surfaceContainer border $border',

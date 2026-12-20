@@ -788,6 +788,34 @@ void main() {
         );
       });
 
+      test('derives the sent page text from the foreground roles', () {
+        MagicStarter.useWindTheme(windTheme);
+        final MagicStarterAuthTheme auth = MagicStarter.authTheme;
+
+        expect(hasToken(auth.sentEmailClassName, 'text-fg'), isTrue);
+        expect(hasToken(auth.sentNoteClassName, 'text-fg-muted'), isTrue);
+        expect(hasToken(auth.sentHintClassName, 'text-fg-muted'), isTrue);
+      });
+
+      test('keeps the host sent page classNames set before it', () {
+        MagicStarter.useAuthTheme(
+          MagicStarter.authTheme.copyWith(
+            sentEmailClassName: 'text-lg font-bold text-fg',
+            resendButtonClassName: 'w-full rounded-full',
+          ),
+        );
+        MagicStarter.useWindTheme(windTheme);
+
+        expect(
+          MagicStarter.authTheme.sentEmailClassName,
+          'text-lg font-bold text-fg',
+        );
+        expect(
+          MagicStarter.authTheme.resendButtonClassName,
+          'w-full rounded-full',
+        );
+      });
+
       test('keeps a host builder set before it', () {
         Widget brand(BuildContext context) => const SizedBox();
         MagicStarter.useNavigationTheme(

@@ -1255,6 +1255,10 @@ MagicStarterAuthTheme _mergeAuth(_WindMerge<MagicStarterAuthTheme> m) {
     registrationLinkTextClassName: m.pick(
       (t) => t.registrationLinkTextClassName,
     ),
+    sentEmailClassName: m.pick((t) => t.sentEmailClassName),
+    sentNoteClassName: m.pick((t) => t.sentNoteClassName),
+    sentHintClassName: m.pick((t) => t.sentHintClassName),
+    resendButtonClassName: m.pick((t) => t.resendButtonClassName),
   );
 }
 

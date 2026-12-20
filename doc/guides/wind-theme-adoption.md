@@ -396,6 +396,9 @@ to the padding where the input's sits inside it.
 | `guestButtonClassName` | `text-fg-muted`, `bg-surface-container` (hover); the border is the button theme's |
 | `registrationLinkClassName` | `text-fg-muted` |
 | `registrationLinkTextClassName` | `text-primary` |
+| `sentEmailClassName` | `text-fg` |
+| `sentNoteClassName` | `text-fg-muted` |
+| `sentHintClassName` | `text-fg-muted` |
 
 <a name="install-the-same-windthemedata-as-the-ambient-theme"></a>
 ## Install the same WindThemeData as the ambient theme
