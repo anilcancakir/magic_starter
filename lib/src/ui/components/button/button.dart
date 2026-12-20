@@ -255,6 +255,29 @@ class _RenderTapTargetBox extends RenderShiftedBox {
     return _sizeFor(constraints, childSize);
   }
 
+  /// The child's dry baseline under the constraints it is laid out with,
+  /// moved down by the same centring offset [performLayout] gives it.
+  @override
+  double? computeDryBaseline(
+    covariant BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final RenderBox? child = this.child;
+    if (child == null) return null;
+
+    final BoxConstraints childConstraints = _childConstraints(constraints);
+    final double? childBaseline = child.getDryBaseline(
+      childConstraints,
+      baseline,
+    );
+    if (childBaseline == null) return null;
+
+    final Size childSize = child.getDryLayout(childConstraints);
+    final Size size = _sizeFor(constraints, childSize);
+
+    return childBaseline + (size.height - childSize.height) / 2;
+  }
+
   @override
   void performLayout() {
     final RenderBox? child = this.child;

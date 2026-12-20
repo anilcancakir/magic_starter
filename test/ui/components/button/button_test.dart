@@ -487,6 +487,33 @@ void main() {
       });
     }
 
+    testWidgets('the hit area reports the same baseline dry as laid out', (
+      tester,
+    ) async {
+      // A baseline row asks the hit area for its dry baseline when it is
+      // measured dry, and for its real one when it is laid out; the two
+      // agree only when the dry baseline counts the centring offset.
+      const rowKey = Key('baseline-row');
+      await pumpAt(
+        tester,
+        phone,
+        Row(
+          key: rowKey,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            const Text('Label', style: TextStyle(fontSize: 30)),
+            smallButton(onPressed: () {}),
+          ],
+        ),
+      );
+
+      final RenderBox row = tester.renderObject(find.byKey(rowKey));
+
+      expect(row.getDryLayout(row.constraints), row.size);
+    });
+
     testWidgets('sm paints at the same size on a phone and on desktop', (
       tester,
     ) async {
