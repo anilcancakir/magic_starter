@@ -469,6 +469,8 @@ The group needs an id of its own, and a separate id is a separate shell: enterin
 
 Guest routes use `RouteTransition.none`, so there is no animation between auth screens.
 
+The guest route groups pass `clipBehavior: Clip.none` to `MagicRoute.group`, so the shell's navigator does not clip the pages to the box the layout gives it. A layout registered under `layout.guest` that sizes the shell to its card therefore keeps the outset focus ring of a button, link or checkbox flush with the card's edge whole.
+
 <a name="page-chrome"></a>
 ## Page Chrome
 
