@@ -20,7 +20,7 @@ paths:
 ## Size and hit area
 
 - Below `lg` a 44 px hit area wraps every size (`kButtonMinTapExtent`) and adds nothing to a size already 44 px tall. From `lg` up the button is laid out as is.
-- A 44 px size is `py-[11px]` plus `leading-[22px]`, not `min-h-11` alone: Wind gives the box a minimum height with no alignment, so the label sits at its top.
+- A 44 px size is `py-[11px]` plus `leading-[22px]`, or `min-h-11`: the recipe's `items-center` centres the label in a taller box (a test pins both).
 - With `fullWidth`, besides the `SizedBox` wrapper, `MSButton` adds `justify-center` to its className so the label stays centred; that also makes a stretched button fill a bounded height (a test pins it).
 
 ## Form and auth button strings

@@ -260,12 +260,11 @@ MagicStarter.useButtonTheme(
 
 Three things to know:
 
-- **Use vertical padding around a fixed line height, not `min-h-11`.** A Wind
-  button gives its box the minimum height and no alignment (`items-center` is
-  ignored for a single child, and `justify-center` would stretch the button to
-  fill its parent), so the label sits at the top of a `min-h-11` box. `py-[11px]`
-  around `leading-[22px]` is 44 px with the label centred, and still grows with
-  the platform text size.
+- **Vertical padding around a fixed line height and `min-h-11` both centre the
+  label.** `py-[11px]` around `leading-[22px]` is 44 px and still grows with the
+  platform text size. A `min-h-11` box taller than its label centres it too: the
+  recipe's `items-center` places the label on the cross axis without stretching
+  the button to fill its parent.
 - **Drop the secondary border in a fixed-height design.** A border adds its width
   to the box, so a secondary that keeps it is 2 px taller than the rest.
   `''` removes it; `border-0` would leave a hairline.
@@ -375,10 +374,9 @@ line (the line box measures dead centre in the test font; a real font's glyphs c
 sit a pixel off the middle of a taller box). The heights are line boxes measured
 in a widget test (`test/configuration/magic_starter_form_theme_input_test.dart`),
 which pins all three rows of the table, and the 22 px line centred in the 44 px
-box at 390 and 1440 in light and dark. A bare `min-h-11` does pin the label of a
-`WButton` to the top of its box, which is why buttons reach 44 px with padding
-around a fixed line height; a `WInput` and a `WFormSelect` trigger centre their
-one line, so for them the minimum height is safe. The two agree at the default
+box at 390 and 1440 in light and dark. A `WInput` and a `WFormSelect` trigger
+centre their one line, as a button centres its label, so for them the minimum
+height is safe. The two agree at the default
 text size only: once a larger text setting lifts the line past the minimum
 height, the select trigger is 2 px taller than the input, because its border adds
 to the padding where the input's sits inside it.

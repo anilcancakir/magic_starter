@@ -591,8 +591,8 @@ void main() {
   // ---------------------------------------------------------------------------
 
   // The title-lg label of a host design system, 17 on 22 at weight 600, and the
-  // 44 px it makes with 11 px above and below. Vertical padding and not
-  // `min-h-11`: see the label-position group below.
+  // 44 px it makes with 11 px above and below. `min-h-11` centres the label as
+  // well: see the label-position group below.
   const standardSize =
       'px-5 py-[11px] text-[17px] leading-[22px] font-semibold';
 
@@ -620,8 +620,8 @@ void main() {
   }
 
   /// The vertical centre of the glyphs of [text], not of the box Flutter lays
-  /// the paragraph in: under a minimum height the paragraph is stretched to
-  /// fill it with its glyphs at the top, so the box centre would lie.
+  /// the paragraph in: a paragraph stretched to fill a minimum height keeps its
+  /// glyphs at the top, so the box centre would lie.
   double glyphCentre(WidgetTester tester, String text) {
     final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
     final box = paragraph
@@ -965,15 +965,13 @@ void main() {
       );
     });
 
-    testWidgets('min-h-11 alone measures 44 but leaves the label at the top', (
+    testWidgets('min-h-11 alone measures 44 and centres the label', (
       tester,
     ) async {
-      // Pinned because it decides which form the docs recommend. WButton gives
-      // its box a minimum height and no alignment (`items-center` is ignored
-      // for the one child, and `justify-center` would also stretch the button
-      // to fill its parent), so the paragraph is stretched to 44 with its glyphs
-      // at the top. If Wind starts centring, this fails and the caveat in
-      // doc/guides/wind-theme-adoption.md goes with it.
+      // Pinned because it decides which forms the docs offer. Since wind_kit
+      // 1.18.0 WButton reads the recipe's `items-center` and centres its one
+      // child on the cross axis, keeping the main-axis constraints, so a
+      // minimum height no longer leaves the glyphs at the top of the box.
       MagicStarter.useButtonTheme(
         const MagicStarterButtonTheme(
           mdClassName: 'min-h-11 px-5 text-[17px] leading-[22px] font-semibold',
@@ -984,7 +982,7 @@ void main() {
       expect(tester.getSize(find.byType(WButton)).height, 44);
       expect(
         glyphCentre(tester, 'Save'),
-        lessThan(tester.getCenter(find.byType(WButton)).dy - 5),
+        closeTo(tester.getCenter(find.byType(WButton)).dy, 1),
       );
     });
   });

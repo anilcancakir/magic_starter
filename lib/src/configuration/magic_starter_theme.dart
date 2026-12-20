@@ -1580,12 +1580,11 @@ class MagicStarterDropdownTheme {
 /// );
 /// ```
 ///
-/// Reach 44 px with vertical padding around a fixed `leading-*`, as above,
-/// rather than with `min-h-11`: a Wind button gives its box the minimum height
-/// but no alignment, so the label sits at the top of it. Drop
-/// [secondaryBorderClassName] in a fixed-height design too, since a border adds
-/// its width to the box and leaves the secondary button 2 px taller than the
-/// rest.
+/// Reach 44 px with vertical padding around a fixed `leading-*`, as above, or
+/// with `min-h-11`: the recipe's `items-center` centres the label in a box
+/// taller than it, so either form paints the label in the middle. Drop
+/// [secondaryBorderClassName] in a padded design too, since a border adds its
+/// width to the box and leaves the secondary button 2 px taller than the rest.
 ///
 /// ### The auth and form buttons
 ///
