@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart' show BoxParentData, RenderShiftedBox;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
@@ -187,20 +190,84 @@ class MSButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: pressable ? onPressed : null,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: kButtonMinTapExtent,
-            minHeight: kButtonMinTapExtent,
-          ),
-          child: Center(
-            // A stretched button keeps its width; a content-width one must not
-            // widen to fill whatever the parent offers.
-            widthFactor: fullWidth ? null : 1,
-            heightFactor: 1,
-            child: button,
-          ),
-        ),
+        child: _TapTargetBox(child: button),
       ),
+    );
+  }
+}
+
+/// A [kButtonMinTapExtent] square at least, with the button centred in it.
+///
+/// The width constraints reach the button as given, so a parent that
+/// stretches the button (a tight width) stretches it below `lg` too, and a
+/// loose parent leaves it its own width; only the height is loosened, so the
+/// button keeps its painted height inside a taller hit area.
+class _TapTargetBox extends SingleChildRenderObjectWidget {
+  const _TapTargetBox({required Widget super.child});
+
+  @override
+  _RenderTapTargetBox createRenderObject(BuildContext context) {
+    return _RenderTapTargetBox();
+  }
+}
+
+/// The render box behind [_TapTargetBox].
+class _RenderTapTargetBox extends RenderShiftedBox {
+  _RenderTapTargetBox() : super(null);
+
+  BoxConstraints _childConstraints(BoxConstraints constraints) {
+    return constraints.copyWith(minHeight: 0);
+  }
+
+  Size _sizeFor(BoxConstraints constraints, Size child) {
+    return constraints.constrain(
+      Size(
+        math.max(child.width, kButtonMinTapExtent),
+        math.max(child.height, kButtonMinTapExtent),
+      ),
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(child?.getMinIntrinsicWidth(height) ?? 0, kButtonMinTapExtent);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(child?.getMaxIntrinsicWidth(height) ?? 0, kButtonMinTapExtent);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      math.max(child?.getMinIntrinsicHeight(width) ?? 0, kButtonMinTapExtent);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      math.max(child?.getMaxIntrinsicHeight(width) ?? 0, kButtonMinTapExtent);
+
+  @override
+  @protected
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final RenderBox? child = this.child;
+    final Size childSize = child == null
+        ? Size.zero
+        : child.getDryLayout(_childConstraints(constraints));
+
+    return _sizeFor(constraints, childSize);
+  }
+
+  @override
+  void performLayout() {
+    final RenderBox? child = this.child;
+    if (child == null) {
+      size = _sizeFor(constraints, Size.zero);
+      return;
+    }
+
+    child.layout(_childConstraints(constraints), parentUsesSize: true);
+    size = _sizeFor(constraints, child.size);
+    (child.parentData! as BoxParentData).offset = Offset(
+      (size.width - child.size.width) / 2,
+      (size.height - child.size.height) / 2,
     );
   }
 }

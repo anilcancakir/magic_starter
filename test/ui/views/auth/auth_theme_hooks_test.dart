@@ -318,28 +318,41 @@ void main() {
         expect(button.left, input.left);
       });
 
-      testWidgets('$name keeps the host submit full width off a TV', (
-        tester,
-      ) async {
-        await setSurface(tester, const Size(1280, 1400));
-        MagicStarter.useAuthTheme(tvSubmit);
+      // A phone and a tablet sit below lg, where the button has a hit area
+      // around it; the painted button is measured, not the area. 600 px, not
+      // 390: the stock link row's raw keys overflow narrower in the test font.
+      for (final Size surface in const [
+        Size(600, 1600),
+        Size(820, 1600),
+        Size(1280, 1400),
+      ]) {
+        testWidgets('$name keeps the host submit full width off a TV at '
+            '${surface.width.toInt()} px', (tester) async {
+          await setSurface(tester, surface);
+          MagicStarter.useAuthTheme(tvSubmit);
 
-        await mountScreen(tester, false);
+          await mountScreen(tester, false);
 
-        final Rect button = tester.getRect(submitOf(label));
-        expect(button.width, tester.getSize(inputOf(field)).width);
-        expect(
-          tester
-              .getCenter(
-                find.descendant(
-                  of: submitOf(label),
-                  matching: find.text(trans(label)),
-                ),
-              )
-              .dx,
-          closeTo(button.center.dx, 1),
-        );
-      });
+          final Rect painted = tester.getRect(
+            find.descendant(
+              of: submitOf(label),
+              matching: find.byType(WButton),
+            ),
+          );
+          expect(painted.width, tester.getSize(inputOf(field)).width);
+          expect(
+            tester
+                .getCenter(
+                  find.descendant(
+                    of: submitOf(label),
+                    matching: find.text(trans(label)),
+                  ),
+                )
+                .dx,
+            closeTo(painted.center.dx, 1),
+          );
+        });
+      }
     }
   });
 
@@ -375,6 +388,32 @@ void main() {
       expect(email.left, greaterThan(name.right));
       expect(password.left, name.left);
       expect(password.top, greaterThan(name.bottom));
+    });
+
+    testWidgets('a TV host gives email and phone a cell each', (tester) async {
+      Config.set('magic_starter.auth.email', true);
+      Config.set('magic_starter.auth.phone', true);
+      await setSurface(tester, const Size(1280, 1400));
+      MagicStarter.useAuthTheme(
+        const MagicStarterAuthTheme(
+          registerFieldsClassName:
+              'flex flex-col items-stretch gap-4 '
+              'tv:grid tv:grid-cols-2 tv:items-start tv:gap-x-8',
+        ),
+      );
+
+      await mount(tester, const MagicStarterRegisterView(), television: true);
+
+      final Rect name = tester.getRect(inputOf('attributes.name'));
+      final Rect email = tester.getRect(inputOf('attributes.email'));
+      final Rect phone = tester.getRect(inputOf('attributes.phone'));
+      final Rect password = tester.getRect(inputOf('attributes.password'));
+      expect(email.top, name.top);
+      expect(email.left, greaterThan(name.right));
+      expect(phone.left, name.left);
+      expect(phone.top, greaterThan(name.bottom));
+      expect(password.top, phone.top);
+      expect(password.left, email.left);
     });
   });
 

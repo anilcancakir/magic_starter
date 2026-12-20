@@ -440,6 +440,53 @@ void main() {
       handle.dispose();
     });
 
+    for (final entry in {'phone': phone, 'desktop': desktop}.entries) {
+      testWidgets('a stretched lg fills its parent on a ${entry.key}', (
+        tester,
+      ) async {
+        // A parent that hands the button a tight width stretches it on every
+        // screen, not only from lg up, where no hit area wraps it.
+        await pumpAt(
+          tester,
+          entry.value,
+          SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MSButton(
+                  size: ButtonSize.lg,
+                  onPressed: () {},
+                  child: const WText('Save'),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(WButton)).width, 300);
+      });
+
+      testWidgets('a loose sm keeps its own width on a ${entry.key}', (
+        tester,
+      ) async {
+        await pumpAt(
+          tester,
+          entry.value,
+          SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [smallButton(onPressed: () {})],
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(WButton)).width, lessThan(300));
+      });
+    }
+
     testWidgets('sm paints at the same size on a phone and on desktop', (
       tester,
     ) async {

@@ -1365,9 +1365,10 @@ class MagicStarterAuthTheme {
   ///
   /// A `grid` lays the fields out in columns:
   /// `'flex flex-col items-stretch gap-4 tv:grid tv:grid-cols-2 tv:items-start tv:gap-x-8'`
-  /// puts two side by side on a television. Keep `items-start` beside the
-  /// grid: `items-stretch` asks Wind for equal-height rows, measured through
-  /// the inputs' intrinsic height.
+  /// puts two side by side on a television. `items-start` leaves each cell
+  /// its own height; under a grid, `items-stretch` makes every cell of a row
+  /// as tall as the tallest, so a field showing a validation error also
+  /// lengthens the cell beside it.
   ///
   /// Defaults to `'flex flex-col items-stretch gap-4'`.
   final String registerFieldsClassName;

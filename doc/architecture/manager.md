@@ -568,7 +568,7 @@ MagicStarter.useAuthTheme(
 );
 ```
 
-Leave `w-full` out of `submitButtonClassName`: the container already stretches the button, and Wind has no utility that undoes `w-full` on one device. A wrapping link row needs a column in `linkRowClassName`, because a `flex-row` row hands its content an unbounded width. Keep `items-start` beside a `grid` in `registerFieldsClassName`: `items-stretch` asks for equal-height rows, measured through the inputs' intrinsic height. `useWindTheme()` derives none of these fields; it keeps the host's value or the default.
+Leave `w-full` out of `submitButtonClassName`: the container already stretches the button, and Wind has no utility that undoes `w-full` on one device. A wrapping link row needs a column in `linkRowClassName`, because a `flex-row` row hands its content an unbounded width. Under a `grid` in `registerFieldsClassName`, `items-start` leaves each cell its own height, while `items-stretch` makes every cell of a row as tall as the tallest, so a field showing a validation error also lengthens the cell beside it. `useWindTheme()` derives none of these fields; it keeps the host's value or the default.
 
 <a name="card-theme"></a>
 ## Card Theme
