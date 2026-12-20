@@ -564,6 +564,44 @@ void main() {
         expect(theme.subtitleClassName, contains('text-sm'));
       });
     });
+
+    group('screen hooks', () {
+      test('default to the classes the screens drew before the hooks', () {
+        const theme = MagicStarterAuthTheme();
+
+        expect(
+          theme.themeToggleRowClassName,
+          'w-full flex flex-row justify-end mb-2',
+        );
+        expect(
+          theme.registerFieldsClassName,
+          'flex flex-col items-stretch gap-4',
+        );
+        expect(theme.legalClassName, 'flex flex-row justify-center gap-1 wrap');
+        expect(theme.legalTextClassName, 'text-xs text-fg-muted');
+        expect(
+          theme.legalLinkClassName,
+          'text-xs font-semibold text-primary dark:text-primary/80',
+        );
+        expect(theme.linkRowClassName, 'flex flex-row justify-center');
+        expect(theme.linkRowContentClassName, 'flex flex-row gap-1');
+        expect(theme.submitButtonClassName, isNull);
+        expect(theme.submitContainerClassName, 'flex flex-col items-stretch');
+        expect(
+          theme.successMarkClassName,
+          'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 '
+          'flex items-center justify-center',
+        );
+        expect(
+          theme.successMarkIconClassName,
+          'text-[32px] text-green-600 dark:text-green-400',
+        );
+        expect(
+          theme.successMessageClassName,
+          'text-sm text-fg-muted text-center',
+        );
+      });
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -1824,6 +1862,66 @@ void main() {
             (t) => t.resendButtonClassName,
             (t) => t.copyWith(resendButtonClassName: 'changed'),
           ),
+          field(
+            'themeToggleRowClassName',
+            (t) => t.themeToggleRowClassName,
+            (t) => t.copyWith(themeToggleRowClassName: 'changed'),
+          ),
+          field(
+            'registerFieldsClassName',
+            (t) => t.registerFieldsClassName,
+            (t) => t.copyWith(registerFieldsClassName: 'changed'),
+          ),
+          field(
+            'legalClassName',
+            (t) => t.legalClassName,
+            (t) => t.copyWith(legalClassName: 'changed'),
+          ),
+          field(
+            'legalTextClassName',
+            (t) => t.legalTextClassName,
+            (t) => t.copyWith(legalTextClassName: 'changed'),
+          ),
+          field(
+            'legalLinkClassName',
+            (t) => t.legalLinkClassName,
+            (t) => t.copyWith(legalLinkClassName: 'changed'),
+          ),
+          field(
+            'linkRowClassName',
+            (t) => t.linkRowClassName,
+            (t) => t.copyWith(linkRowClassName: 'changed'),
+          ),
+          field(
+            'linkRowContentClassName',
+            (t) => t.linkRowContentClassName,
+            (t) => t.copyWith(linkRowContentClassName: 'changed'),
+          ),
+          field(
+            'submitButtonClassName',
+            (t) => t.submitButtonClassName,
+            (t) => t.copyWith(submitButtonClassName: 'changed'),
+          ),
+          field(
+            'submitContainerClassName',
+            (t) => t.submitContainerClassName,
+            (t) => t.copyWith(submitContainerClassName: 'changed'),
+          ),
+          field(
+            'successMarkClassName',
+            (t) => t.successMarkClassName,
+            (t) => t.copyWith(successMarkClassName: 'changed'),
+          ),
+          field(
+            'successMarkIconClassName',
+            (t) => t.successMarkIconClassName,
+            (t) => t.copyWith(successMarkIconClassName: 'changed'),
+          ),
+          field(
+            'successMessageClassName',
+            (t) => t.successMessageClassName,
+            (t) => t.copyWith(successMessageClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterAuthTheme(
           cardClassName: 'auth-card',
@@ -1842,6 +1940,18 @@ void main() {
           sentNoteClassName: 'auth-sent-note',
           sentHintClassName: 'auth-sent-hint',
           resendButtonClassName: 'auth-resend',
+          themeToggleRowClassName: 'auth-toggle-row',
+          registerFieldsClassName: 'auth-register-fields',
+          legalClassName: 'auth-legal',
+          legalTextClassName: 'auth-legal-text',
+          legalLinkClassName: 'auth-legal-link',
+          linkRowClassName: 'auth-link-row',
+          linkRowContentClassName: 'auth-link-row-content',
+          submitButtonClassName: 'auth-submit',
+          submitContainerClassName: 'auth-submit-container',
+          successMarkClassName: 'auth-success-mark',
+          successMarkIconClassName: 'auth-success-mark-icon',
+          successMessageClassName: 'auth-success-message',
         ),
         defaults: const MagicStarterAuthTheme(),
         copy: (t) => t.copyWith(),

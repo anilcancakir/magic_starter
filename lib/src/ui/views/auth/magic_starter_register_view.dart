@@ -143,64 +143,74 @@ class _MagicStarterRegisterViewState
             children: [
               ?headerSlot,
 
-              // Name
-              WFormInput(
-                label: trans('attributes.name'),
-                controller: form['name'],
-                autofillHints: const [AutofillHints.name],
-                placeholder: trans('fields.name_placeholder'),
-                validator: rules([Required(), Min(2)], field: 'name'),
-                className: MagicStarter.formTheme.inputClassName,
-                placeholderClassName:
-                    MagicStarter.formTheme.placeholderClassName,
-                labelClassName: MagicStarter.formTheme.labelClassName,
-              ),
-              const WSpacer(className: 'h-4'),
-
-              // Identity field — dynamic based on mode.
-              _buildIdentityField(),
-              const WSpacer(className: 'h-4'),
-
-              // Password
-              WFormInput(
-                label: trans('attributes.password'),
-                controller: form['password'],
-                placeholder: trans('fields.password_placeholder'),
-                type: _obscurePassword ? InputType.password : InputType.text,
-                autofillHints: const [AutofillHints.newPassword],
-                validator: rules([Required(), Min(8)], field: 'password'),
-                suffix: MagicStarterPasswordToggle(
-                  obscured: _obscurePassword,
-                  onToggle: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                ),
-                className: MagicStarter.formTheme.inputClassName,
-                placeholderClassName:
-                    MagicStarter.formTheme.placeholderClassName,
-                labelClassName: MagicStarter.formTheme.labelClassName,
-              ),
-              const WSpacer(className: 'h-4'),
-
-              // Password Confirmation
-              WFormInput(
-                label: trans('attributes.password_confirmation'),
-                controller: form['password_confirmation'],
-                placeholder: trans('fields.password_confirmation_placeholder'),
-                type: _obscureConfirmation
-                    ? InputType.password
-                    : InputType.text,
-                autofillHints: const [AutofillHints.newPassword],
-                validator: rules([Required()], field: 'password_confirmation'),
-                suffix: MagicStarterPasswordToggle(
-                  obscured: _obscureConfirmation,
-                  onToggle: () => setState(
-                    () => _obscureConfirmation = !_obscureConfirmation,
+              // The fields are the box's direct children, so a host grid
+              // lays each one in its own cell.
+              WDiv(
+                className: MagicStarter.authTheme.registerFieldsClassName,
+                children: [
+                  // Name
+                  WFormInput(
+                    label: trans('attributes.name'),
+                    controller: form['name'],
+                    autofillHints: const [AutofillHints.name],
+                    placeholder: trans('fields.name_placeholder'),
+                    validator: rules([Required(), Min(2)], field: 'name'),
+                    className: MagicStarter.formTheme.inputClassName,
+                    placeholderClassName:
+                        MagicStarter.formTheme.placeholderClassName,
+                    labelClassName: MagicStarter.formTheme.labelClassName,
                   ),
-                ),
-                className: MagicStarter.formTheme.inputClassName,
-                placeholderClassName:
-                    MagicStarter.formTheme.placeholderClassName,
-                labelClassName: MagicStarter.formTheme.labelClassName,
+
+                  // Identity fields, dynamic based on mode.
+                  ..._buildIdentityFields(),
+
+                  // Password
+                  WFormInput(
+                    label: trans('attributes.password'),
+                    controller: form['password'],
+                    placeholder: trans('fields.password_placeholder'),
+                    type: _obscurePassword
+                        ? InputType.password
+                        : InputType.text,
+                    autofillHints: const [AutofillHints.newPassword],
+                    validator: rules([Required(), Min(8)], field: 'password'),
+                    suffix: MagicStarterPasswordToggle(
+                      obscured: _obscurePassword,
+                      onToggle: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
+                    ),
+                    className: MagicStarter.formTheme.inputClassName,
+                    placeholderClassName:
+                        MagicStarter.formTheme.placeholderClassName,
+                    labelClassName: MagicStarter.formTheme.labelClassName,
+                  ),
+
+                  // Password Confirmation
+                  WFormInput(
+                    label: trans('attributes.password_confirmation'),
+                    controller: form['password_confirmation'],
+                    placeholder: trans(
+                      'fields.password_confirmation_placeholder',
+                    ),
+                    type: _obscureConfirmation
+                        ? InputType.password
+                        : InputType.text,
+                    autofillHints: const [AutofillHints.newPassword],
+                    validator: rules([
+                      Required(),
+                    ], field: 'password_confirmation'),
+                    suffix: MagicStarterPasswordToggle(
+                      obscured: _obscureConfirmation,
+                      onToggle: () => setState(
+                        () => _obscureConfirmation = !_obscureConfirmation,
+                      ),
+                    ),
+                    className: MagicStarter.formTheme.inputClassName,
+                    placeholderClassName:
+                        MagicStarter.formTheme.placeholderClassName,
+                    labelClassName: MagicStarter.formTheme.labelClassName,
+                  ),
+                ],
               ),
               const WSpacer(className: 'h-6'),
 
@@ -229,16 +239,27 @@ class _MagicStarterRegisterViewState
               _buildLegalLinks(),
               const WSpacer(className: 'h-6'),
 
-              // Submit
-              MSButton(
-                isLoading: isLoading,
-                onPressed: _submit,
-                size: ButtonSize.lg,
-                className: MagicStarter.formTheme.primaryButtonClassName,
-                child: WText(
-                  trans('auth.register_title'),
-                  className: 'text-center',
-                ),
+              // Submit. The container's `items-*` sets the button's width:
+              // Wind stretches only a Wind child, so the button sits in a
+              // bare WDiv.
+              WDiv(
+                className: MagicStarter.authTheme.submitContainerClassName,
+                children: [
+                  WDiv(
+                    child: MSButton(
+                      isLoading: isLoading,
+                      onPressed: _submit,
+                      size: ButtonSize.lg,
+                      className:
+                          MagicStarter.authTheme.submitButtonClassName ??
+                          MagicStarter.formTheme.primaryButtonClassName,
+                      child: WText(
+                        trans('auth.register_title'),
+                        className: 'text-center',
+                      ),
+                    ),
+                  ),
+                ],
               ),
 
               ?formFooterSlot,
@@ -260,11 +281,11 @@ class _MagicStarterRegisterViewState
               WAnchor(
                 onTap: () => MagicRoute.to('/auth/login'),
                 child: WDiv(
-                  className: 'flex flex-row justify-center',
+                  className: MagicStarter.authTheme.linkRowClassName,
                   // The ring hugs the line rather than the full-width row.
                   child: WDiv(
                     className:
-                        'flex flex-row gap-1 '
+                        '${MagicStarter.authTheme.linkRowContentClassName} '
                         '${MagicStarter.formTheme.focusRingClassName}',
                     children: [
                       WText(
@@ -290,32 +311,30 @@ class _MagicStarterRegisterViewState
     );
   }
 
-  /// Builds the identity input section based on the active mode.
+  /// Builds the identity inputs for the active mode, as separate fields so
+  /// each takes its own cell of the fields box.
   ///
-  /// - Email-only: renders a single email [WFormInput].
-  /// - Phone-only: renders a single phone [WFormInput].
-  /// - Both: renders email AND phone fields together and lets backend enforce
-  ///   either-or requirement.
-  Widget _buildIdentityField() {
+  /// - Email-only: a single email [WFormInput].
+  /// - Phone-only: a single phone [WFormInput].
+  /// - Both: the email AND phone fields, neither required; the backend
+  ///   enforces the either-or requirement.
+  List<Widget> _buildIdentityFields() {
     final emailMode = MagicStarterConfig.emailIdentity();
     final phoneMode = MagicStarterConfig.phoneIdentity();
 
     if (emailMode && phoneMode) {
-      return WDiv(
-        className: 'space-y-4',
-        children: [
-          _buildEmailInput(required: false),
-          _buildPhoneInput(required: false),
-        ],
-      );
+      return [
+        _buildEmailInput(required: false),
+        _buildPhoneInput(required: false),
+      ];
     }
 
     if (phoneMode) {
-      return _buildPhoneInput();
+      return [_buildPhoneInput()];
     }
 
     // Default: email-only.
-    return _buildEmailInput();
+    return [_buildEmailInput()];
   }
 
   /// Email input field.
@@ -361,11 +380,15 @@ class _MagicStarterRegisterViewState
 
     final termsUrl = MagicStarterConfig.termsUrl();
     final privacyUrl = MagicStarterConfig.privacyUrl();
+    final theme = MagicStarter.authTheme;
 
     return WDiv(
-      className: 'flex flex-row justify-center gap-1 wrap',
+      className: theme.legalClassName,
       children: [
-        WText(trans('auth.agree_to_legal'), className: 'text-xs text-fg-muted'),
+        WText(
+          trans('auth.agree_to_legal'),
+          className: theme.legalTextClassName,
+        ),
         if (termsUrl != null)
           WAnchor(
             onTap: () => Launch.url(termsUrl),
@@ -373,13 +396,12 @@ class _MagicStarterRegisterViewState
               className: MagicStarter.formTheme.focusRingClassName,
               child: WText(
                 trans('auth.terms_of_service'),
-                className:
-                    'text-xs font-semibold text-primary dark:text-primary/80',
+                className: theme.legalLinkClassName,
               ),
             ),
           ),
         if (termsUrl != null && privacyUrl != null)
-          WText(trans('auth.legal_and'), className: 'text-xs text-fg-muted'),
+          WText(trans('auth.legal_and'), className: theme.legalTextClassName),
         if (privacyUrl != null)
           WAnchor(
             onTap: () => Launch.url(privacyUrl),
@@ -387,8 +409,7 @@ class _MagicStarterRegisterViewState
               className: MagicStarter.formTheme.focusRingClassName,
               child: WText(
                 trans('auth.privacy_policy'),
-                className:
-                    'text-xs font-semibold text-primary dark:text-primary/80',
+                className: theme.legalLinkClassName,
               ),
             ),
           ),

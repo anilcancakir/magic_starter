@@ -97,15 +97,15 @@ class _MagicStarterResetPasswordViewState
         className: 'flex flex-col items-center gap-4',
         children: [
           WDiv(
-            className: 'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center',
+            className: MagicStarter.authTheme.successMarkClassName,
             child: WIcon(
               _iconCheck,
-              className: 'text-[32px] text-green-600 dark:text-green-400',
+              className: MagicStarter.authTheme.successMarkIconClassName,
             ),
           ),
           WText(
             trans('auth.password_reset_success'),
-            className: 'text-sm text-fg-muted text-center',
+            className: MagicStarter.authTheme.successMessageClassName,
           ),
           const WSpacer(className: 'h-2'),
           WAnchor(
@@ -214,16 +214,27 @@ class _MagicStarterResetPasswordViewState
               ),
               const WSpacer(className: 'h-6'),
 
-              // Submit
-              MSButton(
-                isLoading: isLoading,
-                onPressed: _submit,
-                size: ButtonSize.lg,
-                className: MagicStarter.formTheme.primaryButtonClassName,
-                child: WText(
-                  trans('auth.reset_password_button'),
-                  className: 'text-center',
-                ),
+              // Submit. The container's `items-*` sets the button's width:
+              // Wind stretches only a Wind child, so the button sits in a
+              // bare WDiv.
+              WDiv(
+                className: MagicStarter.authTheme.submitContainerClassName,
+                children: [
+                  WDiv(
+                    child: MSButton(
+                      isLoading: isLoading,
+                      onPressed: _submit,
+                      size: ButtonSize.lg,
+                      className:
+                          MagicStarter.authTheme.submitButtonClassName ??
+                          MagicStarter.formTheme.primaryButtonClassName,
+                      child: WText(
+                        trans('auth.reset_password_button'),
+                        className: 'text-center',
+                      ),
+                    ),
+                  ),
+                ],
               ),
               if (footerSlot != null) ...[
                 const WSpacer(className: 'h-4'),

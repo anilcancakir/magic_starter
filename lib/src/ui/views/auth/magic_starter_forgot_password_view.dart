@@ -105,10 +105,10 @@ class _MagicStarterForgotPasswordViewState
             className: 'flex flex-col items-center gap-3',
             children: [
               WDiv(
-                className: 'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center',
+                className: authTheme.successMarkClassName,
                 child: WIcon(
                   _iconCheck,
-                  className: 'text-[32px] text-green-600 dark:text-green-400',
+                  className: authTheme.successMarkIconClassName,
                 ),
               ),
               WText(
@@ -222,21 +222,32 @@ class _MagicStarterForgotPasswordViewState
               labelClassName: MagicStarter.formTheme.labelClassName,
             ),
             const WSpacer(className: 'h-6'),
-            MSButton(
-              isLoading: isLoading,
-              onPressed: _submit,
-              size: ButtonSize.lg,
-              className: MagicStarter.formTheme.primaryButtonClassName,
-              child: WText(
-                trans('auth.send_reset_link'),
-                className: 'text-center',
-              ),
+            // The container's `items-*` sets the button's width: Wind
+            // stretches only a Wind child, so the button sits in a bare WDiv.
+            WDiv(
+              className: MagicStarter.authTheme.submitContainerClassName,
+              children: [
+                WDiv(
+                  child: MSButton(
+                    isLoading: isLoading,
+                    onPressed: _submit,
+                    size: ButtonSize.lg,
+                    className:
+                        MagicStarter.authTheme.submitButtonClassName ??
+                        MagicStarter.formTheme.primaryButtonClassName,
+                    child: WText(
+                      trans('auth.send_reset_link'),
+                      className: 'text-center',
+                    ),
+                  ),
+                ),
+              ],
             ),
             const WSpacer(className: 'h-6'),
             WAnchor(
               onTap: () => MagicRoute.to('/auth/login'),
               child: WDiv(
-                className: 'flex flex-row justify-center',
+                className: MagicStarter.authTheme.linkRowClassName,
                 child: WDiv(
                   className: MagicStarter.formTheme.focusRingClassName,
                   child: WText(
