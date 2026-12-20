@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
-import 'package:material_ui/material_ui.dart' show MaterialColor;
+import 'package:material_ui/material_ui.dart' show Icons, MaterialColor;
 import 'package:magic_starter/src/configuration/magic_starter_theme.dart';
 import 'package:magic_starter/src/ui/theme/magic_starter_tokens.dart';
 
@@ -515,6 +515,25 @@ void main() {
         expect(theme.sentHintClassName, contains('text-gray-500'));
         expect(theme.sentHintClassName, contains('dark:text-gray-400'));
         expect(theme.resendButtonClassName, 'w-full');
+      });
+
+      test('the sent page layout hooks default to what the page drew', () {
+        const theme = MagicStarterAuthTheme();
+
+        expect(
+          theme.sentMarkClassName,
+          'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 '
+          'flex items-center justify-center',
+        );
+        expect(
+          theme.sentMarkIconClassName,
+          'text-[32px] text-green-600 dark:text-green-400',
+        );
+        expect(theme.sentMarkIcon, Icons.check_circle_outline);
+        expect(theme.sentTitleClassName, isNull);
+        expect(theme.sentBodyClassName, 'flex flex-col items-center gap-3');
+        expect(theme.sentActionsClassName, 'flex flex-col items-stretch gap-3');
+        expect(theme.sentPrimaryButtonClassName, isNull);
       });
     });
 
@@ -1317,6 +1336,7 @@ void main() {
                   'xl',
                   false,
                   _changedBuilder,
+                  Icons.mail_outline,
                 ]),
                 reason: f.name,
               );
@@ -1872,6 +1892,41 @@ void main() {
             (t) => t.copyWith(resendButtonClassName: 'changed'),
           ),
           field(
+            'sentMarkClassName',
+            (t) => t.sentMarkClassName,
+            (t) => t.copyWith(sentMarkClassName: 'changed'),
+          ),
+          field(
+            'sentMarkIconClassName',
+            (t) => t.sentMarkIconClassName,
+            (t) => t.copyWith(sentMarkIconClassName: 'changed'),
+          ),
+          field(
+            'sentMarkIcon',
+            (t) => t.sentMarkIcon,
+            (t) => t.copyWith(sentMarkIcon: Icons.mail_outline),
+          ),
+          field(
+            'sentTitleClassName',
+            (t) => t.sentTitleClassName,
+            (t) => t.copyWith(sentTitleClassName: 'changed'),
+          ),
+          field(
+            'sentBodyClassName',
+            (t) => t.sentBodyClassName,
+            (t) => t.copyWith(sentBodyClassName: 'changed'),
+          ),
+          field(
+            'sentActionsClassName',
+            (t) => t.sentActionsClassName,
+            (t) => t.copyWith(sentActionsClassName: 'changed'),
+          ),
+          field(
+            'sentPrimaryButtonClassName',
+            (t) => t.sentPrimaryButtonClassName,
+            (t) => t.copyWith(sentPrimaryButtonClassName: 'changed'),
+          ),
+          field(
             'themeToggleRowClassName',
             (t) => t.themeToggleRowClassName,
             (t) => t.copyWith(themeToggleRowClassName: 'changed'),
@@ -1969,6 +2024,13 @@ void main() {
           sentNoteClassName: 'auth-sent-note',
           sentHintClassName: 'auth-sent-hint',
           resendButtonClassName: 'auth-resend',
+          sentMarkClassName: 'auth-sent-mark',
+          sentMarkIconClassName: 'auth-sent-mark-icon',
+          sentMarkIcon: Icons.alternate_email,
+          sentTitleClassName: 'auth-sent-title',
+          sentBodyClassName: 'auth-sent-body',
+          sentActionsClassName: 'auth-sent-actions',
+          sentPrimaryButtonClassName: 'auth-sent-primary',
           themeToggleRowClassName: 'auth-toggle-row',
           registerFieldsClassName: 'auth-register-fields',
           legalClassName: 'auth-legal',

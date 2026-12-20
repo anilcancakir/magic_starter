@@ -522,7 +522,7 @@ MagicStarter.useModalTheme(
 
 `MagicStarterAuthTheme` overrides the class names for the auth form card, title, subtitle, error banner, social divider, and link styles on login/register/forgot/reset pages.
 
-The forgot-password sent page takes its heading from `titleClassName` and its own parts from four fields: `sentEmailClassName` (the masked address, `text-base font-semibold` in the shipped greys), `sentNoteClassName` (where the link went and how long it lasts, `text-sm` muted), `sentHintClassName` (the junk-folder hint, `text-xs` muted) and `resendButtonClassName` (`w-full`, on a `ButtonIntent.ghost` button whose fill is the button theme's). `copyWith` and `useWindTheme()` carry them like the other auth fields.
+The forgot-password sent page takes its heading from `titleClassName`, unless `sentTitleClassName` is set, and its own parts from four fields: `sentEmailClassName` (the masked address, `text-base font-semibold` in the shipped greys), `sentNoteClassName` (where the link went and how long it lasts, `text-sm` muted), `sentHintClassName` (the junk-folder hint, `text-xs` muted) and `resendButtonClassName` (`w-full`, on a `ButtonIntent.ghost` button whose fill is the button theme's). `copyWith` and `useWindTheme()` carry them like the other auth fields. The sent page's mark, body and buttons have the layout fields in the table below (`sentMark*`, `sentBodyClassName`, `sentActionsClassName`, `sentPrimaryButtonClassName`), separate from the reset password success mark.
 
 ```dart
 MagicStarter.useAuthTheme(
@@ -546,9 +546,16 @@ The remaining fields style the parts of the register, forgot password and reset 
 | `linkRowContentClassName` | `'flex flex-row gap-1'` | The two labels of the register link row; the focus ring is appended |
 | `submitButtonClassName` | `null` | The submit button of the three forms; null draws `formTheme.primaryButtonClassName` |
 | `submitContainerClassName` | `'flex flex-col items-stretch'` | The box around that button; its `items-*` sets the button's width |
-| `successMarkClassName` | `'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center'` | The circle around the check on the forgot and reset success states |
+| `successMarkClassName` | `'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center'` | The circle around the check on the reset password success state |
 | `successMarkIconClassName` | `'text-[32px] text-green-600 dark:text-green-400'` | The check icon; its text size is the icon size |
 | `successMessageClassName` | `'text-sm text-fg-muted text-center'` | The sentence under the mark of the reset password success state; the forgot password sent page styles its text with the `sent*ClassName` fields |
+| `sentMarkClassName` | `'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center'` | The circle at the top of the forgot password sent page; its size is the mark's size |
+| `sentMarkIconClassName` | `'text-[32px] text-green-600 dark:text-green-400'` | The glyph inside the sent mark; its text size is the glyph's size |
+| `sentMarkIcon` | `Icons.check_circle_outline` | The glyph itself, an `IconData`: pass `Icons.mail_outline` for an envelope |
+| `sentTitleClassName` | `null` | The sent page's heading; null draws `titleClassName` |
+| `sentBodyClassName` | `'flex flex-col items-center gap-3'` | The column around the sent page's mark, heading and sentences |
+| `sentActionsClassName` | `'flex flex-col items-stretch gap-3'` | The box around the "Back to Sign In" and "Resend" buttons; its `items-*` sets their width, so leave `w-full` out of the button strings when it lays them in a row |
+| `sentPrimaryButtonClassName` | `null` | The "Back to Sign In" button; null draws `formTheme.primaryButtonClassName` |
 
 The `tv:` variant reaches a television, so one theme serves every device. This one hides the toggle on a phone and a television, puts the register fields in two columns there, and starts the terms line, the link rows and a button of its own width at the form edge:
 
@@ -571,6 +578,26 @@ MagicStarter.useAuthTheme(
 ```
 
 Leave `w-full` out of `submitButtonClassName`: the container already stretches the button, and Wind has no utility that undoes `w-full` on one device. A wrapping link row needs a column in `linkRowClassName`, because a `flex-row` row hands its content an unbounded width. Under a `grid` in `registerFieldsClassName`, `items-start` leaves each cell its own height, while `items-stretch` makes every cell of a row as tall as the tallest, so a field showing a validation error also lengthens the cell beside it. `useWindTheme()` derives none of these fields; it keeps the host's value or the default.
+
+The forgot-password sent page follows the same rule. Each of its two buttons sits in a bare box, so `sentActionsClassName` sets their width: stacked and full width on a phone, side by side at their own width on a television. The 24 px between the sentences and the buttons is a fixed spacer, so the row needs no top margin of its own:
+
+```dart
+MagicStarter.useAuthTheme(
+  MagicStarter.authTheme.copyWith(
+    sentMarkIcon: Icons.mail_outline,
+    sentMarkClassName:
+        'w-16 h-16 tv:w-32 tv:h-32 rounded-full bg-primary/10 '
+        'flex items-center justify-center',
+    sentMarkIconClassName: 'text-[32px] tv:text-[52px] text-primary',
+    sentTitleClassName: 'text-2xl tv:text-[40px] font-bold text-fg text-center',
+    sentActionsClassName:
+        'flex flex-col items-stretch gap-3 '
+        'tv:flex-row tv:justify-center tv:items-center tv:gap-4',
+    sentPrimaryButtonClassName: 'bg-primary text-on-primary tv:px-8',
+    resendButtonClassName: 'tv:px-8',
+  ),
+);
+```
 
 The sign-in and register forms draw their social sign-in block (on while social login is on and a bridge is set) in one of two places: under the submit, a divider over the provider buttons, or above the fields, the buttons over a divider. Both boxes are in the tree and Wind's `hidden` removes either one, so their classes pick the place per breakpoint:
 
