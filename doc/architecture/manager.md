@@ -570,6 +570,27 @@ MagicStarter.useAuthTheme(
 
 Leave `w-full` out of `submitButtonClassName`: the container already stretches the button, and Wind has no utility that undoes `w-full` on one device. A wrapping link row needs a column in `linkRowClassName`, because a `flex-row` row hands its content an unbounded width. Under a `grid` in `registerFieldsClassName`, `items-start` leaves each cell its own height, while `items-stretch` makes every cell of a row as tall as the tallest, so a field showing a validation error also lengthens the cell beside it. `useWindTheme()` derives none of these fields; it keeps the host's value or the default.
 
+The sign-in and register forms draw their social sign-in block (on while social login is on and a bridge is set) in one of two places: under the submit, a divider over the provider buttons, or above the fields, the buttons over a divider. Both boxes are in the tree and Wind's `hidden` removes either one, so their classes pick the place per breakpoint:
+
+| Field | Default | Styles |
+|:------|:--------|:-------|
+| `socialAboveFieldsClassName` | `'hidden'` | The block above the fields |
+| `socialBelowSubmitClassName` | `'flex flex-col items-stretch'` | The block under the submit |
+| `socialAboveFieldsDividerLabelKey` | `'auth.or_continue_with'` | The translation key of the divider under the buttons above the fields |
+| `socialBelowSubmitDividerLabelKey` | `'auth.or_continue_with'` | The translation key of the divider over the buttons under the submit |
+
+This puts the buttons over the form on a phone, with a divider that reads as a lead into the email form, and under it from `md` up. Hide one block wherever the other shows, or the buttons are drawn twice; the key is the host's to define in its language files:
+
+```dart
+MagicStarter.useAuthTheme(
+  MagicStarter.authTheme.copyWith(
+    socialAboveFieldsClassName: 'flex flex-col items-stretch md:hidden',
+    socialBelowSubmitClassName: 'hidden md:flex flex-col items-stretch',
+    socialAboveFieldsDividerLabelKey: 'auth.or_with_email',
+  ),
+);
+```
+
 <a name="card-theme"></a>
 ## Card Theme
 
