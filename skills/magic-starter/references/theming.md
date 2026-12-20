@@ -30,7 +30,7 @@ Call them from a provider's `boot()`, before the shell first paints.
 ## Buttons and fields
 
 - A `className` passed to an `MS` component is appended after the theme and wins on every family it names.
-- 44 px comes from vertical padding around a fixed line height (`py-[11px] text-[17px] leading-[22px]`), never `min-h-11` alone: Wind gives the box a minimum height and no alignment, so the label sits at the top.
+- 44 px comes from vertical padding around a fixed line height (`py-[11px] text-[17px] leading-[22px]`) or from `min-h-11`: the button recipe's `items-center` centres the label in a taller box either way.
 - A text input paints its border inside its padding and a select trigger adds it, so one `py-*` cannot make both the same height. The auth, profile and settings forms use `WFormInput` on `formTheme.inputClassName`, outside the field theme.
 - `secondaryBorderClassName: ''` drops the secondary border; `border-0` still paints a hairline.
 - `ghostClassName` replaces the whole `ButtonIntent.ghost` intent (fill, label colour, edge, hover), so a frosted ghost is one theme field, not a className on every button.

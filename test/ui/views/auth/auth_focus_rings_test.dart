@@ -101,8 +101,7 @@ void main() {
           'theme': find.byWidgetPredicate(
             (Widget w) => w is WAnchor && w.semanticLabel == 'Toggle theme',
           ),
-          'remember': find.byType(WCheckbox),
-          'rememberRow': find.byType(WFormCheckbox),
+          'remember': find.byType(WFormCheckbox),
           'forgot': _linkAnchor(trans('auth.forgot_password')),
           'submit': find.widgetWithText(MSButton, trans('auth.login_title')),
           'email': find.widgetWithText(WFormInput, trans('attributes.email')),
@@ -112,26 +111,51 @@ void main() {
           ),
         };
 
+        // The remember-me row owns focus (wind_kit's WFormCheckbox makes the
+        // row of box and label one stop), but its ring lights on the box,
+        // a `WCheckbox.indicator` that reads the row's focus.
+        final Map<String, Finder> ringSites = {
+          ...controls,
+          'remember': find.byType(WCheckbox),
+        };
+
         expect(_rings, findsNothing);
 
         final List<String?> sequence = [];
         final List<String> unringed = [];
-        for (var i = 0; i < 8; i++) {
+        for (var i = 0; i < 7; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pumpAndSettle();
 
           final String? name = _focused(tester, controls);
           sequence.add(name);
 
-          // The fields ring through their own border, and wind_kit's
-          // WFormCheckbox row has no className to ring through.
-          if (name == null ||
-              const {'email', 'password', 'rememberRow'}.contains(name)) {
+          if (name == 'remember') {
+            final FocusNode row = FocusManager.instance.primaryFocus!;
+            expect(
+              _within(
+                row.context! as Element,
+                tester.element(ringSites[name]!),
+              ),
+              isFalse,
+              reason: 'the box owns no focus of its own',
+            );
+            expect(
+              row.rect.contains(
+                tester.getCenter(find.text(trans('auth.remember_me'))),
+              ),
+              isTrue,
+              reason: 'the focus rect spans the label as well as the box',
+            );
+          }
+
+          // The fields ring through their own border.
+          if (name == null || const {'email', 'password'}.contains(name)) {
             continue;
           }
 
           final bool ringed = tester.any(
-            find.descendant(of: controls[name]!, matching: _rings),
+            find.descendant(of: ringSites[name]!, matching: _rings),
           );
           if (!ringed || _rings.evaluate().length != 1) unringed.add(name);
         }
@@ -139,15 +163,12 @@ void main() {
         expect(unringed, isEmpty, reason: 'focused with no ring of its own');
 
         // The stops the screen already had and no more: a ring wrapper that
-        // took focus of its own would show up here as a repeated name. The
-        // row around the remember-me box is a stop of wind_kit's own, ahead
-        // of the box.
+        // took focus of its own would show up here as a repeated name.
         expect(sequence, [
           'theme',
           'email',
           'password',
           'toggle',
-          'rememberRow',
           'remember',
           'forgot',
           'submit',
@@ -192,8 +213,8 @@ void main() {
 
     /// Tabs once round the screen and returns the stops that drew no ring
     /// of their own, by the text under them. Text fields ring through their
-    /// border, and the row wind_kit's WFormCheckbox puts around a box and its
-    /// label has no className to ring through.
+    /// border. A labelled checkbox is focused on its row, whose ring lights on
+    /// the box inside it, so it is held to the same check as any other stop.
     Future<List<String>> unringedStops(WidgetTester tester) async {
       final List<String> unringed = [];
       final Set<FocusNode> seen = {};
@@ -209,10 +230,7 @@ void main() {
         final bool isField =
             focused.findAncestorWidgetOfExactType<EditableText>() != null ||
             focused.widget is EditableText;
-        final bool isCheckboxRow =
-            focused.findAncestorWidgetOfExactType<WFormCheckbox>() != null &&
-            focused.findAncestorWidgetOfExactType<WCheckbox>() == null;
-        if (isField || isCheckboxRow) continue;
+        if (isField) continue;
 
         final Finder own = find.descendant(
           of: find.byElementPredicate((Element e) => e == focused),
