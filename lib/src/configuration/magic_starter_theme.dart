@@ -1465,7 +1465,7 @@ class MagicStarterAuthTheme {
   /// The block exists in two places, here and under the submit
   /// ([socialBelowSubmitClassName]), and Wind's `hidden` takes either one
   /// out of the tree, so the two classes pick the placement per breakpoint:
-  /// `'flex flex-col items-stretch gap-3 md:hidden'` here and
+  /// `'flex flex-col items-stretch md:hidden'` here and
   /// `'hidden md:flex flex-col items-stretch'` below put the buttons over the
   /// form on a phone and under it from `md` up. Hide one wherever the other
   /// shows, or the buttons are drawn twice.

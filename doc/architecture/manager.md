@@ -584,7 +584,7 @@ This puts the buttons over the form on a phone, with a divider that reads as a l
 ```dart
 MagicStarter.useAuthTheme(
   MagicStarter.authTheme.copyWith(
-    socialAboveFieldsClassName: 'flex flex-col items-stretch gap-3 mb-4 md:hidden',
+    socialAboveFieldsClassName: 'flex flex-col items-stretch md:hidden',
     socialBelowSubmitClassName: 'hidden md:flex flex-col items-stretch',
     socialAboveFieldsDividerLabelKey: 'auth.or_with_email',
   ),
