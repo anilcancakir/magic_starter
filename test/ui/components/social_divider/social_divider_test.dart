@@ -37,6 +37,15 @@ void main() {
     expect(find.text('auth.or_continue_with'), findsOneWidget);
   });
 
+  testWidgets('SocialDivider reads the label key it is given', (tester) async {
+    await tester.pumpWidget(
+      wrap(const MSSocialDivider(labelKey: 'auth.or_with_email')),
+    );
+
+    expect(find.text('auth.or_with_email'), findsOneWidget);
+    expect(find.text('auth.or_continue_with'), findsNothing);
+  });
+
   testWidgets('SocialDivider contains WDiv and WText elements', (tester) async {
     await tester.pumpWidget(wrap(const MSSocialDivider()));
     expect(find.byType(WDiv), findsWidgets);

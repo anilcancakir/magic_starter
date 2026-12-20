@@ -601,6 +601,15 @@ void main() {
           'text-sm text-fg-muted text-center',
         );
       });
+
+      test('default to the social block below the submit', () {
+        const theme = MagicStarterAuthTheme();
+
+        expect(theme.socialAboveFieldsClassName, 'hidden');
+        expect(theme.socialBelowSubmitClassName, 'flex flex-col items-stretch');
+        expect(theme.socialAboveFieldsDividerLabelKey, 'auth.or_continue_with');
+        expect(theme.socialBelowSubmitDividerLabelKey, 'auth.or_continue_with');
+      });
     });
   });
 
@@ -1922,6 +1931,26 @@ void main() {
             (t) => t.successMessageClassName,
             (t) => t.copyWith(successMessageClassName: 'changed'),
           ),
+          field(
+            'socialAboveFieldsClassName',
+            (t) => t.socialAboveFieldsClassName,
+            (t) => t.copyWith(socialAboveFieldsClassName: 'changed'),
+          ),
+          field(
+            'socialBelowSubmitClassName',
+            (t) => t.socialBelowSubmitClassName,
+            (t) => t.copyWith(socialBelowSubmitClassName: 'changed'),
+          ),
+          field(
+            'socialAboveFieldsDividerLabelKey',
+            (t) => t.socialAboveFieldsDividerLabelKey,
+            (t) => t.copyWith(socialAboveFieldsDividerLabelKey: 'changed'),
+          ),
+          field(
+            'socialBelowSubmitDividerLabelKey',
+            (t) => t.socialBelowSubmitDividerLabelKey,
+            (t) => t.copyWith(socialBelowSubmitDividerLabelKey: 'changed'),
+          ),
         ],
         original: const MagicStarterAuthTheme(
           cardClassName: 'auth-card',
@@ -1952,6 +1981,10 @@ void main() {
           successMarkClassName: 'auth-success-mark',
           successMarkIconClassName: 'auth-success-mark-icon',
           successMessageClassName: 'auth-success-message',
+          socialAboveFieldsClassName: 'auth-social-above',
+          socialBelowSubmitClassName: 'auth-social-below',
+          socialAboveFieldsDividerLabelKey: 'auth.social_above_label',
+          socialBelowSubmitDividerLabelKey: 'auth.social_below_label',
         ),
         defaults: const MagicStarterAuthTheme(),
         copy: (t) => t.copyWith(),

@@ -3,7 +3,7 @@ import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
 
-/// Visual divider with "Or continue with" text.
+/// Visual divider with "Or continue with" text, or the text of [labelKey].
 ///
 /// Appears between the primary auth form and social login buttons.
 /// Follows the Magic Starter design system with dark-mode support.
@@ -13,10 +13,14 @@ import '../../../facades/magic_starter.dart';
 /// ### Example
 /// ```dart
 /// const MSSocialDivider()
+/// const MSSocialDivider(labelKey: 'auth.or_with_email')
 /// ```
 @immutable
 class MSSocialDivider extends StatelessWidget {
-  const MSSocialDivider({super.key});
+  /// The translation key of the text between the lines.
+  final String labelKey;
+
+  const MSSocialDivider({super.key, this.labelKey = 'auth.or_continue_with'});
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +34,7 @@ class MSSocialDivider extends StatelessWidget {
         WDiv(
           className: 'px-4',
           child: WText(
-            trans('auth.or_continue_with'),
+            trans(labelKey),
             className: MagicStarter.authTheme.socialDividerTextClassName,
           ),
         ),

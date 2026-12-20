@@ -856,6 +856,24 @@ void main() {
         expect(auth.successMessageClassName, 'type-body-md text-fg-muted');
       });
 
+      test('keeps the social placement a host set before it', () {
+        MagicStarter.useAuthTheme(
+          const MagicStarterAuthTheme(
+            socialAboveFieldsClassName: 'flex flex-col md:hidden',
+            socialBelowSubmitClassName: 'hidden md:flex flex-col',
+            socialAboveFieldsDividerLabelKey: 'auth.or_with_email',
+            socialBelowSubmitDividerLabelKey: 'auth.or_with',
+          ),
+        );
+        MagicStarter.useWindTheme(windTheme);
+
+        final MagicStarterAuthTheme auth = MagicStarter.authTheme;
+        expect(auth.socialAboveFieldsClassName, 'flex flex-col md:hidden');
+        expect(auth.socialBelowSubmitClassName, 'hidden md:flex flex-col');
+        expect(auth.socialAboveFieldsDividerLabelKey, 'auth.or_with_email');
+        expect(auth.socialBelowSubmitDividerLabelKey, 'auth.or_with');
+      });
+
       test('leaves the auth screen hooks a host did not set at stock', () {
         MagicStarter.useWindTheme(windTheme);
 

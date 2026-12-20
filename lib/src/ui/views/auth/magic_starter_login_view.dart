@@ -103,7 +103,6 @@ class _MagicStarterLoginViewState
 
   Widget _buildForm({String? errorMessage}) {
     final isLoading = controller.isLoading;
-    final socialAuth = MagicStarter.socialAuth;
 
     final headerSlot = MagicStarter.view.buildSlot(
       'auth.login',
@@ -135,6 +134,10 @@ class _MagicStarterLoginViewState
             className: 'flex flex-col items-stretch',
             children: [
               ?headerSlot,
+
+              // Social login over the fields, which the theme hides unless a
+              // host moves the block here.
+              ?_buildSocialBlock(aboveFields: true),
               _buildIdentityField(),
               const WSpacer(className: 'h-4'),
               WFormInput(
@@ -214,16 +217,9 @@ class _MagicStarterLoginViewState
                 ),
               ],
               ?formFooterSlot,
-              if (MagicStarterConfig.hasSocialLoginFeatures() &&
-                  socialAuth != null) ...[
-                const MSSocialDivider(),
-                MagicStarterSocialButtons(
-                  socialAuth: socialAuth,
-                  onSelected: controller.doSocialSignIn,
-                  isLoading: isLoading,
-                  busyProvider: controller.pendingSocialProvider,
-                ),
-              ],
+
+              // Social login under the submit.
+              ?_buildSocialBlock(aboveFields: false),
               if (MagicStarterConfig.hasRegistrationFeatures()) ...[
                 const WSpacer(className: 'h-6'),
                 WAnchor(
@@ -257,6 +253,43 @@ class _MagicStarterLoginViewState
           ),
         ),
       ),
+    );
+  }
+
+  /// The social sign-in block in one of its two places: the provider buttons
+  /// over a divider [aboveFields], a divider over the buttons under the
+  /// submit. The theme's classes decide which of the two shows, per
+  /// breakpoint. Null while social login is off or no bridge is set.
+  Widget? _buildSocialBlock({required bool aboveFields}) {
+    final socialAuth = MagicStarter.socialAuth;
+    if (!MagicStarterConfig.hasSocialLoginFeatures() || socialAuth == null) {
+      return null;
+    }
+
+    final theme = MagicStarter.authTheme;
+    final buttons = MagicStarterSocialButtons(
+      socialAuth: socialAuth,
+      onSelected: controller.doSocialSignIn,
+      isLoading: controller.isLoading,
+      busyProvider: controller.pendingSocialProvider,
+    );
+
+    if (aboveFields) {
+      return WDiv(
+        className: theme.socialAboveFieldsClassName,
+        children: [
+          buttons,
+          MSSocialDivider(labelKey: theme.socialAboveFieldsDividerLabelKey),
+        ],
+      );
+    }
+
+    return WDiv(
+      className: theme.socialBelowSubmitClassName,
+      children: [
+        MSSocialDivider(labelKey: theme.socialBelowSubmitDividerLabelKey),
+        buttons,
+      ],
     );
   }
 
