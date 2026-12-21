@@ -2481,8 +2481,9 @@ class MagicStarterDeviceTheme {
   /// Null draws `'text-sm text-fg-muted'`.
   final String? factDetailClassName;
 
-  /// The intent of the Approve button. Deny, and the lookup that replaces
-  /// Approve for a code not looked up yet, stay `ButtonIntent.secondary`.
+  /// The intent of the Approve button. The lookup that replaces Approve for a
+  /// code not looked up yet stays `ButtonIntent.secondary`; Deny takes
+  /// [denyButtonIntent].
   ///
   /// Defaults to `ButtonIntent.secondary`, the intent Deny has, so neither
   /// answer reads as the one to pick.
@@ -2544,7 +2545,10 @@ class MagicStarterDeviceTheme {
 
   /// The intent of the code screen's actions ("Sign in with email", "Get a new
   /// code", "Continue as guest"). Continue in the signed-in state stays the
-  /// primary action.
+  /// primary action. The guest button appends
+  /// [MagicStarterAuthTheme.guestButtonClassName] after the intent, so the
+  /// ground and text colours that string names win over the intent's: set
+  /// them there.
   ///
   /// Defaults to `ButtonIntent.secondary`.
   final ButtonIntent actionButtonIntent;
@@ -2553,7 +2557,11 @@ class MagicStarterDeviceTheme {
   /// state, fills the width it is given: the whole column when stacked, an
   /// equal share of the row in [MagicStarterDeviceActionLayout.row]. False
   /// draws each button at its own width, sized by [actionButtonClassName]; a
-  /// stacked column then lines them up at its start.
+  /// stacked column then lines them up at its start. It drops a bare `w-full`
+  /// token from the base classNames of Continue
+  /// ([MagicStarterFormTheme.primaryButtonClassName]) and of the guest button
+  /// ([MagicStarterAuthTheme.guestButtonClassName]) before appending
+  /// [actionButtonClassName]; a prefixed or other width token stays.
   ///
   /// Defaults to `true`.
   final bool actionButtonFill;
@@ -2643,7 +2651,7 @@ class MagicStarterDeviceTheme {
   final String? factIconClassName;
 
   /// A rule between what the device reported and what the server read, as
-  /// `'w-full h-px bg-border'`.
+  /// `'w-full h-px bg-gray-200 dark:bg-gray-700'`.
   ///
   /// Null, the default, draws no rule.
   final String? factDividerClassName;

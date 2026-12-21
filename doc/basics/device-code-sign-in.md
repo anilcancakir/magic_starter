@@ -150,14 +150,14 @@ The TV screen:
 | `qrSizeClassName`, `qrFrameClassName` | The square size of the QR code, and its frame (padding, ground, border, rounding). Keep a light ground and a quiet zone: a camera reads neither an inverted code nor one without margin. |
 | `qrSide` | `MagicStarterDeviceQrSide.start` (default) puts the QR code before the code, left of it beside and above it stacked; `end` puts it after. |
 | `showWaitingLine`, `waitingClassName`, `waitingDotClassName` | "Waiting for approval..." (`magic_starter.device_code.waiting`) with a dot before it, above the countdown. It goes with the code once that is approved, declined or expired. Off by default. |
-| `actionLayout` | `MagicStarterDeviceActionLayout.stacked` (default) or `row`, which gives each action an equal share of one row. |
+| `actionLayout` | `MagicStarterDeviceActionLayout.stacked` (default) or `row`, which gives each action an equal share of one row while `actionButtonFill` is on; with it off, each action keeps its own width in the row. |
 | `showNewCodeWhileWaiting` | **Get a new code** among the actions while the code still waits, not only after it expired or was declined. |
 | `hideGuestButton` | Leaves **Continue as guest** off this screen while `guest_auth` is on; the other guest screens keep it. |
 | `signedInNameClassName`, `signedInEmailClassName` | The name and the email of the signed-in state below, and of the approver's identity block on the approval screen. |
 | `qrCenterIcon`, `qrCenterClassName`, `qrCenterIconClassName` | A glyph over the centre of the QR code, as a brand mark, on a light box (`'p-2 rounded-lg bg-white dark:bg-white'`). Setting it raises the error correction from M to H so a phone still reads the covered modules; keep the mark under a fifth of the code's width. Null by default: the code alone at level M. |
 | `statusLayout` | `MagicStarterDeviceStatusLayout.stacked` (default) puts the countdown under the waiting line; `row` puts both on one row, the countdown taking what the line leaves. |
-| `actionButtonIntent` | The intent of the email, new code and guest actions, `ButtonIntent.secondary` by default. Continue stays the primary action. |
-| `actionButtonFill` | `true` (default) gives each action, and Continue, the whole column or an equal share of the row. `false` draws each at its own width, sized by `actionButtonClassName`, and lines a stacked column up at its start. |
+| `actionButtonIntent` | The intent of the email, new code and guest actions, `ButtonIntent.secondary` by default. Continue stays the primary action. The guest button appends `MagicStarterAuthTheme.guestButtonClassName` after the intent, so the colours that string names win; set them there. |
+| `actionButtonFill` | `true` (default) gives each action, and Continue, the whole column or an equal share of the row. `false` draws each at its own width, sized by `actionButtonClassName`, and lines a stacked column up at its start: a bare `w-full` token is dropped from the Continue (`primaryButtonClassName`) and guest (`guestButtonClassName`) base strings, while a prefixed one (`md:w-full`) or another width (`max-w-full`) stays. |
 | `codeRowGapClassName` | The gap between the QR code and the text column; null draws `gap-6` (`gap-4` on a short window). |
 | `codeColumnClassName` | The width of the text column beside the QR code, as `'w-[420px]'`; null draws `flex-1`. Stacked, the column keeps the card's width. |
 | `headingInCodeColumn` | Moves the heading and subtitle of a waiting code into the text column, above the code, so the QR code beside them runs the card's height; stacked, they go above the QR code. The other states keep them across the card. Off by default. |
@@ -183,14 +183,15 @@ The approval screen:
 | `approveCodeClassName` | The code to compare with the one on the TV. |
 | `factsClassName` | The box around the facts; a ground and padding draw it as a tile. |
 | `factLabelClassName`, `factValueClassName`, `factDetailClassName` | The "reported by the device" marker, the device, and the lines under it (the name it gave, both countries, how long ago). |
-| `approveButtonIntent` | The intent of Approve, `ButtonIntent.secondary` by default like Deny; Deny and the lookup keep the secondary intent. |
+| `approveButtonIntent` | The intent of Approve, `ButtonIntent.secondary` by default like Deny; the lookup keeps the secondary intent, and Deny takes `denyButtonIntent`. |
+| `confirmPromptClassName` | The "Approve only if this code is on your TV" line above the decision; null draws `'text-center font-medium text-fg'`. |
 | `actionButtonClassName` | Classes appended to every action button of both screens: email, new code (while waiting and after a denied, expired or failed code), guest and Continue on the code screen; the lookup, Approve, Deny and Close on the approval screen. A host uses it to size the labels per device (`'tv:text-xl'`). `''` by default, which appends nothing. |
 | `noticeIcon`, `noticeIconClassName` | A glyph before each warning, inside the warning banner (`warningBannerClassName`); it takes the banner's text colour unless the className names one. |
 | `approveDoneTextClassName` | The approved and denied sentences. |
 | `showApproverIdentity`, `approverIdentityClassName`, `identityLabelClassName` | Says who is approving: "Signed in as" (`magic_starter.device_approve.signed_in_as`), the signed-in account's avatar (its photo, or its initial), name and email, above the code field and the facts. Off by default; null classNames draw `'w-full flex flex-col gap-2'` and `'text-xs font-medium text-fg-muted'`. |
 | `warningBannerClassName` | The box of each warning (another network, a code from a link), as an amber banner; null draws `MagicStarterAuthTheme.errorBannerClassName`. The card's error banner keeps the auth one. |
 | `factIcons`, `factIconBoxClassName`, `factIconClassName` | A glyph per `MagicStarterDeviceFact`: `device` beside the whole reported group, `issueCountry`, `approverCountry` and `issued` before their line. `{}` by default; null classNames draw `'shrink-0'` around a `'text-lg text-fg-muted'` glyph. |
-| `factDividerClassName` | A rule between what the device reported and what the server read, as `'w-full h-px bg-border'`. None by default. |
+| `factDividerClassName` | A rule between what the device reported and what the server read, as `'w-full h-px bg-gray-200 dark:bg-gray-700'`. None by default. |
 | `denyButtonIntent` | The intent of Deny, `ButtonIntent.secondary` by default (`ButtonIntent.ghost` for a quiet one). |
 | `decisionLayout`, `decisionRowBreakpoint` | `MagicStarterDeviceDecisionLayout.stacked` (default) or `row`, which gives Approve and Deny an equal share of one row; with a breakpoint name (`'md'`) the row starts there and the buttons stay stacked below. |
 | `codeFieldClassName` | The field the code is typed into, as a large centred monospaced code; null draws `MagicStarterFormTheme.inputClassName`. |
