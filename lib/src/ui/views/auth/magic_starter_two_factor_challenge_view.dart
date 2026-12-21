@@ -115,7 +115,7 @@ class _MagicStarterTwoFactorChallengeViewState
                 ? trans('auth.recovery_code')
                 : trans('auth.authentication_code'),
             placeholder: _useRecoveryCode ? 'xxxxx-xxxxx' : '123456',
-            className: MagicStarter.formTheme.inputClassName,
+            className: MagicStarter.formTheme.authInputClassName,
             placeholderClassName: MagicStarter.formTheme.placeholderClassName,
             labelClassName: MagicStarter.formTheme.labelClassName,
           ),

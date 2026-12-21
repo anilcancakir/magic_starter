@@ -161,7 +161,7 @@ On success the controller keeps the address as `resetLinkEmail`, starts `resendC
 - `auth.reset_link_sent_to` and the address masked by `magicStarterMaskEmail` (`alice@example.com` reads `a***@example.com`: the first character, three stars whatever the length, the whole domain; a value without a local part or an `@` reads `***`);
 - `auth.reset_link_expires` with `:minutes` from `magic_starter.password_reset.link_expires_minutes` (default `60`, Laravel's `auth.passwords.users.expire`);
 - `auth.reset_link_junk_hint`;
-- a primary "Back to Sign In" button (`auth.back_to_login`) to `routes.login`;
+- a primary "Back to Sign In" button (`auth.back_to_login`) to `routes.login`, which takes focus when the page shows so a TV remote has a stop;
 - a ghost resend button reading `auth.resend_reset_link_in` with `:time` as `m:ss` while the countdown runs, and `auth.resend_reset_link` once it reaches zero.
 
 The countdown starts from `magic_starter.password_reset.resend_seconds` (default `60`, Laravel's `auth.passwords.users.throttle`): inside that window the password broker sends no second link while `magic-starter-laravel` still answers 200, so a shorter wait would offer a resend that never arrives. A resend calls `doForgotPassword` again with the same address and restarts the countdown. A refused resend (the `429` of the `magic-starter-auth-password-reset` limiter, or a `422`) keeps the sent page and shows the message in the card's error banner, as the form does. The `footer` slot renders on both the form and the sent page. Leaving the page calls `forgetResetLink()`, which drops the address and stops the countdown, so the next visit opens on the form. The address is never logged.
@@ -253,7 +253,7 @@ await MagicStarterAuthController.instance.doResetPassword(
 );
 ```
 
-On success, the controller sets success state. The view should display a confirmation and provide a link back to login.
+On success, the controller sets success state and the view turns into a confirmation: the success mark, the `auth.password_reset_success` message and a link back to login, without the form's title and subtitle. The link takes focus when the page shows, so a TV remote has a stop to press Select on.
 
 <a name="two-factor-authentication"></a>
 ## Two-Factor Authentication

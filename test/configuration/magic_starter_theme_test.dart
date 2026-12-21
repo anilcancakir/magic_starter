@@ -65,9 +65,25 @@ void main() {
           isTrue,
         );
       });
+
+      test('inputFocusClassName is empty, so a field keeps today\'s look', () {
+        const theme = MagicStarterFormTheme();
+
+        expect(theme.inputFocusClassName, isEmpty);
+        expect(theme.authInputClassName, theme.inputClassName);
+      });
     });
 
     group('custom overrides', () {
+      test('authInputClassName appends inputFocusClassName to the input', () {
+        const theme = MagicStarterFormTheme(
+          inputClassName: 'custom-input',
+          inputFocusClassName: 'focus:ring-2',
+        );
+
+        expect(theme.authInputClassName, 'custom-input focus:ring-2');
+      });
+
       test('accepts custom inputClassName', () {
         const theme = MagicStarterFormTheme(inputClassName: 'custom-input');
 
@@ -1172,6 +1188,11 @@ void main() {
         (t) => t.focusRingClassName,
         (t) => t.copyWith(focusRingClassName: 'changed'),
       ),
+      field<MagicStarterFormTheme>(
+        'inputFocusClassName',
+        (t) => t.inputFocusClassName,
+        (t) => t.copyWith(inputFocusClassName: 'changed'),
+      ),
     ];
 
     const distinctForm = MagicStarterFormTheme(
@@ -1184,6 +1205,7 @@ void main() {
       linkClassName: 'form-link',
       checkboxLabelClassName: 'form-checkbox-label',
       focusRingClassName: 'form-focus-ring',
+      inputFocusClassName: 'form-input-focus',
     );
 
     final modalFields = [

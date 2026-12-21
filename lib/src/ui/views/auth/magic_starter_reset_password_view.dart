@@ -90,9 +90,8 @@ class _MagicStarterResetPasswordViewState
       context,
     );
 
+    // The result carries no form heading: the mark and the message are the page.
     return MagicStarterAuthFormCard(
-      title: trans('auth.reset_password_title'),
-      subtitle: trans('auth.reset_password_subtitle'),
       child: WDiv(
         className: 'flex flex-col items-center gap-4',
         children: [
@@ -110,6 +109,9 @@ class _MagicStarterResetPasswordViewState
           const WSpacer(className: 'h-2'),
           WAnchor(
             onTap: () => MagicRoute.to('/auth/login'),
+            // The only control on the page: a remote has nothing focused until
+            // an arrow key otherwise.
+            autofocus: true,
             child: WDiv(
               className: MagicStarter.formTheme.focusRingClassName,
               child: WText(
@@ -164,7 +166,7 @@ class _MagicStarterResetPasswordViewState
                 placeholder: trans('fields.email_placeholder'),
                 type: InputType.email,
                 validator: rules([Required(), Email()], field: 'email'),
-                className: MagicStarter.formTheme.inputClassName,
+                className: MagicStarter.formTheme.authInputClassName,
                 placeholderClassName:
                     MagicStarter.formTheme.placeholderClassName,
                 labelClassName: MagicStarter.formTheme.labelClassName,
@@ -184,7 +186,7 @@ class _MagicStarterResetPasswordViewState
                   onToggle: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
                 ),
-                className: MagicStarter.formTheme.inputClassName,
+                className: MagicStarter.formTheme.authInputClassName,
                 placeholderClassName:
                     MagicStarter.formTheme.placeholderClassName,
                 labelClassName: MagicStarter.formTheme.labelClassName,
@@ -207,7 +209,7 @@ class _MagicStarterResetPasswordViewState
                     () => _obscureConfirmation = !_obscureConfirmation,
                   ),
                 ),
-                className: MagicStarter.formTheme.inputClassName,
+                className: MagicStarter.formTheme.authInputClassName,
                 placeholderClassName:
                     MagicStarter.formTheme.placeholderClassName,
                 labelClassName: MagicStarter.formTheme.labelClassName,
