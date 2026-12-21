@@ -274,6 +274,18 @@ void main() {
       expect(feed.minimumAndroidBuild, isNull);
     });
 
+    test('reads each platform minimum on its own', () {
+      final feed = MagicStarterReleaseFeed.fromJson(<String, dynamic>{
+        'data': <dynamic>[],
+        'meta': <String, dynamic>{
+          'minimum_build': <String, dynamic>{'ios': null, 'android': 230},
+        },
+      });
+
+      expect(feed.minimumIosBuild, isNull);
+      expect(feed.minimumAndroidBuild, 230);
+    });
+
     test('reads a backend without minimum_build as no minimum', () {
       final feed = MagicStarterReleaseFeed.fromJson(<String, dynamic>{
         'data': <dynamic>[],
