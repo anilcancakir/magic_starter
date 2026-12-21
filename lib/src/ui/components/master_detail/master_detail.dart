@@ -32,9 +32,10 @@ import 'master_detail.recipe.dart';
 /// page. Given a bounded height, as `MSPageScaffold(scrollable: false)` hands
 /// its last section, nothing above scrolls, so each column scrolls on its own
 /// and fills that height: a list row brought into focus scrolls the list,
-/// not the detail. Below the breakpoint the one column shown scrolls itself
-/// there. Each column keeps its scroll offset when the selection changes, as
-/// the page scroll does: the widget lays out and never learns what changed.
+/// not the detail. Side by side, each column keeps its scroll offset when the
+/// selection changes, as the page scroll does. Below the breakpoint the one
+/// column shown scrolls itself there, and switching between the list and the
+/// detail starts at the top, as a pushed page would.
 ///
 /// ### Example: both columns scroll with the page
 /// ```dart
