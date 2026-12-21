@@ -2584,8 +2584,8 @@ class MagicStarterDeviceTheme {
   /// Null draws `'w-full flex flex-col items-center gap-4'`.
   final String? signedInClassName;
 
-  /// Whether the signed-in state draws the account's avatar (its initial)
-  /// beside its name and email.
+  /// Whether the signed-in state draws the account's avatar (its photo, or
+  /// its initial when it has none) beside its name and email.
   ///
   /// Defaults to `false`.
   final bool showSignedInAvatar;
