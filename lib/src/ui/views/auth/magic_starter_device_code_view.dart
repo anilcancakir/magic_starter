@@ -300,7 +300,9 @@ class _MagicStarterDeviceCodeViewState
             onPressed: controller.continueSignIn,
             autofocus: true,
             size: ButtonSize.lg,
-            className: MagicStarter.formTheme.primaryButtonClassName,
+            className: _withActionClass(
+              MagicStarter.formTheme.primaryButtonClassName,
+            ),
             child: WText(
               trans('magic_starter.device_code.continue_button'),
               className: 'text-center',
@@ -318,7 +320,7 @@ class _MagicStarterDeviceCodeViewState
         onPressed: controller.useEmail,
         intent: ButtonIntent.secondary,
         size: ButtonSize.lg,
-        className: 'w-full',
+        className: _withActionClass('w-full'),
         child: WText(
           trans('magic_starter.device_code.email_button'),
           className: 'text-center',
@@ -330,7 +332,7 @@ class _MagicStarterDeviceCodeViewState
           onPressed: controller.start,
           intent: ButtonIntent.secondary,
           size: ButtonSize.lg,
-          className: 'w-full',
+          className: _withActionClass('w-full'),
           child: WText(
             trans('magic_starter.device_code.new_code_button'),
             className: 'text-center',
@@ -341,7 +343,9 @@ class _MagicStarterDeviceCodeViewState
           onPressed: MagicStarterGuestAuthController.instance.doGuestLogin,
           intent: ButtonIntent.secondary,
           size: ButtonSize.md,
-          className: MagicStarter.authTheme.guestButtonClassName,
+          className: _withActionClass(
+            MagicStarter.authTheme.guestButtonClassName,
+          ),
           child: WText(
             trans('magic_starter.auth.continue_as_guest'),
             className: 'text-center',
@@ -362,6 +366,12 @@ class _MagicStarterDeviceCodeViewState
             ]
           : actions,
     );
+  }
+
+  /// [base] with the device theme's action className appended, or [base]
+  /// itself when the theme sets none.
+  String _withActionClass(String base) {
+    return '$base ${MagicStarter.deviceTheme.actionButtonClassName}'.trim();
   }
 
   /// [seconds] as `m:ss`.

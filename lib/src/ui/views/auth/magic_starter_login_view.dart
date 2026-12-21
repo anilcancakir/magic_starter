@@ -195,7 +195,9 @@ class _MagicStarterLoginViewState
                 isLoading: isLoading,
                 onPressed: _submit,
                 size: ButtonSize.lg,
-                className: MagicStarter.formTheme.primaryButtonClassName,
+                className:
+                    MagicStarter.authTheme.submitButtonClassName ??
+                    MagicStarter.formTheme.primaryButtonClassName,
                 child: WText(
                   trans('auth.login_title'),
                   className: 'text-center',

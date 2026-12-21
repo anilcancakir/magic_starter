@@ -513,6 +513,7 @@ void main() {
       expect(approve.intent, deny.intent);
       expect(approve.size, deny.size);
       expect(approve.className, deny.className);
+      expect(approve.className, 'w-full');
       expect(approve.size, ButtonSize.lg);
     });
 
@@ -812,6 +813,47 @@ void main() {
       expect(
         widgetOf('magic_starter.device_approve.deny_button').intent,
         ButtonIntent.secondary,
+      );
+    });
+
+    testWidgets('appends its action className to Approve and Deny', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(actionButtonClassName: 'device-action'),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+
+      for (final String key in [
+        'magic_starter.device_approve.approve_button',
+        'magic_starter.device_approve.deny_button',
+      ]) {
+        expect(
+          tester.widget<MSButton>(button(key)).className,
+          'w-full device-action',
+          reason: key,
+        );
+      }
+    });
+
+    testWidgets('appends its action className to the lookup that replaces '
+        'Approve', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(actionButtonClassName: 'device-action'),
+      );
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+      await tester.enterText(find.byType(EditableText), 'npqr-stvw');
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<MSButton>(
+              button('magic_starter.device_approve.lookup_button'),
+            )
+            .className,
+        'w-full device-action',
       );
     });
 

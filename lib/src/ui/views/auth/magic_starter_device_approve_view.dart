@@ -217,7 +217,8 @@ class _MagicStarterDeviceApproveViewState
       isLoading: isLoading,
       intent: intent,
       size: ButtonSize.lg,
-      className: 'w-full',
+      className: 'w-full ${MagicStarter.deviceTheme.actionButtonClassName}'
+          .trim(),
       child: WText(trans(labelKey), className: 'text-center'),
     );
   }

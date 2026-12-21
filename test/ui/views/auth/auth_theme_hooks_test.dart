@@ -386,6 +386,39 @@ void main() {
     }
   });
 
+  group('login submit button', () {
+    setUp(setUpApp);
+
+    testWidgets('falls back to the form theme primary button', (tester) async {
+      MagicStarter.useFormTheme(
+        const MagicStarterFormTheme(primaryButtonClassName: 'host-primary'),
+      );
+
+      await mount(tester, const MagicStarterLoginView());
+
+      expect(
+        tester.widget<MSButton>(submitOf('auth.login_title')).className,
+        'host-primary',
+      );
+    });
+
+    testWidgets('draws the host submit className', (tester) async {
+      MagicStarter.useFormTheme(
+        const MagicStarterFormTheme(primaryButtonClassName: 'host-primary'),
+      );
+      MagicStarter.useAuthTheme(
+        const MagicStarterAuthTheme(submitButtonClassName: 'tv:text-xl'),
+      );
+
+      await mount(tester, const MagicStarterLoginView(), television: true);
+
+      expect(
+        tester.widget<MSButton>(submitOf('auth.login_title')).className,
+        'tv:text-xl',
+      );
+    });
+  });
+
   group('register fields', () {
     setUp(setUpApp);
 

@@ -2469,6 +2469,17 @@ class MagicStarterDeviceTheme {
   /// Null draws `'text-center text-fg'`.
   final String? approveDoneTextClassName;
 
+  /// Classes appended to the className of every action button of the code
+  /// screen (sign in with email, a new code, continue as guest, and Continue in
+  /// the signed-in state) and of the approval screen (Approve, Deny and the
+  /// lookup that replaces Approve). A host sizes a label per device here, as
+  /// `'tv:text-xl'`.
+  ///
+  /// Each button keeps its own intent, size and base className.
+  ///
+  /// Defaults to `''`, which appends nothing.
+  final String actionButtonClassName;
+
   const MagicStarterDeviceTheme({
     this.codeTitleClassName,
     this.codeClassName,
@@ -2498,6 +2509,7 @@ class MagicStarterDeviceTheme {
     this.noticeIcon,
     this.noticeIconClassName,
     this.approveDoneTextClassName,
+    this.actionButtonClassName = '',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2535,6 +2547,7 @@ class MagicStarterDeviceTheme {
     IconData? noticeIcon,
     String? noticeIconClassName,
     String? approveDoneTextClassName,
+    String? actionButtonClassName,
   }) {
     return MagicStarterDeviceTheme(
       codeTitleClassName: codeTitleClassName ?? this.codeTitleClassName,
@@ -2570,6 +2583,8 @@ class MagicStarterDeviceTheme {
       noticeIconClassName: noticeIconClassName ?? this.noticeIconClassName,
       approveDoneTextClassName:
           approveDoneTextClassName ?? this.approveDoneTextClassName,
+      actionButtonClassName:
+          actionButtonClassName ?? this.actionButtonClassName,
     );
   }
 }

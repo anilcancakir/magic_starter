@@ -2405,6 +2405,11 @@ void main() {
             (t) => t.approveDoneTextClassName,
             (t) => t.copyWith(approveDoneTextClassName: 'changed'),
           ),
+          field(
+            'actionButtonClassName',
+            (t) => t.actionButtonClassName,
+            (t) => t.copyWith(actionButtonClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterDeviceTheme(
           codeTitleClassName: 'device-code-title',
@@ -2435,6 +2440,7 @@ void main() {
           noticeIcon: Icons.info_outline,
           noticeIconClassName: 'device-notice-icon',
           approveDoneTextClassName: 'device-approve-done-text',
+          actionButtonClassName: 'device-action',
         ),
         defaults: const MagicStarterDeviceTheme(),
         copy: (t) => t.copyWith(),
@@ -2442,6 +2448,10 @@ void main() {
 
       test('the notice icon className is null by default, like the others', () {
         expect(const MagicStarterDeviceTheme().noticeIconClassName, isNull);
+      });
+
+      test('the action className is empty by default', () {
+        expect(const MagicStarterDeviceTheme().actionButtonClassName, '');
       });
     });
 

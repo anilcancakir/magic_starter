@@ -1405,5 +1405,6 @@ MagicStarterDeviceTheme _mergeDevice(_WindMerge<MagicStarterDeviceTheme> m) {
     noticeIcon: m.pick((t) => t.noticeIcon),
     noticeIconClassName: m.pick((t) => t.noticeIconClassName),
     approveDoneTextClassName: m.pick((t) => t.approveDoneTextClassName),
+    actionButtonClassName: m.pick((t) => t.actionButtonClassName),
   );
 }
