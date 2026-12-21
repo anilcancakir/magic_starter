@@ -116,6 +116,29 @@ void main() {
       expect(Auth.check(), isFalse);
     });
 
+    for (final (String shape, Map<String, dynamic> body) in [
+      ('no token', {'two_factor': true}),
+      ('an empty token', {'two_factor': true, 'two_factor_token': ''}),
+      ('a numeric token', {'two_factor': true, 'two_factor_token': 123}),
+      (
+        'a nested answer with a numeric token',
+        {
+          'data': {'two_factor': true, 'two_factor_token': 123},
+        },
+      ),
+    ]) {
+      test('a two-factor answer with $shape concludes nothing', () async {
+        // The challenge cannot be answered without the token, so opening it
+        // would strand the user on a form that always fails.
+        final concluded = await _TestHost().completeSignIn(
+          body,
+          navigate: false,
+        );
+
+        expect(concluded, isFalse);
+      });
+    }
+
     test('a two-factor answer saves no credentials', () async {
       final events = <String>[];
       recordAutofillCalls(events);

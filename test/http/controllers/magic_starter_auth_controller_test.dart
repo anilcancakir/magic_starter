@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -350,6 +353,252 @@ void main() {
 
         // Only one call should have gone through.
         expect(controller.isSuccess, isTrue);
+      });
+
+      group('lastLoginFailure', () {
+        Map<String, dynamic> session() => {
+          'data': {
+            'token': 'tok',
+            'user': {'id': 1, 'name': 'Alice'},
+          },
+        };
+
+        test('is null before any attempt', () {
+          expect(controller.lastLoginFailure, isNull);
+        });
+
+        test(
+          '401 is credentials, already set when the error notifies',
+          () async {
+            mockDriver.mockResponse(
+              statusCode: 401,
+              data: {'message': 'Invalid credentials'},
+            );
+            MagicStarterLoginFailure? seenByListener;
+            controller.addListener(() {
+              if (controller.isError) {
+                seenByListener = controller.lastLoginFailure;
+              }
+            });
+
+            await controller.doLogin(email: 'a@b.com', password: 'wrong');
+
+            expect(controller.isError, isTrue);
+            expect(
+              controller.lastLoginFailure,
+              MagicStarterLoginFailure.credentials,
+            );
+            expect(seenByListener, MagicStarterLoginFailure.credentials);
+          },
+        );
+
+        test('422 is validation', () async {
+          mockDriver.mockResponse(
+            statusCode: 422,
+            data: {
+              'message': 'Invalid',
+              'errors': {
+                'email': ['The email is invalid.'],
+              },
+            },
+          );
+
+          await controller.doLogin(email: 'bad', password: 'secret');
+
+          expect(
+            controller.lastLoginFailure,
+            MagicStarterLoginFailure.validation,
+          );
+        });
+
+        test('an empty password is validation, before any request', () async {
+          await controller.doLogin(email: 'a@b.com', password: '');
+
+          expect(controller.isError, isTrue);
+          expect(
+            controller.lastLoginFailure,
+            MagicStarterLoginFailure.validation,
+          );
+          expect(mockDriver.lastUrl, isNull);
+        });
+
+        test(
+          'no email and no phone is validation, before any request',
+          () async {
+            await controller.doLogin(password: 'secret');
+
+            expect(controller.isError, isTrue);
+            expect(
+              controller.lastLoginFailure,
+              MagicStarterLoginFailure.validation,
+            );
+            expect(mockDriver.lastUrl, isNull);
+          },
+        );
+
+        test('429 is throttled', () async {
+          mockDriver.mockResponse(
+            statusCode: 429,
+            data: {'message': 'Too many attempts'},
+          );
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(
+            controller.lastLoginFailure,
+            MagicStarterLoginFailure.throttled,
+          );
+        });
+
+        test('500 is server', () async {
+          mockDriver.mockResponse(
+            statusCode: 500,
+            data: {'message': 'Server error'},
+          );
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.lastLoginFailure, MagicStarterLoginFailure.server);
+        });
+
+        test('403 is server, not credentials', () async {
+          mockDriver.mockResponse(
+            statusCode: 403,
+            data: {'message': 'Forbidden'},
+          );
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.lastLoginFailure, MagicStarterLoginFailure.server);
+        });
+
+        test('status 0 (no answer from the server) is network', () async {
+          // The Dio driver turns an offline device or a Dio timeout into a
+          // response with status 0 instead of throwing.
+          mockDriver.mockResponse(statusCode: 0, data: {});
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.lastLoginFailure, MagicStarterLoginFailure.network);
+        });
+
+        test('a 2xx the client cannot use is server', () async {
+          mockDriver.mockResponse(statusCode: 200, data: {'unexpected': true});
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.isError, isTrue);
+          expect(controller.lastLoginFailure, MagicStarterLoginFailure.server);
+        });
+
+        for (final (String shape, Object body) in <(String, Object)>[
+          ('a list body', <Object>[1, 2]),
+          ('a string body', 'ok'),
+          ('a data that is no map', {'data': 'ok'}),
+          (
+            'a token that is no string',
+            {
+              'data': {
+                'token': 123,
+                'user': {'id': 1},
+              },
+            },
+          ),
+          (
+            'an empty token',
+            {
+              'data': {
+                'token': '',
+                'user': {'id': 1},
+              },
+            },
+          ),
+          (
+            'a user that is no map',
+            {
+              'data': {'token': 'abc', 'user': 'me'},
+            },
+          ),
+        ]) {
+          test('a 2xx with $shape is server, not unexpected', () async {
+            mockDriver.mockResponse(statusCode: 200, data: body);
+
+            await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+            expect(controller.isError, isTrue);
+            expect(
+              controller.lastLoginFailure,
+              MagicStarterLoginFailure.server,
+            );
+          });
+        }
+
+        test('a 401 whose error body cannot be formatted stays credentials', () async {
+          // handleApiError reads `message` as a String; a malformed one throws
+          // after the status was already classified.
+          mockDriver.mockResponse(statusCode: 401, data: {'message': 123});
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(
+            controller.lastLoginFailure,
+            MagicStarterLoginFailure.credentials,
+          );
+        });
+
+        test('a timeout is timeout', () async {
+          mockDriver.nextError = TimeoutException('too slow');
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.isError, isTrue);
+          expect(controller.lastLoginFailure, MagicStarterLoginFailure.timeout);
+        });
+
+        test('a socket failure is network', () async {
+          mockDriver.nextError = const SocketException('unreachable');
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.isError, isTrue);
+          expect(controller.lastLoginFailure, MagicStarterLoginFailure.network);
+        });
+
+        test('any other throw is unexpected', () async {
+          mockDriver.nextError = StateError('boom');
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.isError, isTrue);
+          expect(
+            controller.lastLoginFailure,
+            MagicStarterLoginFailure.unexpected,
+          );
+        });
+
+        test('a successful login leaves it null', () async {
+          mockDriver.mockResponse(statusCode: 200, data: session());
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.isSuccess, isTrue);
+          expect(controller.lastLoginFailure, isNull);
+        });
+
+        test('a second attempt resets it', () async {
+          mockDriver.mockResponse(statusCode: 401, data: {'message': 'No'});
+          await controller.doLogin(email: 'a@b.com', password: 'wrong');
+          expect(
+            controller.lastLoginFailure,
+            MagicStarterLoginFailure.credentials,
+          );
+
+          mockDriver.mockResponse(statusCode: 200, data: session());
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.isSuccess, isTrue);
+          expect(controller.lastLoginFailure, isNull);
+        });
       });
     });
 

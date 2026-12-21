@@ -473,6 +473,59 @@ void main() {
       expect(MagicRouter.instance.pullIntendedUrl(), '/monitors/42');
     });
 
+    for (final (String shape, Object? token) in <(String, Object?)>[
+      ('no challenge token', null),
+      ('an empty challenge token', ''),
+      ('a numeric challenge token', 123),
+    ]) {
+      test(
+        'a two-factor answer with $shape is refused before any sign-out',
+        () async {
+          // The challenge could not be answered, so confirming it would sign
+          // the visitor out for nothing.
+          arrange(
+            answer: Http.response({
+              'two_factor': true,
+              'two_factor_token': ?token,
+              'data': {'next': '/monitors/42'},
+            }),
+          );
+          signInBob();
+
+          await controller.handOff(code: _code);
+
+          expect(controller.isConfirming, isFalse);
+          expect(signOuts, 0);
+          expect(Auth.user<Authenticatable>()?.authIdentifier, 'user-bob');
+        },
+      );
+    }
+
+    for (final (String shape, Map<String, dynamic> body) in [
+      (
+        'a session with an empty token',
+        {
+          'data': {..._session()['data'] as Map<String, dynamic>, 'token': ''},
+        },
+      ),
+      (
+        'an unusable challenge next to session data',
+        {..._session(), 'two_factor': true, 'two_factor_token': ''},
+      ),
+    ]) {
+      test('$shape is refused before any sign-out, as completion would refuse '
+          'it', () async {
+        arrange(answer: Http.response(body));
+        signInBob();
+
+        await controller.handOff(code: _code);
+
+        expect(controller.isConfirming, isFalse);
+        expect(signOuts, 0);
+        expect(Auth.user<Authenticatable>()?.authIdentifier, 'user-bob');
+      });
+    }
+
     test('a refused code leaves the session untouched', () async {
       arrange(answer: _expired());
       signInBob();
