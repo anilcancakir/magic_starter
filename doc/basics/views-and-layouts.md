@@ -510,11 +510,15 @@ MSPageScaffold(
   children: [
     MSMasterDetail(
       master: StockList(selectedId: productId),
-      detail: productId == null ? null : ProductDetail(id: productId),
+      detail: productId == null
+          ? null
+          : ProductDetail(key: ValueKey(productId), id: productId),
     ),
   ],
 )
 ```
+
+Key the detail per item, as above: side by side, the list keeps its scroll offset when the selection changes, and the detail column opens at its top whenever the detail's `key` changes, as Mail does. A detail with no key counts as one item and keeps its offset while it rebuilds.
 
 Pass the same `breakpoint` to both calls when the master-detail does not split at `lg`. The scaffold's bottom padding still sits under the columns; `containerClassName: 'pb-0'` drops it.
 

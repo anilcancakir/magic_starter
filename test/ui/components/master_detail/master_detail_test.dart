@@ -362,6 +362,122 @@ void main() {
       expect(positionOf(tester, masterKey).pixels, offset);
     });
 
+    group('a new selection side by side', () {
+      Widget page(Widget detail, {Key? key}) {
+        return bounded(
+          MSMasterDetail(
+            key: key,
+            master: rows(masterKey, 'row'),
+            detail: detail,
+          ),
+        );
+      }
+
+      // Scrolls the list and then the detail, returning the list's offset.
+      Future<double> scrollBoth(
+        WidgetTester tester,
+        Key detail,
+        String label,
+      ) async {
+        await tester.drag(find.text('row 2'), const Offset(0, -600));
+        await tester.pumpAndSettle();
+        await tester.drag(find.text('$label 2'), const Offset(0, -400));
+        await tester.pumpAndSettle();
+        expect(positionOf(tester, detail).pixels, greaterThan(0));
+
+        return positionOf(tester, masterKey).pixels;
+      }
+
+      testWidgets('opens a differently keyed detail at its top', (
+        tester,
+      ) async {
+        setWidth(tester, 1440);
+        const Key itemA = Key('item-a');
+        const Key itemB = Key('item-b');
+
+        await tester.pumpWidget(page(rows(itemA, 'a')));
+        final double masterOffset = await scrollBoth(tester, itemA, 'a');
+        expect(masterOffset, greaterThan(0));
+
+        await tester.pumpWidget(page(rows(itemB, 'b')));
+
+        expect(find.text('b 0'), findsOneWidget);
+        expect(positionOf(tester, itemB).pixels, 0);
+        expect(positionOf(tester, masterKey).pixels, masterOffset);
+      });
+
+      testWidgets('opens at its top under a PageStorageKey ancestor', (
+        tester,
+      ) async {
+        setWidth(tester, 1440);
+        const Key itemA = Key('item-a');
+        const Key itemB = Key('item-b');
+        const Key stored = PageStorageKey<String>('pane');
+
+        await tester.pumpWidget(page(rows(itemA, 'a'), key: stored));
+        final double masterOffset = await scrollBoth(tester, itemA, 'a');
+        expect(positionOf(tester, itemA).pixels, 400);
+
+        await tester.pumpWidget(page(rows(itemB, 'b'), key: stored));
+        await tester.pumpAndSettle();
+
+        expect(positionOf(tester, itemB).pixels, 0);
+        expect(positionOf(tester, masterKey).pixels, masterOffset);
+      });
+
+      testWidgets('keeps the offset when the same item rebuilds', (
+        tester,
+      ) async {
+        setWidth(tester, 1440);
+        const Key itemA = Key('item-a');
+
+        await tester.pumpWidget(page(rows(itemA, 'a')));
+        await scrollBoth(tester, itemA, 'a');
+        final double detailOffset = positionOf(tester, itemA).pixels;
+
+        await tester.pumpWidget(page(rows(itemA, 'a')));
+
+        expect(positionOf(tester, itemA).pixels, detailOffset);
+      });
+
+      testWidgets('keeps the offset for a detail that carries no key', (
+        tester,
+      ) async {
+        setWidth(tester, 1440);
+
+        Widget unkeyed(String label) {
+          return page(
+            Column(
+              children: <Widget>[
+                for (int i = 0; i < 30; i++)
+                  SizedBox(height: 80, child: Text('$label $i')),
+              ],
+            ),
+          );
+        }
+
+        await tester.pumpWidget(unkeyed('a'));
+        await tester.drag(find.text('a 2'), const Offset(0, -400));
+        await tester.pumpAndSettle();
+        final Finder scrollable = find.descendant(
+          of: find.byType(MSMasterDetail),
+          matching: find.byType(Scrollable),
+        );
+        final double offset = tester
+            .state<ScrollableState>(scrollable.last)
+            .position
+            .pixels;
+        expect(offset, greaterThan(0));
+
+        await tester.pumpWidget(unkeyed('b'));
+
+        expect(
+          tester.state<ScrollableState>(scrollable.last).position.pixels,
+          offset,
+        );
+      });
+    });
+
     testWidgets('Tab into a row below the fold scrolls the list only', (
       tester,
     ) async {
