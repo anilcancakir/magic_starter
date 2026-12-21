@@ -491,6 +491,39 @@ void main() {
           expect(controller.lastLoginFailure, MagicStarterLoginFailure.server);
         });
 
+        for (final (String shape, Object body) in <(String, Object)>[
+          ('a list body', <Object>[1, 2]),
+          ('a string body', 'ok'),
+          ('a data that is no map', {'data': 'ok'}),
+          (
+            'a token that is no string',
+            {
+              'data': {
+                'token': 123,
+                'user': {'id': 1},
+              },
+            },
+          ),
+          (
+            'a user that is no map',
+            {
+              'data': {'token': 'abc', 'user': 'me'},
+            },
+          ),
+        ]) {
+          test('a 2xx with $shape is server, not unexpected', () async {
+            mockDriver.mockResponse(statusCode: 200, data: body);
+
+            await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+            expect(controller.isError, isTrue);
+            expect(
+              controller.lastLoginFailure,
+              MagicStarterLoginFailure.server,
+            );
+          });
+        }
+
         test('a timeout is timeout', () async {
           mockDriver.nextError = TimeoutException('too slow');
 

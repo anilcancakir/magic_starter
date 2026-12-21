@@ -31,20 +31,32 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// saving. A two-factor answer carries no session and opens its challenge
   /// either way.
   ///
-  /// Returns `false` when [body] is neither, leaving the caller to report it;
-  /// the caller also owns its controller state.
+  /// Returns `false` when [body] is neither, including a body whose fields
+  /// have the wrong type (a list, a numeric token), leaving the caller to
+  /// report it as a server answer it cannot use; the caller also owns its
+  /// controller state.
   Future<bool> completeSignIn(
-    Map<String, dynamic>? body, {
+    Object? body, {
     bool navigate = true,
     bool saveCredentials = false,
   }) async {
-    final data = body?['data'] as Map<String, dynamic>?;
+    final Map<String, dynamic>? top = body is Map<String, dynamic>
+        ? body
+        : null;
+    final Object? nested = top?['data'];
+    final Map<String, dynamic>? data = nested is Map<String, dynamic>
+        ? nested
+        : null;
 
     // 1. A confirmed second factor: the challenge, never a session.
-    if (body?['two_factor'] == true || data?['two_factor'] == true) {
-      final twoFactorToken =
-          body?['two_factor_token'] as String? ??
-          data?['two_factor_token'] as String?;
+    if (top?['two_factor'] == true || data?['two_factor'] == true) {
+      final Object? topToken = top?['two_factor_token'];
+      final Object? dataToken = data?['two_factor_token'];
+      final String? twoFactorToken = topToken is String
+          ? topToken
+          : dataToken is String
+          ? dataToken
+          : null;
       navigateTo(
         MagicStarterConfig.twoFactorChallengeRoute(),
         query: twoFactorToken != null
@@ -55,9 +67,9 @@ mixin CompletesSignIn on NavigatesRoutes {
       return true;
     }
 
-    final token = data?['token'] as String?;
-    final userData = data?['user'] as Map<String, dynamic>?;
-    if (token == null || userData == null) {
+    final Object? token = data?['token'];
+    final Object? userData = data?['user'];
+    if (token is! String || userData is! Map<String, dynamic>) {
       return false;
     }
 

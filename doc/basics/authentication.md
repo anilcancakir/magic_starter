@@ -100,9 +100,13 @@ switch (controller.lastLoginFailure) {
   case MagicStarterLoginFailure.credentials:
     // The email or password did not match: say so under the password field.
     passwordError = trans('auth.login_failed');
+  case MagicStarterLoginFailure.validation:
+    // The field errors are already on the form (`controller.firstError`).
+    break;
   default:
-    // A server, throttling or device failure says nothing about the password.
-    showBanner(controller.firstError);
+    // A server, throttling or device failure says nothing about the password;
+    // its sentence is the state error, not a field error.
+    showBanner(controller.rxStatus.message);
 }
 ```
 

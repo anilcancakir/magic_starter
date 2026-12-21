@@ -162,10 +162,7 @@ class MagicStarterAuthController extends MagicController
       }
 
       // 2. A challenge or a session; both conclude through one path.
-      if (!await completeSignIn(
-        response.data as Map<String, dynamic>?,
-        saveCredentials: true,
-      )) {
+      if (!await completeSignIn(response.data, saveCredentials: true)) {
         _lastLoginFailure = MagicStarterLoginFailure.server;
         setError(trans('auth.invalid_response'));
         return;
@@ -577,7 +574,7 @@ class MagicStarterAuthController extends MagicController
 
       // 1. The session concludes like any other sign-in, cancelled deletion
       //    included.
-      if (!await completeSignIn(response.data as Map<String, dynamic>?)) {
+      if (!await completeSignIn(response.data)) {
         setError(trans('auth.challenge_failed'));
         return;
       }
