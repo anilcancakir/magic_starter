@@ -505,6 +505,15 @@ void main() {
             },
           ),
           (
+            'an empty token',
+            {
+              'data': {
+                'token': '',
+                'user': {'id': 1},
+              },
+            },
+          ),
+          (
             'a user that is no map',
             {
               'data': {'token': 'abc', 'user': 'me'},
@@ -523,6 +532,19 @@ void main() {
             );
           });
         }
+
+        test('a 401 whose error body cannot be formatted stays credentials', () async {
+          // handleApiError reads `message` as a String; a malformed one throws
+          // after the status was already classified.
+          mockDriver.mockResponse(statusCode: 401, data: {'message': 123});
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(
+            controller.lastLoginFailure,
+            MagicStarterLoginFailure.credentials,
+          );
+        });
 
         test('a timeout is timeout', () async {
           mockDriver.nextError = TimeoutException('too slow');

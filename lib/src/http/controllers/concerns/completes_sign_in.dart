@@ -70,7 +70,9 @@ mixin CompletesSignIn on NavigatesRoutes {
 
     final Object? token = data?['token'];
     final Object? userData = data?['user'];
-    if (token is! String || userData is! Map<String, dynamic>) {
+    if (token is! String ||
+        token.isEmpty ||
+        userData is! Map<String, dynamic>) {
       return false;
     }
 

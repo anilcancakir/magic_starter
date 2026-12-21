@@ -87,7 +87,7 @@ A host that overrides the `auth.login` view reads why a sign-in failed from `Mag
 | `server` | Any other non-2xx status (5xx, 403, 404 ...), or a 2xx the client cannot sign in with |
 | `timeout` | A `TimeoutException` was thrown; Magic's Dio driver reports its own timeouts as `network` |
 | `network` | No answer reached the app: the driver answered status 0 (offline, connection refused, Dio timeout) or a `SocketException` was thrown |
-| `unexpected` | Any other failure thrown while signing in |
+| `unexpected` | Any other failure thrown before the answer was classified; a throw while reporting a classified answer (a malformed error body) keeps that class |
 
 ```dart
 final controller = MagicStarterAuthController.instance;
@@ -102,8 +102,9 @@ switch (controller.lastLoginFailure) {
     passwordError = trans('auth.login_failed');
   case MagicStarterLoginFailure.validation:
     // A 422 puts its messages on the fields; a local check (an empty
-    // password, no email or phone) sets only the state error.
-    if (!controller.hasErrors) showBanner(controller.rxStatus.message);
+    // password, no email or phone) sets the state error, which an earlier
+    // attempt's field errors must not hide.
+    if (controller.isError) showBanner(controller.rxStatus.message);
   default:
     // A server, throttling or device failure says nothing about the password;
     // its sentence is the state error, not a field error.

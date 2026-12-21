@@ -183,7 +183,10 @@ class MagicStarterAuthController extends MagicController
       setError(trans('errors.network_error'));
     } catch (e, stackTrace) {
       Log.error('[MagicStarterAuthController.doLogin] $e\n$stackTrace');
-      _lastLoginFailure = MagicStarterLoginFailure.unexpected;
+      // A throw while reporting an already classified answer (a malformed
+      // error body) keeps that class; only an unclassified failure is
+      // unexpected.
+      _lastLoginFailure ??= MagicStarterLoginFailure.unexpected;
       setError(trans('errors.unexpected'));
     } finally {
       _isSubmitting = false;
