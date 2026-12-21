@@ -73,6 +73,8 @@ Slots are stored under `'<viewKey>.<slotName>'`; `buildSlot` answers `null` when
 
 `MagicStarterHideBottomNav(child: page)` collapses the phone's bottom bar with that page's transition; a replacement layout opts in with `MagicStarterBottomNavScope` at its root and its bar inside `MagicStarterBottomNavSlot`. `MagicStarterHideChrome` marks an immersive route group, which needs its own `layoutId`. Every other authenticated group uses `MagicStarterLayoutIds.app`, since two groups with different ids are two shells and the layout rebuilds between them.
 
+`MSMasterDetail` inside `MSPageScaffold` scrolls both columns with the page. For a list and a detail that scroll independently, pass `scrollable: !MSMasterDetail.isSplit(context, breakpoint: <same>)` to the scaffold: with no page scroll the last section gets a bounded height, and the master-detail then gives each column its own scroll (one scroll for the single column below the breakpoint). Never wrap it in a scroll of your own for this; an unbounded height puts it back on the page scroll.
+
 The settings hub's sections are exported as `MagicStarterSettingsAccountGroup`, `MagicStarterSettingsSecurityGroup` and `MagicStarterSettingsPreferencesGroup`, with their feature and ability checks, for a host that composes its own settings page.
 
 ## Publishing

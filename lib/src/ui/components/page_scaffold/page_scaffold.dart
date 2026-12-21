@@ -28,6 +28,10 @@ import 'page_scaffold.recipe.dart';
 /// [PrimaryScrollController] (the same fix applied in `MagicStarterGuestLayout`
 /// for RouteTransition.none scenarios).
 ///
+/// With [scrollable] false there is no scroll view at all: the header stays
+/// put and the last section fills the height below it, for a body that
+/// scrolls its own parts (a split `MSMasterDetail`).
+///
 /// ### Docked footer
 ///
 /// With [footer] set, the header and [children] scroll inside an expanded area
@@ -143,6 +147,18 @@ class MSPageScaffold extends StatelessWidget {
   /// class wins within a family, so `pt-4` replaces the host's top padding.
   final String? containerClassName;
 
+  /// Whether the page scrolls. Defaults to true.
+  ///
+  /// False builds no scroll view: the header stays put, the sections column
+  /// takes the height below it, and the last section takes what the others
+  /// leave, a bounded height it scrolls within itself. That is the shape an
+  /// `MSMasterDetail` needs to scroll its list and its detail independently;
+  /// below its breakpoint pass true (`scrollable: !MSMasterDetail.isSplit(
+  /// context)`) to keep one page scroll on a phone. Needs a bounded height, as
+  /// the app shell provides. [scrollController] has no scroll view to drive
+  /// here, and a [largeTitle] stays large, since nothing scrolls it away.
+  final bool scrollable;
+
   /// Optional className forwarded to the [MSPageHeader] the scaffold builds,
   /// appended after the theme's header container class.
   ///
@@ -165,6 +181,7 @@ class MSPageScaffold extends StatelessWidget {
     this.footer,
     this.scrollController,
     this.largeTitle,
+    this.scrollable = true,
     this.containerClassName,
     this.headerClassName,
   });
@@ -197,7 +214,12 @@ class MSPageScaffold extends StatelessWidget {
     // Under host-owned chrome the header draws no title, so there is nothing
     // for a large title to show or for the compact bar to collapse into.
     final bool hostOwnsChrome = MagicStarter.pageChrome.hostOwns(context);
-    final Widget content = isLargeTitle && !hostOwnsChrome
+    final bool large = isLargeTitle && !hostOwnsChrome;
+    final Widget content = !scrollable
+        ? _buildFillArea(
+            _header(large ? MSPageHeaderSize.large : MSPageHeaderSize.regular),
+          )
+        : large
         ? _LargeTitleFrame(
             compactBar: _header(MSPageHeaderSize.compact),
             scrollAreaBuilder: (Key headerKey, bool collapsed) =>
@@ -254,6 +276,37 @@ class MSPageScaffold extends StatelessWidget {
           WDiv(className: pageScaffoldChildrenAreaRecipe(), children: children),
         ],
       ),
+    );
+  }
+
+  /// The page without a scroll ([scrollable] false): [header] over the
+  /// sections column, which fills the rest of the bounded height.
+  Widget _buildFillArea(Widget header) {
+    // 1. The same host geometry as the scrolling page, held to the height so
+    //    the sections column below the header has a bottom to fill to.
+    return MSPageContainer(
+      className: <String>[
+        pageScaffoldFillContainerRecipe(),
+        ?containerClassName,
+      ].join(' '),
+      children: [
+        header,
+
+        // 2. The sections column takes the rest, and its last section takes
+        //    what the others leave: a bounded height it scrolls itself.
+        WDiv(
+          className: pageScaffoldChildrenAreaRecipe(fill: true),
+          children: [
+            for (int i = 0; i < children.length; i++)
+              i == children.length - 1
+                  ? WDiv(
+                      className: pageScaffoldFillSectionRecipe(),
+                      child: children[i],
+                    )
+                  : children[i],
+          ],
+        ),
+      ],
     );
   }
 }

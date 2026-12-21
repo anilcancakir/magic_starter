@@ -501,6 +501,23 @@ MSPageScaffold(
 )
 ```
 
+A list beside its selected item goes in `MSMasterDetail`. Inside the scaffold's scroll the list and the item scroll together; to let each scroll on its own, turn the page scroll off where the two sit side by side. The header stays put, the master-detail fills the height below it, and on a phone the page keeps its one scroll:
+
+```dart
+MSPageScaffold(
+  title: trans('stock.title'),
+  scrollable: !MSMasterDetail.isSplit(context),
+  children: [
+    MSMasterDetail(
+      master: StockList(selectedId: productId),
+      detail: productId == null ? null : ProductDetail(id: productId),
+    ),
+  ],
+)
+```
+
+Pass the same `breakpoint` to both calls when the master-detail does not split at `lg`. The scaffold's bottom padding still sits under the columns; `containerClassName: 'pb-0'` drops it.
+
 `MSPageContainer` is the geometry alone: width cap, edge margins, vertical rhythm and a horizontal safe-area guard. Reach for it when the page brings its own header or scrolls its own way, which is the usual shape in a host app:
 
 ```dart
