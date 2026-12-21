@@ -280,7 +280,7 @@ Four things to know:
   ```dart
   MagicStarter.useButtonTheme(MagicStarter.buttonTheme.copyWith(
     mdClassName: 'px-6 py-[14px] text-[17px] leading-[22px]',
-    secondaryBorderClassName: 'border-[1.5px] border-color-fg',
+    secondaryBorderClassName: 'border-[1.5px] border-color-border',
     intentSizeClassNames: {
       // 1.5 px of border on each edge, given back in the padding: 50 px, as primary.
       ButtonIntent.secondary: {ButtonSize.md: 'py-[12.5px]'},

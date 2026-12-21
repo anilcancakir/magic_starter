@@ -2026,7 +2026,7 @@ class MagicStarterButtonTheme {
   /// ```dart
   /// MagicStarter.useButtonTheme(MagicStarter.buttonTheme.copyWith(
   ///   mdClassName: 'px-6 py-[14px] text-[17px] leading-[22px]',
-  ///   secondaryBorderClassName: 'border-[1.5px] border-color-fg',
+  ///   secondaryBorderClassName: 'border-[1.5px] border-color-border',
   ///   intentSizeClassNames: {
   ///     ButtonIntent.secondary: {ButtonSize.md: 'py-[12.5px]'},
   ///     ButtonIntent.ghost: {
