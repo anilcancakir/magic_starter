@@ -578,6 +578,106 @@ void main() {
       expect(count(MagicStarterDeviceCodeController.issuePath), 2);
     });
 
+    String? actionOf(WidgetTester tester, String key) => tester
+        .widget<MSButton>(
+          find.ancestor(
+            of: find.text(trans(key)),
+            matching: find.byType(MSButton),
+          ),
+        )
+        .className;
+
+    testWidgets('keeps the stock action classNames when it sets none', (
+      tester,
+    ) async {
+      Config.set('magic_starter.features.guest_auth', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(showNewCodeWhileWaiting: true),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        actionOf(tester, 'magic_starter.device_code.email_button'),
+        'w-full',
+      );
+      expect(
+        actionOf(tester, 'magic_starter.device_code.new_code_button'),
+        'w-full',
+      );
+      expect(
+        actionOf(tester, 'magic_starter.auth.continue_as_guest'),
+        MagicStarter.authTheme.guestButtonClassName,
+      );
+    });
+
+    testWidgets('appends its action className to each action of the waiting '
+        'screen', (tester) async {
+      Config.set('magic_starter.features.guest_auth', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showNewCodeWhileWaiting: true,
+          actionButtonClassName: 'device-action',
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        actionOf(tester, 'magic_starter.device_code.email_button'),
+        'w-full device-action',
+      );
+      expect(
+        actionOf(tester, 'magic_starter.device_code.new_code_button'),
+        'w-full device-action',
+      );
+      expect(
+        actionOf(tester, 'magic_starter.auth.continue_as_guest'),
+        '${MagicStarter.authTheme.guestButtonClassName} device-action',
+      );
+    });
+
+    testWidgets('appends its action className to the new code button of a '
+        'retry state', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(actionButtonClassName: 'device-action'),
+      );
+      arrange(pollError: 'expired_token');
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(
+        actionOf(tester, 'magic_starter.device_code.new_code_button'),
+        '${MagicStarter.formTheme.primaryButtonClassName} device-action',
+      );
+    });
+
+    testWidgets('appends its action className to Continue', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(actionButtonClassName: 'device-action'),
+      );
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {'id': 'user-ada', 'name': 'Ada'},
+          },
+        }),
+      );
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(
+        actionOf(tester, 'magic_starter.device_code.continue_button'),
+        '${MagicStarter.formTheme.primaryButtonClassName} device-action',
+      );
+    });
+
     testWidgets('shows who signed in after approval and continues on '
         'Continue', (tester) async {
       Config.set('magic_starter.features.device_code_signed_in', true);

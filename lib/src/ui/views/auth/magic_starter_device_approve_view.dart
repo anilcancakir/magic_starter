@@ -100,6 +100,12 @@ class _MagicStarterDeviceApproveViewState
   String get _fgMuted =>
       MagicStarterTokens.role(WindTheme.maybeDataOf(context), 'text-fg-muted');
 
+  /// [base] with the device theme's action className appended, or [base]
+  /// itself when the theme sets none.
+  String _withActionClass(String base) {
+    return '$base ${MagicStarter.deviceTheme.actionButtonClassName}'.trim();
+  }
+
   @override
   Widget build(BuildContext context) {
     return MagicStarterAuthFormCard(
@@ -140,7 +146,9 @@ class _MagicStarterDeviceApproveViewState
                 ? null
                 : controller.lookup,
             size: ButtonSize.lg,
-            className: MagicStarter.formTheme.primaryButtonClassName,
+            className: _withActionClass(
+              MagicStarter.formTheme.primaryButtonClassName,
+            ),
             child: WText(
               trans('magic_starter.device_approve.lookup_button'),
               className: 'text-center',
@@ -217,7 +225,7 @@ class _MagicStarterDeviceApproveViewState
       isLoading: isLoading,
       intent: intent,
       size: ButtonSize.lg,
-      className: 'w-full',
+      className: _withActionClass('w-full'),
       child: WText(trans(labelKey), className: 'text-center'),
     );
   }
@@ -378,7 +386,9 @@ class _MagicStarterDeviceApproveViewState
         MSButton(
           onPressed: controller.close,
           size: ButtonSize.lg,
-          className: MagicStarter.formTheme.primaryButtonClassName,
+          className: _withActionClass(
+            MagicStarter.formTheme.primaryButtonClassName,
+          ),
           child: WText(
             trans('magic_starter.device_approve.close_button'),
             className: 'text-center',

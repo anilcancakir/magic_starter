@@ -1523,10 +1523,10 @@ class MagicStarterAuthTheme {
   /// Defaults to `'flex flex-row gap-1'`.
   final String linkRowContentClassName;
 
-  /// The submit button of the register, forgot password and reset password
-  /// forms, handed to a `ButtonSize.lg` primary `MSButton` like
-  /// [MagicStarterFormTheme.primaryButtonClassName]. The sign-in form and the
-  /// other screens keep the form theme's button.
+  /// The submit button of the sign-in, register, forgot password and reset
+  /// password forms, handed to a `ButtonSize.lg` primary `MSButton` like
+  /// [MagicStarterFormTheme.primaryButtonClassName]. The other screens keep
+  /// the form theme's button.
   ///
   /// Null, the default, draws [MagicStarterFormTheme.primaryButtonClassName].
   /// A string replaces it whole. The button takes the width
@@ -1536,7 +1536,7 @@ class MagicStarterAuthTheme {
   /// stretch it.
   final String? submitButtonClassName;
 
-  /// The box around the submit button of the same three forms. Its
+  /// The box around the submit button of the same four forms. Its
   /// `items-*` sets the button's width: `items-stretch` fills the form,
   /// `tv:items-start` lets the button take its own width at the form edge on
   /// a television.
@@ -2469,6 +2469,17 @@ class MagicStarterDeviceTheme {
   /// Null draws `'text-center text-fg'`.
   final String? approveDoneTextClassName;
 
+  /// Classes appended to the className of every action button of the code
+  /// screen (sign in with email, a new code while waiting and after a denied,
+  /// expired or failed code, continue as guest, and Continue in the signed-in
+  /// state) and of the approval screen (the lookup, Approve, Deny and Close).
+  /// A host sizes a label per device here, as `'tv:text-xl'`.
+  ///
+  /// Each button keeps its own intent, size and base className.
+  ///
+  /// Defaults to `''`, which appends nothing.
+  final String actionButtonClassName;
+
   const MagicStarterDeviceTheme({
     this.codeTitleClassName,
     this.codeClassName,
@@ -2498,6 +2509,7 @@ class MagicStarterDeviceTheme {
     this.noticeIcon,
     this.noticeIconClassName,
     this.approveDoneTextClassName,
+    this.actionButtonClassName = '',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2535,6 +2547,7 @@ class MagicStarterDeviceTheme {
     IconData? noticeIcon,
     String? noticeIconClassName,
     String? approveDoneTextClassName,
+    String? actionButtonClassName,
   }) {
     return MagicStarterDeviceTheme(
       codeTitleClassName: codeTitleClassName ?? this.codeTitleClassName,
@@ -2570,6 +2583,8 @@ class MagicStarterDeviceTheme {
       noticeIconClassName: noticeIconClassName ?? this.noticeIconClassName,
       approveDoneTextClassName:
           approveDoneTextClassName ?? this.approveDoneTextClassName,
+      actionButtonClassName:
+          actionButtonClassName ?? this.actionButtonClassName,
     );
   }
 }
