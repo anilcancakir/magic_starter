@@ -277,13 +277,15 @@
       "unknown_device": "Unknown device"
     },
     "device_code": {
+      "continue_button": "Continue",
       "denied": "This sign-in was declined on your phone.",
       "email_button": "Sign in with email",
       "expired": "This code has expired.",
       "expires_in": "The code expires in :time",
       "failed": "We could not get a sign-in code. Check the connection and try again.",
       "new_code_button": "Get a new code",
-      "subtitle": "Scan the QR code with your phone or open the address below, then approve this device in the app where you are signed in.",
+      "signed_in_as": "Signed in as",
+      "subtitle":"Scan the QR code with your phone or open the address below, then approve this device in the app where you are signed in.",
       "url_label": "Or open",
       "waiting": "Waiting for approval..."
     },

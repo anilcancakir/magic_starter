@@ -57,14 +57,18 @@ MagicResponse _issued({int expiresIn = 600}) {
 void main() {
   late FakeNetworkDriver server;
 
-  /// The poll answers [pollError] (HTTP 400 `{error}`) every time.
-  void arrange({String pollError = 'authorization_pending'}) {
+  /// The poll answers [pollError] (HTTP 400 `{error}`) every time, or
+  /// [poll] when one is given.
+  void arrange({
+    String pollError = 'authorization_pending',
+    MagicResponse? poll,
+  }) {
     server = Http.fake((MagicRequest request) {
       if (request.url == MagicStarterDeviceCodeController.issuePath) {
         return _issued();
       }
 
-      return Http.response({'error': pollError}, 400);
+      return poll ?? Http.response({'error': pollError}, 400);
     });
   }
 
@@ -375,6 +379,215 @@ void main() {
         find.text(trans('magic_starter.device_code.new_code_button')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('with a device theme', () {
+    String? classNameOf(WidgetTester tester, String data) => tester
+        .widget<WText>(
+          find.byWidgetPredicate(
+            (Widget widget) => widget is WText && widget.data == data,
+          ),
+        )
+        .className;
+
+    /// The classNames of the boxes around the QR code, innermost first.
+    List<String?> qrBoxes(WidgetTester tester) => tester
+        .widgetList<WDiv>(
+          find.ancestor(
+            of: find.byType(PrettyQrView),
+            matching: find.byType(WDiv),
+          ),
+        )
+        .map((WDiv box) => box.className)
+        .toList();
+
+    Finder waitingLine() =>
+        find.text(trans('magic_starter.device_code.waiting'));
+
+    testWidgets('sets no hook by default: the title is the auth title and no '
+        'waiting line shows', (tester) async {
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        classNameOf(tester, trans('magic_starter.titles.device_code')),
+        MagicStarter.authTheme.titleClassName,
+      );
+      expect(waitingLine(), findsNothing);
+      // The test window is 600 high, short enough for the tighter sizes.
+      expect(qrBoxes(tester).take(2), ['w-32 h-32', contains('p-2 bg-white')]);
+    });
+
+    testWidgets('hands its classNames to the title, code, address, countdown '
+        'and QR code', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          codeTitleClassName: 'device-title',
+          codeClassName: 'device-code',
+          urlLabelClassName: 'device-url-label',
+          urlClassName: 'device-url',
+          countdownClassName: 'device-countdown',
+          qrSizeClassName: 'w-40 h-40',
+          qrFrameClassName: 'p-4 bg-white rounded-2xl',
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        classNameOf(tester, trans('magic_starter.titles.device_code')),
+        'device-title',
+      );
+      expect(classNameOf(tester, _userCode), 'device-code');
+      expect(
+        classNameOf(tester, trans('magic_starter.device_code.url_label')),
+        'device-url-label',
+      );
+      expect(classNameOf(tester, _uri), 'device-url');
+      expect(
+        classNameOf(
+          tester,
+          trans('magic_starter.device_code.expires_in', {'time': '10:00'}),
+        ),
+        'device-countdown',
+      );
+      expect(qrBoxes(tester).take(2), [
+        'w-40 h-40',
+        'p-4 bg-white rounded-2xl',
+      ]);
+    });
+
+    testWidgets('shows the waiting line with its dot while waiting, and drops '
+        'it once the code expires', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showWaitingLine: true,
+          waitingClassName: 'device-waiting',
+          waitingDotClassName: 'device-dot',
+        ),
+      );
+      arrange(pollError: 'expired_token');
+
+      await mount(tester);
+
+      expect(waitingLine(), findsOneWidget);
+      expect(
+        classNameOf(tester, trans('magic_starter.device_code.waiting')),
+        'device-waiting',
+      );
+      expect(
+        find.byWidgetPredicate(
+          (Widget widget) => widget is WDiv && widget.className == 'device-dot',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(waitingLine(), findsNothing);
+    });
+
+    testWidgets('puts the QR code after the code on the end side', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(qrSide: MagicStarterDeviceQrSide.end),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        tester.getRect(find.text(_userCode)).right,
+        lessThan(tester.getRect(find.byType(PrettyQrView)).left),
+      );
+    });
+
+    testWidgets('lays the actions out in one row, with a new code while '
+        'waiting and no guest button', (tester) async {
+      Config.set('magic_starter.features.guest_auth', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          actionLayout: MagicStarterDeviceActionLayout.row,
+          showNewCodeWhileWaiting: true,
+          hideGuestButton: true,
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      final Finder email = find.text(
+        trans('magic_starter.device_code.email_button'),
+      );
+      final Finder newCode = find.text(
+        trans('magic_starter.device_code.new_code_button'),
+      );
+      expect(newCode, findsOneWidget);
+      expect(
+        find.text(trans('magic_starter.auth.continue_as_guest')),
+        findsNothing,
+      );
+      expect(
+        tester.getCenter(email).dy,
+        moreOrLessEquals(tester.getCenter(newCode).dy),
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(newCode);
+      await tester.pump();
+
+      expect(count(MagicStarterDeviceCodeController.issuePath), 2);
+    });
+
+    testWidgets('shows who signed in after approval and continues on '
+        'Continue', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showSignedIn: true,
+          doneMarkIcon: Icons.check,
+          signedInNameClassName: 'device-name',
+        ),
+      );
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {
+              'id': 'user-ada',
+              'name': 'Ada',
+              'email': 'ada@example.com',
+            },
+          },
+        }),
+      );
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(
+        find.text(trans('magic_starter.device_code.signed_in_as')),
+        findsOneWidget,
+      );
+      expect(classNameOf(tester, 'Ada'), 'device-name');
+      expect(find.text('ada@example.com'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.byType(PrettyQrView), findsNothing);
+      expect(
+        find.text(trans('magic_starter.device_code.email_button')),
+        findsNothing,
+      );
+      expect(Auth.check(), isFalse);
+
+      await tester.tap(
+        find.text(trans('magic_starter.device_code.continue_button')),
+      );
+      await tester.pump();
+
+      expect(Auth.check(), isTrue);
     });
   });
 

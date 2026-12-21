@@ -474,6 +474,31 @@ void main() {
         );
       });
 
+      test('useDeviceTheme registers the device sub-theme', () {
+        expect(MagicStarter.deviceTheme.codeClassName, isNull);
+
+        MagicStarter.useDeviceTheme(
+          const MagicStarterDeviceTheme(codeClassName: 'themed-code'),
+        );
+
+        expect(MagicStarter.deviceTheme.codeClassName, 'themed-code');
+        expect(MagicStarter.theme.device.codeClassName, 'themed-code');
+      });
+
+      test('useTheme distributes and resets the device sub-theme', () {
+        MagicStarter.useTheme(
+          const MagicStarterTheme(
+            device: MagicStarterDeviceTheme(urlClassName: 'themed-url'),
+          ),
+        );
+
+        expect(MagicStarter.deviceTheme.urlClassName, 'themed-url');
+
+        MagicStarter.useTheme(const MagicStarterTheme());
+
+        expect(MagicStarter.deviceTheme.urlClassName, isNull);
+      });
+
       test('useFieldTheme survives a later dropdown and button theme', () {
         // Why the controls are a sub-theme of their own: every setter assigns
         // its whole struct, so a field living inside a theme the host refines

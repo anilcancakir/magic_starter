@@ -2231,13 +2231,349 @@ class MagicStarterFieldTheme {
 }
 
 // ---------------------------------------------------------------------------
+// Device sign-in theme
+// ---------------------------------------------------------------------------
+
+/// Which side of the code the QR code takes on the device-code screen.
+enum MagicStarterDeviceQrSide {
+  /// Before the code: left of it beside, above it stacked. The default.
+  start,
+
+  /// After the code: right of it beside, below it stacked.
+  end,
+}
+
+/// How the device-code screen lays out its actions ("Sign in with email",
+/// "Get a new code", "Continue as guest").
+enum MagicStarterDeviceActionLayout {
+  /// One full-width button under another. The default.
+  stacked,
+
+  /// One row, each button an equal share of it.
+  row,
+}
+
+/// Theme configuration for the two screens of the device-code sign-in: the
+/// code screen a television shows (`auth.device_code`) and the approval
+/// screen a signed-in phone or desktop opens (`auth.device_approve`).
+///
+/// Every className field is nullable, and null, the default, draws what the
+/// screen draws without this theme: the code screen tightens its sizes on a
+/// short window, and the foreground roles fall back to the shipped pair under
+/// a Wind theme without them, neither of which one constant string can say. A
+/// string replaces that className whole, so a host sizes per device with
+/// variants (`'text-4xl tv:text-[64px] font-mono font-bold text-fg'`).
+///
+/// The flags and layout options all default to today's screen, so a host
+/// that sets nothing sees no change. [MagicStarter.useWindTheme] derives
+/// nothing here and keeps a field the host set.
+///
+/// This is its own sub-theme rather than more fields on
+/// [MagicStarterAuthTheme]: every `use*Theme` setter assigns its whole struct,
+/// and a host refines the auth theme on its own.
+///
+/// ### Example
+/// ```dart
+/// MagicStarter.useDeviceTheme(
+///   const MagicStarterDeviceTheme(
+///     codeClassName: 'text-[64px] font-mono font-bold tracking-widest text-fg',
+///     qrSide: MagicStarterDeviceQrSide.end,
+///     showWaitingLine: true,
+///     actionLayout: MagicStarterDeviceActionLayout.row,
+///     showSignedIn: true,
+///     doneMarkIcon: Icons.check,
+///   ),
+/// );
+/// ```
+class MagicStarterDeviceTheme {
+  /// The heading of the code screen, and of its signed-in state.
+  ///
+  /// Null draws [MagicStarterAuthTheme.titleClassName], which every guest
+  /// screen shares.
+  final String? codeTitleClassName;
+
+  /// The code to type on the approving device.
+  ///
+  /// Null draws `'text-4xl font-mono font-bold tracking-widest text-fg'`
+  /// (`text-3xl` on a short window).
+  final String? codeClassName;
+
+  /// The "Or open" line above the verification address.
+  ///
+  /// Null draws `'text-sm text-fg-muted'`.
+  final String? urlLabelClassName;
+
+  /// The verification address.
+  ///
+  /// Null draws `'text-lg font-medium text-fg'` (`text-base` on a short
+  /// window).
+  final String? urlClassName;
+
+  /// The line counting down the code's lifetime.
+  ///
+  /// Null draws `'text-sm text-fg-muted'`.
+  final String? countdownClassName;
+
+  /// Whether the code screen says it is waiting for approval
+  /// (`magic_starter.device_code.waiting`) above the countdown, with a dot
+  /// before it. The line goes once the code is approved, declined or expired.
+  ///
+  /// Defaults to `false`.
+  final bool showWaitingLine;
+
+  /// The waiting line's text.
+  ///
+  /// Null draws `'text-sm text-fg-muted'`.
+  final String? waitingClassName;
+
+  /// The dot before the waiting line: its size, shape and fill.
+  ///
+  /// Null draws `'w-2 h-2 rounded-full bg-primary'`.
+  final String? waitingDotClassName;
+
+  /// The size of the QR code, which is square.
+  ///
+  /// Null draws `'w-44 h-44'` (`'w-32 h-32'` on a short window).
+  final String? qrSizeClassName;
+
+  /// The frame around the QR code: its padding, ground, border and rounding.
+  ///
+  /// Keep a light ground and padding around the code in both modes: a phone
+  /// camera reads neither an inverted code nor one without a quiet zone.
+  ///
+  /// Null draws `'p-3 bg-white dark:bg-white rounded-xl border
+  /// border-gray-200 dark:border-gray-200'` (`p-2` on a short window).
+  final String? qrFrameClassName;
+
+  /// Which side of the code the QR code takes.
+  ///
+  /// Defaults to [MagicStarterDeviceQrSide.start].
+  final MagicStarterDeviceQrSide qrSide;
+
+  /// How the code screen lays out its actions.
+  ///
+  /// Defaults to [MagicStarterDeviceActionLayout.stacked].
+  final MagicStarterDeviceActionLayout actionLayout;
+
+  /// Whether "Get a new code" sits among the actions while a code is still
+  /// waiting, not only once it is declined or expired.
+  ///
+  /// Defaults to `false`.
+  final bool showNewCodeWhileWaiting;
+
+  /// Whether the code screen leaves out "Continue as guest" when guest
+  /// sign-in is on. The other guest screens keep it.
+  ///
+  /// Defaults to `false`.
+  final bool hideGuestButton;
+
+  /// Whether an approval shows who signed in, with a Continue button, before
+  /// the code screen moves on.
+  ///
+  /// Off, the session is concluded the moment the approval arrives. On, it is
+  /// held until Continue concludes it through the same path, which then
+  /// navigates exactly as without it: the code screen is a guest page, and the
+  /// guest redirect sends a signed-in viewer home as soon as the session
+  /// exists. Leaving the screen before Continue drops the held session.
+  ///
+  /// Defaults to `false`.
+  final bool showSignedIn;
+
+  /// The account name in the signed-in state.
+  ///
+  /// Null draws `'text-lg font-semibold text-fg text-center'`.
+  final String? signedInNameClassName;
+
+  /// The account email in the signed-in state.
+  ///
+  /// Null draws `'text-sm text-fg-muted text-center'`.
+  final String? signedInEmailClassName;
+
+  /// The glyph drawn above the code screen's signed-in state and the approval
+  /// screen's approved state.
+  ///
+  /// Null, the default, draws no mark on either.
+  final IconData? doneMarkIcon;
+
+  /// The box around [doneMarkIcon]; its size is the mark's size.
+  ///
+  /// Null draws [MagicStarterAuthTheme.successMarkClassName].
+  final String? doneMarkClassName;
+
+  /// [doneMarkIcon] itself; its text size is the glyph's size.
+  ///
+  /// Null draws [MagicStarterAuthTheme.successMarkIconClassName].
+  final String? doneMarkIconClassName;
+
+  /// The code to compare with the one on the TV, on the approval screen.
+  ///
+  /// Null draws `'text-4xl font-mono font-bold tracking-widest text-fg'`.
+  final String? approveCodeClassName;
+
+  /// The box around what the device reported and what the server read, on
+  /// the approval screen: give it a ground and padding to draw it as a tile.
+  ///
+  /// Null draws `'w-full flex flex-col gap-3'`.
+  final String? factsClassName;
+
+  /// The "reported by the device" marker of the facts.
+  ///
+  /// Null draws `'text-xs font-medium text-fg-muted'`.
+  final String? factLabelClassName;
+
+  /// The device the facts are about.
+  ///
+  /// Null draws `'text-lg font-semibold text-fg'`.
+  final String? factValueClassName;
+
+  /// The lines under it: the name the device gave, both countries and how
+  /// long ago the code was requested.
+  ///
+  /// Null draws `'text-sm text-fg-muted'`.
+  final String? factDetailClassName;
+
+  /// The intent of the Approve button. Deny, and the lookup that replaces
+  /// Approve for a code not looked up yet, stay `ButtonIntent.secondary`.
+  ///
+  /// Defaults to `ButtonIntent.secondary`, the intent Deny has, so neither
+  /// answer reads as the one to pick.
+  final ButtonIntent approveButtonIntent;
+
+  /// The glyph drawn before each warning of the approval screen (another
+  /// network, a code from a link), inside
+  /// [MagicStarterAuthTheme.errorBannerClassName].
+  ///
+  /// Null, the default, draws the warning text alone.
+  final IconData? noticeIcon;
+
+  /// [noticeIcon] itself; it takes the banner's text colour unless this
+  /// names one.
+  ///
+  /// Defaults to `'text-xl'`.
+  final String noticeIconClassName;
+
+  /// The sentence of the approval screen's approved and denied states.
+  ///
+  /// Null draws `'text-center text-fg'`.
+  final String? approveDoneTextClassName;
+
+  const MagicStarterDeviceTheme({
+    this.codeTitleClassName,
+    this.codeClassName,
+    this.urlLabelClassName,
+    this.urlClassName,
+    this.countdownClassName,
+    this.showWaitingLine = false,
+    this.waitingClassName,
+    this.waitingDotClassName,
+    this.qrSizeClassName,
+    this.qrFrameClassName,
+    this.qrSide = MagicStarterDeviceQrSide.start,
+    this.actionLayout = MagicStarterDeviceActionLayout.stacked,
+    this.showNewCodeWhileWaiting = false,
+    this.hideGuestButton = false,
+    this.showSignedIn = false,
+    this.signedInNameClassName,
+    this.signedInEmailClassName,
+    this.doneMarkIcon,
+    this.doneMarkClassName,
+    this.doneMarkIconClassName,
+    this.approveCodeClassName,
+    this.factsClassName,
+    this.factLabelClassName,
+    this.factValueClassName,
+    this.factDetailClassName,
+    this.approveButtonIntent = ButtonIntent.secondary,
+    this.noticeIcon,
+    this.noticeIconClassName = 'text-xl',
+    this.approveDoneTextClassName,
+  });
+
+  /// Returns a copy of this theme with the given fields replaced.
+  ///
+  /// [MagicStarter.useDeviceTheme] assigns the whole struct, so copy the
+  /// active theme to change one field and keep the rest. A nullable field
+  /// cannot be cleared back to `null` through here; build a new theme for
+  /// that.
+  MagicStarterDeviceTheme copyWith({
+    String? codeTitleClassName,
+    String? codeClassName,
+    String? urlLabelClassName,
+    String? urlClassName,
+    String? countdownClassName,
+    bool? showWaitingLine,
+    String? waitingClassName,
+    String? waitingDotClassName,
+    String? qrSizeClassName,
+    String? qrFrameClassName,
+    MagicStarterDeviceQrSide? qrSide,
+    MagicStarterDeviceActionLayout? actionLayout,
+    bool? showNewCodeWhileWaiting,
+    bool? hideGuestButton,
+    bool? showSignedIn,
+    String? signedInNameClassName,
+    String? signedInEmailClassName,
+    IconData? doneMarkIcon,
+    String? doneMarkClassName,
+    String? doneMarkIconClassName,
+    String? approveCodeClassName,
+    String? factsClassName,
+    String? factLabelClassName,
+    String? factValueClassName,
+    String? factDetailClassName,
+    ButtonIntent? approveButtonIntent,
+    IconData? noticeIcon,
+    String? noticeIconClassName,
+    String? approveDoneTextClassName,
+  }) {
+    return MagicStarterDeviceTheme(
+      codeTitleClassName: codeTitleClassName ?? this.codeTitleClassName,
+      codeClassName: codeClassName ?? this.codeClassName,
+      urlLabelClassName: urlLabelClassName ?? this.urlLabelClassName,
+      urlClassName: urlClassName ?? this.urlClassName,
+      countdownClassName: countdownClassName ?? this.countdownClassName,
+      showWaitingLine: showWaitingLine ?? this.showWaitingLine,
+      waitingClassName: waitingClassName ?? this.waitingClassName,
+      waitingDotClassName: waitingDotClassName ?? this.waitingDotClassName,
+      qrSizeClassName: qrSizeClassName ?? this.qrSizeClassName,
+      qrFrameClassName: qrFrameClassName ?? this.qrFrameClassName,
+      qrSide: qrSide ?? this.qrSide,
+      actionLayout: actionLayout ?? this.actionLayout,
+      showNewCodeWhileWaiting:
+          showNewCodeWhileWaiting ?? this.showNewCodeWhileWaiting,
+      hideGuestButton: hideGuestButton ?? this.hideGuestButton,
+      showSignedIn: showSignedIn ?? this.showSignedIn,
+      signedInNameClassName:
+          signedInNameClassName ?? this.signedInNameClassName,
+      signedInEmailClassName:
+          signedInEmailClassName ?? this.signedInEmailClassName,
+      doneMarkIcon: doneMarkIcon ?? this.doneMarkIcon,
+      doneMarkClassName: doneMarkClassName ?? this.doneMarkClassName,
+      doneMarkIconClassName:
+          doneMarkIconClassName ?? this.doneMarkIconClassName,
+      approveCodeClassName: approveCodeClassName ?? this.approveCodeClassName,
+      factsClassName: factsClassName ?? this.factsClassName,
+      factLabelClassName: factLabelClassName ?? this.factLabelClassName,
+      factValueClassName: factValueClassName ?? this.factValueClassName,
+      factDetailClassName: factDetailClassName ?? this.factDetailClassName,
+      approveButtonIntent: approveButtonIntent ?? this.approveButtonIntent,
+      noticeIcon: noticeIcon ?? this.noticeIcon,
+      noticeIconClassName: noticeIconClassName ?? this.noticeIconClassName,
+      approveDoneTextClassName:
+          approveDoneTextClassName ?? this.approveDoneTextClassName,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Unified theme wrapper
 // ---------------------------------------------------------------------------
 
 /// Unified theme configuration that aggregates all Magic Starter sub-themes.
 ///
 /// Provides a single entry point to configure navigation, modal, form, card,
-/// page header, layout, auth, dropdown, button, and field styling in one place.
+/// page header, layout, auth, dropdown, button, field, and device sign-in
+/// styling in one place.
 /// Each sub-theme defaults to its standard configuration when omitted.
 ///
 /// Use [copyWith] to create a modified copy with only the sub-themes you want
@@ -2309,6 +2645,11 @@ class MagicStarterTheme {
   /// Defaults to `const MagicStarterFieldTheme()`.
   final MagicStarterFieldTheme field;
 
+  /// Device-code sign-in screen theme tokens.
+  ///
+  /// Defaults to `const MagicStarterDeviceTheme()`.
+  final MagicStarterDeviceTheme device;
+
   const MagicStarterTheme({
     this.navigation = const MagicStarterNavigationTheme(),
     this.modal = const MagicStarterModalTheme(),
@@ -2320,6 +2661,7 @@ class MagicStarterTheme {
     this.dropdown = const MagicStarterDropdownTheme(),
     this.button = const MagicStarterButtonTheme(),
     this.field = const MagicStarterFieldTheme(),
+    this.device = const MagicStarterDeviceTheme(),
   });
 
   /// Derives a full [MagicStarterTheme] from a [WindThemeData]'s semantic
@@ -2620,6 +2962,7 @@ class MagicStarterTheme {
     MagicStarterDropdownTheme? dropdown,
     MagicStarterButtonTheme? button,
     MagicStarterFieldTheme? field,
+    MagicStarterDeviceTheme? device,
   }) {
     return MagicStarterTheme(
       navigation: navigation ?? this.navigation,
@@ -2632,6 +2975,7 @@ class MagicStarterTheme {
       dropdown: dropdown ?? this.dropdown,
       button: button ?? this.button,
       field: field ?? this.field,
+      device: device ?? this.device,
     );
   }
 }

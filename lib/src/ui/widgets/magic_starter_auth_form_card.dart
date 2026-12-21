@@ -13,6 +13,11 @@ import '../../support/control_name.dart';
 /// leaves [title] and [subtitle] out, and the card draws neither.
 class MagicStarterAuthFormCard extends StatelessWidget {
   final String? title;
+
+  /// The className of [title] on this screen alone; null draws
+  /// `MagicStarter.authTheme.titleClassName`, which every auth screen shares.
+  final String? titleClassName;
+
   final String? subtitle;
   final String? errorMessage;
   final Widget child;
@@ -21,6 +26,7 @@ class MagicStarterAuthFormCard extends StatelessWidget {
     super.key,
     required this.child,
     this.title,
+    this.titleClassName,
     this.subtitle,
     this.errorMessage,
   });
@@ -53,7 +59,10 @@ class MagicStarterAuthFormCard extends StatelessWidget {
 
         // Title
         if (title case final String title) ...[
-          WText(title, className: MagicStarter.authTheme.titleClassName),
+          WText(
+            title,
+            className: titleClassName ?? MagicStarter.authTheme.titleClassName,
+          ),
           const WSpacer(className: 'h-1'),
         ],
 

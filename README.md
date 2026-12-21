@@ -221,7 +221,7 @@ void themeStarter(WindThemeData windTheme) {
 |--------|---------|
 | `useWindTheme(WindThemeData)` | Derives every colour-bearing sub-theme from the palette's semantic aliases (`bg-surface`, `text-fg`, `bg-primary`, ...). |
 | `useTheme(MagicStarterTheme)` | Sets every sub-theme at once. |
-| `useNavigationTheme`, `useModalTheme`, `useFormTheme`, `useAuthTheme`, `useCardTheme`, `usePageHeaderTheme`, `useLayoutTheme`, `useDropdownTheme`, `useButtonTheme`, `useFieldTheme` | Set one sub-theme. |
+| `useNavigationTheme`, `useModalTheme`, `useFormTheme`, `useAuthTheme`, `useCardTheme`, `usePageHeaderTheme`, `useLayoutTheme`, `useDropdownTheme`, `useButtonTheme`, `useFieldTheme`, `useDeviceTheme` | Set one sub-theme. |
 | `MagicStarter.manager.pageContainerClassName` | The width cap and padding every page shares; set it from your own pages' string. |
 | `MagicStarterTokens.defaultAliases` | The semantic aliases the components resolve; pass them as `WindThemeData(aliases: ...)`. |
 

@@ -791,6 +791,38 @@ class MagicStarter {
   /// [MagicStarterFieldTheme] instance when not configured.
   static MagicStarterFieldTheme get fieldTheme => manager.fieldTheme;
 
+  /// Register a custom device sign-in theme.
+  ///
+  /// When set, overrides the classNames, layout and states of the device-code
+  /// screen a television shows and the approval screen a signed-in phone
+  /// opens: the code, address, countdown and QR code, the side the QR code
+  /// takes, the action layout, the waiting line, the signed-in state, the
+  /// facts, the Approve intent, the notice glyph and the done mark.
+  ///
+  /// All fields in [MagicStarterDeviceTheme] are optional, and a theme that
+  /// sets none draws both screens as they are without it. [useWindTheme]
+  /// keeps it whichever side of this call it is on; [useTheme] sets the whole
+  /// unified theme and resets this one, so call this after that.
+  ///
+  /// ```dart
+  /// MagicStarter.useDeviceTheme(
+  ///   const MagicStarterDeviceTheme(
+  ///     qrSide: MagicStarterDeviceQrSide.end,
+  ///     actionLayout: MagicStarterDeviceActionLayout.row,
+  ///     showSignedIn: true,
+  ///   ),
+  /// );
+  /// ```
+  static void useDeviceTheme(MagicStarterDeviceTheme theme) {
+    manager.deviceTheme = theme;
+  }
+
+  /// Get the active device sign-in theme.
+  ///
+  /// Returns the theme registered via [useDeviceTheme], or a default
+  /// [MagicStarterDeviceTheme] instance when not configured.
+  static MagicStarterDeviceTheme get deviceTheme => manager.deviceTheme;
+
   /// Register a custom card theme.
   ///
   /// When set, overrides the default Wind UI class names used for card

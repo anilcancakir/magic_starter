@@ -28,6 +28,12 @@ enum MagicStarterDeviceCodeStatus {
   /// No code could be issued, or the approval answered with no session. The
   /// poll has stopped.
   failed,
+
+  /// The code was approved and the session is held until the viewer
+  /// continues ([MagicStarterDeviceCodeController.continueSignIn]). Reached
+  /// only with [MagicStarterDeviceTheme.showSignedIn] on. The poll has
+  /// stopped.
+  signedIn,
 }
 
 /// Signs a device that cannot type in (an Apple TV) by showing a code that a
@@ -46,7 +52,9 @@ enum MagicStarterDeviceCodeStatus {
 ///   [start] again, and nothing is re-issued unless the viewer asks.
 /// - a session (`data.token`, `data.user`): concluded through
 ///   [completeSignIn], the shared path every sign-in takes. A success whose
-///   body does not read as a session ends in `failed`.
+///   body does not read as a session ends in `failed`. With
+///   [MagicStarterDeviceTheme.showSignedIn] on, the session is held in
+///   `signedIn` and concluded by [continueSignIn] instead.
 ///
 /// A failed poll (a dropped connection, a 5xx) is not an answer, so the loop
 /// keeps its rhythm and the countdown bounds it. Reaching zero on the
@@ -95,6 +103,14 @@ class MagicStarterDeviceCodeController extends MagicController
   /// screen left is dropped.
   int _epoch = 0;
 
+  /// The approved session answer [continueSignIn] concludes, while the status
+  /// is `signedIn`. It carries the token, so [cancel] drops it.
+  Map<String, dynamic>? _held;
+
+  /// The user of [_held], kept apart so the screen still names the account
+  /// while [continueSignIn] concludes the session it has taken.
+  Map<String, dynamic>? _heldUser;
+
   /// Render the device-code view via registry key.
   Widget deviceCode() => MagicStarter.view.make('auth.device_code');
 
@@ -117,6 +133,14 @@ class MagicStarterDeviceCodeController extends MagicController
   /// [secondsRemaining] to listen to. Its ticks do not notify this controller's
   /// listeners: a countdown on screen listens here instead.
   ValueListenable<int> get remaining => _remaining;
+
+  /// The name of the account the held session signs in; `null` outside
+  /// `signedIn` or when the answer carries none.
+  String? get signedInName => _heldUserField('name');
+
+  /// The email of the account the held session signs in; `null` outside
+  /// `signedIn` or when the answer carries none.
+  String? get signedInEmail => _heldUserField('email');
 
   /// Issues a fresh code and starts polling it, dropping any code before it.
   ///
@@ -172,6 +196,26 @@ class MagicStarterDeviceCodeController extends MagicController
     _ticker?.cancel();
     _ticker = null;
     _polling = false;
+    _held = null;
+    _heldUser = null;
+  }
+
+  /// Concludes the session held in `signedIn` through [completeSignIn], which
+  /// navigates exactly as an approval does without the signed-in state. One
+  /// that does not conclude ends in `failed`, with "Get a new code".
+  ///
+  /// The session is concluded once: a second call finds nothing held.
+  Future<void> continueSignIn() async {
+    final Map<String, dynamic>? session = _held;
+    if (session == null) return;
+    _held = null;
+
+    final int epoch = _epoch;
+    final bool signedIn = await _completeSession(session);
+    if (!signedIn && epoch == _epoch) {
+      _heldUser = null;
+      _end(MagicStarterDeviceCodeStatus.failed);
+    }
   }
 
   /// Leaves for the email sign-in, which the code was an alternative to.
@@ -287,6 +331,17 @@ class MagicStarterDeviceCodeController extends MagicController
       _ticker?.cancel();
       _ticker = null;
 
+      // Logging in here would let the guest redirect leave the screen before
+      // it could say who signed in, so the opt-in state holds the session.
+      final Map<String, dynamic>? user = _sessionUser(body);
+      if (MagicStarter.deviceTheme.showSignedIn && user != null) {
+        _held = body as Map<String, dynamic>;
+        _heldUser = user;
+        _end(MagicStarterDeviceCodeStatus.signedIn);
+
+        return;
+      }
+
       final bool signedIn = await _completeSession(body);
       if (!signedIn && epoch == _epoch) {
         _end(MagicStarterDeviceCodeStatus.failed);
@@ -331,6 +386,25 @@ class MagicStarterDeviceCodeController extends MagicController
 
       return false;
     }
+  }
+
+  /// The user of [body] when it concludes to a session, or `null`, as for a
+  /// two-factor challenge, which has no account to show and opens at once.
+  Map<String, dynamic>? _sessionUser(Object? body) {
+    if (!canCompleteSignIn(body)) return null;
+
+    return switch (body) {
+      {'two_factor': true} || {'data': {'two_factor': true}} => null,
+      {'data': {'user': final Map<String, dynamic> user}} => user,
+      _ => null,
+    };
+  }
+
+  /// A string field of the held session's user, or `null`.
+  String? _heldUserField(String key) {
+    final Object? value = _heldUser?[key];
+
+    return value is String ? value : null;
   }
 
   /// Stops the countdown and the poll on [status] and tells the screen.

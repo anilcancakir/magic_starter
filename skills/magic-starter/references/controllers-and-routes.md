@@ -10,7 +10,7 @@ Each is a `MagicController` reached through `.instance` (`Magic.findOrPut`), exc
 | `MagicStarterGuestAuthController` | `doGuestLogin` (navigates home), `openGuestSession()` (answers whether a session exists, navigates nowhere, keeps a session already held) |
 | `MagicStarterOtpController` | Send and verify a phone one-time code |
 | `MagicStarterHandoffController` | Trading a handoff code for a session |
-| `MagicStarterDeviceCodeController` | The TV side of the device-code sign-in: `start()` issues a code and polls, `cancel()` stops it, `useEmail()` |
+| `MagicStarterDeviceCodeController` | The TV side of the device-code sign-in: `start()` issues a code and polls, `cancel()` stops it, `useEmail()`; with `MagicStarterDeviceTheme.showSignedIn` an approval holds the session in the `signedIn` status (`signedInName`, `signedInEmail`) until `continueSignIn()` concludes it |
 | `MagicStarterDeviceApproveController` | The signed-in side: `open(code:)`, `lookup()`, `approve(proof:)` (answers a `MagicStarterDeviceApproveOutcome`), `deny()`, `forget()` |
 | `MagicStarterProfileController` | `doUpdateProfile`, `doUpdatePassword`, `doSetPassword`, photo upload and removal, two-factor, recovery codes, sessions, `beginSocialConnect`, `doConnectSocialAccount`, `doDisconnectSocialAccount`, `doDeleteAccount` |
 | `MagicStarterTeamController` | `doCreate`, `doUpdate`, `deleteTeam` (applies the server's user afterwards, since the server moved the current team), `doInvite`, members, invitations, `switchTeam`, `fetchInvitationPreview`, `doAcceptInvitation({token, confirmEmailMismatch})` (navigates home itself on success), `useAnotherAccount`, and the state `invitationPreview`, `invitationIssue`, `invitationMaskedEmail`; implements `SessionScoped` |

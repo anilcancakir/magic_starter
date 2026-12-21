@@ -327,6 +327,93 @@ void main() {
     });
   });
 
+  // The device-code route is a guest page, and the router re-runs its guest
+  // redirect on every auth change: a session logged in on approval would send
+  // the screen home before it could say who signed in. The opt-in state holds
+  // the session until the viewer continues.
+  group('with the signed-in state on', () {
+    setUp(() {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(showSignedIn: true),
+      );
+    });
+
+    testWidgets('an approved poll stops the loop and holds the session', (
+      tester,
+    ) async {
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.signedIn);
+      expect(controller.signedInName, 'Ada');
+      expect(controller.signedInEmail, 'ada@example.com');
+      auth.assertLoginCount(0);
+
+      await tester.pump(const Duration(seconds: 60));
+      expect(pollsSent(), 1);
+    });
+
+    testWidgets('continuing concludes the held session once, through the '
+        'shared sign-in path', (tester) async {
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      await controller.continueSignIn();
+      await controller.continueSignIn();
+
+      auth.assertLoginCount(1);
+      auth.assertLoggedIn();
+    });
+
+    testWidgets('a held session that does not conclude ends in failed', (
+      tester,
+    ) async {
+      MagicStarter.useUserModel(
+        (Map<String, dynamic> data) => throw const FormatException('bad user'),
+      );
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      expect(controller.status, MagicStarterDeviceCodeStatus.signedIn);
+
+      await controller.continueSignIn();
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(controller.signedInName, isNull);
+    });
+
+    testWidgets('cancel drops the held session', (tester) async {
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      controller.cancel();
+      await controller.continueSignIn();
+
+      auth.assertLoginCount(0);
+      expect(controller.signedInName, isNull);
+    });
+
+    testWidgets('a two-factor answer is concluded at once, as before', (
+      tester,
+    ) async {
+      arrange(
+        polls: [
+          Http.response({'two_factor': true, 'two_factor_token': 'tf-token'}),
+        ],
+      );
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(controller.status, isNot(MagicStarterDeviceCodeStatus.signedIn));
+    });
+  });
+
   group('closing and renewing', () {
     testWidgets('cancel stops the loop for good', (tester) async {
       arrange(polls: [_error('authorization_pending')]);
