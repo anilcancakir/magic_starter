@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide EventDispatcher;
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,13 +36,40 @@ MagicResponse _session() {
   });
 }
 
+/// Counts how often a sign-in navigated home.
+class _CountingController extends MagicStarterDeviceCodeController {
+  _CountingController({super.driver});
+
+  int homes = 0;
+
+  @override
+  void navigateHome() {
+    homes++;
+    super.navigateHome();
+  }
+}
+
+/// Holds `Auth.login` open until [gate] completes, the way a slow user fetch
+/// does.
+class _HoldLogin extends MagicListener<AuthLogin> {
+  _HoldLogin(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<void> handle(AuthLogin event) => gate.future;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late FakeAuthManager auth;
   late FakeLogManager log;
   late FakeNetworkDriver server;
-  late MagicStarterDeviceCodeController controller;
+
+  /// The driver the controller revokes on, apart from the facade `server`.
+  late FakeNetworkDriver revoker;
+  late _CountingController controller;
 
   /// The poll answers in order, the last one repeating; the issue request
   /// answers [issue].
@@ -61,6 +88,21 @@ void main() {
     });
   }
 
+  /// Answers every revoke with [answer], or throws [error].
+  void arrangeRevoke({MagicResponse? answer, Object? error}) {
+    revoker = FakeNetworkDriver(
+      stubs: (MagicRequest request) {
+        if (error != null) throw error;
+
+        return answer ?? Http.response({'message': 'Logged out.'});
+      },
+    );
+  }
+
+  List<MagicRequest> revokes() => [
+    for (final entry in revoker.recorded) entry.$1,
+  ];
+
   int pollsSent() => server.recorded
       .where(
         (entry) => entry.$1.url == MagicStarterDeviceCodeController.tokenPath,
@@ -75,10 +117,12 @@ void main() {
     setUpMagicStarterForTests();
     log = Log.fake();
     auth = Auth.fake();
-    controller = MagicStarterDeviceCodeController();
+    arrangeRevoke();
+    controller = _CountingController(driver: () => revoker);
   });
 
   tearDown(() {
+    EventDispatcher.instance.clear();
     controller.dispose();
     Http.unfake();
     Auth.unfake();
@@ -365,6 +409,50 @@ void main() {
 
       auth.assertLoginCount(1);
       auth.assertLoggedIn();
+      expect(controller.homes, 1);
+    });
+
+    testWidgets('cancel while the login is in flight signs nobody in, goes '
+        'nowhere and revokes the held token', (tester) async {
+      final Completer<void> gate = Completer<void>();
+      Event.listen<AuthLogin>(() => _HoldLogin(gate));
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      final Future<void> continuing = controller.continueSignIn();
+      await tester.pump();
+      auth.assertLoginCount(1);
+
+      controller.cancel();
+      gate.complete();
+      await continuing;
+      await tester.pump();
+
+      auth.assertLoggedOut();
+      expect(controller.homes, 0);
+      expect(controller.status, MagicStarterDeviceCodeStatus.issuing);
+      expect(revokes(), hasLength(1));
+      expect(revokes().single.headers['Authorization'], 'Bearer $_token');
+    });
+
+    testWidgets('a login that fails after cancel still revokes the held '
+        'token', (tester) async {
+      MagicStarter.useUserModel(
+        (Map<String, dynamic> data) => throw const FormatException('bad user'),
+      );
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      final Future<void> continuing = controller.continueSignIn();
+      controller.cancel();
+      await continuing;
+      await tester.pump();
+
+      auth.assertLoginCount(0);
+      expect(controller.homes, 0);
+      expect(revokes(), hasLength(1));
     });
 
     testWidgets('a held session that does not conclude ends in failed', (
@@ -423,21 +511,15 @@ void main() {
       controller.cancel();
       await tester.pump();
 
-      final List<MagicRequest> revokes = [
-        for (final entry in server.recorded)
-          if (entry.$1.url == MagicStarterDeviceCodeController.revokePath)
-            entry.$1,
-      ];
-      expect(revokes, hasLength(1));
-      expect(revokes.single.method, 'POST');
-      expect(revokes.single.headers['Authorization'], 'Bearer $_token');
+      expect(revokes(), hasLength(1));
+      expect(revokes().single.url, MagicStarterDeviceCodeController.revokePath);
+      expect(revokes().single.method, 'POST');
+      expect(revokes().single.headers['Authorization'], 'Bearer $_token');
 
       controller.cancel();
       await tester.pump();
       expect(
-        server.recorded.where(
-          (e) => e.$1.url == MagicStarterDeviceCodeController.revokePath,
-        ),
+        revokes(),
         hasLength(1),
         reason: 'the held answer is gone after the first cancel',
       );
@@ -446,15 +528,10 @@ void main() {
     testWidgets('a refused revoke is logged by status, never with the token', (
       tester,
     ) async {
-      server = Http.fake((MagicRequest request) {
-        return switch (request.url) {
-          MagicStarterDeviceCodeController.issuePath => _issued(),
-          MagicStarterDeviceCodeController.revokePath => Http.response({
-            'message': 'Unauthenticated.',
-          }, 401),
-          _ => _session(),
-        };
-      });
+      arrange(polls: [_session()]);
+      arrangeRevoke(
+        answer: Http.response({'message': 'Unauthenticated.'}, 401),
+      );
 
       controller.start();
       await tester.pump(const Duration(seconds: 5));
@@ -473,15 +550,8 @@ void main() {
     testWidgets('a revoke that throws is logged by type and swallowed', (
       tester,
     ) async {
-      server = Http.fake((MagicRequest request) {
-        return switch (request.url) {
-          MagicStarterDeviceCodeController.issuePath => _issued(),
-          MagicStarterDeviceCodeController.revokePath => throw StateError(
-            'connection reset',
-          ),
-          _ => _session(),
-        };
-      });
+      arrange(polls: [_session()]);
+      arrangeRevoke(error: StateError('connection reset'));
 
       controller.start();
       await tester.pump(const Duration(seconds: 5));
@@ -520,12 +590,7 @@ void main() {
       controller.cancel();
       await tester.pump();
 
-      expect(
-        server.recorded.where(
-          (e) => e.$1.url == MagicStarterDeviceCodeController.revokePath,
-        ),
-        isEmpty,
-      );
+      expect(revokes(), isEmpty);
     });
 
     testWidgets('a two-factor answer opens the challenge and logs nobody in', (
@@ -557,6 +622,10 @@ void main() {
         MagicRouter.instance.currentPath,
         MagicStarterConfig.twoFactorChallengeRoute(),
       );
+      expect(
+        MagicRouter.instance.queryParameter('two_factor_token'),
+        'tf-token',
+      );
     });
   });
 
@@ -569,12 +638,7 @@ void main() {
       controller.cancel();
       await tester.pump();
 
-      expect(
-        server.recorded.where(
-          (e) => e.$1.url == MagicStarterDeviceCodeController.revokePath,
-        ),
-        isEmpty,
-      );
+      expect(revokes(), isEmpty);
     });
 
     testWidgets('revokes nothing after an approval concluded at once', (
@@ -588,12 +652,7 @@ void main() {
       controller.cancel();
       await tester.pump();
 
-      expect(
-        server.recorded.where(
-          (e) => e.$1.url == MagicStarterDeviceCodeController.revokePath,
-        ),
-        isEmpty,
-      );
+      expect(revokes(), isEmpty);
     });
   });
 

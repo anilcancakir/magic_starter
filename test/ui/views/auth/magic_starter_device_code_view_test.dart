@@ -70,6 +70,16 @@ void main() {
 
       return poll ?? Http.response({'error': pollError}, 400);
     });
+
+    // A session dropped with the screen is revoked on a driver of the
+    // controller's own, which a real one would leave a request timer on.
+    Magic.put<MagicStarterDeviceCodeController>(
+      MagicStarterDeviceCodeController(
+        driver: () => FakeNetworkDriver(
+          stubs: (MagicRequest request) => Http.response({}),
+        ),
+      ),
+    );
   }
 
   int count(String path) =>
