@@ -363,9 +363,13 @@ void main() {
     });
 
     group('a new selection side by side', () {
-      Widget page(Widget detail) {
+      Widget page(Widget detail, {Key? key}) {
         return bounded(
-          MSMasterDetail(master: rows(masterKey, 'row'), detail: detail),
+          MSMasterDetail(
+            key: key,
+            master: rows(masterKey, 'row'),
+            detail: detail,
+          ),
         );
       }
 
@@ -398,6 +402,25 @@ void main() {
         await tester.pumpWidget(page(rows(itemB, 'b')));
 
         expect(find.text('b 0'), findsOneWidget);
+        expect(positionOf(tester, itemB).pixels, 0);
+        expect(positionOf(tester, masterKey).pixels, masterOffset);
+      });
+
+      testWidgets('opens at its top under a PageStorageKey ancestor', (
+        tester,
+      ) async {
+        setWidth(tester, 1440);
+        const Key itemA = Key('item-a');
+        const Key itemB = Key('item-b');
+        const Key stored = PageStorageKey<String>('pane');
+
+        await tester.pumpWidget(page(rows(itemA, 'a'), key: stored));
+        final double masterOffset = await scrollBoth(tester, itemA, 'a');
+        expect(positionOf(tester, itemA).pixels, 400);
+
+        await tester.pumpWidget(page(rows(itemB, 'b'), key: stored));
+        await tester.pumpAndSettle();
+
         expect(positionOf(tester, itemB).pixels, 0);
         expect(positionOf(tester, masterKey).pixels, masterOffset);
       });

@@ -171,11 +171,20 @@ class MSMasterDetail extends StatelessWidget {
   /// for it) taking the rest.
   ///
   /// Each column sits at the same place in the tree whatever is selected, so
-  /// the list that scrolls itself keeps its offset across selections. The
-  /// detail column is keyed by the [detail]'s own key, so a new item gets a new
-  /// scroll owner and opens at its top.
+  /// the list that scrolls itself keeps its offset across selections. A keyed
+  /// [detail] sits in a [_DetailPane] keyed by that key, so a new item gets a
+  /// new scroll owner, cut off from any outer page storage, and opens at its
+  /// top.
   Widget _split(bool panesScroll) {
     final Key? detailKey = detail?.key;
+
+    final Widget detailColumn = WDiv(
+      className: masterDetailDetailColumnRecipe(
+        panesScroll: panesScroll,
+        className: detailClassName,
+      ),
+      child: detail ?? placeholder ?? const SizedBox.shrink(),
+    );
 
     return WDiv(
       className: masterDetailSplitRecipe(
@@ -190,16 +199,39 @@ class MSMasterDetail extends StatelessWidget {
           ),
           child: master,
         ),
-        WDiv(
-          // Wrapped, so a `GlobalKey` on the detail is not claimed twice.
-          key: detailKey == null ? null : ValueKey<Key>(detailKey),
-          className: masterDetailDetailColumnRecipe(
-            panesScroll: panesScroll,
-            className: detailClassName,
-          ),
-          child: detail ?? placeholder ?? const SizedBox.shrink(),
-        ),
+        // Wrapped in a `ValueKey`, so a `GlobalKey` on the detail is not
+        // claimed twice.
+        if (detailKey == null)
+          detailColumn
+        else
+          _DetailPane(key: ValueKey<Key>(detailKey), child: detailColumn),
       ],
     );
+  }
+}
+
+/// The scope of one keyed detail in the split view.
+///
+/// A scroll view restores its offset from the nearest [PageStorage] under the
+/// [PageStorageKey]s above it, so with one above the [MSMasterDetail] every
+/// item's detail would read the offset the previous one stored. This holds a
+/// bucket of its own, which the key walk stops at, and a new item (a new key)
+/// brings a new one, so its scroll starts at the top.
+class _DetailPane extends StatefulWidget {
+  /// The detail column.
+  final Widget child;
+
+  const _DetailPane({super.key, required this.child});
+
+  @override
+  State<_DetailPane> createState() => _DetailPaneState();
+}
+
+class _DetailPaneState extends State<_DetailPane> {
+  final PageStorageBucket _bucket = PageStorageBucket();
+
+  @override
+  Widget build(BuildContext context) {
+    return PageStorage(bucket: _bucket, child: widget.child);
   }
 }
