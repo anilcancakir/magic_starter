@@ -129,7 +129,14 @@ MagicStarter.useDeviceTheme(
     hideGuestButton: true,
     doneMarkIcon: Icons.check,
     approveButtonIntent: ButtonIntent.primary,
+    denyButtonIntent: ButtonIntent.ghost,
+    decisionLayout: MagicStarterDeviceDecisionLayout.row,
+    decisionRowBreakpoint: 'md',
     noticeIcon: Icons.info_outline,
+    qrCenterIcon: Icons.play_arrow,
+    statusLayout: MagicStarterDeviceStatusLayout.row,
+    showApproverIdentity: true,
+    showApprovedDetail: true,
   ),
 );
 ```
@@ -146,7 +153,17 @@ The TV screen:
 | `actionLayout` | `MagicStarterDeviceActionLayout.stacked` (default) or `row`, which gives each action an equal share of one row. |
 | `showNewCodeWhileWaiting` | **Get a new code** among the actions while the code still waits, not only after it expired or was declined. |
 | `hideGuestButton` | Leaves **Continue as guest** off this screen while `guest_auth` is on; the other guest screens keep it. |
-| `signedInNameClassName`, `signedInEmailClassName` | The name and the email of the signed-in state below. |
+| `signedInNameClassName`, `signedInEmailClassName` | The name and the email of the signed-in state below, and of the approver's identity block on the approval screen. |
+| `qrCenterIcon`, `qrCenterClassName`, `qrCenterIconClassName` | A glyph over the centre of the QR code, as a brand mark, on a light box (`'p-2 rounded-lg bg-white dark:bg-white'`). Setting it raises the error correction from M to H so a phone still reads the covered modules; keep the mark under a fifth of the code's width. Null by default: the code alone at level M. |
+| `statusLayout` | `MagicStarterDeviceStatusLayout.stacked` (default) puts the countdown under the waiting line; `row` puts both on one row, the countdown taking what the line leaves. |
+| `actionButtonIntent` | The intent of the email, new code and guest actions, `ButtonIntent.secondary` by default. Continue stays the primary action. |
+| `actionButtonFill` | `true` (default) gives each action, and Continue, the whole column or an equal share of the row. `false` draws each at its own width, sized by `actionButtonClassName`, and lines a stacked column up at its start. |
+| `codeRowGapClassName` | The gap between the QR code and the text column; null draws `gap-6` (`gap-4` on a short window). |
+| `codeColumnClassName` | The width of the text column beside the QR code, as `'w-[420px]'`; null draws `flex-1`. Stacked, the column keeps the card's width. |
+| `headingInCodeColumn` | Moves the heading and subtitle of a waiting code into the text column, above the code, so the QR code beside them runs the card's height; stacked, they go above the QR code. The other states keep them across the card. Off by default. |
+| `signedInClassName` | The column of the signed-in state (alignment and gaps); null draws `'w-full flex flex-col items-center gap-4'`. |
+| `showSignedInAvatar` | Draws the account's initial in an avatar (`MSAvatar`) beside its name and email. Off by default. |
+| `identityAvatarClassName`, `identityAvatarTextClassName` | The avatar box and its initial, shared with the approval screen's identity block; null draws `'w-16 h-16 rounded-full bg-primary'` and `'text-2xl font-semibold text-on-primary'`. |
 
 The signed-in state is a behaviour of the flow, so it is a config feature and not a theme field: a later `useTheme()` replaces the theme and would turn it off. Set `magic_starter.features.device_code_signed_in` (default `false`; read it through `MagicStarterConfig.hasDeviceCodeSignedInFeatures()`):
 
@@ -168,8 +185,19 @@ The approval screen:
 | `factLabelClassName`, `factValueClassName`, `factDetailClassName` | The "reported by the device" marker, the device, and the lines under it (the name it gave, both countries, how long ago). |
 | `approveButtonIntent` | The intent of Approve, `ButtonIntent.secondary` by default like Deny; Deny and the lookup keep the secondary intent. |
 | `actionButtonClassName` | Classes appended to every action button of both screens: email, new code (while waiting and after a denied, expired or failed code), guest and Continue on the code screen; the lookup, Approve, Deny and Close on the approval screen. A host uses it so a host sizes the labels per device (`'tv:text-xl'`). `''` by default, which appends nothing. |
-| `noticeIcon`, `noticeIconClassName` | A glyph before each warning, inside `MagicStarterAuthTheme.errorBannerClassName`; it takes the banner's text colour unless the className names one. |
+| `noticeIcon`, `noticeIconClassName` | A glyph before each warning, inside the warning banner (`warningBannerClassName`); it takes the banner's text colour unless the className names one. |
 | `approveDoneTextClassName` | The approved and denied sentences. |
+| `showApproverIdentity`, `approverIdentityClassName`, `identityLabelClassName` | Says who is approving: "Signed in as" (`magic_starter.device_approve.signed_in_as`), the signed-in account's avatar (its photo, or its initial), name and email, above the code field and the facts. Off by default; null classNames draw `'w-full flex flex-col gap-2'` and `'text-xs font-medium text-fg-muted'`. |
+| `warningBannerClassName` | The box of each warning (another network, a code from a link), as an amber banner; null draws `MagicStarterAuthTheme.errorBannerClassName`. The card's error banner keeps the auth one. |
+| `factIcons`, `factIconBoxClassName`, `factIconClassName` | A glyph per `MagicStarterDeviceFact`: `device` beside the whole reported group, `issueCountry`, `approverCountry` and `issued` before their line. `{}` by default; null classNames draw `'shrink-0'` around a `'text-lg text-fg-muted'` glyph. |
+| `factDividerClassName` | A rule between what the device reported and what the server read, as `'w-full h-px bg-border'`. None by default. |
+| `denyButtonIntent` | The intent of Deny, `ButtonIntent.secondary` by default (`ButtonIntent.ghost` for a quiet one). |
+| `decisionLayout`, `decisionRowBreakpoint` | `MagicStarterDeviceDecisionLayout.stacked` (default) or `row`, which gives Approve and Deny an equal share of one row; with a breakpoint name (`'md'`) the row starts there and the buttons stay stacked below. |
+| `codeFieldClassName` | The field the code is typed into, as a large centred monospaced code; null draws `MagicStarterFormTheme.inputClassName`. |
+| `approveColumnsBreakpoint`, `approveAside`, `approveSideClassName`, `approveMainClassName` | From the breakpoint up, a code to decide on is drawn in two columns: the heading, the subtitle, the approver's identity, the warnings and the `approveAside` builder at the side, the facts, the code and the decision in the main column. Widen the card (`MagicStarterAuthTheme.cardClassName`) for it, and keep a width (`flex-1`, `w-[320px]`) in both column classNames, since a column without one has no width in the row. Null by default: one column. |
+| `showApprovedDetail`, `approveDoneDetailClassName` | Draws an approval as two lines, "Approved." (`approved_title`, in `approveDoneTextClassName`) and "Your TV will sign in shortly." (`approved_detail`, null draws `'text-center text-sm text-fg-muted'`), instead of the one `approved` sentence. A denial stays one sentence. Off by default. |
+
+A breakpoint name the Wind theme does not carry throws a `StateError` naming the field, as the other width-driven settings do.
 
 `doneMarkIcon`, with `doneMarkClassName` and `doneMarkIconClassName` (null draws the auth theme's `successMarkClassName` and `successMarkIconClassName`), puts a mark above the TV's signed-in state and the approval screen's approved state; a denial gets none. `useWindTheme()` derives nothing in this theme and keeps what you set; `useTheme()` resets it, so call `useDeviceTheme()` after that.
 
@@ -228,6 +256,8 @@ The backend's `device_code` config holds the code lifetime, the poll interval, t
 | Comparing a typed code as it stands | Normalise it with `MagicStarterDeviceApproveController.normaliseCode`; the dash and the case are not part of the code. |
 | Calling `MagicStarter.view.make('auth.device_code')` with the toggle off | It throws `StateError`; check `MagicStarterConfig.hasDeviceCodeFeatures()` first. |
 | Logging the session in yourself to show who signed in on the TV | The guest redirect leaves the screen at once. Turn on `features.device_code_signed_in`, which holds the session until **Continue**. |
+| A two-column approval or a stacked action column at its own width that collapses | Each column of `approveSideClassName` and `approveMainClassName` needs a width (`flex-1`, `w-[320px]`) in a row; with `actionButtonFill: false`, size the buttons through `actionButtonClassName`. |
+| Expecting a photo in the TV's signed-in avatar | The approval answer carries no photo: the avatar there shows the account's initial. The approval screen's identity block shows the approver's photo. |
 | Switching on `MagicStarterDeviceCodeStatus` without a `signedIn` case | The status has a sixth value, which only `features.device_code_signed_in` reaches, but an exhaustive switch needs the case either way. |
 <a name="related-documentation"></a>
 ## Related Documentation

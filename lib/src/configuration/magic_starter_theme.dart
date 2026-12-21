@@ -2489,8 +2489,7 @@ class MagicStarterDeviceTheme {
   final ButtonIntent approveButtonIntent;
 
   /// The glyph drawn before each warning of the approval screen (another
-  /// network, a code from a link), inside
-  /// [MagicStarterAuthTheme.errorBannerClassName].
+  /// network, a code from a link), inside [warningBannerClassName].
   ///
   /// Null, the default, draws the warning text alone.
   final IconData? noticeIcon;
