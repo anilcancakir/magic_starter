@@ -54,6 +54,24 @@ class SettingsRowPreview extends StatelessWidget {
             ),
           ],
         ),
+        // Selected row.
+        WText(
+          'selected',
+          className:
+              'text-xs font-medium uppercase tracking-wide text-fg-muted px-1',
+        ),
+        WDiv(
+          className:
+              'bg-surface-container rounded-lg overflow-hidden flex flex-col',
+          children: [
+            MSSettingsRow(
+              title: 'Notifications',
+              icon: _kIconNotifications,
+              selected: true,
+              onTap: () {},
+            ),
+          ],
+        ),
         // Destructive tone row.
         WText(
           'destructive tone',

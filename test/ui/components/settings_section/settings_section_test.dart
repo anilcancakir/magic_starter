@@ -1,9 +1,8 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
-import 'package:magic_starter/src/magic_starter_manager.dart';
-import 'package:magic_starter/src/ui/components/settings_section/settings_section.dart';
-import 'package:magic_starter/src/ui/components/settings_section/settings_section.recipe.dart';
+import 'package:magic_starter/magic_starter.dart';
 import 'package:magic_starter/src/ui/components/settings_section/settings_section.preview.dart';
 
 void main() {
@@ -291,6 +290,145 @@ void main() {
           .widgetList<WText>(find.byType(WText))
           .firstWhere((w) => w.className?.contains('mt-10') == true);
       expect(captionText.className, contains('uppercase'));
+    });
+  });
+
+  group('SettingsSection settings theme', () {
+    Widget wrapTv(Widget widget, {bool television = false}) {
+      return MaterialApp(
+        home: WindTheme(
+          data: WindThemeData(
+            aliases: MagicStarterTokens.defaultAliases,
+            television: television,
+          ),
+          child: Scaffold(body: SingleChildScrollView(child: widget)),
+        ),
+      );
+    }
+
+    double? captionSize(WidgetTester tester) {
+      return tester
+          .renderObject<RenderParagraph>(find.text('ACCOUNT'))
+          .text
+          .style
+          ?.fontSize;
+    }
+
+    double? cardRadius(WidgetTester tester) {
+      final Finder card = find.byWidgetPredicate(
+        (Widget w) =>
+            w is WDiv && (w.className?.contains('overflow-hidden') ?? false),
+      );
+      final Iterable<DecoratedBox> boxes = tester.widgetList<DecoratedBox>(
+        find.descendant(of: card, matching: find.byType(DecoratedBox)),
+      );
+      final BoxDecoration decoration = boxes
+          .map((DecoratedBox b) => b.decoration)
+          .whereType<BoxDecoration>()
+          .firstWhere((BoxDecoration d) => d.borderRadius != null);
+      return (decoration.borderRadius! as BorderRadius).topLeft.x;
+    }
+
+    test('the default recipes keep the stock radius and caption', () {
+      expect(
+        settingsSectionContainerRecipe(),
+        'w-full bg-surface-container rounded-lg border '
+        'border-color-border-subtle overflow-hidden flex flex-col',
+      );
+      expect(
+        settingsSectionCaptionRecipe(),
+        'text-xs font-medium uppercase tracking-wide text-fg-muted px-1',
+      );
+    });
+
+    test('the recipes take the radius and the caption from the theme', () {
+      const theme = MagicStarterSettingsTheme(
+        sectionRadiusClassName: 'rounded-xl',
+        sectionCaptionClassName: 'text-sm tv:text-xl',
+      );
+
+      expect(
+        buildSettingsSectionContainerRecipe(theme)(),
+        contains('bg-surface-container rounded-xl border'),
+      );
+      expect(buildSettingsSectionCaptionRecipe(theme)(), 'text-sm tv:text-xl');
+    });
+
+    test('the builders on the stock theme emit the stock recipes', () {
+      const stock = MagicStarterSettingsTheme();
+
+      expect(
+        buildSettingsSectionContainerRecipe(stock)(className: 'mt-10'),
+        settingsSectionContainerRecipe(className: 'mt-10'),
+      );
+      expect(
+        buildSettingsSectionCaptionRecipe(stock)(className: 'mt-10'),
+        settingsSectionCaptionRecipe(className: 'mt-10'),
+      );
+    });
+
+    testWidgets('a section with no settings theme draws the stock classNames', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          const MSSettingsSection(header: 'Account', children: [Text('row')]),
+        ),
+      );
+
+      expect(
+        tester
+            .widgetList<WText>(find.byType(WText))
+            .firstWhere((WText t) => t.data == 'Account')
+            .className,
+        'text-xs font-medium uppercase tracking-wide text-fg-muted px-1',
+      );
+    });
+
+    testWidgets('a tv: radius and caption size apply on a television only', (
+      tester,
+    ) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          sectionRadiusClassName: 'rounded-lg tv:rounded-xl',
+          sectionCaptionClassName:
+              'text-xs tv:text-2xl font-medium uppercase text-fg-muted px-1',
+        ),
+      );
+      const section = MSSettingsSection(
+        header: 'Account',
+        children: [Text('row')],
+      );
+
+      await tester.pumpWidget(wrapTv(section));
+      expect(captionSize(tester), 12);
+      expect(cardRadius(tester), WindThemeData().borderRadius['lg']);
+
+      await tester.pumpWidget(wrapTv(section, television: true));
+      expect(captionSize(tester), 24);
+      expect(cardRadius(tester), WindThemeData().borderRadius['xl']);
+    });
+
+    testWidgets('the per-call classNames still refine the themed ones', (
+      tester,
+    ) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(sectionRadiusClassName: 'rounded-xl'),
+      );
+      await tester.pumpWidget(
+        wrap(
+          const MSSettingsSection(
+            containerClassName: 'mt-10',
+            children: [Text('row')],
+          ),
+        ),
+      );
+
+      final WDiv containerDiv = tester
+          .widgetList<WDiv>(find.byType(WDiv))
+          .firstWhere((WDiv w) => w.className?.contains('mt-10') == true);
+      expect(containerDiv.className, contains('rounded-xl'));
+      expect(containerDiv.className, endsWith(' mt-10'));
     });
   });
 

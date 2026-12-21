@@ -222,7 +222,7 @@ void themeStarter(WindThemeData windTheme) {
 |--------|---------|
 | `useWindTheme(WindThemeData)` | Derives every colour-bearing sub-theme from the palette's semantic aliases (`bg-surface`, `text-fg`, `bg-primary`, ...). |
 | `useTheme(MagicStarterTheme)` | Sets every sub-theme at once. |
-| `useNavigationTheme`, `useModalTheme`, `useFormTheme`, `useAuthTheme`, `useCardTheme`, `usePageHeaderTheme`, `useLayoutTheme`, `useDropdownTheme`, `useButtonTheme`, `useFieldTheme`, `useDeviceTheme` | Set one sub-theme. |
+| `useNavigationTheme`, `useModalTheme`, `useFormTheme`, `useAuthTheme`, `useCardTheme`, `usePageHeaderTheme`, `useLayoutTheme`, `useDropdownTheme`, `useButtonTheme`, `useFieldTheme`, `useDeviceTheme`, `useSettingsTheme` | Set one sub-theme. |
 | `MagicStarter.manager.pageContainerClassName` | The width cap and padding every page shares; set it from your own pages' string. |
 | `MagicStarterTokens.defaultAliases` | The semantic aliases the components resolve; pass them as `WindThemeData(aliases: ...)`. |
 
@@ -230,7 +230,7 @@ Failure modes:
 
 | Situation | What happens |
 |-----------|--------------|
-| `useButtonTheme()`, `useFieldTheme()` or `useDeviceTheme()` before `useTheme()` | `useTheme()` replaces every sub-theme and resets them to their defaults, without an error. `useWindTheme()` keeps a field you set on either side of it. |
+| `useButtonTheme()`, `useFieldTheme()`, `useDeviceTheme()` or `useSettingsTheme()` before `useTheme()` | `useTheme()` replaces every sub-theme and resets them to their defaults, without an error. `useWindTheme()` keeps a field you set on either side of it. |
 | `useFormTheme(MagicStarterFormTheme(inputClassName: ...))` | Every field you left out goes back to its default; change one with `MagicStarter.formTheme.copyWith(...)` (every sub-theme has `copyWith`). |
 | A field set to its stock default, or to what `useWindTheme()` derived, before `useWindTheme()` | A field set to exactly its stock default, or to exactly what the previous `useWindTheme()` derived for it, reads as unset, and the next `useWindTheme()` replaces it; to keep such a value, set a different one, or set it again after `useWindTheme()` with `copyWith`. |
 | A Wind alias the palette lacks | Wind drops it silently and the class paints nothing. |
@@ -261,7 +261,7 @@ The controllers call `magic-starter-laravel`'s `api/v1` routes one to one throug
 | Check `MagicStarterConfig.has<Feature>Features()` before linking to or building a gated view | A key of a feature that is off is not registered and `make()` throws. |
 | Override a screen with `MagicStarter.view.register` and a notification screen with `Notify.view.register` | The notification screens live on `magic_notifications`' registry. |
 | Use `settings.hub` and the `settings.*` and `profile.profile` keys for the settings surface | `profile.settings` is not a registered default key. |
-| Call `useButtonTheme()`, `useFieldTheme()` and `useDeviceTheme()` after `useTheme()` | `useTheme()` resets them; `useWindTheme()` keeps a field you set. |
+| Call `useButtonTheme()`, `useFieldTheme()`, `useDeviceTheme()` and `useSettingsTheme()` after `useTheme()` | `useTheme()` resets them; `useWindTheme()` keeps a field you set. |
 | Set `billing.web_origin` to an absolute URL with `billing` on | Unset, the web checkout button is hidden; a relative value makes Stripe refuse the return URL and the failure is only logged. |
 | Keep `notifications.external_id_prefix` equal to the backend's `MAGIC_STARTER_EXTERNAL_ID_PREFIX` | A mismatch delivers pushes to nobody. |
 | Run commands as `dart run magic:dowel starter:<command>` | The package has no executable of its own. |

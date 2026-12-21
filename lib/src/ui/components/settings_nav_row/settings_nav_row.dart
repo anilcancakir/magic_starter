@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../../configuration/magic_starter_theme.dart';
 import '../../../facades/magic_starter.dart';
 
 import 'settings_nav_row.recipe.dart';
@@ -12,6 +13,11 @@ import 'settings_nav_row.recipe.dart';
 /// optional trailing value label, and a fixed trailing chevron
 /// (`Icons.chevron_right`). Tapping the whole row calls `MagicRoute.push(to)`
 /// so the back stack is built and the unified header back can pop.
+///
+/// The size, the type and the selected look are classNames of
+/// `MagicStarter.settingsTheme` ([MagicStarterSettingsTheme]), which a host sets
+/// once, with `tv:` variants for a television; the defaults are the look the
+/// row always had.
 ///
 /// ### Anatomy
 /// ```
@@ -70,6 +76,14 @@ class MSSettingsNavRow extends StatelessWidget {
   /// `MagicRouter` instance.
   final void Function(String path)? onTapOverride;
 
+  /// Whether the row is the selected one of its list (the open page of a
+  /// master-detail settings screen).
+  ///
+  /// A selected row takes [MagicStarterSettingsTheme.rowSelectedClassName] and
+  /// tells assistive technology it is selected. Defaults to `false`, which adds
+  /// neither.
+  final bool selected;
+
   /// Creates a [MSSettingsNavRow].
   const MSSettingsNavRow({
     super.key,
@@ -79,6 +93,7 @@ class MSSettingsNavRow extends StatelessWidget {
     this.value,
     this.icon,
     this.onTapOverride,
+    this.selected = false,
   });
 
   // Exposed for tree-shaking; Icons referenced in build() must be static
@@ -99,48 +114,59 @@ class MSSettingsNavRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final MagicStarterSettingsTheme theme = MagicStarter.settingsTheme;
+
+    final String recipeClassName = buildSettingsNavRowRecipe(theme)(
+      variants: {kSettingsNavRowLayoutAxis: kSettingsNavRowLayoutDefault},
+    );
+
+    final Widget row = WDiv(
+      // The focus ring is the host's to colour; inset, since the section
+      // card clips its rows. The selected look comes last, so a `focus:` token
+      // in it wins over the ring's.
+      className: [
+        recipeClassName,
+        MagicStarter.navigationTheme.settingsRowFocusClassName,
+        if (selected) theme.rowSelectedClassName,
+      ].join(' '),
+      children: [
+        // 1. Optional leading icon tile.
+        if (icon != null) ...[
+          WDiv(
+            className: kSettingsNavRowIconTileClassName,
+            child: WIcon(icon!, className: kSettingsNavRowIconClassName),
+          ),
+          const WDiv(className: 'w-3'),
+        ],
+
+        // 2. Title + subtitle column (takes remaining space).
+        WDiv(
+          className: 'flex flex-col flex-1 min-w-0 gap-0.5',
+          children: [
+            WText(title, className: '${theme.rowTitleClassName} text-fg'),
+            if (subtitle != null)
+              WText(subtitle!, className: theme.rowSubtitleClassName),
+          ],
+        ),
+
+        // 3. Optional trailing value text.
+        if (value != null) ...[
+          const WDiv(className: 'w-2'),
+          WText(value!, className: theme.navRowValueClassName),
+        ],
+
+        // 4. Trailing chevron, always present on a drill row.
+        const WDiv(className: 'w-1'),
+        const WIcon(_chevronRight, className: kSettingsNavRowChevronClassName),
+      ],
+    );
+
+    // Announce the selection from inside the anchor, whose merged node would
+    // otherwise sit between this one and the row's text; an unselected row adds
+    // no node, so a list that never selects keeps its semantics.
     return WAnchor(
       onTap: _handleTap,
-      child: WDiv(
-        // The focus ring is the host's to colour; inset, since the section
-        // card clips its rows.
-        className:
-            '${settingsNavRowRecipe(variants: {kSettingsNavRowLayoutAxis: kSettingsNavRowLayoutDefault})} '
-            '${MagicStarter.navigationTheme.settingsRowFocusClassName}',
-        children: [
-          // 1. Optional leading icon tile.
-          if (icon != null) ...[
-            WDiv(
-              className: kSettingsNavRowIconTileClassName,
-              child: WIcon(icon!, className: kSettingsNavRowIconClassName),
-            ),
-            const WDiv(className: 'w-3'),
-          ],
-
-          // 2. Title + subtitle column (takes remaining space).
-          WDiv(
-            className: 'flex flex-col flex-1 min-w-0 gap-0.5',
-            children: [
-              WText(title, className: kSettingsNavRowTitleClassName),
-              if (subtitle != null)
-                WText(subtitle!, className: kSettingsNavRowSubtitleClassName),
-            ],
-          ),
-
-          // 3. Optional trailing value text.
-          if (value != null) ...[
-            const WDiv(className: 'w-2'),
-            WText(value!, className: kSettingsNavRowValueClassName),
-          ],
-
-          // 4. Trailing chevron — always present on a drill row.
-          const WDiv(className: 'w-1'),
-          const WIcon(
-            _chevronRight,
-            className: kSettingsNavRowChevronClassName,
-          ),
-        ],
-      ),
+      child: selected ? Semantics(selected: true, child: row) : row,
     );
   }
 }

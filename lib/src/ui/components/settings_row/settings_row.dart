@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../../configuration/magic_starter_theme.dart';
 import '../../../facades/magic_starter.dart';
 import '../../theme/magic_starter_tokens.dart';
 import 'settings_row.recipe.dart';
@@ -17,8 +18,14 @@ import 'settings_row.recipe.dart';
 /// - A flexible [trailing] slot for any widget: `Switch`, `Badge`, value text,
 ///   or a `Button`. The caller owns the trailing control; [MSSettingsRow] never
 ///   hardcodes it.
-/// - Minimum 44pt-equivalent height (`min-h-11`), horizontal `px-5 py-3.5`.
+/// - Minimum 48pt-equivalent height and `px-5 py-4` padding by default.
 /// - Optional [onTap] to make the whole row tappable via [WAnchor].
+/// - Optional [selected] state, painted and announced.
+///
+/// The size, the title and subtitle type and the selected look are classNames
+/// of `MagicStarter.settingsTheme` ([MagicStarterSettingsTheme]), which a host
+/// sets once, with `tv:` variants for a television; the defaults are the look
+/// the row always had.
 ///
 /// The row intentionally has **no internal divider** — the parent
 /// [MSSettingsSection] owns dividers between rows.
@@ -81,6 +88,14 @@ class MSSettingsRow extends StatelessWidget {
   /// Use [SettingsRowTone.destructive] for Delete / Sign-out rows.
   final SettingsRowTone tone;
 
+  /// Whether the row is the selected one of its list (the open page of a
+  /// master-detail settings screen).
+  ///
+  /// A selected row takes [MagicStarterSettingsTheme.rowSelectedClassName] and
+  /// tells assistive technology it is selected. Defaults to `false`, which adds
+  /// neither.
+  final bool selected;
+
   /// Creates a [MSSettingsRow].
   const MSSettingsRow({
     super.key,
@@ -90,6 +105,7 @@ class MSSettingsRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.tone = SettingsRowTone.defaultTone,
+    this.selected = false,
   });
 
   /// Resolves the title className for the active [tone].
@@ -105,25 +121,31 @@ class MSSettingsRow extends StatelessWidget {
         'text-destructive',
       ),
     };
-    return 'text-base font-medium $toneClass';
+    return '${MagicStarter.settingsTheme.rowTitleClassName} $toneClass';
   }
 
   /// Resolves the root container className from the recipe, with the host's
-  /// settings row focus ring only on a tappable row: a `focus:` class alone
-  /// makes a div a focus stop.
+  /// settings row focus ring only on a tappable row (a `focus:` class alone
+  /// makes a div a focus stop) and the themed selected look last when
+  /// [selected], so a `focus:` token in it wins over the ring's.
   ///
   /// `focus:rounded-lg` is the section card's radius: the row is square, so
   /// without it the inset ring's corners fall outside the card's rounded clip.
   /// It precedes the host's classes so a host can still pick its own radius.
   String _resolveContainerClassName() {
-    final String base = settingsRowRecipe(
+    final MagicStarterSettingsTheme theme = MagicStarter.settingsTheme;
+    final String base = buildSettingsRowRecipe(theme)(
       variants: {kSettingsRowToneAxis: tone.name},
     );
 
-    if (onTap == null) return base;
-
-    return '$base focus:rounded-lg '
-        '${MagicStarter.navigationTheme.settingsRowFocusClassName}';
+    return [
+      base,
+      if (onTap != null) ...[
+        'focus:rounded-lg',
+        MagicStarter.navigationTheme.settingsRowFocusClassName,
+      ],
+      if (selected) theme.rowSelectedClassName,
+    ].join(' ');
   }
 
   @override
@@ -146,7 +168,10 @@ class MSSettingsRow extends StatelessWidget {
           children: [
             WText(title, className: _resolveTitleClassName(context)),
             if (subtitle != null)
-              WText(subtitle!, className: 'text-sm text-fg-muted'),
+              WText(
+                subtitle!,
+                className: MagicStarter.settingsTheme.rowSubtitleClassName,
+              ),
           ],
         ),
         // 1c. Optional trailing slot.
@@ -155,11 +180,18 @@ class MSSettingsRow extends StatelessWidget {
       ],
     );
 
-    // 2. Wrap in WAnchor only when the row is tappable.
+    // 2. Announce the selection from inside the anchor, whose merged node
+    //    would otherwise sit between this one and the row's text; an unselected
+    //    row adds no node, so a list that never selects keeps its semantics.
+    final Widget row = selected
+        ? Semantics(selected: true, child: rowContent)
+        : rowContent;
+
+    // 3. Wrap in WAnchor only when the row is tappable.
     if (onTap != null) {
-      return WAnchor(onTap: onTap, child: rowContent);
+      return WAnchor(onTap: onTap, child: row);
     }
 
-    return rowContent;
+    return row;
   }
 }

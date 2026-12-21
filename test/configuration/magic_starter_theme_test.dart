@@ -843,6 +843,7 @@ void main() {
         expect(theme.button, isA<MagicStarterButtonTheme>());
         expect(theme.field, isA<MagicStarterFieldTheme>());
         expect(theme.device, isA<MagicStarterDeviceTheme>());
+        expect(theme.settings, isA<MagicStarterSettingsTheme>());
       });
 
       test('default form sub-theme has correct defaults', () {
@@ -940,6 +941,16 @@ void main() {
 
         expect(theme.device.codeClassName, equals('code'));
         expect(theme.copyWith().device.codeClassName, equals('code'));
+      });
+
+      test('stores custom settings sub-theme', () {
+        const customSettings = MagicStarterSettingsTheme(
+          rowSizeClassName: 'min-h-14',
+        );
+        const theme = MagicStarterTheme(settings: customSettings);
+
+        expect(theme.settings.rowSizeClassName, equals('min-h-14'));
+        expect(theme.copyWith().settings.rowSizeClassName, equals('min-h-14'));
       });
 
       test('other sub-themes remain at defaults when one is customized', () {
@@ -2433,6 +2444,81 @@ void main() {
         expect(const MagicStarterDeviceTheme().noticeIconClassName, isNull);
       });
     });
+
+    group('MagicStarterSettingsTheme', () {
+      expectCopyWithComplete<MagicStarterSettingsTheme>(
+        className: 'MagicStarterSettingsTheme',
+        fields: [
+          field(
+            'sectionRadiusClassName',
+            (t) => t.sectionRadiusClassName,
+            (t) => t.copyWith(sectionRadiusClassName: 'changed'),
+          ),
+          field(
+            'sectionCaptionClassName',
+            (t) => t.sectionCaptionClassName,
+            (t) => t.copyWith(sectionCaptionClassName: 'changed'),
+          ),
+          field(
+            'rowSizeClassName',
+            (t) => t.rowSizeClassName,
+            (t) => t.copyWith(rowSizeClassName: 'changed'),
+          ),
+          field(
+            'rowTitleClassName',
+            (t) => t.rowTitleClassName,
+            (t) => t.copyWith(rowTitleClassName: 'changed'),
+          ),
+          field(
+            'rowSubtitleClassName',
+            (t) => t.rowSubtitleClassName,
+            (t) => t.copyWith(rowSubtitleClassName: 'changed'),
+          ),
+          field(
+            'rowSelectedClassName',
+            (t) => t.rowSelectedClassName,
+            (t) => t.copyWith(rowSelectedClassName: 'changed'),
+          ),
+          field(
+            'navRowValueClassName',
+            (t) => t.navRowValueClassName,
+            (t) => t.copyWith(navRowValueClassName: 'changed'),
+          ),
+        ],
+        original: const MagicStarterSettingsTheme(
+          sectionRadiusClassName: 'settings-section-radius',
+          sectionCaptionClassName: 'settings-section-caption',
+          rowSizeClassName: 'settings-row-size',
+          rowTitleClassName: 'settings-row-title',
+          rowSubtitleClassName: 'settings-row-subtitle',
+          rowSelectedClassName: 'settings-row-selected',
+          navRowValueClassName: 'settings-nav-row-value',
+        ),
+        defaults: const MagicStarterSettingsTheme(),
+        copy: (t) => t.copyWith(),
+      );
+
+      test(
+        'the defaults are the strings the rows and sections drew before',
+        () {
+          const theme = MagicStarterSettingsTheme();
+
+          expect(theme.sectionRadiusClassName, 'rounded-lg');
+          expect(
+            theme.sectionCaptionClassName,
+            'text-xs font-medium uppercase tracking-wide text-fg-muted px-1',
+          );
+          expect(theme.rowSizeClassName, 'min-h-12 px-5 py-4');
+          expect(theme.rowTitleClassName, 'text-base font-medium');
+          expect(theme.rowSubtitleClassName, 'text-sm text-fg-muted');
+          expect(
+            theme.rowSelectedClassName,
+            'bg-primary/10 dark:bg-primary/10',
+          );
+          expect(theme.navRowValueClassName, 'text-sm text-fg-muted');
+        },
+      );
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -2480,6 +2566,7 @@ void main() {
       ('MagicStarterButtonTheme', '_mergeButton'),
       ('MagicStarterFieldTheme', '_mergeField'),
       ('MagicStarterDeviceTheme', '_mergeDevice'),
+      ('MagicStarterSettingsTheme', '_mergeSettings'),
     ]) {
       test('$merge picks every field of $className', () {
         final fields = namesIn(

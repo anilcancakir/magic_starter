@@ -321,7 +321,7 @@ MagicStarter.useNavigationTheme(
 );
 ```
 
-Settings rows (`MSSettingsNavRow` and an `MSSettingsRow` with `onTap`) take theirs from `MagicStarterNavigationTheme.settingsRowFocusClassName`, which defaults to an inset `primary-500` ring (`primary-400` dark). Keep it inset: `MSSettingsSection` clips its rows, so an outside ring is cut at the card's edges, and an inset ring takes no wind_kit focus lift. A host whose focus colour is not its primary sets it to its own token, keeping the other navigation fields with `copyWith`:
+Settings rows (`MSSettingsNavRow` and an `MSSettingsRow` with `onTap`) take theirs from `MagicStarterNavigationTheme.settingsRowFocusClassName`, which defaults to an inset `primary-500` ring (`primary-400` dark). The row's size, type and selected look are `MagicStarterSettingsTheme` fields ([Settings List Theme](./components.md#settings-list-theme)). Keep the ring inset: `MSSettingsSection` clips its rows, so an outside ring is cut at the card's edges, and an inset ring takes no wind_kit focus lift. A host whose focus colour is not its primary sets it to its own token, keeping the other navigation fields with `copyWith`:
 
 ```dart
 MagicStarter.useNavigationTheme(
