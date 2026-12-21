@@ -520,6 +520,19 @@ class MagicStarterFormTheme {
   /// corners; `''` leaves the controls with no ring.
   final String focusRingClassName;
 
+  /// Focus className for the text fields of the auth screens (sign in,
+  /// register, forgot and reset password, one-time code and two-factor
+  /// challenge).
+  ///
+  /// Appended to [inputClassName] through [authInputClassName], so a host sets
+  /// the field's focus ring once, here, instead of repeating it inside the
+  /// whole input string. Each token must carry the `focus:` prefix
+  /// (`'focus:ring-2 focus:ring-primary-500'`). The profile, settings and team
+  /// forms read [inputClassName] alone.
+  ///
+  /// Defaults to `''`: a field keeps the look [inputClassName] gives it.
+  final String inputFocusClassName;
+
   const MagicStarterFormTheme({
     this.inputClassName = 'w-full px-3 py-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white focus:border-primary error:border-red-500',
     this.labelClassName =
@@ -534,7 +547,14 @@ class MagicStarterFormTheme {
     this.focusRingClassName =
         'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
         'focus:rounded-lg',
+    this.inputFocusClassName = '',
   });
+
+  /// The className of an auth screen's text field: [inputClassName] with
+  /// [inputFocusClassName] after it, so the focus tokens win a clash.
+  String get authInputClassName => inputFocusClassName.isEmpty
+      ? inputClassName
+      : '$inputClassName $inputFocusClassName';
 
   /// Returns a copy of this theme with the given fields replaced.
   ///
@@ -558,6 +578,7 @@ class MagicStarterFormTheme {
     String? linkClassName,
     String? checkboxLabelClassName,
     String? focusRingClassName,
+    String? inputFocusClassName,
   }) {
     return MagicStarterFormTheme(
       inputClassName: inputClassName ?? this.inputClassName,
@@ -572,6 +593,7 @@ class MagicStarterFormTheme {
       checkboxLabelClassName:
           checkboxLabelClassName ?? this.checkboxLabelClassName,
       focusRingClassName: focusRingClassName ?? this.focusRingClassName,
+      inputFocusClassName: inputFocusClassName ?? this.inputFocusClassName,
     );
   }
 }

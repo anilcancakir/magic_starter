@@ -144,6 +144,9 @@ class _MagicStarterForgotPasswordViewState
                 child: MSButton(
                   onPressed: () =>
                       MagicRoute.to(MagicStarterConfig.loginRoute()),
+                  // A remote has nothing focused when the page replaces the
+                  // form, so Select would do nothing until an arrow key.
+                  autofocus: true,
                   size: ButtonSize.lg,
                   className:
                       authTheme.sentPrimaryButtonClassName ??
@@ -229,7 +232,7 @@ class _MagicStarterForgotPasswordViewState
               type: InputType.email,
               autofillHints: const [AutofillHints.email],
               validator: rules([Required(), Email()], field: 'email'),
-              className: MagicStarter.formTheme.inputClassName,
+              className: MagicStarter.formTheme.authInputClassName,
               placeholderClassName: MagicStarter.formTheme.placeholderClassName,
               labelClassName: MagicStarter.formTheme.labelClassName,
             ),

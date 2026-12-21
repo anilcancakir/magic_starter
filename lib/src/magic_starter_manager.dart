@@ -1165,6 +1165,7 @@ MagicStarterFormTheme _mergeForm(_WindMerge<MagicStarterFormTheme> m) {
     linkClassName: m.pick((t) => t.linkClassName),
     checkboxLabelClassName: m.pick((t) => t.checkboxLabelClassName),
     focusRingClassName: m.pick((t) => t.focusRingClassName),
+    inputFocusClassName: m.pick((t) => t.inputFocusClassName),
   );
 }
 
