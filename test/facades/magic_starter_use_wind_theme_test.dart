@@ -184,6 +184,23 @@ void main() {
       expect(MagicStarter.deviceTheme.showWaitingLine, isTrue);
     });
 
+    test('keeps a settings theme set before it', () {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          rowSizeClassName: 'themed-row',
+          rowSelectedClassName: 'themed-selected',
+        ),
+      );
+
+      MagicStarter.useWindTheme(windTheme);
+
+      expect(MagicStarter.settingsTheme.rowSizeClassName, 'themed-row');
+      expect(
+        MagicStarter.settingsTheme.rowSelectedClassName,
+        'themed-selected',
+      );
+    });
+
     test('copyWith on the derived form theme changes one string only', () {
       // The reason the setters take a whole struct and the theme has copyWith:
       // a host that wants its own input string must not have to copy the other

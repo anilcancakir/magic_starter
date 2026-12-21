@@ -359,4 +359,202 @@ void main() {
     // Preview must show at least one title text per tone.
     expect(find.byType(WText), findsWidgets);
   });
+
+  // ---------------------------------------------------------------------------
+  // Settings theme: size, type and selected state
+  // ---------------------------------------------------------------------------
+
+  group('SettingsRow settings theme', () {
+    Widget wrapTv(Widget widget, {bool television = false}) {
+      return MaterialApp(
+        home: WindTheme(
+          data: WindThemeData(
+            aliases: MagicStarterTokens.defaultAliases,
+            television: television,
+          ),
+          child: Scaffold(body: SingleChildScrollView(child: widget)),
+        ),
+      );
+    }
+
+    double? fontSizeOf(WidgetTester tester, String text) {
+      return tester
+          .renderObject<RenderParagraph>(find.text(text))
+          .text
+          .style
+          ?.fontSize;
+    }
+
+    WDiv rootOf(WidgetTester tester) {
+      return tester.widgetList<WDiv>(find.byType(WDiv)).first;
+    }
+
+    test('the default recipe keeps the stock size and layout', () {
+      expect(
+        settingsRowRecipe(),
+        'min-h-12 px-5 py-4 flex flex-row items-center gap-3 text-fg',
+      );
+    });
+
+    test('the recipe takes its size from the theme', () {
+      final String cls = settingsRowRecipe(
+        theme: const MagicStarterSettingsTheme(
+          rowSizeClassName: 'min-h-14 px-6 tv:min-h-[68px] tv:px-7',
+        ),
+      );
+
+      expect(cls, startsWith('min-h-14 px-6 tv:min-h-[68px] tv:px-7 flex'));
+      expect(cls, isNot(contains('min-h-12')));
+    });
+
+    testWidgets('a row with no settings theme draws the stock classNames', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(const MSSettingsRow(title: 'Language', subtitle: 'English')),
+      );
+
+      expect(
+        rootOf(tester).className,
+        'min-h-12 px-5 py-4 flex flex-row items-center gap-3 text-fg',
+      );
+      expect(
+        tester
+            .widgetList<WText>(find.byType(WText))
+            .firstWhere((WText t) => t.data == 'Language')
+            .className,
+        'text-base font-medium text-fg',
+      );
+      expect(
+        tester
+            .widgetList<WText>(find.byType(WText))
+            .firstWhere((WText t) => t.data == 'English')
+            .className,
+        'text-sm text-fg-muted',
+      );
+    });
+
+    testWidgets('the title and subtitle take their type from the theme', (
+      tester,
+    ) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          rowTitleClassName: 'text-2xl font-bold',
+          rowSubtitleClassName: 'text-lg text-fg-muted',
+        ),
+      );
+      await tester.pumpWidget(
+        wrapTv(const MSSettingsRow(title: 'Language', subtitle: 'English')),
+      );
+
+      expect(fontSizeOf(tester, 'Language'), 24);
+      expect(fontSizeOf(tester, 'English'), 18);
+    });
+
+    testWidgets('a destructive title keeps its tone beside a themed type', (
+      tester,
+    ) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(rowTitleClassName: 'text-2xl'),
+      );
+      await tester.pumpWidget(
+        wrapTv(
+          const MSSettingsRow(
+            title: 'Delete',
+            tone: SettingsRowTone.destructive,
+          ),
+        ),
+      );
+
+      expect(fontSizeOf(tester, 'Delete'), 24);
+      expect(
+        paintedColour(tester, 'Delete'),
+        WindThemeData().getColor('red', 600),
+      );
+    });
+
+    testWidgets('the row height comes from the theme', (tester) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(rowSizeClassName: 'min-h-24 px-5'),
+      );
+      await tester.pumpWidget(wrapTv(const MSSettingsRow(title: 'Language')));
+
+      expect(tester.getSize(find.byWidget(rootOf(tester))).height, 96);
+    });
+
+    testWidgets('a tv: size applies on a television only', (tester) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          rowSizeClassName: 'min-h-12 px-5 py-4 tv:min-h-32 tv:px-7',
+          rowTitleClassName: 'text-base tv:text-3xl font-medium',
+        ),
+      );
+
+      await tester.pumpWidget(wrapTv(const MSSettingsRow(title: 'Language')));
+      expect(
+        tester.getSize(find.byWidget(rootOf(tester))).height,
+        closeTo(56, 1),
+      );
+      expect(tester.getTopLeft(find.text('Language')).dx, 20);
+      expect(fontSizeOf(tester, 'Language'), 16);
+
+      await tester.pumpWidget(
+        wrapTv(const MSSettingsRow(title: 'Language'), television: true),
+      );
+      expect(tester.getSize(find.byWidget(rootOf(tester))).height, 128);
+      expect(tester.getTopLeft(find.text('Language')).dx, 28);
+      expect(fontSizeOf(tester, 'Language'), 30);
+    });
+
+    testWidgets('a row is not selected unless asked', (tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(wrap(const MSSettingsRow(title: 'Language')));
+
+      expect(rootOf(tester).className, isNot(contains('bg-primary/10')));
+      expect(
+        tester.getSemantics(find.text('Language')),
+        isNot(isSemantics(hasSelectedState: true)),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a selected row paints the theme selected className', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(const MSSettingsRow(title: 'Language', selected: true)),
+      );
+
+      expect(
+        rootOf(tester).className,
+        'min-h-12 px-5 py-4 flex flex-row items-center gap-3 text-fg '
+        'bg-primary/10 dark:bg-primary/10',
+      );
+
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(rowSelectedClassName: 'bg-amber-500'),
+      );
+      await tester.pumpWidget(
+        wrap(const MSSettingsRow(title: 'Language', selected: true)),
+      );
+
+      expect(rootOf(tester).className, endsWith(' bg-amber-500'));
+      expect(rootOf(tester).className, isNot(contains('bg-primary/10')));
+    });
+
+    testWidgets('a selected row tells assistive technology it is selected', (
+      tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        wrap(MSSettingsRow(title: 'Language', selected: true, onTap: () {})),
+      );
+
+      expect(
+        tester.getSemantics(find.text('Language')),
+        isSemantics(isSelected: true, hasSelectedState: true),
+      );
+      handle.dispose();
+    });
+  });
 }

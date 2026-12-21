@@ -18,6 +18,7 @@ The `MS`-prefixed Wind components the starter's screens are built from, and the 
 - [design.md.stub](#designmdstub)
 - [Component Previews](#component-previews)
 - [Gotchas](#gotchas)
+- [Settings List Theme](#settings-list-theme)
 - [Related Documentation](#related-documentation)
 
 <a name="introduction"></a>
@@ -25,7 +26,7 @@ The `MS`-prefixed Wind components the starter's screens are built from, and the 
 
 Magic Starter ships an atomic design-system component library under `lib/src/ui/components/`. Each component is driven by a recipe that resolves colours through the `MagicStarterTokens` semantic alias layer, so a single brand configuration flows into all built-in screens and every component your host app composes directly.
 
-The components are exported from `package:magic_starter/magic_starter.dart`. The families below cover the form, display, navigation, overlay and layout components; the barrel also exports `MSAvatar`, `MSConfirmDialog`, the settings rows (`MSSettingsSection`, `MSSettingsRow`, `MSSettingsNavRow`; a nav row and a tappable row draw an inset focus ring on keyboard or TV remote focus), `MSUpdateBanner`, `MSUpgradeDialog`, `MSUpgradeNudge` and `MSUsageMeter`.
+The components are exported from `package:magic_starter/magic_starter.dart`. The families below cover the form, display, navigation, overlay and layout components; the barrel also exports `MSAvatar`, `MSConfirmDialog`, the settings rows (`MSSettingsSection`, `MSSettingsRow`, `MSSettingsNavRow`; a nav row and a tappable row draw an inset focus ring on keyboard or TV remote focus; a row takes `selected: true`; size and type are themed, see [Settings List Theme](#settings-list-theme)), `MSUpdateBanner`, `MSUpgradeDialog`, `MSUpgradeNudge` and `MSUsageMeter`.
 
 <a name="semantic-token-layer"></a>
 ## Semantic Token Layer
@@ -72,7 +73,7 @@ MagicApplication(
 MagicStarter.useWindTheme(windTheme);
 ```
 
-Components that reference a semantic class (`bg-surface`, `text-fg`, `bg-primary`) resolve through this map at render time. Without the aliases wired in, those class names are silently skipped by Wind, so your brand colour and surface tokens do not apply. `useWindTheme` keeps the button, field and device themes you set, on either side of it; `useTheme` resets them, so call `MagicStarter.useButtonTheme`, `useFieldTheme` and `useDeviceTheme` after that.
+Components that reference a semantic class (`bg-surface`, `text-fg`, `bg-primary`) resolve through this map at render time. Without the aliases wired in, those class names are silently skipped by Wind, so your brand colour and surface tokens do not apply. `useWindTheme` keeps the button, field, device and settings themes you set, on either side of it; `useTheme` resets them, so call `MagicStarter.useButtonTheme`, `useFieldTheme`, `useDeviceTheme` and `useSettingsTheme` after that.
 
 <a name="token-reference"></a>
 ### Token Reference
@@ -270,10 +271,39 @@ Widget buildPreview(BuildContext context, String slug) {
 |:--------|:----|
 | Adding a bare role such as `primary` to your `aliases` | Alias keys are full classes (`bg-primary`, `text-fg`, `border-color-border`); Wind expands only a whole token that matches a key. |
 | Leaving `aliases` out of the `WindThemeData` | The semantic classes are silently skipped and the components lose their colours. Pass `MagicStarterTokens.defaultAliases` or a `design:sync` map. |
-| Calling `useButtonTheme`, `useFieldTheme` or `useDeviceTheme` before `useTheme` | `useTheme` resets all three, so call them after it. `useWindTheme` keeps a field you set. |
+| Calling `useButtonTheme`, `useFieldTheme`, `useDeviceTheme` or `useSettingsTheme` before `useTheme` | `useTheme` resets all four, so call them after it. `useWindTheme` keeps a field you set. |
 | Hardcoding `className: 'py-3 ...'` on an `MSButton` | A caller className is appended after the theme and wins, which breaks a host's button standard; set the shape and sizes through `MagicStarter.useButtonTheme`. |
 | Calling `Magic.toast()` to show an `MSToast` with an action | `Magic.toast(String)` carries no action and its overlay ignores pointers; show the `MSToast` through your own `OverlayEntry`. |
 | Putting `Icons.*` inline in a `build()` | Extract it to `static const _icon = Icons.xxx`; Flutter web cannot tree-shake an inline icon. |
+
+<a name="settings-list-theme"></a>
+## Settings List Theme
+
+`MSSettingsSection`, `MSSettingsRow` and `MSSettingsNavRow` read `MagicStarter.settingsTheme` (`MagicStarterSettingsTheme`, set with `MagicStarter.useSettingsTheme`). Every field is a className that replaces its slot whole and defaults to the string the component drew before, so a host that sets nothing sees no change. Put a `tv:` variant in the string for a television.
+
+| Field | Slot | Default |
+|:------|:-----|:--------|
+| `sectionRadiusClassName` | The card's corner radius | `'rounded-lg'` |
+| `sectionCaptionClassName` | The header and footer captions | `'text-xs font-medium uppercase tracking-wide text-fg-muted px-1'` |
+| `rowSizeClassName` | Minimum height and padding of both row kinds | `'min-h-12 px-5 py-4'` |
+| `rowTitleClassName` | A row's title type; `MSSettingsRow` adds the tone colour and `MSSettingsNavRow` adds `text-fg` | `'text-base font-medium'` |
+| `rowSubtitleClassName` | A row's subtitle | `'text-sm text-fg-muted'` |
+| `rowSelectedClassName` | Added after the other classes of a row built with `selected: true` | `'bg-primary/10 dark:bg-primary/10'` |
+| `navRowValueClassName` | The trailing value of `MSSettingsNavRow` | `'text-sm text-fg-muted'` |
+
+```dart
+MagicStarter.useSettingsTheme(
+  const MagicStarterSettingsTheme(
+    sectionRadiusClassName: 'rounded-lg tv:rounded-xl',
+    sectionCaptionClassName: 'text-xs tv:text-lg font-medium uppercase text-fg-muted px-1',
+    rowSizeClassName: 'min-h-14 px-5 py-3 tv:min-h-[68px] tv:px-7',
+    rowTitleClassName: 'text-base tv:text-2xl font-medium',
+    rowSelectedClassName: 'bg-primary-container',
+  ),
+);
+```
+
+`selected: true` on a row also tells assistive technology the row is selected; a row without it adds no semantics node. The rows round their focus ring on `focus:rounded-lg`, the default card radius, so a host that changes `sectionRadiusClassName` writes the matching `focus:rounded-*` into `MagicStarterNavigationTheme.settingsRowFocusClassName`. A `containerClassName` or `captionClassName` on a section is still appended after the themed string and wins.
 
 <a name="related-documentation"></a>
 ## Related Documentation

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../../facades/magic_starter.dart';
 import 'settings_section.recipe.dart';
 
 /// An iOS inset-grouped settings section.
@@ -11,8 +12,9 @@ import 'settings_section.recipe.dart';
 /// auto-inserted between child rows so each row stays divider-agnostic.
 ///
 /// The container and caption classNames are produced by the recipe functions in
-/// `settings_section.recipe.dart` and are theme-overridable via
-/// [containerClassName] and [captionClassName].
+/// `settings_section.recipe.dart`. The card radius and the caption come from
+/// `MagicStarter.settingsTheme` ([MagicStarterSettingsTheme]), which a host sets
+/// once; [containerClassName] and [captionClassName] refine them per call.
 ///
 /// ### Example — account section:
 /// ```dart
@@ -44,14 +46,14 @@ class MSSettingsSection extends StatelessWidget {
   final String? footer;
 
   /// Optional caller className appended after [settingsSectionContainerRecipe]
-  /// for the grouped container.
+  /// (the themed radius included) for the grouped container.
   ///
   /// Wind's parse-time per-family last-wins lets these tokens refine the recipe
   /// output while every non-overridden base class survives.
   final String? containerClassName;
 
   /// Optional caller className appended after [settingsSectionCaptionRecipe]
-  /// for both the header and footer captions.
+  /// (the themed caption included) for both the header and footer captions.
   ///
   /// Wind's parse-time per-family last-wins lets these tokens refine the recipe
   /// output while every non-overridden base class survives.
@@ -71,11 +73,15 @@ class MSSettingsSection extends StatelessWidget {
   // Private helpers
   // -------------------------------------------------------------------------
 
-  String _containerClass() =>
-      settingsSectionContainerRecipe(className: containerClassName);
+  String _containerClass() => settingsSectionContainerRecipe(
+    className: containerClassName,
+    theme: MagicStarter.settingsTheme,
+  );
 
-  String _captionClass() =>
-      settingsSectionCaptionRecipe(className: captionClassName);
+  String _captionClass() => settingsSectionCaptionRecipe(
+    className: captionClassName,
+    theme: MagicStarter.settingsTheme,
+  );
 
   String _dividerClass() => settingsSectionDividerRecipe();
 

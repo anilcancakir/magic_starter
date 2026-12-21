@@ -822,6 +822,37 @@ class MagicStarter {
   /// [MagicStarterDeviceTheme] instance when not configured.
   static MagicStarterDeviceTheme get deviceTheme => manager.deviceTheme;
 
+  /// Register a custom settings theme.
+  ///
+  /// When set, overrides the classNames of the settings list: the minimum
+  /// height, padding, title and subtitle type and selected look of
+  /// [MSSettingsRow] and [MSSettingsNavRow], the value type of the nav row, and
+  /// the card radius and caption of [MSSettingsSection]. A className passed to
+  /// a section is appended after these and wins.
+  ///
+  /// Every field of [MagicStarterSettingsTheme] defaults to what the list drew
+  /// before this theme existed, so a theme that sets none changes nothing.
+  /// [useWindTheme] keeps it whichever side of this call it is on; [useTheme]
+  /// sets the whole unified theme and resets this one, so call this after that.
+  ///
+  /// ```dart
+  /// MagicStarter.useSettingsTheme(
+  ///   const MagicStarterSettingsTheme(
+  ///     rowSizeClassName: 'min-h-14 px-5 tv:min-h-[68px] tv:px-7',
+  ///     rowSelectedClassName: 'bg-primary-container',
+  ///   ),
+  /// );
+  /// ```
+  static void useSettingsTheme(MagicStarterSettingsTheme theme) {
+    manager.settingsTheme = theme;
+  }
+
+  /// Get the active settings theme.
+  ///
+  /// Returns the theme registered via [useSettingsTheme], or a default
+  /// [MagicStarterSettingsTheme] instance when not configured.
+  static MagicStarterSettingsTheme get settingsTheme => manager.settingsTheme;
+
   /// Register a custom card theme.
   ///
   /// When set, overrides the default Wind UI class names used for card

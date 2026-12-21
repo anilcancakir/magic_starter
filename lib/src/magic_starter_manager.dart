@@ -383,6 +383,11 @@ class MagicStarterManager {
   /// layout options and flags of the device-code and device-approve screens.
   MagicStarterDeviceTheme deviceTheme = const MagicStarterDeviceTheme();
 
+  /// Settings theme configuration. Holds the className overrides for the
+  /// size, type and selected state of [MSSettingsRow] and [MSSettingsNavRow],
+  /// and the radius and captions of [MSSettingsSection].
+  MagicStarterSettingsTheme settingsTheme = const MagicStarterSettingsTheme();
+
   /// Page header theme configuration. Holds className overrides for the
   /// page header container, title, subtitle, and action container.
   MagicStarterPageHeaderTheme pageHeaderTheme =
@@ -426,7 +431,7 @@ class MagicStarterManager {
   /// Reading this constructs a [MagicStarterTheme] from the current values of
   /// [navigationTheme], [modalTheme], [formTheme], [cardTheme],
   /// [pageHeaderTheme], [layoutTheme], [authTheme], [dropdownTheme],
-  /// [buttonTheme], [fieldTheme], and [deviceTheme].
+  /// [buttonTheme], [fieldTheme], [deviceTheme], and [settingsTheme].
   MagicStarterTheme get theme => MagicStarterTheme(
     navigation: navigationTheme,
     modal: modalTheme,
@@ -439,14 +444,15 @@ class MagicStarterManager {
     button: buttonTheme,
     field: fieldTheme,
     device: deviceTheme,
+    settings: settingsTheme,
   );
 
   /// Set the unified theme, distributing each sub-theme to its individual field.
   ///
   /// This is equivalent to setting [navigationTheme], [modalTheme],
   /// [formTheme], [cardTheme], [pageHeaderTheme], [layoutTheme], [authTheme],
-  /// [dropdownTheme], [buttonTheme], [fieldTheme], and [deviceTheme]
-  /// separately.
+  /// [dropdownTheme], [buttonTheme], [fieldTheme], [deviceTheme], and
+  /// [settingsTheme] separately.
   set theme(MagicStarterTheme value) {
     navigationTheme = value.navigation;
     modalTheme = value.modal;
@@ -459,6 +465,7 @@ class MagicStarterManager {
     buttonTheme = value.button;
     fieldTheme = value.field;
     deviceTheme = value.device;
+    settingsTheme = value.settings;
   }
 
   /// What the last [applyWindTheme] left to the palette: the derived value of
@@ -591,6 +598,15 @@ class MagicStarterManager {
           previous.device,
           derived.device,
           const MagicStarterDeviceTheme(),
+          record,
+        ),
+      ),
+      settings: _mergeSettings(
+        _WindMerge(
+          current.settings,
+          previous.settings,
+          derived.settings,
+          const MagicStarterSettingsTheme(),
           record,
         ),
       ),
@@ -1046,6 +1062,7 @@ class MagicStarterManager {
     buttonTheme = const MagicStarterButtonTheme();
     fieldTheme = const MagicStarterFieldTheme();
     deviceTheme = const MagicStarterDeviceTheme();
+    settingsTheme = const MagicStarterSettingsTheme();
     _windDerived = const MagicStarterTheme();
     _localeOptions = null;
     _pendingLocale = null;
@@ -1340,6 +1357,20 @@ MagicStarterFieldTheme _mergeField(_WindMerge<MagicStarterFieldTheme> m) {
     segmentedSmClassName: m.pick((t) => t.segmentedSmClassName),
     segmentedMdClassName: m.pick((t) => t.segmentedMdClassName),
     segmentedPaddingClassName: m.pick((t) => t.segmentedPaddingClassName),
+  );
+}
+
+MagicStarterSettingsTheme _mergeSettings(
+  _WindMerge<MagicStarterSettingsTheme> m,
+) {
+  return MagicStarterSettingsTheme(
+    sectionRadiusClassName: m.pick((t) => t.sectionRadiusClassName),
+    sectionCaptionClassName: m.pick((t) => t.sectionCaptionClassName),
+    rowSizeClassName: m.pick((t) => t.rowSizeClassName),
+    rowTitleClassName: m.pick((t) => t.rowTitleClassName),
+    rowSubtitleClassName: m.pick((t) => t.rowSubtitleClassName),
+    rowSelectedClassName: m.pick((t) => t.rowSelectedClassName),
+    navRowValueClassName: m.pick((t) => t.navRowValueClassName),
   );
 }
 

@@ -488,6 +488,7 @@ The manager maintains bidirectional sync: the `theme` getter constructs a `Magic
 | Button | `MagicStarterButtonTheme` | `useButtonTheme()` / `buttonTheme` |
 | Field | `MagicStarterFieldTheme` | `useFieldTheme()` / `fieldTheme` |
 | Device sign-in | `MagicStarterDeviceTheme` | `useDeviceTheme()` / `deviceTheme` |
+| Settings list | `MagicStarterSettingsTheme` | `useSettingsTheme()` / `settingsTheme` |
 
 All sub-theme classes live in `lib/src/configuration/magic_starter_theme.dart`.
 
@@ -867,6 +868,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `MagicStarter.useButtonTheme(theme)` | `manager.buttonTheme = theme` |
 | `MagicStarter.useFieldTheme(theme)` | `manager.fieldTheme = theme` |
 | `MagicStarter.useDeviceTheme(theme)` | `manager.deviceTheme = theme`: the device-code and approval screens, see [Device-Code Sign-In](../basics/device-code-sign-in.md#theming-the-screens) |
+| `MagicStarter.useSettingsTheme(theme)` | `manager.settingsTheme = theme`: the size, type and selected look of `MSSettingsRow` and `MSSettingsNavRow`, the radius and captions of `MSSettingsSection`, see [Components](../basics/components.md#settings-list-theme) |
 | `MagicStarter.useSidebarFooter(builder)` | `manager.sidebarFooterBuilder = builder` |
 | `MagicStarter.useHeader(builder)` | `manager.headerBuilder = builder` |
 | `MagicStarter.useLogout(callback)` | `manager.onLogout = callback` |

@@ -1,5 +1,7 @@
 import 'package:magic/magic.dart';
 
+import '../../../configuration/magic_starter_theme.dart';
+
 /// The tone axis key for the settings row recipe (`SettingsRowTone.<value>.name`).
 const String kSettingsRowToneAxis = 'tone';
 
@@ -16,23 +18,31 @@ enum SettingsRowTone {
   destructive,
 }
 
-/// The settings row [WindRecipe].
+/// Builds the settings row className: the container's size, layout and tone.
 ///
-/// Drives the row container's className for each [SettingsRowTone]. The
-/// destructive title colour is not here: [MSSettingsRow] resolves it against
-/// the active theme at build time. The recipe is a top-level const because
-/// [MSSettingsRow] has no theme-override hook.
+/// The minimum height and padding come from [theme]
+/// ([MagicStarterSettingsTheme.rowSizeClassName]); [MSSettingsRow] passes
+/// `MagicStarter.settingsTheme`, and the default is the stock look. A
+/// [className] is appended last, which is where the row puts its selected look.
+/// The destructive title colour is not here: [MSSettingsRow] resolves it
+/// against the active theme at build time.
 ///
-/// Emission order: `base ++ tone-variant`.
+/// Emission order: `size ++ layout ++ tone-variant ++ caller`.
 ///
 /// Tone -> semantic token mapping:
-/// - defaultTone: `text-fg font-medium text-base`
+/// - defaultTone: `text-fg`
 /// - destructive: no colour token; [MSSettingsRow] adds the resolved role to the
 ///   title, since the container class cannot read the theme
-const WindRecipe settingsRowRecipe = WindRecipe(
-  base: 'min-h-12 px-5 py-4 flex flex-row items-center gap-3',
-  variants: {
-    kSettingsRowToneAxis: {'defaultTone': 'text-fg', 'destructive': ''},
-  },
-  defaultVariants: {kSettingsRowToneAxis: 'defaultTone'},
-);
+String settingsRowRecipe({
+  MagicStarterSettingsTheme theme = const MagicStarterSettingsTheme(),
+  Map<String, String?>? variants,
+  String? className,
+}) {
+  return WindRecipe(
+    base: '${theme.rowSizeClassName} flex flex-row items-center gap-3',
+    variants: const {
+      kSettingsRowToneAxis: {'defaultTone': 'text-fg', 'destructive': ''},
+    },
+    defaultVariants: const {kSettingsRowToneAxis: 'defaultTone'},
+  )(variants: variants, className: className);
+}

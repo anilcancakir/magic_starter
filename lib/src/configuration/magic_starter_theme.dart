@@ -2551,14 +2551,128 @@ class MagicStarterDeviceTheme {
 }
 
 // ---------------------------------------------------------------------------
+// Settings theme
+// ---------------------------------------------------------------------------
+
+/// Theme configuration for the settings list: [MSSettingsSection],
+/// [MSSettingsRow] and [MSSettingsNavRow].
+///
+/// Every field is a className and defaults to the string the component drew
+/// before this theme existed, so a host that sets nothing sees no change. A
+/// string replaces its slot whole, so a host sizes per device with variants
+/// (`'min-h-14 px-5 tv:min-h-[68px] tv:px-7'`). [MagicStarter.useWindTheme]
+/// derives nothing here and keeps a field the host set.
+///
+/// The row slots apply to [MSSettingsRow] and [MSSettingsNavRow] alike, so one
+/// string themes a list that mixes both. The row's focus ring is not here: it
+/// is [MagicStarterNavigationTheme.settingsRowFocusClassName]. That ring
+/// rounds on the card's default radius (`focus:rounded-lg`), so a host that
+/// changes [sectionRadiusClassName] writes the matching `focus:rounded-*` into
+/// that string.
+///
+/// ### Example
+/// ```dart
+/// MagicStarter.useSettingsTheme(
+///   const MagicStarterSettingsTheme(
+///     sectionRadiusClassName: 'rounded-lg tv:rounded-xl',
+///     sectionCaptionClassName:
+///         'text-xs tv:text-lg font-medium uppercase text-fg-muted px-1',
+///     rowSizeClassName: 'min-h-14 px-5 py-3 tv:min-h-[68px] tv:px-7',
+///     rowTitleClassName: 'text-base tv:text-2xl font-medium',
+///     rowSelectedClassName: 'bg-primary-container',
+///   ),
+/// );
+/// ```
+class MagicStarterSettingsTheme {
+  /// The corner radius of the grouped card of [MSSettingsSection].
+  ///
+  /// Defaults to `'rounded-lg'`.
+  final String sectionRadiusClassName;
+
+  /// The header and footer captions of [MSSettingsSection]: type, case, colour
+  /// and inset.
+  ///
+  /// Defaults to `'text-xs font-medium uppercase tracking-wide text-fg-muted
+  /// px-1'`.
+  final String sectionCaptionClassName;
+
+  /// The minimum height and padding of a row: the root of [MSSettingsRow] and
+  /// [MSSettingsNavRow].
+  ///
+  /// Defaults to `'min-h-12 px-5 py-4'`.
+  final String rowSizeClassName;
+
+  /// The type of a row's title. The tone's colour follows it on
+  /// [MSSettingsRow] (`text-fg`, or the host's `text-destructive`), and
+  /// [MSSettingsNavRow] adds `text-fg`.
+  ///
+  /// Defaults to `'text-base font-medium'`.
+  final String rowTitleClassName;
+
+  /// The subtitle under a row's title.
+  ///
+  /// Defaults to `'text-sm text-fg-muted'`.
+  final String rowSubtitleClassName;
+
+  /// Added to a row built with `selected: true`, after its other classes, so a
+  /// background here wins over the row's own.
+  ///
+  /// Defaults to `'bg-primary/10 dark:bg-primary/10'`, the tint the active
+  /// navigation item takes.
+  final String rowSelectedClassName;
+
+  /// The trailing value of [MSSettingsNavRow] ("On", "3 devices").
+  ///
+  /// Defaults to `'text-sm text-fg-muted'`.
+  final String navRowValueClassName;
+
+  const MagicStarterSettingsTheme({
+    this.sectionRadiusClassName = 'rounded-lg',
+    this.sectionCaptionClassName =
+        'text-xs font-medium uppercase tracking-wide text-fg-muted px-1',
+    this.rowSizeClassName = 'min-h-12 px-5 py-4',
+    this.rowTitleClassName = 'text-base font-medium',
+    this.rowSubtitleClassName = 'text-sm text-fg-muted',
+    this.rowSelectedClassName = 'bg-primary/10 dark:bg-primary/10',
+    this.navRowValueClassName = 'text-sm text-fg-muted',
+  });
+
+  /// Returns a copy of this theme with the given fields replaced.
+  ///
+  /// [MagicStarter.useSettingsTheme] assigns the whole struct, so copy the
+  /// active theme to change one field and keep the rest.
+  MagicStarterSettingsTheme copyWith({
+    String? sectionRadiusClassName,
+    String? sectionCaptionClassName,
+    String? rowSizeClassName,
+    String? rowTitleClassName,
+    String? rowSubtitleClassName,
+    String? rowSelectedClassName,
+    String? navRowValueClassName,
+  }) {
+    return MagicStarterSettingsTheme(
+      sectionRadiusClassName:
+          sectionRadiusClassName ?? this.sectionRadiusClassName,
+      sectionCaptionClassName:
+          sectionCaptionClassName ?? this.sectionCaptionClassName,
+      rowSizeClassName: rowSizeClassName ?? this.rowSizeClassName,
+      rowTitleClassName: rowTitleClassName ?? this.rowTitleClassName,
+      rowSubtitleClassName: rowSubtitleClassName ?? this.rowSubtitleClassName,
+      rowSelectedClassName: rowSelectedClassName ?? this.rowSelectedClassName,
+      navRowValueClassName: navRowValueClassName ?? this.navRowValueClassName,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Unified theme wrapper
 // ---------------------------------------------------------------------------
 
 /// Unified theme configuration that aggregates all Magic Starter sub-themes.
 ///
 /// Provides a single entry point to configure navigation, modal, form, card,
-/// page header, layout, auth, dropdown, button, field, and device sign-in
-/// styling in one place.
+/// page header, layout, auth, dropdown, button, field, device sign-in, and
+/// settings list styling in one place.
 /// Each sub-theme defaults to its standard configuration when omitted.
 ///
 /// Use [copyWith] to create a modified copy with only the sub-themes you want
@@ -2635,6 +2749,11 @@ class MagicStarterTheme {
   /// Defaults to `const MagicStarterDeviceTheme()`.
   final MagicStarterDeviceTheme device;
 
+  /// Settings section and row theme tokens.
+  ///
+  /// Defaults to `const MagicStarterSettingsTheme()`.
+  final MagicStarterSettingsTheme settings;
+
   const MagicStarterTheme({
     this.navigation = const MagicStarterNavigationTheme(),
     this.modal = const MagicStarterModalTheme(),
@@ -2647,6 +2766,7 @@ class MagicStarterTheme {
     this.button = const MagicStarterButtonTheme(),
     this.field = const MagicStarterFieldTheme(),
     this.device = const MagicStarterDeviceTheme(),
+    this.settings = const MagicStarterSettingsTheme(),
   });
 
   /// Derives a full [MagicStarterTheme] from a [WindThemeData]'s semantic
@@ -2948,6 +3068,7 @@ class MagicStarterTheme {
     MagicStarterButtonTheme? button,
     MagicStarterFieldTheme? field,
     MagicStarterDeviceTheme? device,
+    MagicStarterSettingsTheme? settings,
   }) {
     return MagicStarterTheme(
       navigation: navigation ?? this.navigation,
@@ -2961,6 +3082,7 @@ class MagicStarterTheme {
       button: button ?? this.button,
       field: field ?? this.field,
       device: device ?? this.device,
+      settings: settings ?? this.settings,
     );
   }
 }
