@@ -419,6 +419,30 @@ void main() {
 
       expect(positionOf(tester, detailKey).pixels, greaterThan(0));
     });
+
+    testWidgets('below the breakpoint a selection opens at the top', (
+      tester,
+    ) async {
+      setWidth(tester, 390);
+
+      Widget page({required bool selected}) {
+        return bounded(
+          MSMasterDetail(
+            master: rows(masterKey, 'row'),
+            detail: selected ? rows(detailKey, 'field') : null,
+          ),
+        );
+      }
+
+      await tester.pumpWidget(page(selected: false));
+      await tester.drag(find.text('row 2'), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(positionOf(tester, masterKey).pixels, greaterThan(0));
+
+      await tester.pumpWidget(page(selected: true));
+
+      expect(positionOf(tester, detailKey).pixels, 0);
+    });
   });
 
   testWidgets('inside a page scroll the columns add no scroll of their own', (

@@ -146,7 +146,13 @@ class MSMasterDetail extends StatelessWidget {
 
     if (!panesScroll) return shown;
 
-    return WDiv(className: masterDetailStackedRecipe(), child: shown);
+    // Keyed by which side shows, so the detail opens at its top and not at
+    // the list's offset, as a pushed page would.
+    return WDiv(
+      key: ValueKey<bool>(detail != null),
+      className: masterDetailStackedRecipe(),
+      child: shown,
+    );
   }
 
   /// Both columns: the list at a fixed width, the detail (or what stands in
