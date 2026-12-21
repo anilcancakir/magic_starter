@@ -165,19 +165,21 @@ void main() {
       return body;
     }
 
-    testWidgets('a withdrawn sign-in keeps the session and skips the toast '
-        'and the navigation', (tester) async {
+    testWidgets('a withdrawn sign-in keeps the session and the deletion '
+        'notice and skips only the navigation', (tester) async {
       await pumpRouterAwayFromHome(tester);
 
       final concluded = await _TestHost().completeSignIn(
         cancelledDeletion(),
         stillWanted: () => false,
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       expect(concluded, isTrue);
       expect(Auth.check(), isTrue);
-      expect(find.text(toast), findsNothing);
+      expect(find.text(toast), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
       expect(MagicRouter.instance.currentPath, '/monitors');
     });
 

@@ -230,8 +230,9 @@ class MagicStarterDeviceCodeController extends MagicController
   /// Pressing Continue is the viewer's confirmation, so a [cancel] that lands
   /// while the login runs (the guest redirect closes the screen as soon as the
   /// session exists) does not undo it: the account stays signed in with the
-  /// token, and only the toast and the navigation, which belong to a screen
-  /// that is gone, are skipped. A login that fails after that [cancel] revokes
+  /// token, a deletion notice still shows, and only the navigation is skipped,
+  /// because the redirect has already moved the viewer. A login that fails
+  /// after that [cancel] revokes
   /// the token, which [cancel] cannot reach because this call already took it.
   Future<void> continueSignIn() async {
     final Map<String, dynamic>? session = _held;

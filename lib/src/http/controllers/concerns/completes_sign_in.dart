@@ -35,8 +35,10 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// [stillWanted] is asked once the login has finished, for a caller whose
   /// screen can close while it runs (the guest redirect leaves a sign-in page
   /// as soon as the session exists): when it answers `false` the session
-  /// stays, because the viewer already asked for it, and only the toast and the
-  /// navigation, which belong to a screen that is gone, are skipped.
+  /// stays, because the viewer already asked for it, the deletion notice still
+  /// shows (it sits on the root overlay), and only the navigation is skipped,
+  /// because whatever closed the screen has already moved the viewer; an
+  /// intended url stays for the next sign-in that navigates.
   ///
   /// Returns `false` when [body] is neither, including a body whose fields
   /// have the wrong type (a list, a numeric token), leaving the caller to
@@ -70,10 +72,10 @@ mixin CompletesSignIn on NavigatesRoutes {
         :final Map<String, dynamic> data,
       ):
         await Auth.login({'token': token}, MagicStarter.createUser(user));
-        if (stillWanted != null && !stillWanted()) return true;
         if (data['deletion_cancelled'] == true) {
           Magic.toast(trans('social.deletion_cancelled'));
         }
+        if (stillWanted != null && !stillWanted()) return true;
     }
 
     // 3. Credentials that just worked are worth saving. This has to run
