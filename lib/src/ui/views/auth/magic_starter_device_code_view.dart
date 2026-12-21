@@ -2,12 +2,13 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart'
     show
-        ButtonIntent,
         ButtonSize,
+        MSAvatar,
         MSButton,
         MSSpinner,
         MagicStarterDeviceActionLayout,
         MagicStarterDeviceQrSide,
+        MagicStarterDeviceStatusLayout,
         MagicStarterDeviceTheme,
         MagicStarterTokens,
         SpinnerSize;
@@ -85,12 +86,20 @@ class _MagicStarterDeviceCodeViewState
     final MagicStarterDeviceTheme theme = MagicStarter.deviceTheme;
     final bool signedIn =
         controller.status == MagicStarterDeviceCodeStatus.signedIn;
+    final bool headingInColumn =
+        theme.headingInCodeColumn &&
+        controller.status == MagicStarterDeviceCodeStatus.waiting;
 
-    // The signed-in state carries its own heading, as a result page does.
+    // The signed-in state carries its own heading, as a result page does, and
+    // a waiting code may draw it in its text column.
+    final bool cardHeading = !signedIn && !headingInColumn;
+
     return MagicStarterAuthFormCard(
-      title: signedIn ? null : trans('magic_starter.titles.device_code'),
+      title: cardHeading ? trans('magic_starter.titles.device_code') : null,
       titleClassName: theme.codeTitleClassName,
-      subtitle: signedIn ? null : trans('magic_starter.device_code.subtitle'),
+      subtitle: cardHeading
+          ? trans('magic_starter.device_code.subtitle')
+          : null,
       child: WDiv(
         className:
             'w-full flex flex-col items-center ${compact ? 'gap-4' : 'gap-6'}',
@@ -100,6 +109,7 @@ class _MagicStarterDeviceCodeViewState
             MagicStarterDeviceCodeStatus.waiting => _buildWaiting(
               theme,
               compact,
+              headingInColumn: headingInColumn,
             ),
             MagicStarterDeviceCodeStatus.denied => _buildRetry(
               'magic_starter.device_code.denied',
@@ -128,17 +138,30 @@ class _MagicStarterDeviceCodeViewState
   // The QR sits beside the code when the card is wide enough for both, which
   // is measured here rather than read off a breakpoint: a breakpoint reads the
   // window, and a 1280 wide window can hold a 480 wide guest card.
-  Widget _buildWaiting(MagicStarterDeviceTheme theme, bool compact) {
+  //
+  // [headingInColumn] draws the heading and subtitle the card left out: at the
+  // top of the text column beside the QR, above everything stacked.
+  Widget _buildWaiting(
+    MagicStarterDeviceTheme theme,
+    bool compact, {
+    required bool headingInColumn,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool beside = constraints.maxWidth >= _besideMinWidth;
         final String align = beside ? 'items-start' : 'items-center';
+        final String gap =
+            theme.codeRowGapClassName ?? (compact ? 'gap-4' : 'gap-6');
         final Widget qr = _buildQr(theme, compact);
+        final Widget? heading = headingInColumn
+            ? _buildHeading(theme, align)
+            : null;
         final Widget text = WDiv(
           className:
-              '${beside ? 'flex-1 ' : ''}flex flex-col $align '
-              '${compact ? 'gap-2' : 'gap-3'}',
+              '${beside ? '${theme.codeColumnClassName ?? 'flex-1'} ' : ''}'
+              'flex flex-col $align ${compact ? 'gap-2' : 'gap-3'}',
           children: [
+            if (beside && heading != null) heading,
             WText(
               controller.userCode!,
               className:
@@ -162,31 +185,72 @@ class _MagicStarterDeviceCodeViewState
                 ),
               ],
             ),
-            if (theme.showWaitingLine) _buildWaitingLine(theme),
-            // The one part that moves every second, so the only part a
-            // tick rebuilds: the QR code beside it is costly to lay out.
-            ValueListenableBuilder<int>(
-              valueListenable: controller.remaining,
-              builder: (context, seconds, _) => WText(
-                trans('magic_starter.device_code.expires_in', {
-                  'time': _clock(seconds),
-                }),
-                className: theme.countdownClassName ?? 'text-sm $_fgMuted',
-              ),
-            ),
+            ..._buildStatus(theme),
           ],
         );
 
         return WDiv(
           className: beside
-              ? 'w-full flex flex-row items-center ${compact ? 'gap-4' : 'gap-6'}'
-              : 'w-full flex flex-col items-center ${compact ? 'gap-4' : 'gap-6'}',
-          children: theme.qrSide == MagicStarterDeviceQrSide.start
-              ? [qr, text]
-              : [text, qr],
+              ? 'w-full flex flex-row items-center $gap'
+              : 'w-full flex flex-col items-center $gap',
+          children: [
+            if (!beside && heading != null) heading,
+            ...theme.qrSide == MagicStarterDeviceQrSide.start
+                ? [qr, text]
+                : [text, qr],
+          ],
         );
       },
     );
+  }
+
+  /// The heading and subtitle the card draws on every other state, drawn here
+  /// with the same classNames.
+  Widget _buildHeading(MagicStarterDeviceTheme theme, String align) {
+    return WDiv(
+      className: 'flex flex-col $align gap-1',
+      children: [
+        WText(
+          trans('magic_starter.titles.device_code'),
+          className:
+              theme.codeTitleClassName ?? MagicStarter.authTheme.titleClassName,
+        ),
+        WText(
+          trans('magic_starter.device_code.subtitle'),
+          className: MagicStarter.authTheme.subtitleClassName,
+        ),
+      ],
+    );
+  }
+
+  /// The waiting line, when the theme shows it, and the countdown: one under
+  /// the other, or on one row where the countdown takes what the line leaves.
+  List<Widget> _buildStatus(MagicStarterDeviceTheme theme) {
+    // The one part that moves every second, so the only part a tick
+    // rebuilds: the QR code beside it is costly to lay out.
+    final Widget countdown = ValueListenableBuilder<int>(
+      valueListenable: controller.remaining,
+      builder: (context, seconds, _) => WText(
+        trans('magic_starter.device_code.expires_in', {
+          'time': _clock(seconds),
+        }),
+        className: theme.countdownClassName ?? 'text-sm $_fgMuted',
+      ),
+    );
+
+    if (theme.statusLayout == MagicStarterDeviceStatusLayout.stacked) {
+      return [if (theme.showWaitingLine) _buildWaitingLine(theme), countdown];
+    }
+
+    return [
+      WDiv(
+        className: 'flex flex-row items-center gap-4',
+        children: [
+          if (theme.showWaitingLine) _buildWaitingLine(theme),
+          WDiv(className: 'flex-1', child: countdown),
+        ],
+      ),
+    ];
   }
 
   /// "Waiting for approval" with a dot before it. Drawn only in the waiting
@@ -213,7 +277,18 @@ class _MagicStarterDeviceCodeViewState
 
   // The quiet zone and the white ground stay on a dark theme: a QR code
   // inverted by the theme is one a phone camera cannot read.
+  //
+  // A centre mark hides modules, so the code carries level H, which reads
+  // with up to 30 percent of it covered, instead of M.
   Widget _buildQr(MagicStarterDeviceTheme theme, bool compact) {
+    final IconData? centre = theme.qrCenterIcon;
+    final Widget code = PrettyQrView.data(
+      data: controller.verificationUriComplete!,
+      errorCorrectLevel: centre == null
+          ? QrErrorCorrectLevel.M
+          : QrErrorCorrectLevel.H,
+    );
+
     return WDiv(
       className:
           theme.qrFrameClassName ??
@@ -222,10 +297,27 @@ class _MagicStarterDeviceCodeViewState
       child: WDiv(
         className:
             theme.qrSizeClassName ?? (compact ? 'w-32 h-32' : 'w-44 h-44'),
-        child: PrettyQrView.data(
-          data: controller.verificationUriComplete!,
-          errorCorrectLevel: QrErrorCorrectLevel.M,
-        ),
+        child: centre == null
+            ? code
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  code,
+                  Center(
+                    child: WDiv(
+                      className:
+                          theme.qrCenterClassName ??
+                          'p-2 rounded-lg bg-white dark:bg-white',
+                      child: WIcon(
+                        centre,
+                        className:
+                            theme.qrCenterIconClassName ??
+                            'text-2xl text-gray-900 dark:text-gray-900',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -234,7 +326,13 @@ class _MagicStarterDeviceCodeViewState
     return WDiv(
       className: 'w-full flex flex-col items-stretch gap-4',
       children: [
-        WText(trans(messageKey), className: 'text-center $_fg'),
+        // A Wind column stretches a box child but leaves a bare text at its
+        // own width, at the column's start: the box gives `text-center` the
+        // column's width to centre in.
+        WDiv(
+          className: 'w-full',
+          child: WText(trans(messageKey), className: 'text-center $_fg'),
+        ),
         MSButton(
           onPressed: controller.start,
           size: ButtonSize.lg,
@@ -256,9 +354,42 @@ class _MagicStarterDeviceCodeViewState
     final String? name = controller.signedInName;
     final String? email = controller.signedInEmail;
     final IconData? mark = theme.doneMarkIcon;
+    final Widget account = WDiv(
+      // Beside the avatar the account takes the rest of the row, so a long
+      // email wraps there instead of running past the card.
+      className: theme.showSignedInAvatar
+          ? 'flex-1 flex flex-col items-start gap-1'
+          : 'flex flex-col items-center gap-1',
+      children: [
+        if (name != null && name.isNotEmpty)
+          WText(
+            name,
+            className:
+                theme.signedInNameClassName ??
+                'text-lg font-semibold $_fg text-center',
+          ),
+        if (email != null && email.isNotEmpty)
+          WText(
+            email,
+            className:
+                theme.signedInEmailClassName ?? 'text-sm $_fgMuted text-center',
+          ),
+      ],
+    );
+    final Widget proceed = MSButton(
+      onPressed: controller.continueSignIn,
+      autofocus: true,
+      size: ButtonSize.lg,
+      className: _withFillClass(MagicStarter.formTheme.primaryButtonClassName),
+      child: WText(
+        trans('magic_starter.device_code.continue_button'),
+        className: 'text-center',
+      ),
+    );
 
     return WDiv(
-      className: 'w-full flex flex-col items-center gap-4',
+      className:
+          theme.signedInClassName ?? 'w-full flex flex-col items-center gap-4',
       children: [
         if (mark != null)
           WDiv(
@@ -277,52 +408,57 @@ class _MagicStarterDeviceCodeViewState
           className:
               theme.codeTitleClassName ?? MagicStarter.authTheme.titleClassName,
         ),
-        WDiv(
-          className: 'flex flex-col items-center gap-1',
-          children: [
-            if (name != null && name.isNotEmpty)
-              WText(
-                name,
-                className:
-                    theme.signedInNameClassName ??
-                    'text-lg font-semibold $_fg text-center',
-              ),
-            if (email != null && email.isNotEmpty)
-              WText(
-                email,
-                className:
-                    theme.signedInEmailClassName ??
-                    'text-sm $_fgMuted text-center',
-              ),
-          ],
-        ),
-        WDiv(
-          className: 'w-full flex flex-col items-stretch',
-          child: MSButton(
-            onPressed: controller.continueSignIn,
-            autofocus: true,
-            size: ButtonSize.lg,
-            className: _withActionClass(
-              MagicStarter.formTheme.primaryButtonClassName,
-            ),
-            child: WText(
-              trans('magic_starter.device_code.continue_button'),
-              className: 'text-center',
-            ),
-          ),
-        ),
+        if (theme.showSignedInAvatar)
+          WDiv(
+            className: 'flex flex-row items-center gap-4',
+            children: [_buildAvatar(theme, name, email), account],
+          )
+        else
+          account,
+        if (theme.actionButtonFill)
+          WDiv(className: 'w-full flex flex-col items-stretch', child: proceed)
+        else
+          proceed,
       ],
+    );
+  }
+
+  /// The account's photo in the theme's avatar box, or its initial when the
+  /// approval answer carries none or the photo fails to load.
+  Widget _buildAvatar(
+    MagicStarterDeviceTheme theme,
+    String? name,
+    String? email,
+  ) {
+    final WindThemeData? wind = WindTheme.maybeDataOf(context);
+    final String source = (name != null && name.isNotEmpty)
+        ? name
+        : (email ?? '');
+
+    return MSAvatar(
+      photoUrl: controller.signedInPhotoUrl,
+      className:
+          theme.identityAvatarClassName ??
+          'w-16 h-16 rounded-full ${MagicStarterTokens.role(wind, 'bg-primary')}',
+      fallback: WText(
+        source.isEmpty ? '' : source.characters.first.toUpperCase(),
+        className:
+            theme.identityAvatarTextClassName ??
+            'text-2xl font-semibold '
+                '${MagicStarterTokens.role(wind, 'text-on-primary')}',
+      ),
     );
   }
 
   Widget _buildAlternatives(MagicStarterDeviceTheme theme) {
     final bool row = theme.actionLayout == MagicStarterDeviceActionLayout.row;
+    final bool fill = theme.actionButtonFill;
     final List<Widget> actions = [
       MSButton(
         onPressed: controller.useEmail,
-        intent: ButtonIntent.secondary,
+        intent: theme.actionButtonIntent,
         size: ButtonSize.lg,
-        className: _withActionClass('w-full'),
+        className: _withFillClass('w-full'),
         child: WText(
           trans('magic_starter.device_code.email_button'),
           className: 'text-center',
@@ -332,9 +468,9 @@ class _MagicStarterDeviceCodeViewState
           controller.status == MagicStarterDeviceCodeStatus.waiting)
         MSButton(
           onPressed: controller.start,
-          intent: ButtonIntent.secondary,
+          intent: theme.actionButtonIntent,
           size: ButtonSize.lg,
-          className: _withActionClass('w-full'),
+          className: _withFillClass('w-full'),
           child: WText(
             trans('magic_starter.device_code.new_code_button'),
             className: 'text-center',
@@ -343,9 +479,9 @@ class _MagicStarterDeviceCodeViewState
       if (MagicStarterConfig.hasGuestAuthFeatures() && !theme.hideGuestButton)
         MSButton(
           onPressed: MagicStarterGuestAuthController.instance.doGuestLogin,
-          intent: ButtonIntent.secondary,
+          intent: theme.actionButtonIntent,
           size: ButtonSize.md,
-          className: _withActionClass(
+          className: _withFillClass(
             MagicStarter.authTheme.guestButtonClassName,
           ),
           child: WText(
@@ -355,13 +491,15 @@ class _MagicStarterDeviceCodeViewState
         ),
     ];
 
-    // In a row each button gets an equal share: their `w-full` then fills
-    // that share instead of an unbounded row.
+    // In a row each filling button gets an equal share: their `w-full` then
+    // fills that share instead of an unbounded row. A button at its own width
+    // takes no share, and a stacked column lines them up at its start.
     return WDiv(
       className: row
           ? 'w-full flex flex-row items-center gap-3'
-          : 'w-full flex flex-col items-stretch gap-3',
-      children: row
+          : 'w-full flex flex-col ${fill ? 'items-stretch' : 'items-start'} '
+                'gap-3',
+      children: row && fill
           ? [
               for (final Widget action in actions)
                 WDiv(className: 'flex-1', child: action),
@@ -374,6 +512,24 @@ class _MagicStarterDeviceCodeViewState
   /// itself when the theme sets none.
   String _withActionClass(String base) {
     return '$base ${MagicStarter.deviceTheme.actionButtonClassName}'.trim();
+  }
+
+  /// [_withActionClass] for an action that fills its width only while
+  /// `actionButtonFill` is on: off, a bare `w-full` token in [base] (the stock
+  /// Continue and guest classNames carry one) is dropped before the action
+  /// className is appended, so the button takes its own width or the host's.
+  /// A prefixed token (`md:w-full`) or another width (`max-w-full`) stays.
+  String _withFillClass(String base) {
+    if (MagicStarter.deviceTheme.actionButtonFill) {
+      return _withActionClass(base);
+    }
+
+    return _withActionClass(
+      base
+          .split(RegExp(r'\s+'))
+          .where((String token) => token.isNotEmpty && token != 'w-full')
+          .join(' '),
+    );
   }
 
   /// [seconds] as `m:ss`.

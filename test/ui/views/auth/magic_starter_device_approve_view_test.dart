@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -10,9 +12,11 @@ const String _code = 'BCDFGHJK';
 
 /// The package's shipped English catalogue, flattened to the dotted keys
 /// `trans()` reads, so a key the screen uses that the stub lacks renders raw
-/// and fails here.
+/// and fails here. [overrides] replaces single keys, as a short sentence.
 class _ShippedCatalogueLoader implements TranslationLoader {
-  const _ShippedCatalogueLoader();
+  const _ShippedCatalogueLoader([this.overrides = const {}]);
+
+  final Map<String, String> overrides;
 
   @override
   Future<Map<String, dynamic>> load(Locale _) async {
@@ -35,7 +39,7 @@ class _ShippedCatalogueLoader implements TranslationLoader {
 
     walk('', stub);
 
-    return flat;
+    return {...flat, ...overrides};
   }
 }
 
@@ -61,6 +65,158 @@ MagicResponse _facts({bool sameNetwork = true}) {
     'same_network': sameNetwork,
   });
 }
+
+/// Every className the screen hands to Wind, in tree order: boxes, texts,
+/// glyphs, each button's intent and className and each field's className
+/// (not the insides of a button or a field, which their components own).
+/// How far the painted glyphs of the one [WText] showing [data] sit from the
+/// centre of the nearest flex column around it, in logical pixels: the box of
+/// a stretched text spans the column whatever its alignment, so only the
+/// glyph boxes tell a centred line from one at the start.
+double _offCentre(WidgetTester tester, String data) {
+  final Finder text = find.byWidgetPredicate(
+    (Widget widget) => widget is WText && widget.data == data,
+  );
+  final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: text, matching: find.byType(RichText)),
+  );
+  final List<TextBox> boxes = paragraph.getBoxesForSelection(
+    TextSelection(baseOffset: 0, extentOffset: data.length),
+  );
+  final double left = boxes.map((TextBox box) => box.left).reduce(min);
+  final double right = boxes.map((TextBox box) => box.right).reduce(max);
+  final double painted =
+      paragraph.localToGlobal(Offset.zero).dx + (left + right) / 2;
+  final Rect column = tester.getRect(
+    find
+        .ancestor(
+          of: text,
+          matching: find.byWidgetPredicate(
+            (Widget widget) =>
+                widget is WDiv && (widget.className ?? '').contains('flex-col'),
+          ),
+        )
+        .first,
+  );
+
+  return painted - column.center.dx;
+}
+
+List<String> _drawnClassNames(WidgetTester tester) {
+  return [
+    for (final Element element
+        in find
+            .byWidgetPredicate(
+              (Widget widget) =>
+                  widget is WDiv ||
+                  widget is WText ||
+                  widget is WIcon ||
+                  widget is MSButton ||
+                  widget is WFormInput,
+            )
+            .evaluate())
+      if (element.findAncestorWidgetOfExactType<MSButton>() == null &&
+          element.findAncestorWidgetOfExactType<WFormInput>() == null)
+        switch (element.widget) {
+          final WDiv box => 'div ${box.className}',
+          final WText text => 'text ${text.className}',
+          final WIcon icon => 'icon ${icon.className}',
+          final MSButton button =>
+            'button ${button.intent.name} '
+                '${button.className}',
+          final WFormInput field => 'field ${field.className}',
+          _ => '',
+        },
+  ];
+}
+
+/// The card, its theme toggle, title and subtitle.
+const List<String> _cardLook = [
+  'div rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 '
+      'dark:border-gray-700 p-4 lg:p-8 flex flex-col items-center',
+  'div w-full flex flex-row justify-end mb-2',
+  'div p-2 rounded-lg duration-150 bg-transparent hover:bg-gray-100 '
+      'dark:hover:bg-gray-800 flex items-center justify-center focus:ring-2 '
+      'focus:ring-primary-500 dark:focus:ring-primary-400 focus:rounded-lg',
+  'icon text-2xl text-gray-500 dark:text-gray-400',
+  'text text-2xl font-bold text-gray-900 dark:text-white text-center',
+  'text text-sm text-gray-600 dark:text-gray-400 text-center',
+];
+
+const String _bannerLook =
+    'div p-3 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 '
+    'dark:border-red-800 text-red-700 dark:text-red-300 text-sm text-center';
+
+const String _fieldLook =
+    'field w-full px-3 py-3 rounded-lg bg-white dark:bg-gray-800 border '
+    'border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white '
+    'focus:border-primary error:border-red-500';
+
+const String _muted = 'text text-sm text-gray-500 dark:text-gray-400';
+
+const List<String> _factsLook = [
+  'div w-full flex flex-col gap-3',
+  'div w-full flex flex-col gap-1',
+  'text text-xs font-medium text-gray-500 dark:text-gray-400',
+  'text text-lg font-semibold text-gray-900 dark:text-gray-50',
+  _muted,
+  'div w-full flex flex-col gap-1',
+  _muted,
+  _muted,
+  _muted,
+];
+
+// A centred sentence sits in a `w-full` box so its `text-center` centres it
+// (#354): the one change to the pinned look, in this list and the approval.
+const List<String> _decisionLook = [
+  'div w-full',
+  'text text-center font-medium text-gray-900 dark:text-gray-50',
+  'div w-full flex flex-col items-stretch gap-3',
+  'button secondary w-full',
+  'button secondary w-full',
+];
+
+/// A route code from another network: both warnings, the facts, the field.
+const List<String> _readyLook = [
+  ..._cardLook,
+  'div w-full flex flex-col items-stretch gap-4',
+  _bannerLook,
+  'text null',
+  _bannerLook,
+  'text null',
+  ..._factsLook,
+  _fieldLook,
+  ..._decisionLook,
+];
+
+/// A route code on the same network: the facts and the code to match.
+const List<String> _matchLook = [
+  ..._cardLook,
+  'div w-full flex flex-col items-stretch gap-4',
+  ..._factsLook,
+  'div w-full flex flex-col items-center gap-1',
+  _muted,
+  'text text-4xl font-mono font-bold tracking-widest text-gray-900 '
+      'dark:text-gray-50',
+  ..._decisionLook,
+];
+
+const List<String> _enteringLook = [
+  ..._cardLook,
+  'div w-full flex flex-col items-stretch gap-4',
+  _fieldLook,
+  'button primary w-full bg-primary hover:bg-primary/80 text-white '
+      'font-semibold',
+];
+
+const List<String> _approvedLook = [
+  ..._cardLook,
+  'div w-full flex flex-col items-stretch gap-4',
+  'div w-full',
+  'text text-center text-gray-900 dark:text-gray-50',
+  'button primary w-full bg-primary hover:bg-primary/80 text-white '
+      'font-semibold',
+];
 
 void main() {
   late FakeNetworkDriver server;
@@ -734,6 +890,469 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('home-page'), findsOneWidget);
+    });
+  });
+
+  group('with the layout hooks', () {
+    Finder box(String className) => find.byWidgetPredicate(
+      (Widget widget) => widget is WDiv && widget.className == className,
+    );
+
+    String? classNameOf(WidgetTester tester, String data) => tester
+        .widget<WText>(
+          find.byWidgetPredicate(
+            (Widget widget) => widget is WText && widget.data == data,
+          ),
+        )
+        .className;
+
+    Finder glyph(IconData icon, String className) => find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is WIcon &&
+          widget.icon == icon &&
+          widget.className == className,
+    );
+
+    testWidgets('says who is approving, with the avatar, when the theme asks', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showApproverIdentity: true,
+          approverIdentityClassName: 'device-identity',
+          identityLabelClassName: 'device-identity-label',
+          identityAvatarClassName: 'w-12 h-12 rounded-full bg-gray-200',
+          signedInNameClassName: 'device-name',
+        ),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+
+      expect(
+        trans('magic_starter.device_approve.signed_in_as'),
+        'Signed in as',
+      );
+      final Finder identity = box('device-identity');
+      expect(identity, findsOneWidget);
+      expect(
+        classNameOf(tester, trans('magic_starter.device_approve.signed_in_as')),
+        'device-identity-label',
+      );
+      expect(classNameOf(tester, 'Ada'), 'device-name');
+      expect(
+        find.descendant(of: identity, matching: find.text('ada@example.com')),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<MSAvatar>(find.byType(MSAvatar)).className,
+        'w-12 h-12 rounded-full bg-gray-200',
+      );
+      expect(
+        tester.getRect(identity).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text('tvOS - Watchools')).top),
+      );
+    });
+
+    testWidgets('says who is approving above the code field too', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(showApproverIdentity: true),
+      );
+      arrange();
+      await visit(tester);
+
+      expect(find.text('Ada'), findsOneWidget);
+      expect(find.byType(MSAvatar), findsOneWidget);
+    });
+
+    testWidgets('wraps a long approver email beside the avatar', (
+      tester,
+    ) async {
+      const String email =
+          'a.very.long.address.for.someone@an-equally-long-domain.example.com';
+      Auth.fake(
+        user: MagicStarter.createUser({
+          'id': 'user-ada',
+          'name': 'Ada',
+          'email': email,
+          'has_password': true,
+        }),
+      );
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(showApproverIdentity: true),
+      );
+      arrange();
+      await visit(tester);
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(find.text(email)).right, lessThanOrEqualTo(390));
+      expect(
+        tester.getRect(find.text('Ada')).left,
+        greaterThan(tester.getRect(find.byType(MSAvatar)).right),
+      );
+    });
+
+    testWidgets('styles the confirm prompt', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(confirmPromptClassName: 'device-prompt'),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+
+      expect(
+        classNameOf(
+          tester,
+          trans('magic_starter.device_approve.confirm_prompt'),
+        ),
+        'device-prompt',
+      );
+    });
+
+    testWidgets('names nobody by default', (tester) async {
+      arrange();
+      await visit(tester, {'code': _code});
+
+      expect(find.text('Ada'), findsNothing);
+      expect(find.byType(MSAvatar), findsNothing);
+    });
+
+    testWidgets('draws the warnings in their own banner, the error in its '
+        'own', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(warningBannerClassName: 'device-warning'),
+      );
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+
+      expect(box('device-warning'), findsNWidgets(2));
+      expect(
+        find.descendant(of: box('device-warning'), matching: networkWarning()),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('puts a glyph before the facts it names and a rule between '
+        'the groups', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          factIcons: {
+            MagicStarterDeviceFact.device: Icons.tv,
+            MagicStarterDeviceFact.issued: Icons.schedule,
+          },
+          factIconBoxClassName: 'device-fact-box',
+          factIconClassName: 'device-fact-icon',
+          factDividerClassName: 'device-fact-rule',
+        ),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+
+      final Finder tv = glyph(Icons.tv, 'device-fact-icon');
+      final Finder issued = text('magic_starter.device_approve.issued', {
+        'minutes': '3',
+      });
+      expect(
+        find.descendant(of: box('device-fact-box'), matching: tv),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(tv).right,
+        lessThan(tester.getRect(find.text('tvOS - Watchools')).left),
+      );
+      final Finder clock = glyph(Icons.schedule, 'device-fact-icon');
+      expect(clock, findsOneWidget);
+      expect(
+        tester.getRect(clock).right,
+        lessThan(tester.getRect(issued).left),
+      );
+      expect(find.byIcon(Icons.public), findsNothing);
+      final Rect rule = tester.getRect(box('device-fact-rule'));
+      expect(
+        rule.top,
+        greaterThanOrEqualTo(
+          tester
+              .getRect(
+                text('magic_starter.device_approve.reported_name', {
+                  'name': 'Living room TV',
+                }),
+              )
+              .bottom,
+        ),
+      );
+      expect(
+        rule.bottom,
+        lessThanOrEqualTo(
+          tester
+              .getRect(
+                text('magic_starter.device_approve.issue_country', {
+                  'country': 'Germany',
+                }),
+              )
+              .top,
+        ),
+      );
+    });
+
+    testWidgets('gives Deny its own intent', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(denyButtonIntent: ButtonIntent.ghost),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+
+      expect(
+        tester
+            .widget<MSButton>(
+              button('magic_starter.device_approve.deny_button'),
+            )
+            .intent,
+        ButtonIntent.ghost,
+      );
+    });
+
+    Future<(Rect, Rect)> decisionRects(
+      WidgetTester tester,
+      MagicStarterDeviceTheme theme,
+    ) async {
+      MagicStarter.useDeviceTheme(theme);
+      arrange();
+      await visit(tester, {'code': _code});
+
+      return (
+        tester.getRect(button('magic_starter.device_approve.approve_button')),
+        tester.getRect(button('magic_starter.device_approve.deny_button')),
+      );
+    }
+
+    testWidgets('puts Approve and Deny in one row', (tester) async {
+      final (Rect approve, Rect deny) = await decisionRects(
+        tester,
+        const MagicStarterDeviceTheme(
+          decisionLayout: MagicStarterDeviceDecisionLayout.row,
+        ),
+      );
+
+      expect(approve.center.dy, moreOrLessEquals(deny.center.dy));
+      expect(approve.right, lessThan(deny.left));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('puts them in one row from its breakpoint up', (tester) async {
+      final (Rect approve, Rect deny) = await decisionRects(
+        tester,
+        const MagicStarterDeviceTheme(
+          decisionLayout: MagicStarterDeviceDecisionLayout.row,
+          decisionRowBreakpoint: 'lg',
+        ),
+      );
+
+      expect(approve.center.dy, moreOrLessEquals(deny.center.dy));
+    });
+
+    testWidgets('keeps them stacked below its breakpoint', (tester) async {
+      final (Rect approve, Rect deny) = await decisionRects(
+        tester,
+        const MagicStarterDeviceTheme(
+          decisionLayout: MagicStarterDeviceDecisionLayout.row,
+          decisionRowBreakpoint: 'xl',
+        ),
+      );
+
+      expect(deny.top, greaterThan(approve.bottom));
+    });
+
+    testWidgets('styles the code field on its own', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(codeFieldClassName: 'device-field'),
+      );
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+
+      expect(
+        tester.widget<WFormInput>(find.byType(WFormInput)).className,
+        'device-field',
+      );
+    });
+
+    testWidgets('draws two columns from its breakpoint up, with the aside at '
+        'the side', (tester) async {
+      MagicStarter.useDeviceTheme(
+        MagicStarterDeviceTheme(
+          showApproverIdentity: true,
+          approveColumnsBreakpoint: 'lg',
+          approveSideClassName: 'w-[320px] flex flex-col gap-6',
+          approveMainClassName: 'flex-1 flex flex-col items-stretch gap-6',
+          approveAside: (BuildContext context) => const Text('device-aside'),
+        ),
+      );
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+
+      final Finder side = box('w-[320px] flex flex-col gap-6');
+      final Finder main = box('flex-1 flex flex-col items-stretch gap-6');
+      for (final Finder part in [
+        text('magic_starter.titles.device_approve'),
+        text('magic_starter.device_approve.subtitle'),
+        find.text('Ada'),
+        networkWarning(),
+        find.text('device-aside'),
+      ]) {
+        expect(find.descendant(of: side, matching: part), findsOneWidget);
+      }
+      for (final Finder part in [
+        find.text('tvOS - Watchools'),
+        find.byType(WFormInput),
+        button('magic_starter.device_approve.approve_button'),
+      ]) {
+        expect(find.descendant(of: main, matching: part), findsOneWidget);
+      }
+      expect(tester.getRect(side).right, lessThan(tester.getRect(main).left));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('keeps one column below its breakpoint', (tester) async {
+      MagicStarter.useDeviceTheme(
+        MagicStarterDeviceTheme(
+          approveColumnsBreakpoint: 'xl',
+          approveSideClassName: 'device-side',
+          approveAside: (BuildContext context) => const Text('device-aside'),
+        ),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+
+      expect(box('device-side'), findsNothing);
+      expect(find.text('device-aside'), findsNothing);
+      expect(
+        tester.getRect(text('magic_starter.titles.device_approve')).bottom,
+        lessThan(tester.getRect(find.text('tvOS - Watchools')).top),
+      );
+    });
+
+    testWidgets('reads an approval as two lines when the theme asks', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showApprovedDetail: true,
+          approveDoneTextClassName: 'device-done',
+          approveDoneDetailClassName: 'device-done-detail',
+        ),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+
+      expect(trans('magic_starter.device_approve.approved_title'), 'Approved.');
+      expect(
+        trans('magic_starter.device_approve.approved_detail'),
+        'Your TV will sign in shortly.',
+      );
+      expect(text('magic_starter.device_approve.approved'), findsNothing);
+      expect(
+        classNameOf(
+          tester,
+          trans('magic_starter.device_approve.approved_title'),
+        ),
+        'device-done',
+      );
+      expect(
+        classNameOf(
+          tester,
+          trans('magic_starter.device_approve.approved_detail'),
+        ),
+        'device-done-detail',
+      );
+    });
+
+    testWidgets('keeps a denial one sentence', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(showApprovedDetail: true),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+      await tester.tap(button('magic_starter.device_approve.deny_button'));
+      await tester.pumpAndSettle();
+
+      expect(text('magic_starter.device_approve.denied'), findsOneWidget);
+      expect(
+        text('magic_starter.device_approve.approved_detail'),
+        findsNothing,
+      );
+    });
+  });
+
+  // A one-line sentence whose className says `text-center` has to paint at
+  // the centre of its column, not at its start.
+  group('one-line sentences', () {
+    testWidgets('the confirm prompt and a denial paint at the centre at 440 '
+        'wide', (tester) async {
+      Translator.reset();
+      Translator.instance.setLoader(
+        const _ShippedCatalogueLoader({
+          'magic_starter.device_approve.confirm_prompt': 'Approve it.',
+          'magic_starter.device_approve.denied': 'Denied.',
+        }),
+      );
+      await Translator.instance.setLocale(const Locale('en'));
+      arrange();
+      await visit(tester, {'code': _code});
+      tester.view.physicalSize = const Size(440, 1800);
+      await tester.pumpAndSettle();
+
+      final double prompt = _offCentre(tester, 'Approve it.');
+      await tester.tap(button('magic_starter.device_approve.deny_button'));
+      await tester.pumpAndSettle();
+      final double denied = _offCentre(tester, 'Denied.');
+
+      printOnFailure('confirm_prompt off centre: $prompt, denied: $denied');
+      expect(prompt.abs(), lessThan(1));
+      expect(denied.abs(), lessThan(1));
+    });
+  });
+
+  // Pinned from the screen as it stood before the theme grew its layout hooks:
+  // a theme that sets none of them has to hand Wind the same classNames.
+  group('the default look', () {
+    testWidgets('a route code from another network draws the classNames it '
+        'always drew', (tester) async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+
+      expect(_drawnClassNames(tester), _readyLook);
+    });
+
+    testWidgets('a code to match draws the classNames it always drew', (
+      tester,
+    ) async {
+      arrange();
+      await visit(tester, {'code': _code});
+
+      expect(_drawnClassNames(tester), _matchLook);
+    });
+
+    testWidgets('the code field draws the classNames it always drew', (
+      tester,
+    ) async {
+      arrange();
+      await visit(tester);
+
+      expect(_drawnClassNames(tester), _enteringLook);
+    });
+
+    testWidgets('an approval draws the classNames it always drew', (
+      tester,
+    ) async {
+      arrange();
+      await visit(tester, {'code': _code});
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+
+      expect(_drawnClassNames(tester), _approvedLook);
     });
   });
 

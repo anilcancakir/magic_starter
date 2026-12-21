@@ -869,7 +869,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `MagicStarter.useDropdownTheme(theme)` | `manager.dropdownTheme = theme` |
 | `MagicStarter.useButtonTheme(theme)` | `manager.buttonTheme = theme` |
 | `MagicStarter.useFieldTheme(theme)` | `manager.fieldTheme = theme` |
-| `MagicStarter.useDeviceTheme(theme)` | `manager.deviceTheme = theme`: the device-code and approval screens, see [Device-Code Sign-In](../basics/device-code-sign-in.md#theming-the-screens) |
+| `MagicStarter.useDeviceTheme(theme)` | `manager.deviceTheme = theme`: the classNames and layout of the device-code and approval screens (the QR centre mark, the status row, action intent and width, the text column, the signed-in avatar, the approver's identity, the warning banner, fact glyphs, the decision row, the code field, the two-column approval page and the two-line approval), see [Device-Code Sign-In](../basics/device-code-sign-in.md#theming-the-screens) |
 | `MagicStarter.useSettingsTheme(theme)` | `manager.settingsTheme = theme`: the size, type and selected look of `MSSettingsRow` and `MSSettingsNavRow`, the radius and captions of `MSSettingsSection`, see [Components](../basics/components.md#settings-list-theme) |
 | `MagicStarter.useSidebarFooter(builder)` | `manager.sidebarFooterBuilder = builder` |
 | `MagicStarter.useHeader(builder)` | `manager.headerBuilder = builder` |

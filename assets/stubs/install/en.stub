@@ -252,6 +252,8 @@
     "device_approve": {
       "approve_button": "Approve",
       "approved": "Approved. Your TV will sign in shortly.",
+      "approved_detail": "Your TV will sign in shortly.",
+      "approved_title": "Approved.",
       "approver_country": "You are approving from :country",
       "close_button": "Close",
       "code_label": "Code on your TV",
@@ -270,6 +272,7 @@
       "proof_refused": "That did not match. Try again.",
       "reported_by_device": "Reported by the device, not checked",
       "reported_name": "Calls itself :name",
+      "signed_in_as": "Signed in as",
       "step_up_description": "Confirm it is you to approve this sign-in.",
       "step_up_title": "Confirm it is you",
       "subtitle": "A TV is asking to sign in to your account. Check that the code is the one on your TV before you approve.",

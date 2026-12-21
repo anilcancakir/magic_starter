@@ -1385,6 +1385,11 @@ void main() {
                   MagicStarterDeviceQrSide.start,
                   MagicStarterDeviceActionLayout.stacked,
                   ButtonIntent.secondary,
+                  // A flag that defaults to true is changed back to it.
+                  true,
+                  MagicStarterDeviceStatusLayout.stacked,
+                  MagicStarterDeviceDecisionLayout.stacked,
+                  _changedFactIcons,
                 ]),
                 reason: f.name,
               );
@@ -2410,6 +2415,170 @@ void main() {
             (t) => t.actionButtonClassName,
             (t) => t.copyWith(actionButtonClassName: 'changed'),
           ),
+          field(
+            'qrCenterIcon',
+            (t) => t.qrCenterIcon,
+            (t) => t.copyWith(qrCenterIcon: Icons.mail_outline),
+          ),
+          field(
+            'qrCenterClassName',
+            (t) => t.qrCenterClassName,
+            (t) => t.copyWith(qrCenterClassName: 'changed'),
+          ),
+          field(
+            'qrCenterIconClassName',
+            (t) => t.qrCenterIconClassName,
+            (t) => t.copyWith(qrCenterIconClassName: 'changed'),
+          ),
+          field(
+            'statusLayout',
+            (t) => t.statusLayout,
+            (t) => t.copyWith(
+              statusLayout: MagicStarterDeviceStatusLayout.stacked,
+            ),
+          ),
+          field(
+            'actionButtonIntent',
+            (t) => t.actionButtonIntent,
+            (t) => t.copyWith(actionButtonIntent: ButtonIntent.secondary),
+          ),
+          field(
+            'actionButtonFill',
+            (t) => t.actionButtonFill,
+            (t) => t.copyWith(actionButtonFill: true),
+          ),
+          field(
+            'codeRowGapClassName',
+            (t) => t.codeRowGapClassName,
+            (t) => t.copyWith(codeRowGapClassName: 'changed'),
+          ),
+          field(
+            'codeColumnClassName',
+            (t) => t.codeColumnClassName,
+            (t) => t.copyWith(codeColumnClassName: 'changed'),
+          ),
+          field(
+            'headingInCodeColumn',
+            (t) => t.headingInCodeColumn,
+            (t) => t.copyWith(headingInCodeColumn: false),
+          ),
+          field(
+            'signedInClassName',
+            (t) => t.signedInClassName,
+            (t) => t.copyWith(signedInClassName: 'changed'),
+          ),
+          field(
+            'showSignedInAvatar',
+            (t) => t.showSignedInAvatar,
+            (t) => t.copyWith(showSignedInAvatar: false),
+          ),
+          field(
+            'identityAvatarClassName',
+            (t) => t.identityAvatarClassName,
+            (t) => t.copyWith(identityAvatarClassName: 'changed'),
+          ),
+          field(
+            'identityAvatarTextClassName',
+            (t) => t.identityAvatarTextClassName,
+            (t) => t.copyWith(identityAvatarTextClassName: 'changed'),
+          ),
+          field(
+            'showApproverIdentity',
+            (t) => t.showApproverIdentity,
+            (t) => t.copyWith(showApproverIdentity: false),
+          ),
+          field(
+            'approverIdentityClassName',
+            (t) => t.approverIdentityClassName,
+            (t) => t.copyWith(approverIdentityClassName: 'changed'),
+          ),
+          field(
+            'identityLabelClassName',
+            (t) => t.identityLabelClassName,
+            (t) => t.copyWith(identityLabelClassName: 'changed'),
+          ),
+          field(
+            'warningBannerClassName',
+            (t) => t.warningBannerClassName,
+            (t) => t.copyWith(warningBannerClassName: 'changed'),
+          ),
+          field(
+            'factIcons',
+            (t) => t.factIcons,
+            (t) => t.copyWith(factIcons: _changedFactIcons),
+          ),
+          field(
+            'factIconBoxClassName',
+            (t) => t.factIconBoxClassName,
+            (t) => t.copyWith(factIconBoxClassName: 'changed'),
+          ),
+          field(
+            'factIconClassName',
+            (t) => t.factIconClassName,
+            (t) => t.copyWith(factIconClassName: 'changed'),
+          ),
+          field(
+            'factDividerClassName',
+            (t) => t.factDividerClassName,
+            (t) => t.copyWith(factDividerClassName: 'changed'),
+          ),
+          field(
+            'denyButtonIntent',
+            (t) => t.denyButtonIntent,
+            (t) => t.copyWith(denyButtonIntent: ButtonIntent.secondary),
+          ),
+          field(
+            'decisionLayout',
+            (t) => t.decisionLayout,
+            (t) => t.copyWith(
+              decisionLayout: MagicStarterDeviceDecisionLayout.stacked,
+            ),
+          ),
+          field(
+            'decisionRowBreakpoint',
+            (t) => t.decisionRowBreakpoint,
+            (t) => t.copyWith(decisionRowBreakpoint: 'xl'),
+          ),
+          field(
+            'codeFieldClassName',
+            (t) => t.codeFieldClassName,
+            (t) => t.copyWith(codeFieldClassName: 'changed'),
+          ),
+          field(
+            'approveColumnsBreakpoint',
+            (t) => t.approveColumnsBreakpoint,
+            (t) => t.copyWith(approveColumnsBreakpoint: 'xl'),
+          ),
+          field(
+            'approveAside',
+            (t) => t.approveAside,
+            (t) => t.copyWith(approveAside: _changedBuilder),
+          ),
+          field(
+            'approveSideClassName',
+            (t) => t.approveSideClassName,
+            (t) => t.copyWith(approveSideClassName: 'changed'),
+          ),
+          field(
+            'approveMainClassName',
+            (t) => t.approveMainClassName,
+            (t) => t.copyWith(approveMainClassName: 'changed'),
+          ),
+          field(
+            'showApprovedDetail',
+            (t) => t.showApprovedDetail,
+            (t) => t.copyWith(showApprovedDetail: false),
+          ),
+          field(
+            'approveDoneDetailClassName',
+            (t) => t.approveDoneDetailClassName,
+            (t) => t.copyWith(approveDoneDetailClassName: 'changed'),
+          ),
+          field(
+            'confirmPromptClassName',
+            (t) => t.confirmPromptClassName,
+            (t) => t.copyWith(confirmPromptClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterDeviceTheme(
           codeTitleClassName: 'device-code-title',
@@ -2441,6 +2610,38 @@ void main() {
           noticeIconClassName: 'device-notice-icon',
           approveDoneTextClassName: 'device-approve-done-text',
           actionButtonClassName: 'device-action',
+          qrCenterIcon: Icons.play_arrow,
+          qrCenterClassName: 'device-qr-center',
+          qrCenterIconClassName: 'device-qr-center-icon',
+          statusLayout: MagicStarterDeviceStatusLayout.row,
+          actionButtonIntent: ButtonIntent.ghost,
+          actionButtonFill: false,
+          codeRowGapClassName: 'device-code-row-gap',
+          codeColumnClassName: 'device-code-column',
+          headingInCodeColumn: true,
+          signedInClassName: 'device-signed-in',
+          showSignedInAvatar: true,
+          identityAvatarClassName: 'device-identity-avatar',
+          identityAvatarTextClassName: 'device-identity-avatar-text',
+          showApproverIdentity: true,
+          approverIdentityClassName: 'device-approver-identity',
+          identityLabelClassName: 'device-identity-label',
+          warningBannerClassName: 'device-warning-banner',
+          factIcons: {MagicStarterDeviceFact.device: Icons.tv},
+          factIconBoxClassName: 'device-fact-icon-box',
+          factIconClassName: 'device-fact-icon',
+          factDividerClassName: 'device-fact-divider',
+          denyButtonIntent: ButtonIntent.destructive,
+          decisionLayout: MagicStarterDeviceDecisionLayout.row,
+          decisionRowBreakpoint: 'md',
+          codeFieldClassName: 'device-code-field',
+          approveColumnsBreakpoint: 'lg',
+          approveAside: _originalAside,
+          approveSideClassName: 'device-approve-side',
+          approveMainClassName: 'device-approve-main',
+          showApprovedDetail: true,
+          approveDoneDetailClassName: 'device-approve-done-detail',
+          confirmPromptClassName: 'device-confirm-prompt',
         ),
         defaults: const MagicStarterDeviceTheme(),
         copy: (t) => t.copyWith(),
@@ -2452,6 +2653,24 @@ void main() {
 
       test('the action className is empty by default', () {
         expect(const MagicStarterDeviceTheme().actionButtonClassName, '');
+      });
+
+      test('the layout hooks default to the screens as they were', () {
+        const theme = MagicStarterDeviceTheme();
+
+        expect(theme.statusLayout, MagicStarterDeviceStatusLayout.stacked);
+        expect(theme.actionButtonIntent, ButtonIntent.secondary);
+        expect(theme.actionButtonFill, isTrue);
+        expect(theme.headingInCodeColumn, isFalse);
+        expect(theme.showSignedInAvatar, isFalse);
+        expect(theme.showApproverIdentity, isFalse);
+        expect(theme.factIcons, isEmpty);
+        expect(theme.denyButtonIntent, ButtonIntent.secondary);
+        expect(theme.decisionLayout, MagicStarterDeviceDecisionLayout.stacked);
+        expect(theme.decisionRowBreakpoint, isNull);
+        expect(theme.approveColumnsBreakpoint, isNull);
+        expect(theme.approveAside, isNull);
+        expect(theme.showApprovedDetail, isFalse);
       });
     });
 
@@ -2826,6 +3045,10 @@ Widget _changedBuilder(BuildContext context) => const SizedBox();
 const _changedIntentSizes = {
   ButtonIntent.primary: {ButtonSize.sm: 'changed'},
 };
+
+Widget _originalAside(BuildContext context) => const SizedBox();
+
+const _changedFactIcons = {MagicStarterDeviceFact.issued: Icons.mail_outline};
 
 /// One field of a theme under test: how to read it, and how to set it through
 /// `copyWith` to a value no distinct test theme uses.

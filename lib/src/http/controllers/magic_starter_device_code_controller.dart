@@ -154,6 +154,10 @@ class MagicStarterDeviceCodeController extends MagicController
   /// `signedIn` or when the answer carries none.
   String? get signedInEmail => _heldUserField('email');
 
+  /// The photo URL (`profile_photo_url`) of the account the held session signs
+  /// in; `null` outside `signedIn` or when the account has none.
+  String? get signedInPhotoUrl => _heldUserField('profile_photo_url');
+
   /// Issues a fresh code and starts polling it, dropping any code before it.
   ///
   /// The screen calls it once on open and again on "Get a new code".
