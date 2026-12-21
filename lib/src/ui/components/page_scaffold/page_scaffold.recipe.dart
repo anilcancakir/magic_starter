@@ -22,7 +22,29 @@ String pageScaffoldSurfaceRecipe() {
 /// `mt-6` separates the children from the header. `flex flex-col gap-6`
 /// spaces the sections evenly — each section sits in its own gap row.
 ///
-/// Emission order: base (margin + flex + direction + gap).
-String pageScaffoldChildrenAreaRecipe() {
-  return const WindRecipe(base: 'mt-6 flex flex-col gap-6')();
+/// With [fill] (`MSPageScaffold(scrollable: false)`) the column also takes the
+/// height the header leaves (`flex-1 min-h-0`).
+///
+/// Emission order: base (margin + flex + direction + gap), then the fill.
+String pageScaffoldChildrenAreaRecipe({bool fill = false}) {
+  return const WindRecipe(
+    base: 'mt-6 flex flex-col gap-6',
+    variants: {
+      'fill': {'off': '', 'on': 'flex-1 min-h-0'},
+    },
+  )(variants: {'fill': fill ? 'on' : 'off'});
+}
+
+/// Returns the className appended to the page container when the scaffold
+/// does not scroll: it fills the bounded height and stacks the header over
+/// the sections column.
+String pageScaffoldFillContainerRecipe() {
+  return const WindRecipe(base: 'h-full flex flex-col')();
+}
+
+/// Returns the className of the box around the last section when the
+/// scaffold does not scroll: it takes the height the other sections leave,
+/// a bounded height the section scrolls within itself.
+String pageScaffoldFillSectionRecipe() {
+  return const WindRecipe(base: 'flex-1 min-h-0')();
 }

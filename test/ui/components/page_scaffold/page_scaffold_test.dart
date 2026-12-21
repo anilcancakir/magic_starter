@@ -5,6 +5,7 @@ import 'package:magic/magic.dart';
 import 'package:magic_starter/src/facades/magic_starter.dart';
 import 'package:magic_starter/src/configuration/magic_starter_theme.dart';
 import 'package:magic_starter/src/magic_starter_manager.dart';
+import 'package:magic_starter/src/ui/components/master_detail/master_detail.dart';
 import 'package:magic_starter/src/ui/components/page_container/page_container.dart';
 import 'package:magic_starter/src/ui/components/page_header/page_header.dart';
 import 'package:magic_starter/src/ui/components/page_scaffold/page_scaffold.dart';
@@ -577,6 +578,180 @@ void main() {
     await tester.pumpWidget(wrap(const PageScaffoldPreview()));
     await tester.pump();
     expect(find.byType(PageScaffoldPreview), findsOneWidget);
+  });
+
+  // -------------------------------------------------------------------------
+  // scrollable: false
+  // -------------------------------------------------------------------------
+
+  group('scrollable: false', () {
+    const Key masterKey = Key('master');
+    const Key detailKey = Key('detail');
+
+    // A bounded page, as the app shell gives one.
+    Widget page(Widget scaffold) {
+      return MaterialApp(
+        home: WindTheme(
+          data: WindThemeData(),
+          child: Scaffold(body: scaffold),
+        ),
+      );
+    }
+
+    void setViewport(WidgetTester tester, Size size) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+    }
+
+    Widget rows(Key key, String label) {
+      return Column(
+        key: key,
+        children: <Widget>[
+          for (int i = 0; i < 30; i++)
+            SizedBox(height: 80, child: Text('$label $i')),
+        ],
+      );
+    }
+
+    ScrollPosition positionOf(WidgetTester tester, Key key) {
+      return Scrollable.of(tester.element(find.byKey(key))).position;
+    }
+
+    testWidgets('builds no page scroll and bounds the last section', (
+      tester,
+    ) async {
+      setViewport(tester, const Size(390, 844));
+      BoxConstraints? last;
+
+      await tester.pumpWidget(
+        page(
+          MSPageScaffold(
+            title: 'Stock',
+            scrollable: false,
+            children: <Widget>[
+              const Text('Lead'),
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  last = constraints;
+
+                  return const SizedBox.expand(key: Key('last'));
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Scrollable), findsNothing);
+      expect(last!.hasBoundedHeight, isTrue);
+      expect(
+        tester.getBottomLeft(find.byKey(const Key('last'))).dy,
+        lessThanOrEqualTo(844),
+      );
+      expect(
+        tester.getTopLeft(find.byKey(const Key('last'))).dy,
+        greaterThan(tester.getBottomLeft(find.text('Lead')).dy),
+      );
+    });
+
+    testWidgets('a split master-detail scrolls its panes, not the page', (
+      tester,
+    ) async {
+      setViewport(tester, const Size(1440, 900));
+
+      await tester.pumpWidget(
+        page(
+          MSPageScaffold(
+            title: 'Stock',
+            scrollable: false,
+            children: <Widget>[
+              MSMasterDetail(
+                master: rows(masterKey, 'row'),
+                detail: rows(detailKey, 'field'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Scrollable), findsNWidgets(2));
+      final double headerTop = tester.getTopLeft(find.text('Stock')).dy;
+
+      await tester.drag(find.text('row 2'), const Offset(0, -400));
+      await tester.pumpAndSettle();
+
+      expect(positionOf(tester, masterKey).pixels, greaterThan(0));
+      expect(positionOf(tester, detailKey).pixels, 0);
+      expect(tester.getTopLeft(find.text('Stock')).dy, headerTop);
+
+      await tester.drag(find.text('field 2'), const Offset(0, -400));
+      await tester.pumpAndSettle();
+
+      expect(positionOf(tester, detailKey).pixels, greaterThan(0));
+      expect(tester.getTopLeft(find.text('Stock')).dy, headerTop);
+    });
+
+    testWidgets('a large title stays large while a pane scrolls', (
+      tester,
+    ) async {
+      setViewport(tester, const Size(1440, 900));
+
+      await tester.pumpWidget(
+        page(
+          MSPageScaffold(
+            title: 'Stock',
+            scrollable: false,
+            largeTitle: true,
+            children: <Widget>[
+              MSMasterDetail(
+                master: rows(masterKey, 'row'),
+                detail: rows(detailKey, 'field'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await tester.drag(find.text('row 2'), const Offset(0, -1200));
+      await tester.pumpAndSettle();
+
+      final MSPageHeader header = tester.widget<MSPageHeader>(
+        find.byType(MSPageHeader),
+      );
+      expect(header.size, MSPageHeaderSize.large);
+    });
+
+    testWidgets('the default keeps one page scroll around a master-detail', (
+      tester,
+    ) async {
+      setViewport(tester, const Size(390, 844));
+
+      await tester.pumpWidget(
+        page(
+          MSPageScaffold(
+            title: 'Stock',
+            children: <Widget>[
+              MSMasterDetail(
+                master: rows(masterKey, 'row'),
+                detail: rows(detailKey, 'field'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.byType(Scrollable), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.byType(MSMasterDetail),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsOneWidget,
+      );
+    });
   });
 
   // -------------------------------------------------------------------------

@@ -20,13 +20,24 @@ import 'master_detail.recipe.dart';
 /// the page builds this widget with the item it was routed to. Selection,
 /// highlighting and loading stay with the page; this widget only lays out.
 ///
-/// It owns no page geometry and no scroll: it goes inside the page container,
-/// as a child of `MSPageScaffold` (or `MSPageContainer`), and both columns
-/// scroll with the page. A page that changes more than the body between the
-/// two layouts (the title, a back control the split view does not need) asks
-/// [isSplit] with the same breakpoint.
+/// It owns no page geometry: it goes inside the page container, as a child of
+/// `MSPageScaffold` (or `MSPageContainer`). A page that changes more than the
+/// body between the two layouts (the title, a back control the split view
+/// does not need) asks [isSplit] with the same breakpoint.
 ///
-/// ### Example
+/// ### Scroll
+///
+/// The height it is given decides who scrolls. Inside a page scroll (an
+/// unbounded height, the scaffold's default) both columns scroll with the
+/// page. Given a bounded height, as `MSPageScaffold(scrollable: false)` hands
+/// its last section, nothing above scrolls, so each column scrolls on its own
+/// and fills that height: a list row brought into focus scrolls the list,
+/// not the detail. Side by side, each column keeps its scroll offset when the
+/// selection changes, as the page scroll does. Below the breakpoint the one
+/// column shown scrolls itself there, and switching between the list and the
+/// detail starts at the top, as a pushed page would.
+///
+/// ### Example: both columns scroll with the page
 /// ```dart
 /// MSPageScaffold(
 ///   title: 'Stock',
@@ -35,6 +46,21 @@ import 'master_detail.recipe.dart';
 ///       master: StockList(selectedId: productId),
 ///       detail: productId == null ? null : ProductDetail(id: productId),
 ///       placeholder: const MSEmptyState(title: 'Pick a product'),
+///     ),
+///   ],
+/// )
+/// ```
+///
+/// ### Example: each column scrolls on its own beside the other
+/// ```dart
+/// MSPageScaffold(
+///   title: 'Stock',
+///   // One page scroll on a phone, as above.
+///   scrollable: !MSMasterDetail.isSplit(context),
+///   children: [
+///     MSMasterDetail(
+///       master: StockList(selectedId: productId),
+///       detail: productId == null ? null : ProductDetail(id: productId),
 ///     ),
 ///   ],
 /// )
@@ -100,23 +126,60 @@ class MSMasterDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 1. One column of room: the selected item when there is one, as a pushed
-    //    page would show it, otherwise the list.
-    if (!isSplit(context, breakpoint: breakpoint)) {
-      return detail ?? master;
-    }
+    final bool split = isSplit(context, breakpoint: breakpoint);
 
-    // 2. Both columns: the list at a fixed width, the detail (or what stands
-    //    in for it) taking the rest.
+    // The height decides who scrolls: unbounded means a page scroll above
+    // holds both columns, bounded means nothing above scrolls and each column
+    // has to.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool panesScroll = constraints.hasBoundedHeight;
+
+        return split ? _split(panesScroll) : _stacked(panesScroll);
+      },
+    );
+  }
+
+  /// One column of room: the selected item when there is one, as a pushed page
+  /// would show it, otherwise the list, scrolled here when nothing above does.
+  Widget _stacked(bool panesScroll) {
+    final Widget shown = detail ?? master;
+
+    if (!panesScroll) return shown;
+
+    // Keyed by which side shows, so the detail opens at its top and not at
+    // the list's offset, as a pushed page would.
     return WDiv(
-      className: masterDetailSplitRecipe(className: className),
+      key: ValueKey<bool>(detail != null),
+      className: masterDetailStackedRecipe(),
+      child: shown,
+    );
+  }
+
+  /// Both columns: the list at a fixed width, the detail (or what stands in
+  /// for it) taking the rest.
+  ///
+  /// Each column sits at the same place in the tree whatever is selected, so
+  /// a pane that scrolls itself keeps its offset across selections.
+  Widget _split(bool panesScroll) {
+    return WDiv(
+      className: masterDetailSplitRecipe(
+        panesScroll: panesScroll,
+        className: className,
+      ),
       children: [
         WDiv(
-          className: masterDetailMasterColumnRecipe(className: masterClassName),
+          className: masterDetailMasterColumnRecipe(
+            panesScroll: panesScroll,
+            className: masterClassName,
+          ),
           child: master,
         ),
         WDiv(
-          className: masterDetailDetailColumnRecipe(className: detailClassName),
+          className: masterDetailDetailColumnRecipe(
+            panesScroll: panesScroll,
+            className: detailClassName,
+          ),
           child: detail ?? placeholder ?? const SizedBox.shrink(),
         ),
       ],

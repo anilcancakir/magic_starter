@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -57,6 +58,22 @@ void main() {
 
       expect(cls, contains('flex-1'));
       expect(cls, contains('min-w-0'));
+    });
+
+    test('scrolling panes stretch the row and scroll each column', () {
+      expect(
+        masterDetailSplitRecipe(panesScroll: true),
+        allOf(contains('items-stretch'), isNot(contains('items-start'))),
+      );
+      expect(
+        masterDetailMasterColumnRecipe(panesScroll: true),
+        contains('overflow-y-auto'),
+      );
+      expect(
+        masterDetailDetailColumnRecipe(panesScroll: true),
+        contains('overflow-y-auto'),
+      );
+      expect(masterDetailMasterColumnRecipe(), isNot(contains('overflow')));
     });
 
     test('a caller className is appended last', () {
@@ -210,6 +227,234 @@ void main() {
         allOf(contains('MSMasterDetail.breakpoint'), contains('"desktop"')),
       );
     });
+  });
+
+  group('given a bounded height', () {
+    const Key masterKey = Key('master');
+    const Key detailKey = Key('detail');
+
+    // A bounded page, as `MSPageScaffold(scrollable: false)` hands one over.
+    Widget bounded(Widget widget) {
+      return MaterialApp(
+        home: WindTheme(
+          data: WindThemeData(),
+          child: Scaffold(body: widget),
+        ),
+      );
+    }
+
+    // A column of rows far taller than the 900 px window, each focusable
+    // unless [focusable] is false.
+    Widget rows(Key key, String label, {bool focusable = true}) {
+      return Column(
+        key: key,
+        children: <Widget>[
+          for (int i = 0; i < 30; i++)
+            Focus(
+              canRequestFocus: focusable,
+              skipTraversal: !focusable,
+              child: SizedBox(height: 80, child: Text('$label $i')),
+            ),
+        ],
+      );
+    }
+
+    ScrollPosition positionOf(WidgetTester tester, Key key) {
+      return Scrollable.of(tester.element(find.byKey(key))).position;
+    }
+
+    testWidgets('each column scrolls on its own, side by side', (tester) async {
+      setWidth(tester, 1440);
+
+      await tester.pumpWidget(
+        bounded(
+          MSMasterDetail(
+            master: rows(masterKey, 'row'),
+            detail: rows(detailKey, 'field'),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        positionOf(tester, masterKey),
+        isNot(same(positionOf(tester, detailKey))),
+      );
+
+      await tester.drag(find.text('row 2'), const Offset(0, -400));
+      await tester.pumpAndSettle();
+
+      expect(positionOf(tester, masterKey).pixels, greaterThan(0));
+      expect(positionOf(tester, detailKey).pixels, 0);
+
+      await tester.drag(find.text('field 2'), const Offset(0, -300));
+      await tester.pumpAndSettle();
+
+      final double masterOffset = positionOf(tester, masterKey).pixels;
+      expect(positionOf(tester, detailKey).pixels, greaterThan(0));
+
+      await tester.drag(find.text('row 8'), const Offset(0, 200));
+      await tester.pumpAndSettle();
+
+      expect(positionOf(tester, masterKey).pixels, lessThan(masterOffset));
+      expect(positionOf(tester, detailKey).pixels, greaterThan(0));
+    });
+
+    testWidgets('both columns fill the height they are given', (tester) async {
+      setWidth(tester, 1440);
+
+      await tester.pumpWidget(
+        bounded(
+          MSMasterDetail(
+            master: rows(masterKey, 'row'),
+            detail: const SizedBox(key: detailKey, height: 10),
+          ),
+        ),
+      );
+
+      final double height = tester.getSize(find.byType(MSMasterDetail)).height;
+      expect(height, 900);
+      expect(
+        tester
+            .getSize(
+              find.ancestor(
+                of: find.byKey(masterKey),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .height,
+        900,
+      );
+      expect(
+        tester
+            .getSize(
+              find.ancestor(
+                of: find.byKey(detailKey),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .height,
+        900,
+      );
+    });
+
+    testWidgets('a new selection keeps the list where it was', (tester) async {
+      setWidth(tester, 1440);
+
+      Widget page(String selected) {
+        return bounded(
+          MSMasterDetail(
+            master: rows(masterKey, 'row'),
+            detail: Text(selected, key: detailKey),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(page('first'));
+      await tester.drag(find.text('row 2'), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      final double offset = positionOf(tester, masterKey).pixels;
+      expect(offset, greaterThan(0));
+
+      await tester.pumpWidget(page('second'));
+
+      expect(find.text('second'), findsOneWidget);
+      expect(positionOf(tester, masterKey).pixels, offset);
+    });
+
+    testWidgets('Tab into a row below the fold scrolls the list only', (
+      tester,
+    ) async {
+      setWidth(tester, 1440);
+
+      // Only the list takes focus, so reading order walks it top to bottom.
+      await tester.pumpWidget(
+        bounded(
+          MSMasterDetail(
+            master: rows(masterKey, 'row'),
+            detail: rows(detailKey, 'field', focusable: false),
+          ),
+        ),
+      );
+
+      Focus.of(tester.element(find.text('row 0'))).requestFocus();
+      await tester.pump();
+
+      // Row 14 ends at 1200 px, past the 900 px window.
+      for (int i = 0; i < 14; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      expect(Focus.of(tester.element(find.text('row 14'))).hasFocus, isTrue);
+      expect(positionOf(tester, masterKey).pixels, greaterThan(0));
+      expect(positionOf(tester, detailKey).pixels, 0);
+      expect(
+        tester.getBottomLeft(find.text('row 14')).dy,
+        lessThanOrEqualTo(900),
+      );
+    });
+
+    testWidgets('below the breakpoint the one column scrolls as one', (
+      tester,
+    ) async {
+      setWidth(tester, 390);
+
+      await tester.pumpWidget(
+        bounded(
+          MSMasterDetail(
+            master: rows(masterKey, 'row'),
+            detail: rows(detailKey, 'field'),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(masterKey), findsNothing);
+      expect(find.byType(Scrollable), findsOneWidget);
+
+      await tester.drag(find.text('field 2'), const Offset(0, -400));
+      await tester.pumpAndSettle();
+
+      expect(positionOf(tester, detailKey).pixels, greaterThan(0));
+    });
+
+    testWidgets('below the breakpoint a selection opens at the top', (
+      tester,
+    ) async {
+      setWidth(tester, 390);
+
+      Widget page({required bool selected}) {
+        return bounded(
+          MSMasterDetail(
+            master: rows(masterKey, 'row'),
+            detail: selected ? rows(detailKey, 'field') : null,
+          ),
+        );
+      }
+
+      await tester.pumpWidget(page(selected: false));
+      await tester.drag(find.text('row 2'), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(positionOf(tester, masterKey).pixels, greaterThan(0));
+
+      await tester.pumpWidget(page(selected: true));
+
+      expect(positionOf(tester, detailKey).pixels, 0);
+    });
+  });
+
+  testWidgets('inside a page scroll the columns add no scroll of their own', (
+    tester,
+  ) async {
+    setWidth(tester, 1440);
+
+    await tester.pumpWidget(
+      wrap(const MSMasterDetail(master: list, detail: item)),
+    );
+
+    expect(find.byType(Scrollable), findsOneWidget);
   });
 
   testWidgets('MasterDetail preview renders at both widths', (tester) async {
