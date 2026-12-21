@@ -1201,6 +1201,36 @@ void main() {
       expect(find.byType(MSAvatar), findsNothing);
     });
 
+    testWidgets('draws the account photo in the signed-in avatar, the '
+        'initial behind it', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(showSignedInAvatar: true),
+      );
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {
+              'id': 'user-ada',
+              'name': 'Ada',
+              'profile_photo_url': 'https://example.com/ada.jpg',
+            },
+          },
+        }),
+      );
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      final MSAvatar avatar = tester.widget<MSAvatar>(find.byType(MSAvatar));
+      expect(avatar.photoUrl, 'https://example.com/ada.jpg');
+      expect(
+        avatar.fallback,
+        isA<WText>().having((WText text) => text.data, 'initial', 'A'),
+      );
+    });
+
     testWidgets('aligns the signed-in state and draws the avatar beside the '
         'account', (tester) async {
       Config.set('magic_starter.features.device_code_signed_in', true);
@@ -1220,6 +1250,7 @@ void main() {
       expect(box('w-full flex flex-col items-start gap-4'), findsOneWidget);
       final MSAvatar avatar = tester.widget<MSAvatar>(find.byType(MSAvatar));
       expect(avatar.className, 'w-16 h-16 rounded-full bg-gray-200');
+      expect(avatar.photoUrl, isNull);
       expect(classNameOf(tester, 'A'), 'device-initial');
       expect(
         tester.getRect(find.byType(MSAvatar)).right,

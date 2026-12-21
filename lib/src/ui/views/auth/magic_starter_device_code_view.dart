@@ -417,8 +417,8 @@ class _MagicStarterDeviceCodeViewState
     );
   }
 
-  /// The account's initial in the theme's avatar box. The approval answer
-  /// carries no photo, so the box always shows the initial.
+  /// The account's photo in the theme's avatar box, or its initial when the
+  /// approval answer carries none or the photo fails to load.
   Widget _buildAvatar(
     MagicStarterDeviceTheme theme,
     String? name,
@@ -430,6 +430,7 @@ class _MagicStarterDeviceCodeViewState
         : (email ?? '');
 
     return MSAvatar(
+      photoUrl: controller.signedInPhotoUrl,
       className:
           theme.identityAvatarClassName ??
           'w-16 h-16 rounded-full ${MagicStarterTokens.role(wind, 'bg-primary')}',

@@ -398,6 +398,37 @@ void main() {
       expect(pollsSent(), 1);
     });
 
+    testWidgets('names the held account photo, and none when it has none', (
+      tester,
+    ) async {
+      arrange(
+        polls: [
+          Http.response({
+            'data': {
+              'token': _token,
+              'user': {
+                'id': 'user-ada',
+                'name': 'Ada',
+                'profile_photo_url': 'https://example.com/ada.jpg',
+              },
+            },
+          }),
+        ],
+      );
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(controller.signedInPhotoUrl, 'https://example.com/ada.jpg');
+
+      arrange(polls: [_session()]);
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.signedIn);
+      expect(controller.signedInPhotoUrl, isNull);
+    });
+
     testWidgets('continuing concludes the held session once, through the '
         'shared sign-in path', (tester) async {
       arrange(polls: [_session()]);
