@@ -10,9 +10,9 @@ const String kSettingsNavRowLayoutDefault = 'default';
 
 /// The settings nav row [WindRecipe].
 ///
-/// A const recipe — no theme override hook needed here; semantic alias tokens
-/// handle light/dark automatically. The row uses the same horizontal inset
-/// (`px-5 py-3.5`) and 44-pt minimum height (`min-h-11`) as iOS list rows.
+/// The stock recipe: semantic alias tokens handle light and dark, and the row
+/// is `min-h-12 px-5 py-4`. [MSSettingsNavRow] builds its own through
+/// [buildSettingsNavRowRecipe], which reads `MagicStarterSettingsTheme`.
 ///
 /// The focus ring's colour is not here: [MSSettingsNavRow] adds the host's
 /// `MagicStarterNavigationTheme.settingsRowFocusClassName`. The radius is,

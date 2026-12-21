@@ -309,6 +309,6 @@ MagicStarter.useSettingsTheme(
 ## Related Documentation
 
 - [Views and Layouts](./views-and-layouts.md): the screens these components compose into.
-- [Manager](../architecture/manager.md): the sub-themes (`useTheme`, `useButtonTheme`, `useFieldTheme`) and the page container.
+- [Manager](../architecture/manager.md): the sub-themes (`useTheme`, `useButtonTheme`, `useFieldTheme`, `useSettingsTheme`) and the page container.
 - [Wind Theme Adoption](../guides/wind-theme-adoption.md): moving a host's palette onto the semantic aliases.
 - [Notifications](./notifications.md): the bell dropdown that lives in `magic_notifications`.

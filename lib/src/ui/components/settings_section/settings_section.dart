@@ -45,15 +45,17 @@ class MSSettingsSection extends StatelessWidget {
   /// When `null` no footer is rendered.
   final String? footer;
 
-  /// Optional caller className appended after [settingsSectionContainerRecipe]
-  /// (the themed radius included) for the grouped container.
+  /// Optional caller className appended after
+  /// [buildSettingsSectionContainerRecipe] (the themed radius included) for
+  /// the grouped container.
   ///
   /// Wind's parse-time per-family last-wins lets these tokens refine the recipe
   /// output while every non-overridden base class survives.
   final String? containerClassName;
 
-  /// Optional caller className appended after [settingsSectionCaptionRecipe]
-  /// (the themed caption included) for both the header and footer captions.
+  /// Optional caller className appended after
+  /// [buildSettingsSectionCaptionRecipe] (the themed caption included) for
+  /// both the header and footer captions.
   ///
   /// Wind's parse-time per-family last-wins lets these tokens refine the recipe
   /// output while every non-overridden base class survives.

@@ -29,7 +29,8 @@ enum SettingsRowTone {
 /// Emission order: `base ++ tone-variant`.
 ///
 /// Tone -> semantic token mapping:
-/// - defaultTone: `text-fg font-medium text-base`
+/// - defaultTone: `text-fg` (the title's type is the theme's
+///   `rowTitleClassName`)
 /// - destructive: no colour token; [MSSettingsRow] adds the resolved role to the
 ///   title, since the container class cannot read the theme
 const WindRecipe settingsRowRecipe = WindRecipe(
