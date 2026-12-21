@@ -2277,6 +2277,43 @@ enum MagicStarterDeviceActionLayout {
   row,
 }
 
+/// How the device-code screen lays out its waiting line and its countdown.
+enum MagicStarterDeviceStatusLayout {
+  /// The countdown under the waiting line. The default.
+  stacked,
+
+  /// The waiting line and the countdown on one row.
+  row,
+}
+
+/// How the approval screen lays out Approve (or the lookup that replaces it)
+/// and Deny.
+enum MagicStarterDeviceDecisionLayout {
+  /// Deny under Approve, both full width. The default.
+  stacked,
+
+  /// One row, each button an equal share of it, from
+  /// [MagicStarterDeviceTheme.decisionRowBreakpoint] up.
+  row,
+}
+
+/// A fact the approval screen shows about the device asking to sign in, which
+/// [MagicStarterDeviceTheme.factIcons] can put a glyph before.
+enum MagicStarterDeviceFact {
+  /// What the device reported about itself: its client and the name it gave.
+  /// Its glyph sits beside that whole group.
+  device,
+
+  /// The country the code was requested from.
+  issueCountry,
+
+  /// The country the approval is being given from.
+  approverCountry,
+
+  /// How long ago the code was requested.
+  issued,
+}
+
 /// Theme configuration for the two screens of the device-code sign-in: the
 /// code screen a television shows (`auth.device_code`) and the approval
 /// screen a signed-in phone or desktop opens (`auth.device_approve`).
@@ -2480,6 +2517,202 @@ class MagicStarterDeviceTheme {
   /// Defaults to `''`, which appends nothing.
   final String actionButtonClassName;
 
+  /// The glyph drawn over the centre of the QR code, as a brand mark. Setting
+  /// it raises the code's error correction from M to H, so a phone still reads
+  /// the modules the mark covers; keep the mark under a fifth of the code's
+  /// width.
+  ///
+  /// Null, the default, draws the code alone at level M.
+  final IconData? qrCenterIcon;
+
+  /// The box behind [qrCenterIcon]: its ground, padding and rounding. Keep a
+  /// light ground, as the QR frame does.
+  ///
+  /// Null draws `'p-2 rounded-lg bg-white dark:bg-white'`.
+  final String? qrCenterClassName;
+
+  /// [qrCenterIcon] itself; its text size is the glyph's size.
+  ///
+  /// Null draws `'text-2xl text-gray-900 dark:text-gray-900'`, dark on the
+  /// white ground in both modes.
+  final String? qrCenterIconClassName;
+
+  /// How the code screen lays out its waiting line (when [showWaitingLine]) and
+  /// its countdown.
+  ///
+  /// Defaults to [MagicStarterDeviceStatusLayout.stacked].
+  final MagicStarterDeviceStatusLayout statusLayout;
+
+  /// The intent of the code screen's actions ("Sign in with email", "Get a new
+  /// code", "Continue as guest"). Continue in the signed-in state stays the
+  /// primary action.
+  ///
+  /// Defaults to `ButtonIntent.secondary`.
+  final ButtonIntent actionButtonIntent;
+
+  /// Whether each action of the code screen, and Continue in its signed-in
+  /// state, fills the width it is given: the whole column when stacked, an
+  /// equal share of the row in [MagicStarterDeviceActionLayout.row]. False
+  /// draws each button at its own width, sized by [actionButtonClassName]; a
+  /// stacked column then lines them up at its start.
+  ///
+  /// Defaults to `true`.
+  final bool actionButtonFill;
+
+  /// The gap between the QR code and the text column, beside or stacked.
+  ///
+  /// Null draws `'gap-6'` (`'gap-4'` on a short window).
+  final String? codeRowGapClassName;
+
+  /// The width of the text column (the code, the address and the countdown)
+  /// when the QR code sits beside it, as `'w-[420px]'`. Stacked, the column
+  /// keeps the card's width.
+  ///
+  /// Null draws `'flex-1'`, the rest of the row.
+  final String? codeColumnClassName;
+
+  /// Whether the heading and subtitle of a waiting code move into the text
+  /// column, above the code, so the QR code beside them runs the card's full
+  /// height. Stacked, they go above the QR code. The other states keep them at
+  /// the top of the card.
+  ///
+  /// Defaults to `false`, both across the top of the card.
+  final bool headingInCodeColumn;
+
+  /// The column of the code screen's signed-in state: its alignment and the
+  /// gap between the mark, the heading, the account and Continue.
+  ///
+  /// Null draws `'w-full flex flex-col items-center gap-4'`.
+  final String? signedInClassName;
+
+  /// Whether the signed-in state draws the account's avatar (its initial)
+  /// beside its name and email.
+  ///
+  /// Defaults to `false`.
+  final bool showSignedInAvatar;
+
+  /// The avatar of the account in the signed-in state and in the approval
+  /// screen's identity block: its size, shape and the ground behind the
+  /// initial. Drawn through `MSAvatar`, so the approver's photo fills it.
+  ///
+  /// Null draws `'w-16 h-16 rounded-full bg-primary'`.
+  final String? identityAvatarClassName;
+
+  /// The initial in the avatar when the account has no photo.
+  ///
+  /// Null draws `'text-2xl font-semibold text-on-primary'`.
+  final String? identityAvatarTextClassName;
+
+  /// Whether the approval screen says who is approving: "Signed in as", the
+  /// avatar, the name and the email of the signed-in account, above the code
+  /// field and the facts. The name and email take [signedInNameClassName] and
+  /// [signedInEmailClassName] when set.
+  ///
+  /// Defaults to `false`.
+  final bool showApproverIdentity;
+
+  /// The box of the approver's identity block.
+  ///
+  /// Null draws `'w-full flex flex-col gap-2'`.
+  final String? approverIdentityClassName;
+
+  /// The "Signed in as" label of the approver's identity block.
+  ///
+  /// Null draws `'text-xs font-medium text-fg-muted'`.
+  final String? identityLabelClassName;
+
+  /// The box of each warning of the approval screen (another network, a code
+  /// from a link), as an amber banner.
+  ///
+  /// Null draws [MagicStarterAuthTheme.errorBannerClassName].
+  final String? warningBannerClassName;
+
+  /// A glyph before each fact the map names: the device's glyph sits beside
+  /// the whole reported group, each other one before its line.
+  ///
+  /// Defaults to `{}`, no glyph.
+  final Map<MagicStarterDeviceFact, IconData> factIcons;
+
+  /// The box around each glyph of [factIcons], as a tile behind the device's.
+  ///
+  /// Null draws `'shrink-0'`, the glyph alone.
+  final String? factIconBoxClassName;
+
+  /// Each glyph of [factIcons]; its text size is the glyph's size.
+  ///
+  /// Null draws `'text-lg text-fg-muted'`.
+  final String? factIconClassName;
+
+  /// A rule between what the device reported and what the server read, as
+  /// `'w-full h-px bg-border'`.
+  ///
+  /// Null, the default, draws no rule.
+  final String? factDividerClassName;
+
+  /// The intent of the Deny button.
+  ///
+  /// Defaults to `ButtonIntent.secondary`.
+  final ButtonIntent denyButtonIntent;
+
+  /// How the approval screen lays out Approve (or the lookup) and Deny.
+  ///
+  /// Defaults to [MagicStarterDeviceDecisionLayout.stacked].
+  final MagicStarterDeviceDecisionLayout decisionLayout;
+
+  /// The Wind breakpoint (`'md'`, `'lg'`) from which
+  /// [MagicStarterDeviceDecisionLayout.row] puts the buttons in a row; below
+  /// it they stay stacked. A name the Wind theme does not carry throws.
+  ///
+  /// Null, the default, draws the row at every width.
+  final String? decisionRowBreakpoint;
+
+  /// The field the code is typed into on the approval screen, as a large
+  /// centred monospaced code.
+  ///
+  /// Null draws [MagicStarterFormTheme.inputClassName], which every form
+  /// field shares.
+  final String? codeFieldClassName;
+
+  /// The Wind breakpoint (`'lg'`) from which the approval screen draws a code
+  /// it is asked to approve in two columns: the heading, the subtitle, the
+  /// approver's identity, the warnings and [approveAside] at the side, the
+  /// facts, the code and the decision in the main column. Widen the card
+  /// ([MagicStarterAuthTheme.cardClassName]) for it. A name the Wind theme
+  /// does not carry throws.
+  ///
+  /// Null, the default, draws one column at every width.
+  final String? approveColumnsBreakpoint;
+
+  /// Drawn at the end of the side column of the two-column approval screen
+  /// ([approveColumnsBreakpoint]), as an illustration or a help line.
+  ///
+  /// Null, the default, draws nothing there.
+  final Widget Function(BuildContext context)? approveAside;
+
+  /// The side column of the two-column approval screen.
+  ///
+  /// Null draws `'flex-1 flex flex-col gap-4'`.
+  final String? approveSideClassName;
+
+  /// The main column of the two-column approval screen.
+  ///
+  /// Null draws `'flex-1 flex flex-col items-stretch gap-4'`.
+  final String? approveMainClassName;
+
+  /// Whether an approval reads as two lines: "Approved."
+  /// (`magic_starter.device_approve.approved_title`) in
+  /// [approveDoneTextClassName], then "Your TV will sign in shortly."
+  /// (`magic_starter.device_approve.approved_detail`) in
+  /// [approveDoneDetailClassName].
+  ///
+  /// Defaults to `false`: one sentence (`magic_starter.device_approve.approved`).
+  final bool showApprovedDetail;
+
+  /// The second line of an approval, with [showApprovedDetail].
+  ///
+  /// Null draws `'text-center text-sm text-fg-muted'`.
+  final String? approveDoneDetailClassName;
+
   const MagicStarterDeviceTheme({
     this.codeTitleClassName,
     this.codeClassName,
@@ -2510,6 +2743,37 @@ class MagicStarterDeviceTheme {
     this.noticeIconClassName,
     this.approveDoneTextClassName,
     this.actionButtonClassName = '',
+    this.qrCenterIcon,
+    this.qrCenterClassName,
+    this.qrCenterIconClassName,
+    this.statusLayout = MagicStarterDeviceStatusLayout.stacked,
+    this.actionButtonIntent = ButtonIntent.secondary,
+    this.actionButtonFill = true,
+    this.codeRowGapClassName,
+    this.codeColumnClassName,
+    this.headingInCodeColumn = false,
+    this.signedInClassName,
+    this.showSignedInAvatar = false,
+    this.identityAvatarClassName,
+    this.identityAvatarTextClassName,
+    this.showApproverIdentity = false,
+    this.approverIdentityClassName,
+    this.identityLabelClassName,
+    this.warningBannerClassName,
+    this.factIcons = const {},
+    this.factIconBoxClassName,
+    this.factIconClassName,
+    this.factDividerClassName,
+    this.denyButtonIntent = ButtonIntent.secondary,
+    this.decisionLayout = MagicStarterDeviceDecisionLayout.stacked,
+    this.decisionRowBreakpoint,
+    this.codeFieldClassName,
+    this.approveColumnsBreakpoint,
+    this.approveAside,
+    this.approveSideClassName,
+    this.approveMainClassName,
+    this.showApprovedDetail = false,
+    this.approveDoneDetailClassName,
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2548,6 +2812,37 @@ class MagicStarterDeviceTheme {
     String? noticeIconClassName,
     String? approveDoneTextClassName,
     String? actionButtonClassName,
+    IconData? qrCenterIcon,
+    String? qrCenterClassName,
+    String? qrCenterIconClassName,
+    MagicStarterDeviceStatusLayout? statusLayout,
+    ButtonIntent? actionButtonIntent,
+    bool? actionButtonFill,
+    String? codeRowGapClassName,
+    String? codeColumnClassName,
+    bool? headingInCodeColumn,
+    String? signedInClassName,
+    bool? showSignedInAvatar,
+    String? identityAvatarClassName,
+    String? identityAvatarTextClassName,
+    bool? showApproverIdentity,
+    String? approverIdentityClassName,
+    String? identityLabelClassName,
+    String? warningBannerClassName,
+    Map<MagicStarterDeviceFact, IconData>? factIcons,
+    String? factIconBoxClassName,
+    String? factIconClassName,
+    String? factDividerClassName,
+    ButtonIntent? denyButtonIntent,
+    MagicStarterDeviceDecisionLayout? decisionLayout,
+    String? decisionRowBreakpoint,
+    String? codeFieldClassName,
+    String? approveColumnsBreakpoint,
+    Widget Function(BuildContext context)? approveAside,
+    String? approveSideClassName,
+    String? approveMainClassName,
+    bool? showApprovedDetail,
+    String? approveDoneDetailClassName,
   }) {
     return MagicStarterDeviceTheme(
       codeTitleClassName: codeTitleClassName ?? this.codeTitleClassName,
@@ -2585,6 +2880,46 @@ class MagicStarterDeviceTheme {
           approveDoneTextClassName ?? this.approveDoneTextClassName,
       actionButtonClassName:
           actionButtonClassName ?? this.actionButtonClassName,
+      qrCenterIcon: qrCenterIcon ?? this.qrCenterIcon,
+      qrCenterClassName: qrCenterClassName ?? this.qrCenterClassName,
+      qrCenterIconClassName:
+          qrCenterIconClassName ?? this.qrCenterIconClassName,
+      statusLayout: statusLayout ?? this.statusLayout,
+      actionButtonIntent: actionButtonIntent ?? this.actionButtonIntent,
+      actionButtonFill: actionButtonFill ?? this.actionButtonFill,
+      codeRowGapClassName: codeRowGapClassName ?? this.codeRowGapClassName,
+      codeColumnClassName: codeColumnClassName ?? this.codeColumnClassName,
+      headingInCodeColumn: headingInCodeColumn ?? this.headingInCodeColumn,
+      signedInClassName: signedInClassName ?? this.signedInClassName,
+      showSignedInAvatar: showSignedInAvatar ?? this.showSignedInAvatar,
+      identityAvatarClassName:
+          identityAvatarClassName ?? this.identityAvatarClassName,
+      identityAvatarTextClassName:
+          identityAvatarTextClassName ?? this.identityAvatarTextClassName,
+      showApproverIdentity: showApproverIdentity ?? this.showApproverIdentity,
+      approverIdentityClassName:
+          approverIdentityClassName ?? this.approverIdentityClassName,
+      identityLabelClassName:
+          identityLabelClassName ?? this.identityLabelClassName,
+      warningBannerClassName:
+          warningBannerClassName ?? this.warningBannerClassName,
+      factIcons: factIcons ?? this.factIcons,
+      factIconBoxClassName: factIconBoxClassName ?? this.factIconBoxClassName,
+      factIconClassName: factIconClassName ?? this.factIconClassName,
+      factDividerClassName: factDividerClassName ?? this.factDividerClassName,
+      denyButtonIntent: denyButtonIntent ?? this.denyButtonIntent,
+      decisionLayout: decisionLayout ?? this.decisionLayout,
+      decisionRowBreakpoint:
+          decisionRowBreakpoint ?? this.decisionRowBreakpoint,
+      codeFieldClassName: codeFieldClassName ?? this.codeFieldClassName,
+      approveColumnsBreakpoint:
+          approveColumnsBreakpoint ?? this.approveColumnsBreakpoint,
+      approveAside: approveAside ?? this.approveAside,
+      approveSideClassName: approveSideClassName ?? this.approveSideClassName,
+      approveMainClassName: approveMainClassName ?? this.approveMainClassName,
+      showApprovedDetail: showApprovedDetail ?? this.showApprovedDetail,
+      approveDoneDetailClassName:
+          approveDoneDetailClassName ?? this.approveDoneDetailClassName,
     );
   }
 }

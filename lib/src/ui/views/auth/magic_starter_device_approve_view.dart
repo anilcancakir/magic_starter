@@ -4,8 +4,12 @@ import 'package:magic_starter/magic_starter.dart'
     show
         ButtonIntent,
         ButtonSize,
+        MagicStarterBreakpoints,
+        MagicStarterDeviceDecisionLayout,
+        MagicStarterDeviceFact,
         MagicStarterDeviceTheme,
         MagicStarterTokens,
+        MSAvatar,
         MSButton,
         MSSpinner,
         SpinnerSize;
@@ -102,14 +106,23 @@ class _MagicStarterDeviceApproveViewState
 
   @override
   Widget build(BuildContext context) {
+    // Two columns carry the heading in their side column, so the card leaves
+    // it out.
+    final bool columns =
+        controller.status == MagicStarterDeviceApproveStatus.ready &&
+        _isAtLeast(
+          MagicStarter.deviceTheme.approveColumnsBreakpoint,
+          'approveColumnsBreakpoint',
+        );
+
     return MagicStarterAuthFormCard(
-      title: trans('magic_starter.titles.device_approve'),
-      subtitle: trans('magic_starter.device_approve.subtitle'),
+      title: columns ? null : trans('magic_starter.titles.device_approve'),
+      subtitle: columns ? null : trans('magic_starter.device_approve.subtitle'),
       errorMessage: controller.error,
       child: switch (controller.status) {
         MagicStarterDeviceApproveStatus.entering => _buildEntering(),
         MagicStarterDeviceApproveStatus.looking => _buildLooking(),
-        MagicStarterDeviceApproveStatus.ready => _buildReady(),
+        MagicStarterDeviceApproveStatus.ready => _buildReady(columns: columns),
         MagicStarterDeviceApproveStatus.approved => _buildDone(
           'magic_starter.device_approve.approved',
           approved: true,
@@ -132,6 +145,7 @@ class _MagicStarterDeviceApproveViewState
     return WDiv(
       className: 'w-full flex flex-col items-stretch gap-4',
       children: [
+        if (MagicStarter.deviceTheme.showApproverIdentity) _buildIdentity(),
         _buildCodeField(),
         ListenableBuilder(
           listenable: controller.codeController,
@@ -153,56 +167,197 @@ class _MagicStarterDeviceApproveViewState
 
   // The field drives what is shown: facts that no longer match what is typed
   // are hidden, and Approve turns into a lookup for another code.
-  Widget _buildReady() {
+  //
+  // In [columns] the heading, who approves, the warnings and the theme's aside
+  // take the side column, and what is being decided takes the main one.
+  Widget _buildReady({required bool columns}) {
+    final MagicStarterDeviceTheme theme = MagicStarter.deviceTheme;
+
     return ListenableBuilder(
       listenable: controller.codeController,
       builder: (context, _) {
         final MagicStarterDeviceApproveFacts facts = controller.facts!;
         final bool showFacts = controller.factsMatchField;
+        final List<Widget> standing = [
+          if (theme.showApproverIdentity) _buildIdentity(),
+          if (showFacts && !facts.sameNetwork) _buildNetworkWarning(facts),
+          if (controller.mustType)
+            _buildWarning('magic_starter.device_approve.link_warning'),
+        ];
+        final List<Widget> decision = [
+          if (showFacts) _buildFacts(facts),
+          if (controller.mustType) _buildCodeField() else _buildCodeToMatch(),
+          if (showFacts)
+            WText(
+              trans('magic_starter.device_approve.confirm_prompt'),
+              className: 'text-center font-medium $_fg',
+            ),
+          _buildDecision(),
+        ];
+
+        if (!columns) {
+          return WDiv(
+            className: 'w-full flex flex-col items-stretch gap-4',
+            children: [...standing, ...decision],
+          );
+        }
 
         return WDiv(
-          className: 'w-full flex flex-col items-stretch gap-4',
+          className: 'w-full flex flex-row items-start gap-8',
           children: [
-            if (showFacts && !facts.sameNetwork) _buildNetworkWarning(facts),
-            if (controller.mustType)
-              _buildWarning('magic_starter.device_approve.link_warning'),
-            if (showFacts) _buildFacts(facts),
-            if (controller.mustType) _buildCodeField() else _buildCodeToMatch(),
-            if (showFacts)
-              WText(
-                trans('magic_starter.device_approve.confirm_prompt'),
-                className: 'text-center font-medium $_fg',
-              ),
-            _buildDecision(),
+            WDiv(
+              className:
+                  theme.approveSideClassName ?? 'flex-1 flex flex-col gap-4',
+              children: [
+                _buildHeading(),
+                ...standing,
+                if (theme.approveAside case final aside?) aside(context),
+              ],
+            ),
+            WDiv(
+              className:
+                  theme.approveMainClassName ??
+                  'flex-1 flex flex-col items-stretch gap-4',
+              children: decision,
+            ),
           ],
         );
       },
     );
   }
 
-  /// One intent and one size by default: neither answer is the quieter one to
-  /// miss. A host theme may still make Approve the primary action.
-  Widget _buildDecision() {
+  /// The heading and subtitle the card draws in one column.
+  Widget _buildHeading() {
     return WDiv(
-      className: 'w-full flex flex-col items-stretch gap-3',
+      className: 'flex flex-col gap-1',
       children: [
-        if (controller.needsLookup)
-          _buildDecisionButton(
-            labelKey: 'magic_starter.device_approve.lookup_button',
-            onPressed: controller.lookup,
-          )
-        else
-          _buildDecisionButton(
-            labelKey: 'magic_starter.device_approve.approve_button',
-            onPressed: controller.canApprove ? _approve : null,
-            isLoading: controller.isBusy,
-            intent: MagicStarter.deviceTheme.approveButtonIntent,
-          ),
-        _buildDecisionButton(
-          labelKey: 'magic_starter.device_approve.deny_button',
-          onPressed: controller.canDeny ? controller.deny : null,
+        WText(
+          trans('magic_starter.titles.device_approve'),
+          className: MagicStarter.authTheme.titleClassName,
+        ),
+        WText(
+          trans('magic_starter.device_approve.subtitle'),
+          className: MagicStarter.authTheme.subtitleClassName,
         ),
       ],
+    );
+  }
+
+  /// Who is approving: the signed-in account's avatar, name and email under
+  /// "Signed in as".
+  Widget _buildIdentity() {
+    final MagicStarterDeviceTheme theme = MagicStarter.deviceTheme;
+    final WindThemeData? wind = WindTheme.maybeDataOf(context);
+    final Authenticatable? user = Auth.user();
+    final String name = user?.get<String>('name')?.trim() ?? '';
+    final String email = user?.get<String>('email') ?? '';
+    final String initialOf = name.isNotEmpty ? name : email;
+
+    return WDiv(
+      className:
+          theme.approverIdentityClassName ?? 'w-full flex flex-col gap-2',
+      children: [
+        WText(
+          trans('magic_starter.device_approve.signed_in_as'),
+          className:
+              theme.identityLabelClassName ?? 'text-xs font-medium $_fgMuted',
+        ),
+        WDiv(
+          className: 'flex flex-row items-center gap-3',
+          children: [
+            MSAvatar(
+              photoUrl: user?.get<String>('profile_photo_url'),
+              className:
+                  theme.identityAvatarClassName ??
+                  'w-16 h-16 rounded-full '
+                      '${MagicStarterTokens.role(wind, 'bg-primary')}',
+              fallback: WText(
+                initialOf.isEmpty
+                    ? ''
+                    : initialOf.characters.first.toUpperCase(),
+                className:
+                    theme.identityAvatarTextClassName ??
+                    'text-2xl font-semibold '
+                        '${MagicStarterTokens.role(wind, 'text-on-primary')}',
+              ),
+            ),
+            WDiv(
+              className: 'flex-1 flex flex-col gap-1',
+              children: [
+                if (name.isNotEmpty)
+                  WText(
+                    name,
+                    className:
+                        theme.signedInNameClassName ??
+                        'text-base font-semibold $_fg',
+                  ),
+                if (email.isNotEmpty)
+                  WText(
+                    email,
+                    className:
+                        theme.signedInEmailClassName ?? 'text-sm $_fgMuted',
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// One intent and one size by default: neither answer is the quieter one to
+  /// miss. A host theme may still make Approve the primary action, give Deny
+  /// another intent, or put both in one row.
+  Widget _buildDecision() {
+    final MagicStarterDeviceTheme theme = MagicStarter.deviceTheme;
+    final bool row =
+        theme.decisionLayout == MagicStarterDeviceDecisionLayout.row &&
+        (theme.decisionRowBreakpoint == null ||
+            _isAtLeast(theme.decisionRowBreakpoint, 'decisionRowBreakpoint'));
+    final List<Widget> buttons = [
+      if (controller.needsLookup)
+        _buildDecisionButton(
+          labelKey: 'magic_starter.device_approve.lookup_button',
+          onPressed: controller.lookup,
+        )
+      else
+        _buildDecisionButton(
+          labelKey: 'magic_starter.device_approve.approve_button',
+          onPressed: controller.canApprove ? _approve : null,
+          isLoading: controller.isBusy,
+          intent: theme.approveButtonIntent,
+        ),
+      _buildDecisionButton(
+        labelKey: 'magic_starter.device_approve.deny_button',
+        onPressed: controller.canDeny ? controller.deny : null,
+        intent: theme.denyButtonIntent,
+      ),
+    ];
+
+    // In a row each button gets an equal share, which its `w-full` fills.
+    return WDiv(
+      className: row
+          ? 'w-full flex flex-row items-center gap-3'
+          : 'w-full flex flex-col items-stretch gap-3',
+      children: row
+          ? [
+              for (final Widget button in buttons)
+                WDiv(className: 'flex-1', child: button),
+            ]
+          : buttons,
+    );
+  }
+
+  /// Whether the window is at least as wide as the theme's breakpoint [name];
+  /// false when the theme names none. [field] names the theme field in the
+  /// error an unknown name throws.
+  bool _isAtLeast(String? name, String field) {
+    if (name == null) return false;
+
+    return MagicStarterBreakpoints.isAtLeast(
+      context,
+      name,
+      setting: 'MagicStarterDeviceTheme.$field',
     );
   }
 
@@ -241,7 +396,9 @@ class _MagicStarterDeviceApproveViewState
     final Widget message = WText(trans(key, replace));
 
     return WDiv(
-      className: MagicStarter.authTheme.errorBannerClassName,
+      className:
+          theme.warningBannerClassName ??
+          MagicStarter.authTheme.errorBannerClassName,
       child: icon == null
           ? message
           : WDiv(
@@ -260,7 +417,9 @@ class _MagicStarterDeviceApproveViewState
       controller: controller.codeController,
       placeholder: trans('magic_starter.device_approve.code_placeholder'),
       type: InputType.text,
-      className: MagicStarter.formTheme.inputClassName,
+      className:
+          MagicStarter.deviceTheme.codeFieldClassName ??
+          MagicStarter.formTheme.inputClassName,
       placeholderClassName: MagicStarter.formTheme.placeholderClassName,
       labelClassName: MagicStarter.formTheme.labelClassName,
     );
@@ -286,65 +445,101 @@ class _MagicStarterDeviceApproveViewState
   }
 
   /// What the device said about itself, under one "reported" marker, then
-  /// what the server read itself.
+  /// what the server read itself, each with the glyph the theme gives it.
   Widget _buildFacts(MagicStarterDeviceApproveFacts facts) {
     final String unknownCountry = trans(
       'magic_starter.device_approve.country_unknown',
     );
     final MagicStarterDeviceTheme theme = MagicStarter.deviceTheme;
     final String detail = theme.factDetailClassName ?? 'text-sm $_fgMuted';
+    final IconData? deviceIcon = theme.factIcons[MagicStarterDeviceFact.device];
+    final String? divider = theme.factDividerClassName;
+
+    Widget line(MagicStarterDeviceFact fact, String sentence) {
+      final Widget text = WText(sentence, className: detail);
+      final IconData? icon = theme.factIcons[fact];
+      if (icon == null) return text;
+
+      return WDiv(
+        className: 'flex flex-row items-center gap-2',
+        children: [
+          _buildFactIcon(theme, icon),
+          WDiv(className: 'flex-1', child: text),
+        ],
+      );
+    }
+
+    final Widget reported = WDiv(
+      className: deviceIcon == null
+          ? 'w-full flex flex-col gap-1'
+          : 'flex-1 flex flex-col gap-1',
+      children: [
+        WText(
+          trans('magic_starter.device_approve.reported_by_device'),
+          className:
+              theme.factLabelClassName ?? 'text-xs font-medium $_fgMuted',
+        ),
+        WText(
+          facts.device.isEmpty
+              ? trans('magic_starter.device_approve.unknown_device')
+              : facts.device,
+          className: theme.factValueClassName ?? 'text-lg font-semibold $_fg',
+        ),
+        if (facts.reportedName != null)
+          WText(
+            trans('magic_starter.device_approve.reported_name', {
+              'name': facts.reportedName!,
+            }),
+            className: detail,
+          ),
+      ],
+    );
 
     return WDiv(
       className: theme.factsClassName ?? 'w-full flex flex-col gap-3',
       children: [
+        if (deviceIcon == null)
+          reported
+        else
+          WDiv(
+            className: 'w-full flex flex-row items-start gap-3',
+            children: [_buildFactIcon(theme, deviceIcon), reported],
+          ),
+        if (divider != null) WDiv(className: divider),
         WDiv(
           className: 'w-full flex flex-col gap-1',
           children: [
-            WText(
-              trans('magic_starter.device_approve.reported_by_device'),
-              className:
-                  theme.factLabelClassName ?? 'text-xs font-medium $_fgMuted',
-            ),
-            WText(
-              facts.device.isEmpty
-                  ? trans('magic_starter.device_approve.unknown_device')
-                  : facts.device,
-              className:
-                  theme.factValueClassName ?? 'text-lg font-semibold $_fg',
-            ),
-            if (facts.reportedName != null)
-              WText(
-                trans('magic_starter.device_approve.reported_name', {
-                  'name': facts.reportedName!,
-                }),
-                className: detail,
-              ),
-          ],
-        ),
-        WDiv(
-          className: 'w-full flex flex-col gap-1',
-          children: [
-            WText(
+            line(
+              MagicStarterDeviceFact.issueCountry,
               trans('magic_starter.device_approve.issue_country', {
                 'country': facts.issueCountry ?? unknownCountry,
               }),
-              className: detail,
             ),
-            WText(
+            line(
+              MagicStarterDeviceFact.approverCountry,
               trans('magic_starter.device_approve.approver_country', {
                 'country': facts.approverCountry ?? unknownCountry,
               }),
-              className: detail,
             ),
-            WText(
+            line(
+              MagicStarterDeviceFact.issued,
               trans('magic_starter.device_approve.issued', {
                 'minutes': '${controller.issuedMinutesAgo}',
               }),
-              className: detail,
             ),
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildFactIcon(MagicStarterDeviceTheme theme, IconData icon) {
+    return WDiv(
+      className: theme.factIconBoxClassName ?? 'shrink-0',
+      child: WIcon(
+        icon,
+        className: theme.factIconClassName ?? 'text-lg $_fgMuted',
+      ),
     );
   }
 
@@ -372,10 +567,27 @@ class _MagicStarterDeviceApproveViewState
               ),
             ),
           ),
-        WText(
-          trans(messageKey),
-          className: theme.approveDoneTextClassName ?? 'text-center $_fg',
-        ),
+        if (approved && theme.showApprovedDetail)
+          WDiv(
+            className: 'w-full flex flex-col items-stretch gap-1',
+            children: [
+              WText(
+                trans('magic_starter.device_approve.approved_title'),
+                className: theme.approveDoneTextClassName ?? 'text-center $_fg',
+              ),
+              WText(
+                trans('magic_starter.device_approve.approved_detail'),
+                className:
+                    theme.approveDoneDetailClassName ??
+                    'text-center text-sm $_fgMuted',
+              ),
+            ],
+          )
+        else
+          WText(
+            trans(messageKey),
+            className: theme.approveDoneTextClassName ?? 'text-center $_fg',
+          ),
         MSButton(
           onPressed: controller.close,
           size: ButtonSize.lg,

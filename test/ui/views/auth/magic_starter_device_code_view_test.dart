@@ -76,6 +76,83 @@ class _CountLogout extends MagicListener<AuthLogout> {
   Future<void> handle(AuthLogout event) async => onLogout();
 }
 
+/// Every className the screen hands to Wind, in tree order: boxes, texts,
+/// glyphs, and each button's intent and className (not the button's own
+/// insides, which the button component owns).
+List<String> _drawnClassNames(WidgetTester tester) {
+  return [
+    for (final Element element
+        in find
+            .byWidgetPredicate(
+              (Widget widget) =>
+                  widget is WDiv ||
+                  widget is WText ||
+                  widget is WIcon ||
+                  widget is MSButton,
+            )
+            .evaluate())
+      if (element.findAncestorWidgetOfExactType<MSButton>() == null)
+        switch (element.widget) {
+          final WDiv box => 'div ${box.className}',
+          final WText text => 'text ${text.className}',
+          final WIcon icon => 'icon ${icon.className}',
+          final MSButton button =>
+            'button ${button.intent.name} '
+                '${button.className}',
+          _ => '',
+        },
+  ];
+}
+
+/// The waiting state on the 800 by 600 test window, with guest sign-in on.
+const List<String> _waitingLook = [
+  'div rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 '
+      'dark:border-gray-700 p-4 lg:p-8 flex flex-col items-center',
+  'div w-full flex flex-row justify-end mb-2',
+  'div p-2 rounded-lg duration-150 bg-transparent hover:bg-gray-100 '
+      'dark:hover:bg-gray-800 flex items-center justify-center focus:ring-2 '
+      'focus:ring-primary-500 dark:focus:ring-primary-400 focus:rounded-lg',
+  'icon text-2xl text-gray-500 dark:text-gray-400',
+  'text text-2xl font-bold text-gray-900 dark:text-white text-center',
+  'text text-sm text-gray-600 dark:text-gray-400 text-center',
+  'div w-full flex flex-col items-center gap-4',
+  'div w-full flex flex-row items-center gap-4',
+  'div p-2 bg-white dark:bg-white rounded-xl border border-gray-200 '
+      'dark:border-gray-200',
+  'div w-32 h-32',
+  'div flex-1 flex flex-col items-start gap-2',
+  'text text-3xl font-mono font-bold tracking-widest text-gray-900 '
+      'dark:text-gray-50',
+  'div flex flex-col items-start gap-1',
+  'text text-sm text-gray-500 dark:text-gray-400',
+  'text text-base font-medium text-gray-900 dark:text-gray-50',
+  'text text-sm text-gray-500 dark:text-gray-400',
+  'div w-full flex flex-col items-stretch gap-3',
+  'button secondary w-full',
+  'button secondary w-full bg-transparent text-gray-600 dark:text-gray-400 '
+      'hover:bg-gray-50 dark:hover:bg-gray-800 hover:opacity-90',
+];
+
+/// The signed-in state on the same window.
+const List<String> _signedInLook = [
+  'div rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 '
+      'dark:border-gray-700 p-4 lg:p-8 flex flex-col items-center',
+  'div w-full flex flex-row justify-end mb-2',
+  'div p-2 rounded-lg duration-150 bg-transparent hover:bg-gray-100 '
+      'dark:hover:bg-gray-800 flex items-center justify-center focus:ring-2 '
+      'focus:ring-primary-500 dark:focus:ring-primary-400 focus:rounded-lg',
+  'icon text-2xl text-gray-500 dark:text-gray-400',
+  'div w-full flex flex-col items-center gap-4',
+  'div w-full flex flex-col items-center gap-4',
+  'text text-2xl font-bold text-gray-900 dark:text-white text-center',
+  'div flex flex-col items-center gap-1',
+  'text text-lg font-semibold text-gray-900 dark:text-gray-50 text-center',
+  'text text-sm text-gray-500 dark:text-gray-400 text-center',
+  'div w-full flex flex-col items-stretch',
+  'button primary w-full bg-primary hover:bg-primary/80 text-white '
+      'font-semibold',
+];
+
 void main() {
   late FakeNetworkDriver server;
 
@@ -807,6 +884,359 @@ void main() {
       expect(Auth.check(), isTrue);
       expect(logouts, 0);
       expect(revoker.recorded, isEmpty);
+    });
+  });
+
+  group('with the layout hooks', () {
+    Finder box(String className) => find.byWidgetPredicate(
+      (Widget widget) => widget is WDiv && widget.className == className,
+    );
+
+    Finder labelled(String key) => find.text(trans(key));
+
+    String? classNameOf(WidgetTester tester, String data) => tester
+        .widget<WText>(
+          find.byWidgetPredicate(
+            (Widget widget) => widget is WText && widget.data == data,
+          ),
+        )
+        .className;
+
+    MSButton buttonOf(WidgetTester tester, String key) =>
+        tester.widget<MSButton>(
+          find.ancestor(of: labelled(key), matching: find.byType(MSButton)),
+        );
+
+    PrettyQrView qrOf(WidgetTester tester) =>
+        tester.widget<PrettyQrView>(find.byType(PrettyQrView));
+
+    MagicResponse approval() => Http.response({
+      'data': {
+        'token': 'session-token',
+        'user': {'id': 'user-ada', 'name': 'Ada', 'email': 'ada@example.com'},
+      },
+    });
+
+    testWidgets('draws the code alone at error correction M by default', (
+      tester,
+    ) async {
+      arrange();
+
+      await mount(tester);
+
+      expect(qrOf(tester).qrImage.errorCorrectLevel, QrErrorCorrectLevel.M);
+      expect(find.byType(WIcon), findsOneWidget);
+    });
+
+    testWidgets('draws its centre mark over the QR code at error correction '
+        'H', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          qrCenterIcon: Icons.play_arrow,
+          qrCenterClassName: 'qr-mark',
+          qrCenterIconClassName: 'qr-mark-icon',
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(qrOf(tester).qrImage.errorCorrectLevel, QrErrorCorrectLevel.H);
+      final Finder mark = find.descendant(
+        of: box('qr-mark'),
+        matching: find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is WIcon &&
+              widget.icon == Icons.play_arrow &&
+              widget.className == 'qr-mark-icon',
+        ),
+      );
+      expect(mark, findsOneWidget);
+      expect(
+        tester.getCenter(mark),
+        offsetMoreOrLessEquals(tester.getCenter(find.byType(PrettyQrView))),
+      );
+    });
+
+    testWidgets('stacks the countdown under the waiting line by default', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(showWaitingLine: true),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        tester.getRect(find.textContaining('10:00')).top,
+        greaterThanOrEqualTo(
+          tester.getRect(labelled('magic_starter.device_code.waiting')).bottom,
+        ),
+      );
+    });
+
+    testWidgets('puts the waiting line and the countdown on one row', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showWaitingLine: true,
+          statusLayout: MagicStarterDeviceStatusLayout.row,
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      final Rect waiting = tester.getRect(
+        labelled('magic_starter.device_code.waiting'),
+      );
+      final Rect countdown = tester.getRect(find.textContaining('10:00'));
+      expect(countdown.center.dy, moreOrLessEquals(waiting.center.dy));
+      expect(countdown.left, greaterThan(waiting.right));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('gives the actions its intent', (tester) async {
+      Config.set('magic_starter.features.guest_auth', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showNewCodeWhileWaiting: true,
+          actionButtonIntent: ButtonIntent.ghost,
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      for (final String key in [
+        'magic_starter.device_code.email_button',
+        'magic_starter.device_code.new_code_button',
+        'magic_starter.auth.continue_as_guest',
+      ]) {
+        expect(buttonOf(tester, key).intent, ButtonIntent.ghost, reason: key);
+      }
+    });
+
+    testWidgets('leaves each action at its own width in a row', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showNewCodeWhileWaiting: true,
+          actionLayout: MagicStarterDeviceActionLayout.row,
+          actionButtonFill: false,
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      final Finder email = labelled('magic_starter.device_code.email_button');
+      expect(
+        buttonOf(tester, 'magic_starter.device_code.email_button').className,
+        '',
+      );
+      expect(find.ancestor(of: email, matching: box('flex-1')), findsNothing);
+      expect(
+        tester
+            .getSize(find.ancestor(of: email, matching: find.byType(MSButton)))
+            .width,
+        lessThan(800 / 2),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('lines stacked actions at their own width up at the start', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          actionButtonFill: false,
+          actionButtonClassName: 'device-action',
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        buttonOf(tester, 'magic_starter.device_code.email_button').className,
+        'device-action',
+      );
+      expect(box('w-full flex flex-col items-start gap-3'), findsOneWidget);
+    });
+
+    testWidgets('leaves Continue at its own width', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(actionButtonFill: false),
+      );
+      arrange(poll: approval());
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(
+        find.ancestor(
+          of: labelled('magic_starter.device_code.continue_button'),
+          matching: box('w-full flex flex-col items-stretch'),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('sets the gap beside the QR code and the width of the text '
+        'column', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          codeRowGapClassName: 'gap-12',
+          codeColumnClassName: 'w-[240px]',
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(box('w-full flex flex-row items-center gap-12'), findsOneWidget);
+      expect(box('w-[240px] flex flex-col items-start gap-2'), findsOneWidget);
+      expect(
+        tester.getRect(find.text(_userCode)).left -
+            tester.getRect(find.byType(PrettyQrView)).right,
+        greaterThanOrEqualTo(48),
+      );
+    });
+
+    testWidgets('keeps the heading across the top of the card by default', (
+      tester,
+    ) async {
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        tester.getRect(labelled('magic_starter.titles.device_code')).bottom,
+        lessThan(tester.getRect(find.byType(PrettyQrView)).top),
+      );
+    });
+
+    testWidgets('moves the heading and subtitle into the text column beside '
+        'the QR code', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          headingInCodeColumn: true,
+          codeTitleClassName: 'device-title',
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      final Finder title = labelled('magic_starter.titles.device_code');
+      final Finder subtitle = labelled('magic_starter.device_code.subtitle');
+      final Rect qr = tester.getRect(find.byType(PrettyQrView));
+      expect(title, findsOneWidget);
+      expect(subtitle, findsOneWidget);
+      expect(
+        classNameOf(tester, trans('magic_starter.titles.device_code')),
+        'device-title',
+      );
+      expect(tester.getRect(title).left, greaterThan(qr.right));
+      expect(tester.getRect(subtitle).left, greaterThan(qr.right));
+      expect(
+        tester.getRect(title).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text(_userCode)).top),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('keeps the heading on the card once the code expires', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(headingInCodeColumn: true),
+      );
+      arrange(pollError: 'expired_token');
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(labelled('magic_starter.titles.device_code'), findsOneWidget);
+    });
+
+    testWidgets('draws no avatar in the signed-in state by default', (
+      tester,
+    ) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      arrange(poll: approval());
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(find.byType(MSAvatar), findsNothing);
+    });
+
+    testWidgets('aligns the signed-in state and draws the avatar beside the '
+        'account', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          signedInClassName: 'w-full flex flex-col items-start gap-4',
+          showSignedInAvatar: true,
+          identityAvatarClassName: 'w-16 h-16 rounded-full bg-gray-200',
+          identityAvatarTextClassName: 'device-initial',
+        ),
+      );
+      arrange(poll: approval());
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(box('w-full flex flex-col items-start gap-4'), findsOneWidget);
+      final MSAvatar avatar = tester.widget<MSAvatar>(find.byType(MSAvatar));
+      expect(avatar.className, 'w-16 h-16 rounded-full bg-gray-200');
+      expect(classNameOf(tester, 'A'), 'device-initial');
+      expect(
+        tester.getRect(find.byType(MSAvatar)).right,
+        lessThan(tester.getRect(find.text('Ada')).left),
+      );
+    });
+  });
+
+  // Pinned from the screen as it stood before the theme grew its layout hooks:
+  // a theme that sets none of them has to hand Wind the same classNames.
+  group('the default look', () {
+    testWidgets('the waiting state draws the classNames it always drew', (
+      tester,
+    ) async {
+      Config.set('magic_starter.features.guest_auth', true);
+      arrange();
+
+      await mount(tester);
+
+      expect(_drawnClassNames(tester), _waitingLook);
+    });
+
+    testWidgets('the signed-in state draws the classNames it always drew', (
+      tester,
+    ) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {
+              'id': 'user-ada',
+              'name': 'Ada',
+              'email': 'ada@example.com',
+            },
+          },
+        }),
+      );
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(_drawnClassNames(tester), _signedInLook);
     });
   });
 
