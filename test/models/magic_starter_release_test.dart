@@ -256,6 +256,34 @@ void main() {
       final bare = MagicStarterReleaseFeed.fromJson(<String, dynamic>{});
 
       expect(bare.releases, isEmpty);
+      expect(bare.minimumIosBuild, isNull);
+      expect(bare.minimumAndroidBuild, isNull);
+    });
+
+    test('reads the minimum supported builds beside the latest', () {
+      final feed = MagicStarterReleaseFeed.fromJson(<String, dynamic>{
+        'data': <dynamic>[],
+        'meta': <String, dynamic>{
+          'latest_build': <String, dynamic>{'ios': 120, 'android': 245},
+          'minimum_build': <String, dynamic>{'ios': 110, 'android': null},
+        },
+      });
+
+      expect(feed.latestIosBuild, 120);
+      expect(feed.minimumIosBuild, 110);
+      expect(feed.minimumAndroidBuild, isNull);
+    });
+
+    test('reads a backend without minimum_build as no minimum', () {
+      final feed = MagicStarterReleaseFeed.fromJson(<String, dynamic>{
+        'data': <dynamic>[],
+        'meta': <String, dynamic>{
+          'latest_build': <String, dynamic>{'ios': 15, 'android': 14},
+        },
+      });
+
+      expect(feed.minimumIosBuild, isNull);
+      expect(feed.minimumAndroidBuild, isNull);
     });
   });
 }
