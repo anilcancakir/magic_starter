@@ -777,6 +777,13 @@ void main() {
         expect(MagicStarter.buttonTheme.intentSizeClassNames, {
           ButtonIntent.ghost: {ButtonSize.md: 'px-4 py-3 min-h-11'},
         });
+
+        // A second call reads the map as the host's again, not as derived.
+        MagicStarter.useWindTheme(windTheme);
+
+        expect(MagicStarter.buttonTheme.intentSizeClassNames, {
+          ButtonIntent.ghost: {ButtonSize.md: 'px-4 py-3 min-h-11'},
+        });
         expect(MagicStarter.fieldTheme.inputSizeClassName, 'py-[11px]');
       });
 

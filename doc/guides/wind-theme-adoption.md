@@ -227,8 +227,9 @@ Nothing is derived. `MSButton`'s recipe already writes the semantic aliases
 (`bg-primary`, `text-on-primary`, `border-color-border`, ...) itself, so an alias
 map re-skins every button, and `MagicStarterButtonTheme` carries only what an
 alias cannot: the corner radius, the padding, minimum height and label type of
-each size, the secondary border, and the whole ghost intent, for a design whose
-low-emphasis button is a tinted surface rather than bare text. `useWindTheme()`
+each size, the secondary border, the whole ghost intent, for a design whose
+low-emphasis button is a tinted surface rather than bare text, and the classes of
+one intent at one size. `useWindTheme()`
 keeps a button theme you
 set on either side of it; `useTheme()` resets it to its defaults, so set it
 after that.
@@ -259,7 +260,7 @@ MagicStarter.useButtonTheme(
 );
 ```
 
-Three things to know:
+Four things to know:
 
 - **Vertical padding around a fixed line height and `min-h-11` both centre the
   label.** `py-[11px]` around `leading-[22px]` is 44 px and still grows with the
