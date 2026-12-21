@@ -32,10 +32,15 @@ import 'master_detail.recipe.dart';
 /// page. Given a bounded height, as `MSPageScaffold(scrollable: false)` hands
 /// its last section, nothing above scrolls, so each column scrolls on its own
 /// and fills that height: a list row brought into focus scrolls the list,
-/// not the detail. Side by side, each column keeps its scroll offset when the
-/// selection changes, as the page scroll does. Below the breakpoint the one
-/// column shown scrolls itself there, and switching between the list and the
-/// detail starts at the top, as a pushed page would.
+/// not the detail. Below the breakpoint the one column shown scrolls itself
+/// there, and switching between the list and the detail starts at the top, as
+/// a pushed page would.
+///
+/// Side by side, the list keeps its offset when the selection changes and the
+/// detail opens at its top, as Mail and the macOS Settings do. The widget tells
+/// one item from the next by the [detail]'s own `key`, so key the detail per
+/// item (`ProductDetail(key: ValueKey(productId), ...)`). A detail that carries
+/// no key is one item to it, so it keeps its offset while it only rebuilds.
 ///
 /// ### Example: both columns scroll with the page
 /// ```dart
@@ -60,7 +65,9 @@ import 'master_detail.recipe.dart';
 ///   children: [
 ///     MSMasterDetail(
 ///       master: StockList(selectedId: productId),
-///       detail: productId == null ? null : ProductDetail(id: productId),
+///       detail: productId == null
+///           ? null
+///           : ProductDetail(key: ValueKey(productId), id: productId),
 ///     ),
 ///   ],
 /// )
@@ -74,6 +81,10 @@ class MSMasterDetail extends StatelessWidget {
   /// The selected item, or null when nothing is selected.
   ///
   /// Below [breakpoint] a non-null detail replaces the list.
+  ///
+  /// With the panes scrolling on their own, side by side, the detail's `key`
+  /// names the item: a new key opens the detail column at its top, the same
+  /// key keeps its offset, and no key counts as one item.
   final Widget? detail;
 
   /// What the detail column shows from [breakpoint] up while [detail] is null.
@@ -160,8 +171,12 @@ class MSMasterDetail extends StatelessWidget {
   /// for it) taking the rest.
   ///
   /// Each column sits at the same place in the tree whatever is selected, so
-  /// a pane that scrolls itself keeps its offset across selections.
+  /// the list that scrolls itself keeps its offset across selections. The
+  /// detail column is keyed by the [detail]'s own key, so a new item gets a new
+  /// scroll owner and opens at its top.
   Widget _split(bool panesScroll) {
+    final Key? detailKey = detail?.key;
+
     return WDiv(
       className: masterDetailSplitRecipe(
         panesScroll: panesScroll,
@@ -176,6 +191,8 @@ class MSMasterDetail extends StatelessWidget {
           child: master,
         ),
         WDiv(
+          // Wrapped, so a `GlobalKey` on the detail is not claimed twice.
+          key: detailKey == null ? null : ValueKey<Key>(detailKey),
           className: masterDetailDetailColumnRecipe(
             panesScroll: panesScroll,
             className: detailClassName,
