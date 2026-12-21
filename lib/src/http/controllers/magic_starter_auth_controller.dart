@@ -31,10 +31,13 @@ enum MagicStarterLoginFailure {
   /// answered 2xx with a body the client cannot sign in with.
   server,
 
-  /// The request timed out.
+  /// A [TimeoutException] was thrown while signing in. Magic's Dio driver
+  /// reports its own timeouts as [network] instead.
   timeout,
 
-  /// The device could not reach the server.
+  /// No answer reached the client: the driver answered status 0 (an offline
+  /// device, a refused connection or a Dio timeout), or a [SocketException]
+  /// was thrown.
   network,
 
   /// Any other failure thrown while signing in.
@@ -194,6 +197,9 @@ class MagicStarterAuthController extends MagicController
   /// no message ends as an empty state rather than an error.
   static MagicStarterLoginFailure _loginFailureForStatus(int statusCode) =>
       switch (statusCode) {
+        // Magic's Dio driver answers status 0 when no response arrived: an
+        // offline device, a refused connection or a Dio timeout.
+        0 => MagicStarterLoginFailure.network,
         401 => MagicStarterLoginFailure.credentials,
         422 => MagicStarterLoginFailure.validation,
         429 => MagicStarterLoginFailure.throttled,

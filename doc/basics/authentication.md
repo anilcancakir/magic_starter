@@ -85,8 +85,8 @@ A host that overrides the `auth.login` view reads why a sign-in failed from `Mag
 | `validation` | The server answered 422, or the password was empty, or neither an email nor a phone was given (both before any request) |
 | `throttled` | The server answered 429 |
 | `server` | Any other non-2xx status (5xx, 403, 404 ...), or a 2xx the client cannot sign in with |
-| `timeout` | The request timed out |
-| `network` | The device could not reach the server |
+| `timeout` | A `TimeoutException` was thrown; Magic's Dio driver reports its own timeouts as `network` |
+| `network` | No answer reached the app: the driver answered status 0 (offline, connection refused, Dio timeout) or a `SocketException` was thrown |
 | `unexpected` | Any other failure thrown while signing in |
 
 ```dart

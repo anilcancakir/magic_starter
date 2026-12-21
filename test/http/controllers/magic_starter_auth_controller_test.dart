@@ -472,6 +472,16 @@ void main() {
           expect(controller.lastLoginFailure, MagicStarterLoginFailure.server);
         });
 
+        test('status 0 (no answer from the server) is network', () async {
+          // The Dio driver turns an offline device or a Dio timeout into a
+          // response with status 0 instead of throwing.
+          mockDriver.mockResponse(statusCode: 0, data: {});
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.lastLoginFailure, MagicStarterLoginFailure.network);
+        });
+
         test('a 2xx the client cannot use is server', () async {
           mockDriver.mockResponse(statusCode: 200, data: {'unexpected': true});
 
