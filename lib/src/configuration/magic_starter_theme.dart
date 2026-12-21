@@ -2280,7 +2280,6 @@ enum MagicStarterDeviceActionLayout {
 ///     qrSide: MagicStarterDeviceQrSide.end,
 ///     showWaitingLine: true,
 ///     actionLayout: MagicStarterDeviceActionLayout.row,
-///     showSignedIn: true,
 ///     doneMarkIcon: Icons.check,
 ///   ),
 /// );
@@ -2367,19 +2366,8 @@ class MagicStarterDeviceTheme {
   /// Defaults to `false`.
   final bool hideGuestButton;
 
-  /// Whether an approval shows who signed in, with a Continue button, before
-  /// the code screen moves on.
-  ///
-  /// Off, the session is concluded the moment the approval arrives. On, it is
-  /// held until Continue concludes it through the same path, which then
-  /// navigates exactly as without it: the code screen is a guest page, and the
-  /// guest redirect sends a signed-in viewer home as soon as the session
-  /// exists. Leaving the screen before Continue drops the held session.
-  ///
-  /// Defaults to `false`.
-  final bool showSignedIn;
-
-  /// The account name in the signed-in state.
+  /// The account name in the signed-in state, which the config feature
+  /// `device_code_signed_in` switches on.
   ///
   /// Null draws `'text-lg font-semibold text-fg text-center'`.
   final String? signedInNameClassName;
@@ -2449,8 +2437,8 @@ class MagicStarterDeviceTheme {
   /// [noticeIcon] itself; it takes the banner's text colour unless this
   /// names one.
   ///
-  /// Defaults to `'text-xl'`.
-  final String noticeIconClassName;
+  /// Null draws `'text-xl'`.
+  final String? noticeIconClassName;
 
   /// The sentence of the approval screen's approved and denied states.
   ///
@@ -2472,7 +2460,6 @@ class MagicStarterDeviceTheme {
     this.actionLayout = MagicStarterDeviceActionLayout.stacked,
     this.showNewCodeWhileWaiting = false,
     this.hideGuestButton = false,
-    this.showSignedIn = false,
     this.signedInNameClassName,
     this.signedInEmailClassName,
     this.doneMarkIcon,
@@ -2485,7 +2472,7 @@ class MagicStarterDeviceTheme {
     this.factDetailClassName,
     this.approveButtonIntent = ButtonIntent.secondary,
     this.noticeIcon,
-    this.noticeIconClassName = 'text-xl',
+    this.noticeIconClassName,
     this.approveDoneTextClassName,
   });
 
@@ -2510,7 +2497,6 @@ class MagicStarterDeviceTheme {
     MagicStarterDeviceActionLayout? actionLayout,
     bool? showNewCodeWhileWaiting,
     bool? hideGuestButton,
-    bool? showSignedIn,
     String? signedInNameClassName,
     String? signedInEmailClassName,
     IconData? doneMarkIcon,
@@ -2542,7 +2528,6 @@ class MagicStarterDeviceTheme {
       showNewCodeWhileWaiting:
           showNewCodeWhileWaiting ?? this.showNewCodeWhileWaiting,
       hideGuestButton: hideGuestButton ?? this.hideGuestButton,
-      showSignedIn: showSignedIn ?? this.showSignedIn,
       signedInNameClassName:
           signedInNameClassName ?? this.signedInNameClassName,
       signedInEmailClassName:

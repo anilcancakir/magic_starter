@@ -545,9 +545,9 @@ void main() {
 
     testWidgets('shows who signed in after approval and continues on '
         'Continue', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
       MagicStarter.useDeviceTheme(
         const MagicStarterDeviceTheme(
-          showSignedIn: true,
           doneMarkIcon: Icons.check,
           signedInNameClassName: 'device-name',
         ),
@@ -588,6 +588,48 @@ void main() {
       await tester.pump();
 
       expect(Auth.check(), isTrue);
+    });
+
+    // A television has no pointer: the action that held focus is gone once the
+    // approval lands, and Continue has to take it or the remote has nothing
+    // to press.
+    testWidgets('gives Continue the focus the removed actions held', (
+      tester,
+    ) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {'id': 'user-ada', 'name': 'Ada'},
+          },
+        }),
+      );
+
+      await mount(tester);
+      final Element email = tester.element(
+        find.text(trans('magic_starter.device_code.email_button')),
+      );
+      Focus.of(email).requestFocus();
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+
+      final BuildContext? focused = FocusManager.instance.primaryFocus?.context;
+      expect(focused, isNotNull);
+      final MSButton? holder = focused!
+          .findAncestorWidgetOfExactType<MSButton>();
+      expect(holder, isNotNull);
+      expect(
+        holder!.child,
+        isA<WText>().having(
+          (WText text) => text.data,
+          'label',
+          trans('magic_starter.device_code.continue_button'),
+        ),
+      );
     });
   });
 

@@ -31,7 +31,8 @@ enum MagicStarterDeviceCodeStatus {
 
   /// The code was approved and the session is held until the viewer
   /// continues ([MagicStarterDeviceCodeController.continueSignIn]). Reached
-  /// only with [MagicStarterDeviceTheme.showSignedIn] on. The poll has
+  /// only with `magic_starter.features.device_code_signed_in` on
+  /// ([MagicStarterConfig.hasDeviceCodeSignedInFeatures]). The poll has
   /// stopped.
   signedIn,
 }
@@ -53,8 +54,9 @@ enum MagicStarterDeviceCodeStatus {
 /// - a session (`data.token`, `data.user`): concluded through
 ///   [completeSignIn], the shared path every sign-in takes. A success whose
 ///   body does not read as a session ends in `failed`. With
-///   [MagicStarterDeviceTheme.showSignedIn] on, the session is held in
-///   `signedIn` and concluded by [continueSignIn] instead.
+///   [MagicStarterConfig.hasDeviceCodeSignedInFeatures] on, the session is held
+///   in `signedIn` and concluded by [continueSignIn] instead; [cancel] revokes
+///   a session still held.
 ///
 /// A failed poll (a dropped connection, a 5xx) is not an answer, so the loop
 /// keeps its rhythm and the countdown bounds it. Reaching zero on the
@@ -75,6 +77,9 @@ class MagicStarterDeviceCodeController extends MagicController
 
   /// The endpoint the pending code is polled on.
   static const String tokenPath = '/auth/device/token';
+
+  /// The endpoint that revokes the token presenting it.
+  static const String revokePath = '/auth/logout';
 
   /// What a `slow_down` adds to the wait between polls, in seconds (RFC 8628,
   /// section 3.5).
@@ -104,7 +109,7 @@ class MagicStarterDeviceCodeController extends MagicController
   int _epoch = 0;
 
   /// The approved session answer [continueSignIn] concludes, while the status
-  /// is `signedIn`. It carries the token, so [cancel] drops it.
+  /// is `signedIn`. It carries the token, so [cancel] revokes it.
   Map<String, dynamic>? _held;
 
   /// The user of [_held], kept apart so the screen still names the account
@@ -191,13 +196,22 @@ class MagicStarterDeviceCodeController extends MagicController
 
   /// Stops the countdown and the poll for good, without notifying: the screen
   /// calls it as it leaves, when nobody listens. A new [start] begins again.
+  ///
+  /// The status goes back to `issuing`, so the next visit to this controller,
+  /// which outlives its screen, opens on a spinner and not on the last state.
+  /// A session still held in `signedIn` is revoked on the server, since the
+  /// approved poll already minted its token.
   void cancel() {
     _epoch++;
     _ticker?.cancel();
     _ticker = null;
     _polling = false;
+    _status = MagicStarterDeviceCodeStatus.issuing;
+
+    final Map<String, dynamic>? dropped = _held;
     _held = null;
     _heldUser = null;
+    if (dropped != null) _revoke(dropped);
   }
 
   /// Concludes the session held in `signedIn` through [completeSignIn], which
@@ -334,7 +348,7 @@ class MagicStarterDeviceCodeController extends MagicController
       // Logging in here would let the guest redirect leave the screen before
       // it could say who signed in, so the opt-in state holds the session.
       final Map<String, dynamic>? user = _sessionUser(body);
-      if (MagicStarter.deviceTheme.showSignedIn && user != null) {
+      if (MagicStarterConfig.hasDeviceCodeSignedInFeatures() && user != null) {
         _held = body as Map<String, dynamic>;
         _heldUser = user;
         _end(MagicStarterDeviceCodeStatus.signedIn);
@@ -398,6 +412,43 @@ class MagicStarterDeviceCodeController extends MagicController
       {'data': {'user': final Map<String, dynamic> user}} => user,
       _ => null,
     };
+  }
+
+  /// Revokes the token a dropped session [body] carries with `POST auth/logout`
+  /// presenting it, without waiting. Best effort: a refusal or a transport
+  /// failure is logged by status or type only, never with the token.
+  void _revoke(Map<String, dynamic> body) {
+    final Object? data = body['data'];
+    final Object? token = data is Map<String, dynamic> ? data['token'] : null;
+    if (token is! String) return;
+
+    unawaited(_revokeToken(token));
+  }
+
+  Future<void> _revokeToken(String token) async {
+    final String header = Config.get<String>(
+      'auth.token.header',
+      'Authorization',
+    )!;
+    final String prefix = Config.get<String>('auth.token.prefix', 'Bearer')!;
+
+    try {
+      final MagicResponse response = await Http.post(
+        revokePath,
+        headers: {header: '$prefix $token'},
+      );
+      if (!response.successful) {
+        Log.info(
+          '[MagicStarterDeviceCodeController] a dropped session token was '
+          'not revoked (${response.statusCode}).',
+        );
+      }
+    } catch (error) {
+      Log.info(
+        '[MagicStarterDeviceCodeController] a dropped session token was '
+        'not revoked (${error.runtimeType}).',
+      );
+    }
   }
 
   /// A string field of the held session's user, or `null`.

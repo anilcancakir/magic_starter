@@ -485,6 +485,16 @@ void main() {
         expect(MagicStarter.theme.device.codeClassName, 'themed-code');
       });
 
+      test('manager reset() clears the device theme', () {
+        MagicStarter.useDeviceTheme(
+          const MagicStarterDeviceTheme(codeClassName: 'themed-code'),
+        );
+
+        MagicStarter.manager.reset();
+
+        expect(MagicStarter.deviceTheme.codeClassName, isNull);
+      });
+
       test('useTheme distributes and resets the device sub-theme', () {
         MagicStarter.useTheme(
           const MagicStarterTheme(

@@ -809,7 +809,6 @@ class MagicStarter {
   ///   const MagicStarterDeviceTheme(
   ///     qrSide: MagicStarterDeviceQrSide.end,
   ///     actionLayout: MagicStarterDeviceActionLayout.row,
-  ///     showSignedIn: true,
   ///   ),
   /// );
   /// ```

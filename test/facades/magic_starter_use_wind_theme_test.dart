@@ -174,14 +174,14 @@ void main() {
       MagicStarter.useDeviceTheme(
         const MagicStarterDeviceTheme(
           codeClassName: 'themed-code',
-          showSignedIn: true,
+          showWaitingLine: true,
         ),
       );
 
       MagicStarter.useWindTheme(windTheme);
 
       expect(MagicStarter.deviceTheme.codeClassName, 'themed-code');
-      expect(MagicStarter.deviceTheme.showSignedIn, isTrue);
+      expect(MagicStarter.deviceTheme.showWaitingLine, isTrue);
     });
 
     test('copyWith on the derived form theme changes one string only', () {

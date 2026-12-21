@@ -1359,7 +1359,6 @@ MagicStarterDeviceTheme _mergeDevice(_WindMerge<MagicStarterDeviceTheme> m) {
     actionLayout: m.pick((t) => t.actionLayout),
     showNewCodeWhileWaiting: m.pick((t) => t.showNewCodeWhileWaiting),
     hideGuestButton: m.pick((t) => t.hideGuestButton),
-    showSignedIn: m.pick((t) => t.showSignedIn),
     signedInNameClassName: m.pick((t) => t.signedInNameClassName),
     signedInEmailClassName: m.pick((t) => t.signedInEmailClassName),
     doneMarkIcon: m.pick((t) => t.doneMarkIcon),

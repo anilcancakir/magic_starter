@@ -835,6 +835,24 @@ void main() {
       expect(networkWarning(), findsOneWidget);
     });
 
+    testWidgets('sizes the notice icon text-xl when the theme names no class', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(noticeIcon: Icons.info_outline),
+      );
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+
+      final Finder icons = find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is WIcon &&
+            widget.icon == Icons.info_outline &&
+            widget.className == 'text-xl',
+      );
+      expect(icons, findsNWidgets(2));
+    });
+
     testWidgets('marks an approval above its text, and not a denial', (
       tester,
     ) async {

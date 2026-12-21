@@ -246,7 +246,7 @@ class _MagicStarterDeviceApproveViewState
           : WDiv(
               className: 'flex flex-row items-start gap-3',
               children: [
-                WIcon(icon, className: theme.noticeIconClassName),
+                WIcon(icon, className: theme.noticeIconClassName ?? 'text-xl'),
                 WDiv(className: 'flex-1', child: message),
               ],
             ),

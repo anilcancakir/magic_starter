@@ -2303,11 +2303,6 @@ void main() {
             (t) => t.copyWith(hideGuestButton: false),
           ),
           field(
-            'showSignedIn',
-            (t) => t.showSignedIn,
-            (t) => t.copyWith(showSignedIn: false),
-          ),
-          field(
             'signedInNameClassName',
             (t) => t.signedInNameClassName,
             (t) => t.copyWith(signedInNameClassName: 'changed'),
@@ -2393,7 +2388,6 @@ void main() {
           actionLayout: MagicStarterDeviceActionLayout.row,
           showNewCodeWhileWaiting: true,
           hideGuestButton: true,
-          showSignedIn: true,
           signedInNameClassName: 'device-signed-in-name',
           signedInEmailClassName: 'device-signed-in-email',
           doneMarkIcon: Icons.check,
@@ -2412,6 +2406,10 @@ void main() {
         defaults: const MagicStarterDeviceTheme(),
         copy: (t) => t.copyWith(),
       );
+
+      test('the notice icon className is null by default, like the others', () {
+        expect(const MagicStarterDeviceTheme().noticeIconClassName, isNull);
+      });
     });
   });
 

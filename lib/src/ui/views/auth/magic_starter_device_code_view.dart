@@ -298,6 +298,7 @@ class _MagicStarterDeviceCodeViewState
           className: 'w-full flex flex-col items-stretch',
           child: MSButton(
             onPressed: controller.continueSignIn,
+            autofocus: true,
             size: ButtonSize.lg,
             className: MagicStarter.formTheme.primaryButtonClassName,
             child: WText(

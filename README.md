@@ -112,6 +112,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle th
 | `social_login` | Provider buttons, the Connected accounts page and provider confirmation. Needs a bridge from `MagicStarter.useSocialAuth(...)`; `magic_social_auth` publishes one. |
 | `handoff` | `/auth/handoff?code=&next=`: a one-time code from another surface becomes a session after a "Sign in as ...?" question. |
 | `device_code` | `/auth/device`: a device that cannot type in (an Apple TV) shows a code and a QR code, and a signed-in phone approves it on `/auth/device/approve?code=`. Needs the backend's `device-code` feature. |
+| `device_code_signed_in` | With `device_code` on, the TV screen says who signed in and waits for **Continue** before the session concludes. |
 | `extended_profile`, `profile_photos`, `timezones` | Phone, language and timezone fields, the photo upload, the timezone search. |
 | `sessions`, `newsletter` | The sessions list with revoke, the newsletter toggle on the Email & privacy page. |
 | `analytics` | The account-level "Share usage data" switch on the Email & privacy page, applied through your own `applyAnalyticsOptOut` hook (for example `magic_analytics`, which you add yourself) on every device the account signs in on. |
@@ -229,7 +230,7 @@ Failure modes:
 
 | Situation | What happens |
 |-----------|--------------|
-| `useButtonTheme()` or `useFieldTheme()` before `useTheme()` | `useTheme()` replaces every sub-theme and resets them to their defaults, without an error. `useWindTheme()` keeps a field you set on either side of it. |
+| `useButtonTheme()`, `useFieldTheme()` or `useDeviceTheme()` before `useTheme()` | `useTheme()` replaces every sub-theme and resets them to their defaults, without an error. `useWindTheme()` keeps a field you set on either side of it. |
 | `useFormTheme(MagicStarterFormTheme(inputClassName: ...))` | Every field you left out goes back to its default; change one with `MagicStarter.formTheme.copyWith(...)` (every sub-theme has `copyWith`). |
 | A field set to its stock default, or to what `useWindTheme()` derived, before `useWindTheme()` | A field set to exactly its stock default, or to exactly what the previous `useWindTheme()` derived for it, reads as unset, and the next `useWindTheme()` replaces it; to keep such a value, set a different one, or set it again after `useWindTheme()` with `copyWith`. |
 | A Wind alias the palette lacks | Wind drops it silently and the class paints nothing. |
@@ -260,7 +261,7 @@ The controllers call `magic-starter-laravel`'s `api/v1` routes one to one throug
 | Check `MagicStarterConfig.has<Feature>Features()` before linking to or building a gated view | A key of a feature that is off is not registered and `make()` throws. |
 | Override a screen with `MagicStarter.view.register` and a notification screen with `Notify.view.register` | The notification screens live on `magic_notifications`' registry. |
 | Use `settings.hub` and the `settings.*` and `profile.profile` keys for the settings surface | `profile.settings` is not a registered default key. |
-| Call `useButtonTheme()` and `useFieldTheme()` after `useTheme()` | `useTheme()` resets them; `useWindTheme()` keeps a field you set. |
+| Call `useButtonTheme()`, `useFieldTheme()` and `useDeviceTheme()` after `useTheme()` | `useTheme()` resets them; `useWindTheme()` keeps a field you set. |
 | Set `billing.web_origin` to an absolute URL with `billing` on | Unset, the web checkout button is hidden; a relative value makes Stripe refuse the return URL and the failure is only logged. |
 | Keep `notifications.external_id_prefix` equal to the backend's `MAGIC_STARTER_EXTERNAL_ID_PREFIX` | A mismatch delivers pushes to nobody. |
 | Run commands as `dart run magic:dowel starter:<command>` | The package has no executable of its own. |

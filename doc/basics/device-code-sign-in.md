@@ -127,7 +127,6 @@ MagicStarter.useDeviceTheme(
     actionLayout: MagicStarterDeviceActionLayout.row,
     showNewCodeWhileWaiting: true,
     hideGuestButton: true,
-    showSignedIn: true,
     doneMarkIcon: Icons.check,
     approveButtonIntent: ButtonIntent.primary,
     noticeIcon: Icons.info_outline,
@@ -147,9 +146,18 @@ The TV screen:
 | `actionLayout` | `MagicStarterDeviceActionLayout.stacked` (default) or `row`, which gives each action an equal share of one row. |
 | `showNewCodeWhileWaiting` | **Get a new code** among the actions while the code still waits, not only after it expired or was declined. |
 | `hideGuestButton` | Leaves **Continue as guest** off this screen while `guest_auth` is on; the other guest screens keep it. |
-| `showSignedIn`, `signedInNameClassName`, `signedInEmailClassName` | After an approval, a "Signed in as" state with the account's name and email and a **Continue** button. |
+| `signedInNameClassName`, `signedInEmailClassName` | The name and the email of the signed-in state below. |
 
-The signed-in state needs more than a className. The TV route sits behind the `guest` middleware, and the router re-runs it on every sign-in, so a session logged in on approval would send the screen home before it could say who signed in. With `showSignedIn` on, the controller holds the approved answer in the `signedIn` status, reads the name and email from its `data.user` (`signedInName`, `signedInEmail`), and logs nothing in. **Continue** calls `continueSignIn()`, which concludes the answer through `completeSignIn` and lands where an approval without this state lands. Leaving the screen before that drops the held session, and the TV has to ask for a new code. A two-factor answer, which carries no account, is concluded at once as before.
+The signed-in state is a behaviour of the flow, so it is a config feature and not a theme field: a later `useTheme()` replaces the theme and would turn it off. Set `magic_starter.features.device_code_signed_in` (default `false`; read it through `MagicStarterConfig.hasDeviceCodeSignedInFeatures()`):
+
+```dart
+'features': {
+  'device_code': true,
+  'device_code_signed_in': true,
+},
+```
+
+The TV route sits behind the `guest` middleware, and the router re-runs it on every sign-in, so a session logged in on approval would send the screen home before it could say who signed in. With the feature on, the controller holds the approved answer in the `signedIn` status, reads the name and email from its `data.user` (`signedInName`, `signedInEmail`), and logs nothing in. The screen shows "Signed in as" with the account and a **Continue** button that takes focus, so a remote has something to press. **Continue** calls `continueSignIn()`, which concludes the answer through `completeSignIn` and lands where an approval without this state lands. Leaving the screen before that revokes the held token on the server (`POST auth/logout` presenting it, without waiting), and the TV has to ask for a new code. A two-factor answer, which carries no account, is concluded at once as before.
 
 The approval screen:
 
@@ -217,9 +225,8 @@ The backend's `device_code` config holds the code lifetime, the poll interval, t
 | Reading `device_code` or `user_code` into a log or breadcrumb | Neither belongs there; the controllers log only a status or an error type. |
 | Comparing a typed code as it stands | Normalise it with `MagicStarterDeviceApproveController.normaliseCode`; the dash and the case are not part of the code. |
 | Calling `MagicStarter.view.make('auth.device_code')` with the toggle off | It throws `StateError`; check `MagicStarterConfig.hasDeviceCodeFeatures()` first. |
-| Logging the session in yourself to show who signed in on the TV | The guest redirect leaves the screen at once. Set `MagicStarterDeviceTheme.showSignedIn`, which holds the session until **Continue**. |
-| Switching on `MagicStarterDeviceCodeStatus` without a `signedIn` case | The status has a sixth value, reached only with `showSignedIn` on; an exhaustive switch needs it. |
-
+| Logging the session in yourself to show who signed in on the TV | The guest redirect leaves the screen at once. Turn on `features.device_code_signed_in`, which holds the session until **Continue**. |
+| Switching on `MagicStarterDeviceCodeStatus` without a `signedIn` case | The status has a sixth value, which only `features.device_code_signed_in` reaches, but an exhaustive switch needs the case either way. |
 <a name="related-documentation"></a>
 ## Related Documentation
 
