@@ -77,8 +77,9 @@ enum ButtonSize {
 /// Builds the button [WindRecipe] from a [MagicStarterButtonTheme].
 ///
 /// The recipe is theme-driven (not a top-level const) because the shape, the
-/// three size classes, the secondary border and the ghost intent are
-/// overridable through `MagicStarter.useButtonTheme()`. The other colour
+/// three size classes, the secondary border, the ghost intent and the classes
+/// of one intent at one size are overridable through
+/// `MagicStarter.useButtonTheme()`. The other colour
 /// classes stay in here, written as semantic aliases, so a `DESIGN.md` alias
 /// map re-skins every button without the theme. With the default theme the
 /// output is byte-identical to the const recipe this replaced.
@@ -120,6 +121,20 @@ WindRecipe buildButtonRecipe(MagicStarterButtonTheme theme) {
         'lg': theme.lgClassName,
       },
     },
+    // Compounds come after the size classes, so an intent and size pair wins
+    // over the size every intent shares.
+    compoundVariants: [
+      for (final MapEntry(key: intent, value: sizes)
+          in theme.intentSizeClassNames.entries)
+        for (final MapEntry(key: size, value: className) in sizes.entries)
+          WindCompoundVariant(
+            conditions: {
+              kButtonIntentAxis: intent.name,
+              kButtonSizeAxis: size.name,
+            },
+            className: className,
+          ),
+    ],
     defaultVariants: {kButtonIntentAxis: 'primary', kButtonSizeAxis: 'md'},
   );
 }

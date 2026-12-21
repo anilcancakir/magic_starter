@@ -241,6 +241,7 @@ after that.
 | `lgClassName` | `px-5 py-3 text-base` |
 | `secondaryBorderClassName` | `border border-color-border` |
 | `ghostClassName` | `bg-transparent text-fg hover:bg-surface-container-high` |
+| `intentSizeClassNames` | `{}` |
 
 One 44 px capsule for every intent and size:
 
@@ -268,7 +269,29 @@ Three things to know:
 - **Drop the secondary border in a fixed-height design.** A border adds its width
   to the box, so a secondary that keeps it is 2 px taller than the rest.
   `''` removes it; `border-0` would leave a hairline.
-  `buttonDangerOutlineClassName` only recolours that border.
+  `buttonDangerOutlineClassName` only recolours that border. To keep it, give
+  its width back in the secondary padding through `intentSizeClassNames`.
+- **The sizes are shared by every intent, and come after it.** So
+  `ghostClassName` and `secondaryBorderClassName` cannot change a size's padding
+  or label. `intentSizeClassNames` adds classes for one intent at one size, after
+  that size, so they win:
+
+  ```dart
+  MagicStarter.useButtonTheme(MagicStarter.buttonTheme.copyWith(
+    mdClassName: 'px-6 py-[14px] text-[17px] leading-[22px]',
+    secondaryBorderClassName: 'border-[1.5px] border-color-fg',
+    intentSizeClassNames: {
+      // 1.5 px of border on each edge, given back in the padding: 50 px, as primary.
+      ButtonIntent.secondary: {ButtonSize.md: 'py-[12.5px]'},
+      // A smaller ghost button with its own type, 44 px at the default text scale.
+      ButtonIntent.ghost: {
+        ButtonSize.md: 'px-4 py-3 text-[15px] leading-5 min-h-11',
+      },
+    },
+  ));
+  ```
+
+  Use `min-h-*`, not `h-*`, so a larger text scale still grows the button.
 - **A `className` on a button wins, so two things never follow the theme.** The
   `className` is appended after it. The auth screens pass the form theme's
   `primaryButtonClassName` to an `lg` button, and the social and step-up

@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
 
+import '../ui/components/button/button.recipe.dart'
+    show ButtonIntent, ButtonSize;
 import '../ui/theme/magic_starter_tokens.dart';
 
 // ---------------------------------------------------------------------------
@@ -2013,6 +2015,34 @@ class MagicStarterButtonTheme {
   /// Defaults to `'bg-transparent text-fg hover:bg-surface-container-high'`.
   final String ghostClassName;
 
+  /// Classes for one intent at one size, appended after that size's class.
+  ///
+  /// The size classes are shared by every intent and come after the intent
+  /// classes, so neither [ghostClassName] nor [secondaryBorderClassName] can
+  /// change the padding or label of a size. A pair named here can, since the
+  /// last class of a family wins: a secondary button gives its border width
+  /// back in its padding, or a ghost button keeps its own padding and type.
+  ///
+  /// ```dart
+  /// MagicStarter.useButtonTheme(MagicStarter.buttonTheme.copyWith(
+  ///   mdClassName: 'px-6 py-[14px] text-[17px] leading-[22px]',
+  ///   secondaryBorderClassName: 'border-[1.5px] border-color-fg',
+  ///   intentSizeClassNames: {
+  ///     ButtonIntent.secondary: {ButtonSize.md: 'py-[12.5px]'},
+  ///     ButtonIntent.ghost: {
+  ///       ButtonSize.md: 'px-4 py-3 text-[15px] leading-5 min-h-11',
+  ///     },
+  ///   },
+  /// ));
+  /// ```
+  ///
+  /// Reach a height with `min-h-*` rather than `h-*`, so a larger text scale
+  /// still grows the button. A caller `className` is appended after these and
+  /// still wins.
+  ///
+  /// Defaults to an empty map: every intent takes its size as it is.
+  final Map<ButtonIntent, Map<ButtonSize, String>> intentSizeClassNames;
+
   const MagicStarterButtonTheme({
     this.shapeClassName = 'rounded-lg',
     this.smClassName = 'px-3 py-1.5 text-sm',
@@ -2021,6 +2051,7 @@ class MagicStarterButtonTheme {
     this.secondaryBorderClassName = 'border border-color-border',
     this.ghostClassName =
         'bg-transparent text-fg hover:bg-surface-container-high',
+    this.intentSizeClassNames = const {},
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2034,6 +2065,7 @@ class MagicStarterButtonTheme {
     String? lgClassName,
     String? secondaryBorderClassName,
     String? ghostClassName,
+    Map<ButtonIntent, Map<ButtonSize, String>>? intentSizeClassNames,
   }) {
     return MagicStarterButtonTheme(
       shapeClassName: shapeClassName ?? this.shapeClassName,
@@ -2043,6 +2075,7 @@ class MagicStarterButtonTheme {
       secondaryBorderClassName:
           secondaryBorderClassName ?? this.secondaryBorderClassName,
       ghostClassName: ghostClassName ?? this.ghostClassName,
+      intentSizeClassNames: intentSizeClassNames ?? this.intentSizeClassNames,
     );
   }
 }
