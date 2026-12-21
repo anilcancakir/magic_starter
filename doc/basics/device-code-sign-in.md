@@ -8,6 +8,7 @@ How a device that cannot type in (an Apple TV) signs in by showing a code that a
 - [The Approval Screen](#the-approval-screen)
 - [Proximity and Typed Codes](#proximity)
 - [Step-Up on Approve](#step-up)
+- [Theming the Screens](#theming-the-screens)
 - [Routes and View Keys](#routes-and-view-keys)
 - [Overriding a Screen](#overriding-a-screen)
 - [The Backend](#the-backend)
@@ -32,7 +33,7 @@ Two controllers and two views make up the feature. `MagicStarterDeviceCodeContro
 
 Set it in `lib/config/magic_starter.dart`. Read it through `MagicStarterConfig.hasDeviceCodeFeatures()`, never an inline `Config.get`. The toggle is read when the manager is first resolved, so a `Config.set` after boot registers no view key. `MagicStarterConfig.deviceCodeRoute()` builds the TV screen's path from `routes.auth_prefix` (`/auth/device` by default), for a "Sign in with your phone" button on the login screen. `MagicStarterConfig.deviceApproveRoute()` builds the approval screen's path the same way (`/auth/device/approve` by default), for a deep link or a "Approve a TV" entry in the signed-in app.
 
-An app installed before this release has its own `assets/lang/en.json` without the new copy, and with the toggle on both screens would show raw key names. Before you turn `device_code` on, merge the `magic_starter.device_code.*` and `magic_starter.device_approve.*` keys and the two titles `magic_starter.titles.device_code` and `magic_starter.titles.device_approve` by hand from `assets/stubs/install/en.stub`: `starter:publish --tag=lang` skips an `en.json` that already exists unless you pass `--force`, which overwrites your own strings. Do the same in every other language file the app ships.
+An app installed before this release has its own `assets/lang/en.json` without the new copy, and with the toggle on both screens would show raw key names. Before you turn `device_code` on, merge the `magic_starter.device_code.*` and `magic_starter.device_approve.*` keys and the two titles `magic_starter.titles.device_code` and `magic_starter.titles.device_approve` by hand from `assets/stubs/install/en.stub`: `starter:publish --tag=lang` skips an `en.json` that already exists unless you pass `--force`, which overwrites your own strings. Do the same in every other language file the app ships. The signed-in state reads two more keys, `magic_starter.device_code.signed_in_as` and `magic_starter.device_code.continue_button`.
 
 The screen draws the QR code with `pretty_qr_code`, a direct dependency of the starter; a host adds nothing.
 
@@ -51,7 +52,7 @@ The screen draws the QR code with `pretty_qr_code`, a direct dependency of the s
 | `slow_down` | Adds five seconds to the interval, for good. |
 | `access_denied` | Stops. The screen says the sign-in was declined. |
 | `expired_token` | Stops. The screen says the code has expired. |
-| A session (`data.token`, `data.user`) | Concludes through `completeSignIn`, like every other sign-in. A success whose body does not read as a session ends in the failure message with **Get a new code**. |
+| A session (`data.token`, `data.user`) | Concludes through `completeSignIn`, like every other sign-in. A success whose body does not read as a session ends in the failure message with **Get a new code**. With the signed-in state on (see [Theming the Screens](#theming-the-screens)), the session is held instead and concluded by **Continue**. |
 
 A failed poll (a dropped connection, a 5xx) is not an answer: the loop keeps its rhythm and the countdown bounds it. Reaching zero on the countdown expires the code without another request.
 
@@ -111,6 +112,66 @@ if (outcome == MagicStarterDeviceApproveOutcome.needsProof) {
 
 A wrong proof is a `422` with field errors: the dialog stays open and shows the server's sentence (`proofError`), or `magic_starter.device_approve.proof_refused` when it sent none. Any other end closes the dialog and leaves the controller's error on the page.
 
+<a name="theming-the-screens"></a>
+## Theming the Screens
+
+`MagicStarter.useDeviceTheme(MagicStarterDeviceTheme(...))` styles and arranges both screens. A theme that sets nothing draws them as described above. Every className field is nullable: null keeps the screen's own className, which tightens on a window under 800 high and falls back to the shipped pair when the Wind theme has no `text-fg` alias, and a string replaces it whole, so size per device with variants (`tv:text-[64px]`).
+
+```dart
+MagicStarter.useDeviceTheme(
+  const MagicStarterDeviceTheme(
+    codeTitleClassName: 'text-2xl tv:text-[40px] font-bold text-fg text-center',
+    codeClassName: 'text-4xl tv:text-[64px] font-mono font-bold tracking-widest text-fg',
+    qrSide: MagicStarterDeviceQrSide.end,
+    showWaitingLine: true,
+    actionLayout: MagicStarterDeviceActionLayout.row,
+    showNewCodeWhileWaiting: true,
+    hideGuestButton: true,
+    doneMarkIcon: Icons.check,
+    approveButtonIntent: ButtonIntent.primary,
+    noticeIcon: Icons.info_outline,
+  ),
+);
+```
+
+The TV screen:
+
+| Field | What it sets |
+|:------|:-------------|
+| `codeTitleClassName` | The heading of this screen alone; null draws `MagicStarterAuthTheme.titleClassName`, which every guest screen shares. |
+| `codeClassName`, `urlLabelClassName`, `urlClassName`, `countdownClassName` | The code, the "Or open" line, the address and the countdown. |
+| `qrSizeClassName`, `qrFrameClassName` | The square size of the QR code, and its frame (padding, ground, border, rounding). Keep a light ground and a quiet zone: a camera reads neither an inverted code nor one without margin. |
+| `qrSide` | `MagicStarterDeviceQrSide.start` (default) puts the QR code before the code, left of it beside and above it stacked; `end` puts it after. |
+| `showWaitingLine`, `waitingClassName`, `waitingDotClassName` | "Waiting for approval..." (`magic_starter.device_code.waiting`) with a dot before it, above the countdown. It goes with the code once that is approved, declined or expired. Off by default. |
+| `actionLayout` | `MagicStarterDeviceActionLayout.stacked` (default) or `row`, which gives each action an equal share of one row. |
+| `showNewCodeWhileWaiting` | **Get a new code** among the actions while the code still waits, not only after it expired or was declined. |
+| `hideGuestButton` | Leaves **Continue as guest** off this screen while `guest_auth` is on; the other guest screens keep it. |
+| `signedInNameClassName`, `signedInEmailClassName` | The name and the email of the signed-in state below. |
+
+The signed-in state is a behaviour of the flow, so it is a config feature and not a theme field: a later `useTheme()` replaces the theme and would turn it off. Set `magic_starter.features.device_code_signed_in` (default `false`; read it through `MagicStarterConfig.hasDeviceCodeSignedInFeatures()`):
+
+```dart
+'features': {
+  'device_code': true,
+  'device_code_signed_in': true,
+},
+```
+
+The TV route sits behind the `guest` middleware, and the router re-runs it on every sign-in, so a session logged in on approval would send the screen home before it could say who signed in. With the feature on, the controller holds the approved answer in the `signedIn` status, reads the name and email from its `data.user` (`signedInName`, `signedInEmail`), and logs nothing in. The screen shows "Signed in as" with the account and a **Continue** button that takes focus, so a remote has something to press. **Continue** calls `continueSignIn()`, which concludes the answer through `completeSignIn` and lands where an approval without this state lands. Leaving the screen before that revokes the held token on the server (`POST auth/logout` presenting it, without waiting), and the TV has to ask for a new code. Pressing **Continue** is the confirmation, so leaving while it is still logging in (the guest redirect closes the screen as soon as the session exists) does not undo it: the account stays signed in with that token, a cancelled-deletion notice still shows, and only the navigation is skipped, because the redirect has already moved the viewer. The revoke goes out on a bare driver with none of the app's interceptors, so an open session's bearer never replaces the held token on it, and the request never reaches the devtools recorder. A two-factor answer, which carries no account, is concluded at once as before.
+
+The approval screen:
+
+| Field | What it sets |
+|:------|:-------------|
+| `approveCodeClassName` | The code to compare with the one on the TV. |
+| `factsClassName` | The box around the facts; a ground and padding draw it as a tile. |
+| `factLabelClassName`, `factValueClassName`, `factDetailClassName` | The "reported by the device" marker, the device, and the lines under it (the name it gave, both countries, how long ago). |
+| `approveButtonIntent` | The intent of Approve, `ButtonIntent.secondary` by default like Deny; Deny and the lookup keep the secondary intent. |
+| `noticeIcon`, `noticeIconClassName` | A glyph before each warning, inside `MagicStarterAuthTheme.errorBannerClassName`; it takes the banner's text colour unless the className names one. |
+| `approveDoneTextClassName` | The approved and denied sentences. |
+
+`doneMarkIcon`, with `doneMarkClassName` and `doneMarkIconClassName` (null draws the auth theme's `successMarkClassName` and `successMarkIconClassName`), puts a mark above the TV's signed-in state and the approval screen's approved state; a denial gets none. `useWindTheme()` derives nothing in this theme and keeps what you set; `useTheme()` resets it, so call `useDeviceTheme()` after that.
+
 <a name="routes-and-view-keys"></a>
 ## Routes and View Keys
 
@@ -135,7 +196,7 @@ MagicStarter.view.register(
 );
 ```
 
-Your view extends `MagicStatefulView<MagicStarterDeviceCodeController>`, calls `controller.start()` once after its first frame, reads `status`, `userCode`, `verificationUri`, `verificationUriComplete` and `secondsRemaining`, listens to `remaining` (a `ValueListenable<int>`, for example through a `ValueListenableBuilder`) for the countdown, since a tick does not notify the controller's listeners, and calls `controller.cancel()` when it closes. An approval view does the same with `MagicStarterDeviceApproveController`: `open`, `lookup`, `approve`, `deny`, `forget`, and the getters `status`, `facts`, `lookedUpCode`, `error`, `mustType`, `canApprove`, `needsLookup`, `factsMatchField` and `isBusy`.
+Your view extends `MagicStatefulView<MagicStarterDeviceCodeController>`, calls `controller.start()` once after its first frame, reads `status`, `userCode`, `verificationUri`, `verificationUriComplete`, `secondsRemaining`, and in the `signedIn` status `signedInName` and `signedInEmail` (then `continueSignIn()` concludes the session), listens to `remaining` (a `ValueListenable<int>`, for example through a `ValueListenableBuilder`) for the countdown, since a tick does not notify the controller's listeners, and calls `controller.cancel()` when it closes. An approval view does the same with `MagicStarterDeviceApproveController`: `open`, `lookup`, `approve`, `deny`, `forget`, and the getters `status`, `facts`, `lookedUpCode`, `error`, `mustType`, `canApprove`, `needsLookup`, `factsMatchField` and `isBusy`.
 
 <a name="the-backend"></a>
 ## The Backend
@@ -146,6 +207,7 @@ The screens call `magic-starter-laravel`'s `api/v1` routes, which exist only wit
 |:----------------|:--------|
 | `MagicStarterDeviceCodeController.start` | `POST /auth/device/code` (guest) |
 | `MagicStarterDeviceCodeController` poll | `POST /auth/device/token` (guest) |
+| `MagicStarterDeviceCodeController.cancel` | `POST /auth/logout` presenting the held token, for a session `cancel()` drops before **Continue**, or one whose login fails after a `cancel()` during **Continue** |
 | `MagicStarterDeviceApproveController.lookup` | `GET /auth/device/{user_code}` |
 | `MagicStarterDeviceApproveController.approve` | `POST /auth/device/{user_code}/approve` with `entry` and any proof |
 | `MagicStarterDeviceApproveController.deny` | `POST /auth/device/{user_code}/deny` |
@@ -164,7 +226,8 @@ The backend's `device_code` config holds the code lifetime, the poll interval, t
 | Reading `device_code` or `user_code` into a log or breadcrumb | Neither belongs there; the controllers log only a status or an error type. |
 | Comparing a typed code as it stands | Normalise it with `MagicStarterDeviceApproveController.normaliseCode`; the dash and the case are not part of the code. |
 | Calling `MagicStarter.view.make('auth.device_code')` with the toggle off | It throws `StateError`; check `MagicStarterConfig.hasDeviceCodeFeatures()` first. |
-
+| Logging the session in yourself to show who signed in on the TV | The guest redirect leaves the screen at once. Turn on `features.device_code_signed_in`, which holds the session until **Continue**. |
+| Switching on `MagicStarterDeviceCodeStatus` without a `signedIn` case | The status has a sixth value, which only `features.device_code_signed_in` reaches, but an exhaustive switch needs the case either way. |
 <a name="related-documentation"></a>
 ## Related Documentation
 

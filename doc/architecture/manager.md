@@ -487,6 +487,7 @@ The manager maintains bidirectional sync: the `theme` getter constructs a `Magic
 | Dropdown | `MagicStarterDropdownTheme` | `useDropdownTheme()` / `dropdownTheme` |
 | Button | `MagicStarterButtonTheme` | `useButtonTheme()` / `buttonTheme` |
 | Field | `MagicStarterFieldTheme` | `useFieldTheme()` / `fieldTheme` |
+| Device sign-in | `MagicStarterDeviceTheme` | `useDeviceTheme()` / `deviceTheme` |
 
 All sub-theme classes live in `lib/src/configuration/magic_starter_theme.dart`.
 
@@ -865,6 +866,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `MagicStarter.useDropdownTheme(theme)` | `manager.dropdownTheme = theme` |
 | `MagicStarter.useButtonTheme(theme)` | `manager.buttonTheme = theme` |
 | `MagicStarter.useFieldTheme(theme)` | `manager.fieldTheme = theme` |
+| `MagicStarter.useDeviceTheme(theme)` | `manager.deviceTheme = theme`: the device-code and approval screens, see [Device-Code Sign-In](../basics/device-code-sign-in.md#theming-the-screens) |
 | `MagicStarter.useSidebarFooter(builder)` | `manager.sidebarFooterBuilder = builder` |
 | `MagicStarter.useHeader(builder)` | `manager.headerBuilder = builder` |
 | `MagicStarter.useLogout(callback)` | `manager.onLogout = callback` |

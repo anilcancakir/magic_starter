@@ -69,7 +69,11 @@ void main() {
     MagicRouter.instance.setInitialLocation('/monitors');
 
     await tester.pumpWidget(
-      MaterialApp.router(routerConfig: MagicRouter.instance.routerConfig),
+      MaterialApp.router(
+        routerConfig: MagicRouter.instance.routerConfig,
+        builder: (context, child) =>
+            WindTheme(data: WindThemeData(), child: child!),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -148,6 +152,54 @@ void main() {
       ).completeSignIn({'two_factor': true, 'two_factor_token': 'challenge'});
 
       expect(events, isEmpty);
+    });
+  });
+
+  group('CompletesSignIn.completeSignIn stillWanted', () {
+    const String toast = 'social.deletion_cancelled';
+
+    Map<String, dynamic> cancelledDeletion() {
+      final Map<String, dynamic> body = _sessionBody();
+      (body['data'] as Map<String, dynamic>)['deletion_cancelled'] = true;
+
+      return body;
+    }
+
+    testWidgets('a withdrawn sign-in keeps the session and the deletion '
+        'notice and skips only the navigation', (tester) async {
+      await pumpRouterAwayFromHome(tester);
+
+      final concluded = await _TestHost().completeSignIn(
+        cancelledDeletion(),
+        stillWanted: () => false,
+      );
+      await tester.pump();
+
+      expect(concluded, isTrue);
+      expect(Auth.check(), isTrue);
+      expect(find.text(toast), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(MagicRouter.instance.currentPath, '/monitors');
+    });
+
+    testWidgets('a wanted sign-in toasts and goes home as without it', (
+      tester,
+    ) async {
+      await pumpRouterAwayFromHome(tester);
+
+      final concluded = await _TestHost().completeSignIn(
+        cancelledDeletion(),
+        stillWanted: () => true,
+      );
+      await tester.pump();
+
+      expect(concluded, isTrue);
+      expect(Auth.check(), isTrue);
+      expect(find.text(toast), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(MagicRouter.instance.currentPath, '/');
     });
   });
 

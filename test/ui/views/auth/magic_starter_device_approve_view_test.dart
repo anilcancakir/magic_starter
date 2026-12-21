@@ -707,6 +707,22 @@ void main() {
       expect(server.recorded, hasLength(1));
     });
 
+    testWidgets('Approve keeps the secondary intent by default', (
+      tester,
+    ) async {
+      arrange();
+      await visit(tester, {'code': _code});
+
+      expect(
+        tester
+            .widget<MSButton>(
+              button('magic_starter.device_approve.approve_button'),
+            )
+            .intent,
+        ButtonIntent.secondary,
+      );
+    });
+
     testWidgets('Close leaves for home', (tester) async {
       arrange();
       await visit(tester, {'code': _code});
@@ -717,6 +733,166 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('home-page'), findsOneWidget);
+    });
+  });
+
+  group('with a device theme', () {
+    String? classNameOf(WidgetTester tester, String data) => tester
+        .widget<WText>(
+          find.byWidgetPredicate(
+            (Widget widget) => widget is WText && widget.data == data,
+          ),
+        )
+        .className;
+
+    testWidgets('hands its classNames to the code and the facts', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          approveCodeClassName: 'device-code',
+          factsClassName: 'device-facts',
+          factLabelClassName: 'device-label',
+          factValueClassName: 'device-value',
+          factDetailClassName: 'device-detail',
+        ),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+
+      expect(classNameOf(tester, 'BCDF-GHJK'), 'device-code');
+      expect(
+        classNameOf(
+          tester,
+          trans('magic_starter.device_approve.reported_by_device'),
+        ),
+        'device-label',
+      );
+      expect(classNameOf(tester, 'tvOS - Watchools'), 'device-value');
+      for (final String detail in [
+        trans('magic_starter.device_approve.reported_name', {
+          'name': 'Living room TV',
+        }),
+        trans('magic_starter.device_approve.issue_country', {
+          'country': 'Germany',
+        }),
+        trans('magic_starter.device_approve.approver_country', {
+          'country': 'Turkey',
+        }),
+        trans('magic_starter.device_approve.issued', {'minutes': '3'}),
+      ]) {
+        expect(classNameOf(tester, detail), 'device-detail', reason: detail);
+      }
+      expect(
+        find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is WDiv && widget.className == 'device-facts',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('gives Approve its own intent and leaves Deny secondary', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          approveButtonIntent: ButtonIntent.primary,
+        ),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+
+      MSButton widgetOf(String key) => tester.widget<MSButton>(button(key));
+
+      expect(
+        widgetOf('magic_starter.device_approve.approve_button').intent,
+        ButtonIntent.primary,
+      );
+      expect(
+        widgetOf('magic_starter.device_approve.deny_button').intent,
+        ButtonIntent.secondary,
+      );
+    });
+
+    testWidgets('draws the notice icon beside each warning', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          noticeIcon: Icons.info_outline,
+          noticeIconClassName: 'device-notice-icon',
+        ),
+      );
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+
+      final Finder icons = find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is WIcon &&
+            widget.icon == Icons.info_outline &&
+            widget.className == 'device-notice-icon',
+      );
+      expect(icons, findsNWidgets(2));
+      expect(networkWarning(), findsOneWidget);
+    });
+
+    testWidgets('sizes the notice icon text-xl when the theme names no class', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(noticeIcon: Icons.info_outline),
+      );
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+
+      final Finder icons = find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is WIcon &&
+            widget.icon == Icons.info_outline &&
+            widget.className == 'text-xl',
+      );
+      expect(icons, findsNWidgets(2));
+    });
+
+    testWidgets('marks an approval above its text, and not a denial', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          doneMarkIcon: Icons.check,
+          doneMarkClassName: 'device-mark',
+          approveDoneTextClassName: 'device-done',
+        ),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+      await tester.tap(button('magic_starter.device_approve.approve_button'));
+      await tester.pumpAndSettle();
+
+      final Finder approved = text('magic_starter.device_approve.approved');
+      final Finder mark = find.byWidgetPredicate(
+        (Widget widget) => widget is WDiv && widget.className == 'device-mark',
+      );
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(
+        find.descendant(of: mark, matching: find.byIcon(Icons.check)),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(mark).bottom,
+        lessThanOrEqualTo(tester.getRect(approved).top),
+      );
+      expect(
+        classNameOf(tester, trans('magic_starter.device_approve.approved')),
+        'device-done',
+      );
+
+      MagicRoute.to('/auth/device/approve', query: {'code': 'NPQRSTVW'});
+      await tester.pumpAndSettle();
+      await tester.tap(button('magic_starter.device_approve.deny_button'));
+      await tester.pumpAndSettle();
+
+      expect(text('magic_starter.device_approve.denied'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsNothing);
     });
   });
 }

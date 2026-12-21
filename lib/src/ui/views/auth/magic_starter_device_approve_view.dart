@@ -4,6 +4,7 @@ import 'package:magic_starter/magic_starter.dart'
     show
         ButtonIntent,
         ButtonSize,
+        MagicStarterDeviceTheme,
         MagicStarterTokens,
         MSButton,
         MSSpinner,
@@ -26,7 +27,9 @@ import '../../widgets/magic_starter_auth_form_card.dart';
 /// client and the name it gave, under one "reported" marker) apart from the
 /// server's own facts (both countries, how long ago), asks the person to
 /// approve only if the code is the one on the TV, and gives Approve and Deny
-/// the same intent and size.
+/// the same intent and size unless `MagicStarter.deviceTheme` gives Approve
+/// another intent. The same theme styles the code and the facts, puts a glyph
+/// before each warning and a mark above an approval.
 ///
 /// Facts from another network come with a strong warning naming both
 /// countries. A route code from another network also arrives with its field
@@ -109,6 +112,7 @@ class _MagicStarterDeviceApproveViewState
         MagicStarterDeviceApproveStatus.ready => _buildReady(),
         MagicStarterDeviceApproveStatus.approved => _buildDone(
           'magic_starter.device_approve.approved',
+          approved: true,
         ),
         MagicStarterDeviceApproveStatus.denied => _buildDone(
           'magic_starter.device_approve.denied',
@@ -176,7 +180,8 @@ class _MagicStarterDeviceApproveViewState
     );
   }
 
-  /// One intent and one size: neither answer is the quieter one to miss.
+  /// One intent and one size by default: neither answer is the quieter one to
+  /// miss. A host theme may still make Approve the primary action.
   Widget _buildDecision() {
     return WDiv(
       className: 'w-full flex flex-col items-stretch gap-3',
@@ -191,6 +196,7 @@ class _MagicStarterDeviceApproveViewState
             labelKey: 'magic_starter.device_approve.approve_button',
             onPressed: controller.canApprove ? _approve : null,
             isLoading: controller.isBusy,
+            intent: MagicStarter.deviceTheme.approveButtonIntent,
           ),
         _buildDecisionButton(
           labelKey: 'magic_starter.device_approve.deny_button',
@@ -204,11 +210,12 @@ class _MagicStarterDeviceApproveViewState
     required String labelKey,
     required VoidCallback? onPressed,
     bool isLoading = false,
+    ButtonIntent intent = ButtonIntent.secondary,
   }) {
     return MSButton(
       onPressed: onPressed,
       isLoading: isLoading,
-      intent: ButtonIntent.secondary,
+      intent: intent,
       size: ButtonSize.lg,
       className: 'w-full',
       child: WText(trans(labelKey), className: 'text-center'),
@@ -228,9 +235,21 @@ class _MagicStarterDeviceApproveViewState
   }
 
   Widget _buildWarning(String key, [Map<String, String>? replace]) {
+    final MagicStarterDeviceTheme theme = MagicStarter.deviceTheme;
+    final IconData? icon = theme.noticeIcon;
+    final Widget message = WText(trans(key, replace));
+
     return WDiv(
       className: MagicStarter.authTheme.errorBannerClassName,
-      child: WText(trans(key, replace)),
+      child: icon == null
+          ? message
+          : WDiv(
+              className: 'flex flex-row items-start gap-3',
+              children: [
+                WIcon(icon, className: theme.noticeIconClassName ?? 'text-xl'),
+                WDiv(className: 'flex-1', child: message),
+              ],
+            ),
     );
   }
 
@@ -257,7 +276,9 @@ class _MagicStarterDeviceApproveViewState
         ),
         WText(
           controller.lookedUpCode!,
-          className: 'text-4xl font-mono font-bold tracking-widest $_fg',
+          className:
+              MagicStarter.deviceTheme.approveCodeClassName ??
+              'text-4xl font-mono font-bold tracking-widest $_fg',
         ),
       ],
     );
@@ -269,29 +290,33 @@ class _MagicStarterDeviceApproveViewState
     final String unknownCountry = trans(
       'magic_starter.device_approve.country_unknown',
     );
+    final MagicStarterDeviceTheme theme = MagicStarter.deviceTheme;
+    final String detail = theme.factDetailClassName ?? 'text-sm $_fgMuted';
 
     return WDiv(
-      className: 'w-full flex flex-col gap-3',
+      className: theme.factsClassName ?? 'w-full flex flex-col gap-3',
       children: [
         WDiv(
           className: 'w-full flex flex-col gap-1',
           children: [
             WText(
               trans('magic_starter.device_approve.reported_by_device'),
-              className: 'text-xs font-medium $_fgMuted',
+              className:
+                  theme.factLabelClassName ?? 'text-xs font-medium $_fgMuted',
             ),
             WText(
               facts.device.isEmpty
                   ? trans('magic_starter.device_approve.unknown_device')
                   : facts.device,
-              className: 'text-lg font-semibold $_fg',
+              className:
+                  theme.factValueClassName ?? 'text-lg font-semibold $_fg',
             ),
             if (facts.reportedName != null)
               WText(
                 trans('magic_starter.device_approve.reported_name', {
                   'name': facts.reportedName!,
                 }),
-                className: 'text-sm $_fgMuted',
+                className: detail,
               ),
           ],
         ),
@@ -302,19 +327,19 @@ class _MagicStarterDeviceApproveViewState
               trans('magic_starter.device_approve.issue_country', {
                 'country': facts.issueCountry ?? unknownCountry,
               }),
-              className: 'text-sm $_fgMuted',
+              className: detail,
             ),
             WText(
               trans('magic_starter.device_approve.approver_country', {
                 'country': facts.approverCountry ?? unknownCountry,
               }),
-              className: 'text-sm $_fgMuted',
+              className: detail,
             ),
             WText(
               trans('magic_starter.device_approve.issued', {
                 'minutes': '${controller.issuedMinutesAgo}',
               }),
-              className: 'text-sm $_fgMuted',
+              className: detail,
             ),
           ],
         ),
@@ -322,11 +347,34 @@ class _MagicStarterDeviceApproveViewState
     );
   }
 
-  Widget _buildDone(String messageKey) {
+  /// The approved or denied sentence and Close. Only an approval takes the
+  /// theme's done mark: a denial is not a success to celebrate.
+  Widget _buildDone(String messageKey, {bool approved = false}) {
+    final MagicStarterDeviceTheme theme = MagicStarter.deviceTheme;
+    final IconData? mark = approved ? theme.doneMarkIcon : null;
+
     return WDiv(
       className: 'w-full flex flex-col items-stretch gap-4',
       children: [
-        WText(trans(messageKey), className: 'text-center $_fg'),
+        if (mark != null)
+          WDiv(
+            className: 'flex flex-col items-center',
+            child: WDiv(
+              className:
+                  theme.doneMarkClassName ??
+                  MagicStarter.authTheme.successMarkClassName,
+              child: WIcon(
+                mark,
+                className:
+                    theme.doneMarkIconClassName ??
+                    MagicStarter.authTheme.successMarkIconClassName,
+              ),
+            ),
+          ),
+        WText(
+          trans(messageKey),
+          className: theme.approveDoneTextClassName ?? 'text-center $_fg',
+        ),
         MSButton(
           onPressed: controller.close,
           size: ButtonSize.lg,

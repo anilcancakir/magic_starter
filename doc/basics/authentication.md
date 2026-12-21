@@ -528,6 +528,7 @@ Authentication features are controlled by these configuration toggles. All defau
 | `magic_starter.features.email_verification` | `hasEmailVerificationFeatures()` | Email verification flow |
 | `magic_starter.features.handoff` | `hasHandoffFeatures()` | Sign-in handoff route and view |
 | `magic_starter.features.device_code` | `hasDeviceCodeFeatures()` | Device-code sign-in: the TV screen and the signed-in approval screen |
+| `magic_starter.features.device_code_signed_in` | `hasDeviceCodeSignedInFeatures()` | The TV screen's "Signed in as" state with **Continue**, before the session concludes |
 | `magic_starter.auth.email` | `emailIdentity()` | Email field in login/register (default `true`) |
 | `magic_starter.auth.phone` | `phoneIdentity()` | Phone field in login/register (default `false`) |
 

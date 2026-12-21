@@ -69,6 +69,10 @@ void main() {
         expect(MagicStarterConfig.hasHandoffFeatures(), isFalse);
       });
 
+      test('hasDeviceCodeSignedInFeatures() returns false by default', () {
+        expect(MagicStarterConfig.hasDeviceCodeSignedInFeatures(), isFalse);
+      });
+
       test('hasEmailVerificationFeatures() returns false by default', () {
         expect(MagicStarterConfig.hasEmailVerificationFeatures(), isFalse);
       });
@@ -279,6 +283,15 @@ void main() {
 
         expect(MagicStarterConfig.hasHandoffFeatures(), isTrue);
       });
+
+      test(
+        'hasDeviceCodeSignedInFeatures() returns true when config is set',
+        () {
+          Config.set('magic_starter.features.device_code_signed_in', true);
+
+          expect(MagicStarterConfig.hasDeviceCodeSignedInFeatures(), isTrue);
+        },
+      );
 
       test(
         'hasEmailVerificationFeatures() returns true when config is set',

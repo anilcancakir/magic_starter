@@ -49,6 +49,7 @@ class MagicStarterConfig {
   static const bool _defaultAppUpdate = false;
   static const bool _defaultHandoff = false;
   static const bool _defaultDeviceCode = false;
+  static const bool _defaultDeviceCodeSignedIn = false;
   static const bool _defaultEmailIdentity = true;
   static const bool _defaultPhoneIdentity = false;
 
@@ -365,6 +366,20 @@ class MagicStarterConfig {
           _defaultDeviceCode,
         ) ??
         _defaultDeviceCode;
+  }
+
+  /// Returns whether an approved device-code sign-in holds its session in a
+  /// "Signed in as" state until the viewer continues, instead of concluding it
+  /// at once (`magic_starter.features.device_code_signed_in`).
+  ///
+  /// A flow behaviour, so it lives here and not in `MagicStarterDeviceTheme`,
+  /// which a later `useTheme()` replaces.
+  static bool hasDeviceCodeSignedInFeatures() {
+    return Config.get<bool>(
+          'magic_starter.features.device_code_signed_in',
+          _defaultDeviceCodeSignedIn,
+        ) ??
+        _defaultDeviceCodeSignedIn;
   }
 
   /// Returns how many files one support message can carry

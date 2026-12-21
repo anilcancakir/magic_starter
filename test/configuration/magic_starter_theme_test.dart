@@ -826,6 +826,7 @@ void main() {
         expect(theme.dropdown, isA<MagicStarterDropdownTheme>());
         expect(theme.button, isA<MagicStarterButtonTheme>());
         expect(theme.field, isA<MagicStarterFieldTheme>());
+        expect(theme.device, isA<MagicStarterDeviceTheme>());
       });
 
       test('default form sub-theme has correct defaults', () {
@@ -915,6 +916,14 @@ void main() {
           theme.field.inputSizeClassName,
           equals('py-[11px] text-[17px] leading-[22px]'),
         );
+      });
+
+      test('stores custom device sub-theme', () {
+        const customDevice = MagicStarterDeviceTheme(codeClassName: 'code');
+        const theme = MagicStarterTheme(device: customDevice);
+
+        expect(theme.device.codeClassName, equals('code'));
+        expect(theme.copyWith().device.codeClassName, equals('code'));
       });
 
       test('other sub-themes remain at defaults when one is customized', () {
@@ -1340,6 +1349,9 @@ void main() {
                   _changedBuilder,
                   Icons.mail_outline,
                   _changedIntentSizes,
+                  MagicStarterDeviceQrSide.start,
+                  MagicStarterDeviceActionLayout.stacked,
+                  ButtonIntent.secondary,
                 ]),
                 reason: f.name,
               );
@@ -2213,6 +2225,192 @@ void main() {
         copy: (t) => t.copyWith(),
       );
     });
+
+    group('MagicStarterDeviceTheme', () {
+      expectCopyWithComplete<MagicStarterDeviceTheme>(
+        className: 'MagicStarterDeviceTheme',
+        fields: [
+          field(
+            'codeTitleClassName',
+            (t) => t.codeTitleClassName,
+            (t) => t.copyWith(codeTitleClassName: 'changed'),
+          ),
+          field(
+            'codeClassName',
+            (t) => t.codeClassName,
+            (t) => t.copyWith(codeClassName: 'changed'),
+          ),
+          field(
+            'urlLabelClassName',
+            (t) => t.urlLabelClassName,
+            (t) => t.copyWith(urlLabelClassName: 'changed'),
+          ),
+          field(
+            'urlClassName',
+            (t) => t.urlClassName,
+            (t) => t.copyWith(urlClassName: 'changed'),
+          ),
+          field(
+            'countdownClassName',
+            (t) => t.countdownClassName,
+            (t) => t.copyWith(countdownClassName: 'changed'),
+          ),
+          field(
+            'showWaitingLine',
+            (t) => t.showWaitingLine,
+            (t) => t.copyWith(showWaitingLine: false),
+          ),
+          field(
+            'waitingClassName',
+            (t) => t.waitingClassName,
+            (t) => t.copyWith(waitingClassName: 'changed'),
+          ),
+          field(
+            'waitingDotClassName',
+            (t) => t.waitingDotClassName,
+            (t) => t.copyWith(waitingDotClassName: 'changed'),
+          ),
+          field(
+            'qrSizeClassName',
+            (t) => t.qrSizeClassName,
+            (t) => t.copyWith(qrSizeClassName: 'changed'),
+          ),
+          field(
+            'qrFrameClassName',
+            (t) => t.qrFrameClassName,
+            (t) => t.copyWith(qrFrameClassName: 'changed'),
+          ),
+          field(
+            'qrSide',
+            (t) => t.qrSide,
+            (t) => t.copyWith(qrSide: MagicStarterDeviceQrSide.start),
+          ),
+          field(
+            'actionLayout',
+            (t) => t.actionLayout,
+            (t) => t.copyWith(
+              actionLayout: MagicStarterDeviceActionLayout.stacked,
+            ),
+          ),
+          field(
+            'showNewCodeWhileWaiting',
+            (t) => t.showNewCodeWhileWaiting,
+            (t) => t.copyWith(showNewCodeWhileWaiting: false),
+          ),
+          field(
+            'hideGuestButton',
+            (t) => t.hideGuestButton,
+            (t) => t.copyWith(hideGuestButton: false),
+          ),
+          field(
+            'signedInNameClassName',
+            (t) => t.signedInNameClassName,
+            (t) => t.copyWith(signedInNameClassName: 'changed'),
+          ),
+          field(
+            'signedInEmailClassName',
+            (t) => t.signedInEmailClassName,
+            (t) => t.copyWith(signedInEmailClassName: 'changed'),
+          ),
+          field(
+            'doneMarkIcon',
+            (t) => t.doneMarkIcon,
+            (t) => t.copyWith(doneMarkIcon: Icons.mail_outline),
+          ),
+          field(
+            'doneMarkClassName',
+            (t) => t.doneMarkClassName,
+            (t) => t.copyWith(doneMarkClassName: 'changed'),
+          ),
+          field(
+            'doneMarkIconClassName',
+            (t) => t.doneMarkIconClassName,
+            (t) => t.copyWith(doneMarkIconClassName: 'changed'),
+          ),
+          field(
+            'approveCodeClassName',
+            (t) => t.approveCodeClassName,
+            (t) => t.copyWith(approveCodeClassName: 'changed'),
+          ),
+          field(
+            'factsClassName',
+            (t) => t.factsClassName,
+            (t) => t.copyWith(factsClassName: 'changed'),
+          ),
+          field(
+            'factLabelClassName',
+            (t) => t.factLabelClassName,
+            (t) => t.copyWith(factLabelClassName: 'changed'),
+          ),
+          field(
+            'factValueClassName',
+            (t) => t.factValueClassName,
+            (t) => t.copyWith(factValueClassName: 'changed'),
+          ),
+          field(
+            'factDetailClassName',
+            (t) => t.factDetailClassName,
+            (t) => t.copyWith(factDetailClassName: 'changed'),
+          ),
+          field(
+            'approveButtonIntent',
+            (t) => t.approveButtonIntent,
+            (t) => t.copyWith(approveButtonIntent: ButtonIntent.secondary),
+          ),
+          field(
+            'noticeIcon',
+            (t) => t.noticeIcon,
+            (t) => t.copyWith(noticeIcon: Icons.mail_outline),
+          ),
+          field(
+            'noticeIconClassName',
+            (t) => t.noticeIconClassName,
+            (t) => t.copyWith(noticeIconClassName: 'changed'),
+          ),
+          field(
+            'approveDoneTextClassName',
+            (t) => t.approveDoneTextClassName,
+            (t) => t.copyWith(approveDoneTextClassName: 'changed'),
+          ),
+        ],
+        original: const MagicStarterDeviceTheme(
+          codeTitleClassName: 'device-code-title',
+          codeClassName: 'device-code',
+          urlLabelClassName: 'device-url-label',
+          urlClassName: 'device-url',
+          countdownClassName: 'device-countdown',
+          showWaitingLine: true,
+          waitingClassName: 'device-waiting',
+          waitingDotClassName: 'device-waiting-dot',
+          qrSizeClassName: 'device-qr-size',
+          qrFrameClassName: 'device-qr-frame',
+          qrSide: MagicStarterDeviceQrSide.end,
+          actionLayout: MagicStarterDeviceActionLayout.row,
+          showNewCodeWhileWaiting: true,
+          hideGuestButton: true,
+          signedInNameClassName: 'device-signed-in-name',
+          signedInEmailClassName: 'device-signed-in-email',
+          doneMarkIcon: Icons.check,
+          doneMarkClassName: 'device-done-mark',
+          doneMarkIconClassName: 'device-done-mark-icon',
+          approveCodeClassName: 'device-approve-code',
+          factsClassName: 'device-facts',
+          factLabelClassName: 'device-fact-label',
+          factValueClassName: 'device-fact-value',
+          factDetailClassName: 'device-fact-detail',
+          approveButtonIntent: ButtonIntent.primary,
+          noticeIcon: Icons.info_outline,
+          noticeIconClassName: 'device-notice-icon',
+          approveDoneTextClassName: 'device-approve-done-text',
+        ),
+        defaults: const MagicStarterDeviceTheme(),
+        copy: (t) => t.copyWith(),
+      );
+
+      test('the notice icon className is null by default, like the others', () {
+        expect(const MagicStarterDeviceTheme().noticeIconClassName, isNull);
+      });
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -2259,6 +2457,7 @@ void main() {
       ('MagicStarterDropdownTheme', '_mergeDropdown'),
       ('MagicStarterButtonTheme', '_mergeButton'),
       ('MagicStarterFieldTheme', '_mergeField'),
+      ('MagicStarterDeviceTheme', '_mergeDevice'),
     ]) {
       test('$merge picks every field of $className', () {
         final fields = namesIn(
@@ -2277,7 +2476,7 @@ void main() {
       });
     }
 
-    // The ten pairs above are written by hand, so a sub-theme added to
+    // The pairs above are written by hand, so a sub-theme added to
     // `MagicStarterTheme` without a merge would pass them all and then be
     // reset to its default by every `useWindTheme`.
     test('applyWindTheme merges every sub-theme of MagicStarterTheme', () {

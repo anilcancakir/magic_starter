@@ -1,7 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide EventDispatcher;
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,18 +55,55 @@ MagicResponse _issued({int expiresIn = 600}) {
   });
 }
 
+/// Holds `Auth.login` open until [gate] completes, the way the real guard's
+/// user caching does after it bumped `Auth.stateNotifier`.
+class _HoldLogin extends MagicListener<AuthLogin> {
+  _HoldLogin(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<void> handle(AuthLogin event) => gate.future;
+}
+
+/// Counts the sign-outs the app saw.
+class _CountLogout extends MagicListener<AuthLogout> {
+  _CountLogout(this.onLogout);
+
+  final void Function() onLogout;
+
+  @override
+  Future<void> handle(AuthLogout event) async => onLogout();
+}
+
 void main() {
   late FakeNetworkDriver server;
 
-  /// The poll answers [pollError] (HTTP 400 `{error}`) every time.
-  void arrange({String pollError = 'authorization_pending'}) {
+  /// The driver a dropped session is revoked on.
+  late FakeNetworkDriver revoker;
+
+  /// The poll answers [pollError] (HTTP 400 `{error}`) every time, or
+  /// [poll] when one is given.
+  void arrange({
+    String pollError = 'authorization_pending',
+    MagicResponse? poll,
+  }) {
     server = Http.fake((MagicRequest request) {
       if (request.url == MagicStarterDeviceCodeController.issuePath) {
         return _issued();
       }
 
-      return Http.response({'error': pollError}, 400);
+      return poll ?? Http.response({'error': pollError}, 400);
     });
+
+    // A session dropped with the screen is revoked on a driver of the
+    // controller's own, which a real one would leave a request timer on.
+    revoker = FakeNetworkDriver(
+      stubs: (MagicRequest request) => Http.response({}),
+    );
+    Magic.put<MagicStarterDeviceCodeController>(
+      MagicStarterDeviceCodeController(driver: () => revoker),
+    );
   }
 
   int count(String path) =>
@@ -101,6 +139,7 @@ void main() {
   });
 
   tearDown(() {
+    EventDispatcher.instance.clear();
     Http.unfake();
     Auth.unfake();
     Log.unfake();
@@ -375,6 +414,315 @@ void main() {
         find.text(trans('magic_starter.device_code.new_code_button')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('with a device theme', () {
+    String? classNameOf(WidgetTester tester, String data) => tester
+        .widget<WText>(
+          find.byWidgetPredicate(
+            (Widget widget) => widget is WText && widget.data == data,
+          ),
+        )
+        .className;
+
+    /// The classNames of the boxes around the QR code, innermost first.
+    List<String?> qrBoxes(WidgetTester tester) => tester
+        .widgetList<WDiv>(
+          find.ancestor(
+            of: find.byType(PrettyQrView),
+            matching: find.byType(WDiv),
+          ),
+        )
+        .map((WDiv box) => box.className)
+        .toList();
+
+    Finder waitingLine() =>
+        find.text(trans('magic_starter.device_code.waiting'));
+
+    testWidgets('sets no hook by default: the title is the auth title and no '
+        'waiting line shows', (tester) async {
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        classNameOf(tester, trans('magic_starter.titles.device_code')),
+        MagicStarter.authTheme.titleClassName,
+      );
+      expect(waitingLine(), findsNothing);
+      // The test window is 600 high, short enough for the tighter sizes.
+      expect(qrBoxes(tester).take(2), ['w-32 h-32', contains('p-2 bg-white')]);
+    });
+
+    testWidgets('hands its classNames to the title, code, address, countdown '
+        'and QR code', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          codeTitleClassName: 'device-title',
+          codeClassName: 'device-code',
+          urlLabelClassName: 'device-url-label',
+          urlClassName: 'device-url',
+          countdownClassName: 'device-countdown',
+          qrSizeClassName: 'w-40 h-40',
+          qrFrameClassName: 'p-4 bg-white rounded-2xl',
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        classNameOf(tester, trans('magic_starter.titles.device_code')),
+        'device-title',
+      );
+      expect(classNameOf(tester, _userCode), 'device-code');
+      expect(
+        classNameOf(tester, trans('magic_starter.device_code.url_label')),
+        'device-url-label',
+      );
+      expect(classNameOf(tester, _uri), 'device-url');
+      expect(
+        classNameOf(
+          tester,
+          trans('magic_starter.device_code.expires_in', {'time': '10:00'}),
+        ),
+        'device-countdown',
+      );
+      expect(qrBoxes(tester).take(2), [
+        'w-40 h-40',
+        'p-4 bg-white rounded-2xl',
+      ]);
+    });
+
+    testWidgets('shows the waiting line with its dot while waiting, and drops '
+        'it once the code expires', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showWaitingLine: true,
+          waitingClassName: 'device-waiting',
+          waitingDotClassName: 'device-dot',
+        ),
+      );
+      arrange(pollError: 'expired_token');
+
+      await mount(tester);
+
+      expect(waitingLine(), findsOneWidget);
+      expect(
+        classNameOf(tester, trans('magic_starter.device_code.waiting')),
+        'device-waiting',
+      );
+      expect(
+        find.byWidgetPredicate(
+          (Widget widget) => widget is WDiv && widget.className == 'device-dot',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(waitingLine(), findsNothing);
+    });
+
+    testWidgets('puts the QR code after the code on the end side', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(qrSide: MagicStarterDeviceQrSide.end),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(
+        tester.getRect(find.text(_userCode)).right,
+        lessThan(tester.getRect(find.byType(PrettyQrView)).left),
+      );
+    });
+
+    testWidgets('lays the actions out in one row, with a new code while '
+        'waiting and no guest button', (tester) async {
+      Config.set('magic_starter.features.guest_auth', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          actionLayout: MagicStarterDeviceActionLayout.row,
+          showNewCodeWhileWaiting: true,
+          hideGuestButton: true,
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      final Finder email = find.text(
+        trans('magic_starter.device_code.email_button'),
+      );
+      final Finder newCode = find.text(
+        trans('magic_starter.device_code.new_code_button'),
+      );
+      expect(newCode, findsOneWidget);
+      expect(
+        find.text(trans('magic_starter.auth.continue_as_guest')),
+        findsNothing,
+      );
+      expect(
+        tester.getCenter(email).dy,
+        moreOrLessEquals(tester.getCenter(newCode).dy),
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(newCode);
+      await tester.pump();
+
+      expect(count(MagicStarterDeviceCodeController.issuePath), 2);
+    });
+
+    testWidgets('shows who signed in after approval and continues on '
+        'Continue', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          doneMarkIcon: Icons.check,
+          signedInNameClassName: 'device-name',
+        ),
+      );
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {
+              'id': 'user-ada',
+              'name': 'Ada',
+              'email': 'ada@example.com',
+            },
+          },
+        }),
+      );
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(
+        find.text(trans('magic_starter.device_code.signed_in_as')),
+        findsOneWidget,
+      );
+      expect(classNameOf(tester, 'Ada'), 'device-name');
+      expect(find.text('ada@example.com'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.byType(PrettyQrView), findsNothing);
+      expect(
+        find.text(trans('magic_starter.device_code.email_button')),
+        findsNothing,
+      );
+      expect(Auth.check(), isFalse);
+
+      await tester.tap(
+        find.text(trans('magic_starter.device_code.continue_button')),
+      );
+      await tester.pump();
+
+      expect(Auth.check(), isTrue);
+    });
+
+    // A television has no pointer: the action that held focus is gone once the
+    // approval lands, and Continue has to take it or the remote has nothing
+    // to press.
+    testWidgets('gives Continue the focus the removed actions held', (
+      tester,
+    ) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {'id': 'user-ada', 'name': 'Ada'},
+          },
+        }),
+      );
+
+      await mount(tester);
+      final Element email = tester.element(
+        find.text(trans('magic_starter.device_code.email_button')),
+      );
+      Focus.of(email).requestFocus();
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+
+      final BuildContext? focused = FocusManager.instance.primaryFocus?.context;
+      expect(focused, isNotNull);
+      final MSButton? holder = focused!
+          .findAncestorWidgetOfExactType<MSButton>();
+      expect(holder, isNotNull);
+      expect(
+        holder!.child,
+        isA<WText>().having(
+          (WText text) => text.data,
+          'label',
+          trans('magic_starter.device_code.continue_button'),
+        ),
+      );
+    });
+  });
+
+  // The route sits behind `guest`, and the guard bumps the auth state before
+  // it finishes caching the user, so the router leaves the screen while
+  // `Auth.login` is still awaiting. Pressing Continue is the confirmation: the
+  // screen going away mid-login must not undo it.
+  group('Continue behind the guest middleware', () {
+    testWidgets('keeps the viewer signed in with the confirmed token when the '
+        'redirect closes the screen mid-login', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      Kernel.registerAll({
+        'guest': () => RedirectIfAuthenticated(),
+        'auth': () => EnsureAuthenticated(),
+      });
+      final Completer<void> gate = Completer<void>();
+      Event.listen<AuthLogin>(() => _HoldLogin(gate));
+      int logouts = 0;
+      Event.listen<AuthLogout>(() => _CountLogout(() => logouts++));
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {'id': 'user-ada', 'name': 'Ada'},
+          },
+        }),
+      );
+      MagicRoute.page('/', () => const Text('home-page'));
+      registerMagicStarterAuthRoutes();
+      MagicRouter.instance.setInitialLocation(
+        MagicStarterConfig.deviceCodeRoute(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) =>
+              WindTheme(data: WindThemeData(), child: child!),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+
+      await tester.tap(
+        find.text(trans('magic_starter.device_code.continue_button')),
+      );
+      await tester.pumpAndSettle();
+
+      // The guard redirected the screen away while the login was in flight.
+      expect(find.text('home-page'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isTrue);
+      expect(logouts, 0);
+      expect(revoker.recorded, isEmpty);
     });
   });
 

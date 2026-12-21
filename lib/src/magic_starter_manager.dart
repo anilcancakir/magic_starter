@@ -379,6 +379,10 @@ class MagicStarterManager {
   /// [MSSegmentedControl] segments and root padding.
   MagicStarterFieldTheme fieldTheme = const MagicStarterFieldTheme();
 
+  /// Device sign-in theme configuration. Holds the className overrides,
+  /// layout options and flags of the device-code and device-approve screens.
+  MagicStarterDeviceTheme deviceTheme = const MagicStarterDeviceTheme();
+
   /// Page header theme configuration. Holds className overrides for the
   /// page header container, title, subtitle, and action container.
   MagicStarterPageHeaderTheme pageHeaderTheme =
@@ -422,7 +426,7 @@ class MagicStarterManager {
   /// Reading this constructs a [MagicStarterTheme] from the current values of
   /// [navigationTheme], [modalTheme], [formTheme], [cardTheme],
   /// [pageHeaderTheme], [layoutTheme], [authTheme], [dropdownTheme],
-  /// [buttonTheme], and [fieldTheme].
+  /// [buttonTheme], [fieldTheme], and [deviceTheme].
   MagicStarterTheme get theme => MagicStarterTheme(
     navigation: navigationTheme,
     modal: modalTheme,
@@ -434,13 +438,15 @@ class MagicStarterManager {
     dropdown: dropdownTheme,
     button: buttonTheme,
     field: fieldTheme,
+    device: deviceTheme,
   );
 
   /// Set the unified theme, distributing each sub-theme to its individual field.
   ///
   /// This is equivalent to setting [navigationTheme], [modalTheme],
   /// [formTheme], [cardTheme], [pageHeaderTheme], [layoutTheme], [authTheme],
-  /// [dropdownTheme], [buttonTheme], and [fieldTheme] separately.
+  /// [dropdownTheme], [buttonTheme], [fieldTheme], and [deviceTheme]
+  /// separately.
   set theme(MagicStarterTheme value) {
     navigationTheme = value.navigation;
     modalTheme = value.modal;
@@ -452,6 +458,7 @@ class MagicStarterManager {
     dropdownTheme = value.dropdown;
     buttonTheme = value.button;
     fieldTheme = value.field;
+    deviceTheme = value.device;
   }
 
   /// What the last [applyWindTheme] left to the palette: the derived value of
@@ -575,6 +582,15 @@ class MagicStarterManager {
           previous.field,
           derived.field,
           const MagicStarterFieldTheme(),
+          record,
+        ),
+      ),
+      device: _mergeDevice(
+        _WindMerge(
+          current.device,
+          previous.device,
+          derived.device,
+          const MagicStarterDeviceTheme(),
           record,
         ),
       ),
@@ -1029,6 +1045,7 @@ class MagicStarterManager {
     dropdownTheme = const MagicStarterDropdownTheme();
     buttonTheme = const MagicStarterButtonTheme();
     fieldTheme = const MagicStarterFieldTheme();
+    deviceTheme = const MagicStarterDeviceTheme();
     _windDerived = const MagicStarterTheme();
     _localeOptions = null;
     _pendingLocale = null;
@@ -1323,5 +1340,38 @@ MagicStarterFieldTheme _mergeField(_WindMerge<MagicStarterFieldTheme> m) {
     segmentedSmClassName: m.pick((t) => t.segmentedSmClassName),
     segmentedMdClassName: m.pick((t) => t.segmentedMdClassName),
     segmentedPaddingClassName: m.pick((t) => t.segmentedPaddingClassName),
+  );
+}
+
+MagicStarterDeviceTheme _mergeDevice(_WindMerge<MagicStarterDeviceTheme> m) {
+  return MagicStarterDeviceTheme(
+    codeTitleClassName: m.pick((t) => t.codeTitleClassName),
+    codeClassName: m.pick((t) => t.codeClassName),
+    urlLabelClassName: m.pick((t) => t.urlLabelClassName),
+    urlClassName: m.pick((t) => t.urlClassName),
+    countdownClassName: m.pick((t) => t.countdownClassName),
+    showWaitingLine: m.pick((t) => t.showWaitingLine),
+    waitingClassName: m.pick((t) => t.waitingClassName),
+    waitingDotClassName: m.pick((t) => t.waitingDotClassName),
+    qrSizeClassName: m.pick((t) => t.qrSizeClassName),
+    qrFrameClassName: m.pick((t) => t.qrFrameClassName),
+    qrSide: m.pick((t) => t.qrSide),
+    actionLayout: m.pick((t) => t.actionLayout),
+    showNewCodeWhileWaiting: m.pick((t) => t.showNewCodeWhileWaiting),
+    hideGuestButton: m.pick((t) => t.hideGuestButton),
+    signedInNameClassName: m.pick((t) => t.signedInNameClassName),
+    signedInEmailClassName: m.pick((t) => t.signedInEmailClassName),
+    doneMarkIcon: m.pick((t) => t.doneMarkIcon),
+    doneMarkClassName: m.pick((t) => t.doneMarkClassName),
+    doneMarkIconClassName: m.pick((t) => t.doneMarkIconClassName),
+    approveCodeClassName: m.pick((t) => t.approveCodeClassName),
+    factsClassName: m.pick((t) => t.factsClassName),
+    factLabelClassName: m.pick((t) => t.factLabelClassName),
+    factValueClassName: m.pick((t) => t.factValueClassName),
+    factDetailClassName: m.pick((t) => t.factDetailClassName),
+    approveButtonIntent: m.pick((t) => t.approveButtonIntent),
+    noticeIcon: m.pick((t) => t.noticeIcon),
+    noticeIconClassName: m.pick((t) => t.noticeIconClassName),
+    approveDoneTextClassName: m.pick((t) => t.approveDoneTextClassName),
   );
 }

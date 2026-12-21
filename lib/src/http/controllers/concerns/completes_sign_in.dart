@@ -32,6 +32,14 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// saving. A two-factor answer carries no session and opens its challenge
   /// either way.
   ///
+  /// [stillWanted] is asked once the login has finished, for a caller whose
+  /// screen can close while it runs (the guest redirect leaves a sign-in page
+  /// as soon as the session exists): when it answers `false` the session
+  /// stays, because the viewer already asked for it, the deletion notice still
+  /// shows (it sits on the root overlay), and only the navigation is skipped,
+  /// because whatever closed the screen has already moved the viewer; an
+  /// intended url stays for the next sign-in that navigates.
+  ///
   /// Returns `false` when [body] is neither, including a body whose fields
   /// have the wrong type (a list, a numeric token), leaving the caller to
   /// report it as a server answer it cannot use; the caller also owns its
@@ -40,6 +48,7 @@ mixin CompletesSignIn on NavigatesRoutes {
     Object? body, {
     bool navigate = true,
     bool saveCredentials = false,
+    bool Function()? stillWanted,
   }) async {
     final _SignInAnswer? answer = _readSignInAnswer(body);
 
@@ -66,6 +75,7 @@ mixin CompletesSignIn on NavigatesRoutes {
         if (data['deletion_cancelled'] == true) {
           Magic.toast(trans('social.deletion_cancelled'));
         }
+        if (stillWanted != null && !stillWanted()) return true;
     }
 
     // 3. Credentials that just worked are worth saving. This has to run

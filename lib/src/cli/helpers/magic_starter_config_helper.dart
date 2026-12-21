@@ -62,6 +62,7 @@ abstract class MagicStarterConfigHelper {
     'app_update',
     'handoff',
     'device_code',
+    'device_code_signed_in',
   ];
 
   /// Parses feature toggles from config content.
