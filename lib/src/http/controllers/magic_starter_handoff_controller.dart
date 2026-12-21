@@ -252,16 +252,9 @@ class MagicStarterHandoffController extends MagicController
       return null;
     }
 
-    final Object? data = body['data'];
-    final bool challenge =
-        body['two_factor'] == true ||
-        (data is Map<String, dynamic> && data['two_factor'] == true);
-    final bool session =
-        data is Map<String, dynamic> &&
-        data['token'] is String &&
-        data['user'] is Map<String, dynamic>;
-
-    return challenge || session ? body : null;
+    // An answer the completion would refuse is refused here, before
+    // confirming it would sign the visitor out for nothing.
+    return canCompleteSignIn(body) ? body : null;
   }
 
   /// Records where the sign-in lands, then concludes it. Recorded after any

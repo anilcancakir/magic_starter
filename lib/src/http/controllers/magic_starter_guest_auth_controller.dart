@@ -112,10 +112,7 @@ class MagicStarterGuestAuthController extends MagicController
 
       // 5. Conclude the sign-in through the path every token takes, leaving
       //    navigation to the caller.
-      final concluded = await completeSignIn(
-        response.data as Map<String, dynamic>?,
-        navigate: false,
-      );
+      final concluded = await completeSignIn(response.data, navigate: false);
       if (!concluded) {
         setError(trans('magic_starter.auth.guest_login_error'));
         return false;
