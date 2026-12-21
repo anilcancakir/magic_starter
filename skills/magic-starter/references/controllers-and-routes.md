@@ -18,7 +18,7 @@ Each is a `MagicController` reached through `.instance` (`Magic.findOrPut`), exc
 | `MagicStarterAnalyticsPreferenceController` | The account's "Share usage data" choice; an accepted save applies the vault copy, the host's `applyAnalyticsOptOut` hook and `onAnalyticsPreferenceChanged`; every device apply (`applyOnDevice(optedOut, {isCurrent})`, `applyCachedOnDevice()`, `forgetOnDevice()`) runs one at a time in a queue that includes the hook, so a hook must not call them or `updateAnalyticsPreference` |
 | `MagicStarterSupportController` | Conversations, threads, replies, ratings, attachments, seen receipts |
 | `MagicStarterFeedbackController` | The 0 to 10 feedback card |
-| `MagicStarterReleasesController` | The release feed; `readFeed()` is the stateless read the update banner uses |
+| `MagicStarterReleasesController` | The release feed; `readFeed()` is the stateless read the update banner uses. `MagicStarterReleaseFeed` carries `latestIosBuild`/`latestAndroidBuild` and `minimumIosBuild`/`minimumAndroidBuild` (from `meta.minimum_build`; `null` for no minimum or an older backend, and nothing in the package enforces it) |
 | `MagicStarterBillingController` | Plans, usage, both billing rails. Constructed by the host with `usageCopy` and `formatNumber` (required) and put with `Magic.put(...)` before the billing page is reached; implements `SessionScoped` |
 
 Methods answer `bool` (or a map) so a caller branches without reading state; errors land in the controller's state through `handleApiError`. The gated profile methods take `proof:` (see `SKILL.md`, Sign-in and identity rules).

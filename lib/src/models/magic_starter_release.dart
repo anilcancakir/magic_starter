@@ -162,11 +162,13 @@ class MagicStarterRelease {
 }
 
 /// The body of the backend's `GET releases`: the releases plus the newest
-/// store builds.
+/// and the minimum supported store builds.
 ///
 /// Wire shape: `{"data": [...], "meta": {"latest_build": {"ios": 15,
-/// "android": 15}}}`. Releases arrive newest first. Either latest build may be
-/// null, and `meta` may be missing altogether.
+/// "android": 15}, "minimum_build": {"ios": 12, "android": null}}}`. Releases
+/// arrive newest first. Any build may be null, `minimum_build` is missing on a
+/// backend before magic-starter-laravel's minimum build support, and `meta`
+/// may be missing altogether.
 @immutable
 class MagicStarterReleaseFeed {
   /// The releases, newest first.
@@ -178,10 +180,21 @@ class MagicStarterReleaseFeed {
   /// The newest Android build the backend knows of, or `null`.
   final int? latestAndroidBuild;
 
+  /// The lowest iOS build the operator still supports, or `null` for no
+  /// minimum. The backend only reports it; comparing it with the installed
+  /// build is the app's job.
+  final int? minimumIosBuild;
+
+  /// The lowest Android build the operator still supports, or `null` for no
+  /// minimum.
+  final int? minimumAndroidBuild;
+
   const MagicStarterReleaseFeed({
     required this.releases,
     required this.latestIosBuild,
     required this.latestAndroidBuild,
+    this.minimumIosBuild,
+    this.minimumAndroidBuild,
   });
 
   /// Reads the whole response body; a missing `data` or `meta` reads as empty.
@@ -191,9 +204,8 @@ class MagicStarterReleaseFeed {
     final Object? latest = meta is Map<String, dynamic>
         ? meta['latest_build']
         : null;
-    final Object? ios = latest is Map<String, dynamic> ? latest['ios'] : null;
-    final Object? android = latest is Map<String, dynamic>
-        ? latest['android']
+    final Object? minimum = meta is Map<String, dynamic>
+        ? meta['minimum_build']
         : null;
 
     return MagicStarterReleaseFeed(
@@ -202,8 +214,20 @@ class MagicStarterReleaseFeed {
           for (final Object? row in data)
             if (row is Map<String, dynamic>) MagicStarterRelease.fromJson(row),
       ],
-      latestIosBuild: ios is int ? ios : null,
-      latestAndroidBuild: android is int ? android : null,
+      latestIosBuild: _build(latest, 'ios'),
+      latestAndroidBuild: _build(latest, 'android'),
+      minimumIosBuild: _build(minimum, 'ios'),
+      minimumAndroidBuild: _build(minimum, 'android'),
     );
+  }
+
+  /// The `platform` build of a `{ios, android}` map, or `null` when either
+  /// level is missing or not the expected type.
+  static int? _build(Object? builds, String platform) {
+    final Object? build = builds is Map<String, dynamic>
+        ? builds[platform]
+        : null;
+
+    return build is int ? build : null;
   }
 }

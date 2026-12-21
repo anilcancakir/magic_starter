@@ -48,12 +48,15 @@ The client reads one body, newest release first, capped on the backend by `magic
     }
   ],
   "meta": {
-    "latest_build": { "ios": 15, "android": 15 }
+    "latest_build": { "ios": 15, "android": 15 },
+    "minimum_build": { "ios": 12, "android": null }
   }
 }
 ```
 
-An item's `type` is `new`, `improved` or `fixed`; an item with any other type is skipped, so an older app keeps working when the backend learns a new one. The page shows the reader's own language, then `magic_starter.defaults.locale`, then the first entry that is not empty. `published_at`, `ios_build`, `android_build` and both `latest_build` values may be `null`, and `meta` may be missing.
+An item's `type` is `new`, `improved` or `fixed`; an item with any other type is skipped, so an older app keeps working when the backend learns a new one. The page shows the reader's own language, then `magic_starter.defaults.locale`, then the first entry that is not empty. `published_at`, `ios_build`, `android_build` and every `latest_build` and `minimum_build` value may be `null`, and `meta` may be missing.
+
+`minimum_build` is the lowest build of each platform the operator still supports, set on the backend with `releases.minimum_build`; a backend without that setting sends no `minimum_build`, which reads as no minimum. `MagicStarterReleaseFeed` exposes it as `minimumIosBuild` and `minimumAndroidBuild`. The starter only reads it: no screen compares it with the installed build, so an app that wants a required-update screen compares the two itself.
 
 `MagicStarterReleasesController` reads it. `readFeed()` is the stateless read the banner uses and answers `null` on any failure (logged as a warning); `fetchReleases()` loads the feed into the controller state for the page.
 
