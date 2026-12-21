@@ -527,8 +527,8 @@ class MagicStarterFormTheme {
   /// Appended to [inputClassName] through [authInputClassName], so a host sets
   /// the field's focus ring once, here, instead of repeating it inside the
   /// whole input string. Each token must carry the `focus:` prefix
-  /// (`'focus:ring-2 focus:ring-primary-500'`). The profile, settings and team
-  /// forms read [inputClassName] alone.
+  /// (`'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400'`).
+  /// The profile, settings and team forms read [inputClassName] alone.
   ///
   /// Defaults to `''`: a field keeps the look [inputClassName] gives it.
   final String inputFocusClassName;
