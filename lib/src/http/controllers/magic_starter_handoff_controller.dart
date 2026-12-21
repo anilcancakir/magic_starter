@@ -252,24 +252,9 @@ class MagicStarterHandoffController extends MagicController
       return null;
     }
 
-    final Object? data = body['data'];
-    final Map<String, dynamic>? nested = data is Map<String, dynamic>
-        ? data
-        : null;
-    // A challenge without a usable token cannot be answered, so it is refused
-    // here, before confirming it would sign the visitor out for nothing.
-    final Object? challengeToken =
-        body['two_factor_token'] ?? nested?['two_factor_token'];
-    final bool challenge =
-        (body['two_factor'] == true || nested?['two_factor'] == true) &&
-        challengeToken is String &&
-        challengeToken.isNotEmpty;
-    final bool session =
-        data is Map<String, dynamic> &&
-        data['token'] is String &&
-        data['user'] is Map<String, dynamic>;
-
-    return challenge || session ? body : null;
+    // An answer the completion would refuse is refused here, before
+    // confirming it would sign the visitor out for nothing.
+    return canCompleteSignIn(body) ? body : null;
   }
 
   /// Records where the sign-in lands, then concludes it. Recorded after any

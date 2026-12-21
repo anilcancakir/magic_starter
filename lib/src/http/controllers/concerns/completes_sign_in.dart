@@ -41,45 +41,31 @@ mixin CompletesSignIn on NavigatesRoutes {
     bool navigate = true,
     bool saveCredentials = false,
   }) async {
-    final Map<String, dynamic>? top = body is Map<String, dynamic>
-        ? body
-        : null;
-    final Object? nested = top?['data'];
-    final Map<String, dynamic>? data = nested is Map<String, dynamic>
-        ? nested
-        : null;
+    final _SignInAnswer? answer = _readSignInAnswer(body);
 
-    // 1. A confirmed second factor: the challenge, never a session.
-    if (top?['two_factor'] == true || data?['two_factor'] == true) {
-      final Object? topToken = top?['two_factor_token'];
-      final Object? dataToken = data?['two_factor_token'];
-      final Object? twoFactorToken = topToken ?? dataToken;
-      // The challenge cannot be answered without its token, so a missing or
-      // malformed one is an unusable answer, not a challenge to open.
-      if (twoFactorToken is! String || twoFactorToken.isEmpty) {
+    switch (answer) {
+      case null:
         return false;
-      }
 
-      navigateTo(
-        MagicStarterConfig.twoFactorChallengeRoute(),
-        query: {'two_factor_token': twoFactorToken},
-      );
+      // 1. A confirmed second factor: the challenge, never a session.
+      case _Challenge(:final String token):
+        navigateTo(
+          MagicStarterConfig.twoFactorChallengeRoute(),
+          query: {'two_factor_token': token},
+        );
 
-      return true;
-    }
+        return true;
 
-    final Object? token = data?['token'];
-    final Object? userData = data?['user'];
-    if (token is! String ||
-        token.isEmpty ||
-        userData is! Map<String, dynamic>) {
-      return false;
-    }
-
-    // 2. The session, then the one thing it did the user did not ask for.
-    await Auth.login({'token': token}, MagicStarter.createUser(userData));
-    if (data?['deletion_cancelled'] == true) {
-      Magic.toast(trans('social.deletion_cancelled'));
+      // 2. The session, then the one thing it did the user did not ask for.
+      case _Session(
+        :final String token,
+        :final Map<String, dynamic> user,
+        :final Map<String, dynamic> data,
+      ):
+        await Auth.login({'token': token}, MagicStarter.createUser(user));
+        if (data['deletion_cancelled'] == true) {
+          Magic.toast(trans('social.deletion_cancelled'));
+        }
     }
 
     // 3. Credentials that just worked are worth saving. This has to run
@@ -94,4 +80,64 @@ mixin CompletesSignIn on NavigatesRoutes {
 
     return true;
   }
+
+  /// Whether [completeSignIn] would conclude [body]: a challenge with a
+  /// usable token, or a session with a non-empty token and a user.
+  ///
+  /// A caller that has to act before concluding (the handoff signs the open
+  /// session out first) checks with this, so it never acts on an answer the
+  /// completion then refuses.
+  bool canCompleteSignIn(Object? body) => _readSignInAnswer(body) != null;
+}
+
+/// What a sign-in answer concludes to.
+sealed class _SignInAnswer {
+  const _SignInAnswer();
+}
+
+/// A two-factor answer whose challenge [token] can be answered.
+final class _Challenge extends _SignInAnswer {
+  final String token;
+
+  const _Challenge(this.token);
+}
+
+/// A session: its [token], its [user] and the `data` block they came in.
+final class _Session extends _SignInAnswer {
+  final String token;
+  final Map<String, dynamic> user;
+  final Map<String, dynamic> data;
+
+  const _Session(this.token, this.user, this.data);
+}
+
+/// Reads [body] the way [CompletesSignIn.completeSignIn] concludes it, or
+/// `null` when it is neither a usable challenge nor a session.
+_SignInAnswer? _readSignInAnswer(Object? body) {
+  final Map<String, dynamic>? top = body is Map<String, dynamic> ? body : null;
+  final Object? nested = top?['data'];
+  final Map<String, dynamic>? data = nested is Map<String, dynamic>
+      ? nested
+      : null;
+
+  // 1. A two-factor flag wins over any session data next to it. The challenge
+  //    cannot be answered without its token, so a missing or malformed one is
+  //    an unusable answer, not a challenge to open.
+  if (top?['two_factor'] == true || data?['two_factor'] == true) {
+    final Object? token = top?['two_factor_token'] ?? data?['two_factor_token'];
+
+    return token is String && token.isNotEmpty ? _Challenge(token) : null;
+  }
+
+  // 2. A session needs both halves to log in.
+  final Object? token = data?['token'];
+  final Object? user = data?['user'];
+  if (data == null ||
+      token is! String ||
+      token.isEmpty ||
+      user is! Map<String, dynamic>) {
+    return null;
+  }
+
+  return _Session(token, user, data);
 }
