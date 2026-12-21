@@ -191,17 +191,27 @@ class _MagicStarterLoginViewState
                 ],
               ),
               const WSpacer(className: 'h-6'),
-              MSButton(
-                isLoading: isLoading,
-                onPressed: _submit,
-                size: ButtonSize.lg,
-                className:
-                    MagicStarter.authTheme.submitButtonClassName ??
-                    MagicStarter.formTheme.primaryButtonClassName,
-                child: WText(
-                  trans('auth.login_title'),
-                  className: 'text-center',
-                ),
+              // Submit. The container's `items-*` sets the button's width:
+              // Wind stretches only a Wind child, so the button sits in a
+              // bare WDiv.
+              WDiv(
+                className: MagicStarter.authTheme.submitContainerClassName,
+                children: [
+                  WDiv(
+                    child: MSButton(
+                      isLoading: isLoading,
+                      onPressed: _submit,
+                      size: ButtonSize.lg,
+                      className:
+                          MagicStarter.authTheme.submitButtonClassName ??
+                          MagicStarter.formTheme.primaryButtonClassName,
+                      child: WText(
+                        trans('auth.login_title'),
+                        className: 'text-center',
+                      ),
+                    ),
+                  ),
+                ],
               ),
               if (MagicStarterConfig.hasGuestAuthFeatures()) ...[
                 const WSpacer(className: 'h-4'),

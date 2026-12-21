@@ -537,7 +537,7 @@ MagicStarter.useAuthTheme(
 );
 ```
 
-The remaining fields style the parts of the register, forgot password and reset password screens a host lays out per device. Each default is the class the screen drew before the field existed, so a host that sets none of them sees no change.
+The remaining fields style the parts of the sign-in, register, forgot password and reset password screens a host lays out per device. Each default is the class the screen drew before the field existed, so a host that sets none of them sees no change.
 
 | Field | Default | Styles |
 |:------|:--------|:-------|
@@ -549,7 +549,7 @@ The remaining fields style the parts of the register, forgot password and reset 
 | `linkRowClassName` | `'flex flex-row justify-center'` | The text link row under the register form and the forgot password form |
 | `linkRowContentClassName` | `'flex flex-row gap-1'` | The two labels of the register link row; the focus ring is appended |
 | `submitButtonClassName` | `null` | The submit button of the sign-in, register, forgot password and reset password forms; null draws `formTheme.primaryButtonClassName` |
-| `submitContainerClassName` | `'flex flex-col items-stretch'` | The box around that button; its `items-*` sets the button's width |
+| `submitContainerClassName` | `'flex flex-col items-stretch'` | The box around that button on the sign-in, register, forgot password and reset password forms; its `items-*` sets the button's width |
 | `successMarkClassName` | `'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center'` | The circle around the check on the reset password success state |
 | `successMarkIconClassName` | `'text-[32px] text-green-600 dark:text-green-400'` | The check icon; its text size is the icon size |
 | `successMessageClassName` | `'text-sm text-fg-muted text-center'` | The sentence under the mark of the reset password success state; the forgot password sent page styles its text with the `sent*ClassName` fields |

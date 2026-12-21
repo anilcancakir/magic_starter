@@ -639,6 +639,22 @@ void main() {
       );
     });
 
+    testWidgets('appends its action className to the new code button of a '
+        'retry state', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(actionButtonClassName: 'device-action'),
+      );
+      arrange(pollError: 'expired_token');
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(
+        actionOf(tester, 'magic_starter.device_code.new_code_button'),
+        '${MagicStarter.formTheme.primaryButtonClassName} device-action',
+      );
+    });
+
     testWidgets('appends its action className to Continue', (tester) async {
       Config.set('magic_starter.features.device_code_signed_in', true);
       MagicStarter.useDeviceTheme(

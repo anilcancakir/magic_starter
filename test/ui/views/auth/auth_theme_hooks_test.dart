@@ -389,6 +389,11 @@ void main() {
   group('login submit button', () {
     setUp(setUpApp);
 
+    const tvSubmit = MagicStarterAuthTheme(
+      submitButtonClassName: 'tv:min-w-[360px] bg-primary text-white',
+      submitContainerClassName: 'flex flex-col items-stretch tv:items-start',
+    );
+
     testWidgets('falls back to the form theme primary button', (tester) async {
       MagicStarter.useFormTheme(
         const MagicStarterFormTheme(primaryButtonClassName: 'host-primary'),
@@ -416,6 +421,47 @@ void main() {
         tester.widget<MSButton>(submitOf('auth.login_title')).className,
         'tv:text-xl',
       );
+    });
+
+    testWidgets('fills the form width by default', (tester) async {
+      await setSurface(tester, const Size(1280, 1400));
+
+      await mount(tester, const MagicStarterLoginView());
+
+      expect(
+        tester.getSize(submitOf('auth.login_title')).width,
+        tester.getSize(inputOf('attributes.email')).width,
+      );
+    });
+
+    testWidgets('keeps the host submit full width off a TV', (tester) async {
+      await setSurface(tester, const Size(600, 1600));
+      MagicStarter.useAuthTheme(tvSubmit);
+
+      await mount(tester, const MagicStarterLoginView());
+
+      final Rect painted = tester.getRect(
+        find.descendant(
+          of: submitOf('auth.login_title'),
+          matching: find.byType(WButton),
+        ),
+      );
+      expect(painted.width, tester.getSize(inputOf('attributes.email')).width);
+    });
+
+    testWidgets('draws the host submit at its own width on a TV', (
+      tester,
+    ) async {
+      await setSurface(tester, const Size(1280, 1400));
+      MagicStarter.useAuthTheme(tvSubmit);
+
+      await mount(tester, const MagicStarterLoginView(), television: true);
+
+      final Rect button = tester.getRect(submitOf('auth.login_title'));
+      final Rect input = tester.getRect(inputOf('attributes.email'));
+      expect(button.width, greaterThanOrEqualTo(360));
+      expect(button.width, lessThan(input.width));
+      expect(button.left, input.left);
     });
   });
 
