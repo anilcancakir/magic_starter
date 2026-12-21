@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart' show Icons;
 
 import '../ui/components/button/button.recipe.dart'
     show ButtonIntent, ButtonSize;
+import '../ui/components/settings_nav_row/settings_nav_row.recipe.dart'
+    show kSettingsNavRowSubtitleClassName, kSettingsNavRowValueClassName;
 import '../ui/theme/magic_starter_tokens.dart';
 
 // ---------------------------------------------------------------------------
@@ -2614,8 +2616,9 @@ class MagicStarterSettingsTheme {
   /// Defaults to `'text-sm text-fg-muted'`.
   final String rowSubtitleClassName;
 
-  /// Added to a row built with `selected: true`, after its other classes, so a
-  /// background here wins over the row's own.
+  /// Added to a row built with `selected: true`, after all of its other
+  /// classes (the focus ring's included), so a background here wins over the
+  /// row's own and a `focus:` token here wins over the ring's.
   ///
   /// Defaults to `'bg-primary/10 dark:bg-primary/10'`, the tint the active
   /// navigation item takes.
@@ -2632,9 +2635,9 @@ class MagicStarterSettingsTheme {
         'text-xs font-medium uppercase tracking-wide text-fg-muted px-1',
     this.rowSizeClassName = 'min-h-12 px-5 py-4',
     this.rowTitleClassName = 'text-base font-medium',
-    this.rowSubtitleClassName = 'text-sm text-fg-muted',
+    this.rowSubtitleClassName = kSettingsNavRowSubtitleClassName,
     this.rowSelectedClassName = 'bg-primary/10 dark:bg-primary/10',
-    this.navRowValueClassName = 'text-sm text-fg-muted',
+    this.navRowValueClassName = kSettingsNavRowValueClassName,
   });
 
   /// Returns a copy of this theme with the given fields replaced.

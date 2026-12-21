@@ -288,7 +288,7 @@ Widget buildPreview(BuildContext context, String slug) {
 | `rowSizeClassName` | Minimum height and padding of both row kinds | `'min-h-12 px-5 py-4'` |
 | `rowTitleClassName` | A row's title type; `MSSettingsRow` adds the tone colour and `MSSettingsNavRow` adds `text-fg` | `'text-base font-medium'` |
 | `rowSubtitleClassName` | A row's subtitle | `'text-sm text-fg-muted'` |
-| `rowSelectedClassName` | Added after the other classes of a row built with `selected: true` | `'bg-primary/10 dark:bg-primary/10'` |
+| `rowSelectedClassName` | Added last, after the focus ring, to a row built with `selected: true` | `'bg-primary/10 dark:bg-primary/10'` |
 | `navRowValueClassName` | The trailing value of `MSSettingsNavRow` | `'text-sm text-fg-muted'` |
 
 ```dart

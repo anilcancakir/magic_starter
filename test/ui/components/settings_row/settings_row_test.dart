@@ -396,12 +396,32 @@ void main() {
       );
     });
 
-    test('the recipe takes its size from the theme', () {
-      final String cls = settingsRowRecipe(
-        theme: const MagicStarterSettingsTheme(
-          rowSizeClassName: 'min-h-14 px-6 tv:min-h-[68px] tv:px-7',
+    test('the const recipe is still a const WindRecipe', () {
+      const WindRecipe recipe = settingsRowRecipe;
+
+      expect(recipe(), startsWith('min-h-12 px-5 py-4 flex'));
+    });
+
+    test('the builder on the stock theme emits the const recipe', () {
+      const stock = MagicStarterSettingsTheme();
+
+      expect(buildSettingsRowRecipe(stock)(), settingsRowRecipe());
+      expect(
+        buildSettingsRowRecipe(stock)(
+          variants: {kSettingsRowToneAxis: SettingsRowTone.destructive.name},
+        ),
+        settingsRowRecipe(
+          variants: {kSettingsRowToneAxis: SettingsRowTone.destructive.name},
         ),
       );
+    });
+
+    test('the recipe takes its size from the theme', () {
+      final String cls = buildSettingsRowRecipe(
+        const MagicStarterSettingsTheme(
+          rowSizeClassName: 'min-h-14 px-6 tv:min-h-[68px] tv:px-7',
+        ),
+      )();
 
       expect(cls, startsWith('min-h-14 px-6 tv:min-h-[68px] tv:px-7 flex'));
       expect(cls, isNot(contains('min-h-12')));
@@ -518,28 +538,75 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a selected row paints the theme selected className', (
+    Color? backgroundOf(WidgetTester tester) {
+      return tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byWidget(rootOf(tester)),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((DecoratedBox box) => box.decoration)
+          .whereType<BoxDecoration>()
+          .map((BoxDecoration decoration) => decoration.color)
+          .whereType<Color>()
+          .firstOrNull;
+    }
+
+    testWidgets('a row that is not selected paints no background', (
       tester,
     ) async {
+      await tester.pumpWidget(wrapTv(const MSSettingsRow(title: 'Language')));
+
+      expect(backgroundOf(tester), isNull);
+    });
+
+    testWidgets('a selected row paints the stock primary tint', (tester) async {
       await tester.pumpWidget(
-        wrap(const MSSettingsRow(title: 'Language', selected: true)),
+        wrapTv(const MSSettingsRow(title: 'Language', selected: true)),
       );
 
       expect(
-        rootOf(tester).className,
-        'min-h-12 px-5 py-4 flex flex-row items-center gap-3 text-fg '
-        'bg-primary/10 dark:bg-primary/10',
+        backgroundOf(tester),
+        WindThemeData().getColor('primary', 600)!.withAlpha(26),
       );
+    });
 
+    testWidgets('a selected row paints the theme selected colour', (
+      tester,
+    ) async {
       MagicStarter.useSettingsTheme(
         const MagicStarterSettingsTheme(rowSelectedClassName: 'bg-amber-500'),
       );
       await tester.pumpWidget(
-        wrap(const MSSettingsRow(title: 'Language', selected: true)),
+        wrapTv(const MSSettingsRow(title: 'Language', selected: true)),
       );
 
-      expect(rootOf(tester).className, endsWith(' bg-amber-500'));
-      expect(rootOf(tester).className, isNot(contains('bg-primary/10')));
+      expect(backgroundOf(tester), WindThemeData().getColor('amber', 500));
+    });
+
+    testWidgets('the selected className comes after every other class', (
+      tester,
+    ) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          rowSelectedClassName: 'bg-amber-500 focus:rounded-xl',
+        ),
+      );
+      await tester.pumpWidget(
+        wrapTv(MSSettingsRow(title: 'Language', selected: true, onTap: () {})),
+      );
+
+      final String cls = rootOf(tester).className!;
+      expect(cls, endsWith(' bg-amber-500 focus:rounded-xl'));
+      expect(
+        cls.indexOf(MagicStarter.navigationTheme.settingsRowFocusClassName),
+        lessThan(cls.indexOf('bg-amber-500')),
+      );
+      expect(
+        cls.indexOf('focus:rounded-lg'),
+        lessThan(cls.indexOf('bg-amber-500')),
+      );
     });
 
     testWidgets('a selected row tells assistive technology it is selected', (

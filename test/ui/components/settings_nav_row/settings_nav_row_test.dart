@@ -366,6 +366,35 @@ void main() {
           .firstWhere((WText t) => t.data == data);
     }
 
+    test('the exported constants keep their strings', () {
+      const WindRecipe recipe = settingsNavRowRecipe;
+
+      expect(recipe(), settingsNavRowRecipe());
+      expect(kSettingsNavRowTitleClassName, 'text-base font-medium text-fg');
+      expect(kSettingsNavRowSubtitleClassName, 'text-sm text-fg-muted');
+      expect(kSettingsNavRowValueClassName, 'text-sm text-fg-muted');
+    });
+
+    test('the theme defaults share the constants where the strings match', () {
+      const theme = MagicStarterSettingsTheme();
+
+      expect(theme.rowSubtitleClassName, kSettingsNavRowSubtitleClassName);
+      expect(theme.navRowValueClassName, kSettingsNavRowValueClassName);
+    });
+
+    test('the builder on the stock theme emits the const recipe', () {
+      expect(
+        buildSettingsNavRowRecipe(const MagicStarterSettingsTheme())(),
+        settingsNavRowRecipe(),
+      );
+      expect(
+        buildSettingsNavRowRecipe(
+          const MagicStarterSettingsTheme(rowSizeClassName: 'min-h-14'),
+        )(),
+        contains('items-center min-h-14 bg-surface-container'),
+      );
+    });
+
     test('the default recipe keeps the stock size and layout', () {
       expect(
         settingsNavRowRecipe(),
@@ -470,11 +499,21 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a selected row paints the theme selected className', (
-      tester,
-    ) async {
+    Color? backgroundOf(WidgetTester tester) {
+      final DecoratedBox box = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byWidget(rootOf(tester)),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .first;
+      return (box.decoration as BoxDecoration).color;
+    }
+
+    testWidgets('a selected row paints the stock primary tint', (tester) async {
       await tester.pumpWidget(
-        wrap(
+        wrapTv(
           const MSSettingsNavRow(
             title: 'Profile',
             to: '/settings/profile',
@@ -484,19 +523,35 @@ void main() {
       );
 
       expect(
-        rootOf(tester).className,
-        contains('focus:rounded-lg bg-primary/10 dark:bg-primary/10 '),
+        backgroundOf(tester),
+        WindThemeData().getColor('primary', 600)!.withAlpha(26),
       );
     });
 
-    testWidgets('a themed selected className replaces the stock one', (
+    testWidgets('a row that is not selected keeps its surface background', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapTv(
+          const MSSettingsNavRow(title: 'Profile', to: '/settings/profile'),
+        ),
+      );
+
+      expect(backgroundOf(tester), isNotNull);
+      expect(
+        backgroundOf(tester),
+        isNot(WindThemeData().getColor('primary', 600)!.withAlpha(26)),
+      );
+    });
+
+    testWidgets('a selected row paints the theme selected colour', (
       tester,
     ) async {
       MagicStarter.useSettingsTheme(
         const MagicStarterSettingsTheme(rowSelectedClassName: 'bg-amber-500'),
       );
       await tester.pumpWidget(
-        wrap(
+        wrapTv(
           const MSSettingsNavRow(
             title: 'Profile',
             to: '/settings/profile',
@@ -505,11 +560,37 @@ void main() {
         ),
       );
 
-      expect(
-        rootOf(tester).className,
-        contains('focus:rounded-lg bg-amber-500 '),
+      expect(backgroundOf(tester), WindThemeData().getColor('amber', 500));
+    });
+
+    testWidgets('the selected className comes after every other class', (
+      tester,
+    ) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          rowSelectedClassName: 'bg-amber-500 focus:rounded-xl',
+        ),
       );
-      expect(rootOf(tester).className, isNot(contains('bg-primary/10')));
+      await tester.pumpWidget(
+        wrapTv(
+          const MSSettingsNavRow(
+            title: 'Profile',
+            to: '/settings/profile',
+            selected: true,
+          ),
+        ),
+      );
+
+      final String cls = rootOf(tester).className!;
+      expect(cls, endsWith(' bg-amber-500 focus:rounded-xl'));
+      expect(
+        cls.indexOf(MagicStarter.navigationTheme.settingsRowFocusClassName),
+        lessThan(cls.indexOf('bg-amber-500')),
+      );
+      expect(
+        cls.indexOf('focus:rounded-lg'),
+        lessThan(cls.indexOf('bg-amber-500')),
+      );
     });
 
     testWidgets('a selected row tells assistive technology it is selected', (

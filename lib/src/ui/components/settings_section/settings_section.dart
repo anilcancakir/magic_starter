@@ -73,15 +73,13 @@ class MSSettingsSection extends StatelessWidget {
   // Private helpers
   // -------------------------------------------------------------------------
 
-  String _containerClass() => settingsSectionContainerRecipe(
-    className: containerClassName,
-    theme: MagicStarter.settingsTheme,
-  );
+  String _containerClass() => buildSettingsSectionContainerRecipe(
+    MagicStarter.settingsTheme,
+  )(className: containerClassName);
 
-  String _captionClass() => settingsSectionCaptionRecipe(
-    className: captionClassName,
-    theme: MagicStarter.settingsTheme,
-  );
+  String _captionClass() => buildSettingsSectionCaptionRecipe(
+    MagicStarter.settingsTheme,
+  )(className: captionClassName);
 
   String _dividerClass() => settingsSectionDividerRecipe();
 

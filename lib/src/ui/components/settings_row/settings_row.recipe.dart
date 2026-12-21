@@ -18,31 +18,42 @@ enum SettingsRowTone {
   destructive,
 }
 
-/// Builds the settings row className: the container's size, layout and tone.
+/// The settings row [WindRecipe].
 ///
-/// The minimum height and padding come from [theme]
-/// ([MagicStarterSettingsTheme.rowSizeClassName]); [MSSettingsRow] passes
-/// `MagicStarter.settingsTheme`, and the default is the stock look. A
-/// [className] is appended last, which is where the row puts its selected look.
-/// The destructive title colour is not here: [MSSettingsRow] resolves it
-/// against the active theme at build time.
+/// Drives the row container's className for each [SettingsRowTone]. The
+/// destructive title colour is not here: [MSSettingsRow] resolves it against
+/// the active theme at build time. This const is the stock recipe;
+/// [MSSettingsRow] builds its own through [buildSettingsRowRecipe], which
+/// reads `MagicStarterSettingsTheme`.
 ///
-/// Emission order: `size ++ layout ++ tone-variant ++ caller`.
+/// Emission order: `base ++ tone-variant`.
 ///
 /// Tone -> semantic token mapping:
-/// - defaultTone: `text-fg`
+/// - defaultTone: `text-fg font-medium text-base`
 /// - destructive: no colour token; [MSSettingsRow] adds the resolved role to the
 ///   title, since the container class cannot read the theme
-String settingsRowRecipe({
-  MagicStarterSettingsTheme theme = const MagicStarterSettingsTheme(),
-  Map<String, String?>? variants,
-  String? className,
-}) {
+const WindRecipe settingsRowRecipe = WindRecipe(
+  base: 'min-h-12 px-5 py-4 flex flex-row items-center gap-3',
+  variants: {
+    kSettingsRowToneAxis: {'defaultTone': 'text-fg', 'destructive': ''},
+  },
+  defaultVariants: {kSettingsRowToneAxis: 'defaultTone'},
+);
+
+/// Builds the settings row recipe with the minimum height and padding of
+/// [theme] ([MagicStarterSettingsTheme.rowSizeClassName]).
+///
+/// [MSSettingsRow] calls this with `MagicStarter.settingsTheme`; on the stock
+/// theme the output is byte-identical to [settingsRowRecipe]. The tone colours
+/// and the destructive title role work as they do there.
+///
+/// Emission order: `size ++ layout ++ tone-variant`.
+WindRecipe buildSettingsRowRecipe(MagicStarterSettingsTheme theme) {
   return WindRecipe(
     base: '${theme.rowSizeClassName} flex flex-row items-center gap-3',
     variants: const {
       kSettingsRowToneAxis: {'defaultTone': 'text-fg', 'destructive': ''},
     },
     defaultVariants: const {kSettingsRowToneAxis: 'defaultTone'},
-  )(variants: variants, className: className);
+  );
 }

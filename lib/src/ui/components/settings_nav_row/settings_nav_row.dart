@@ -116,18 +116,19 @@ class MSSettingsNavRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final MagicStarterSettingsTheme theme = MagicStarter.settingsTheme;
 
-    final String recipeClassName = settingsNavRowRecipe(
-      theme: theme,
+    final String recipeClassName = buildSettingsNavRowRecipe(theme)(
       variants: {kSettingsNavRowLayoutAxis: kSettingsNavRowLayoutDefault},
-      className: selected ? theme.rowSelectedClassName : null,
     );
 
     final Widget row = WDiv(
       // The focus ring is the host's to colour; inset, since the section
-      // card clips its rows.
-      className:
-          '$recipeClassName '
-          '${MagicStarter.navigationTheme.settingsRowFocusClassName}',
+      // card clips its rows. The selected look comes last, so a `focus:` token
+      // in it wins over the ring's.
+      className: [
+        recipeClassName,
+        MagicStarter.navigationTheme.settingsRowFocusClassName,
+        if (selected) theme.rowSelectedClassName,
+      ].join(' '),
       children: [
         // 1. Optional leading icon tile.
         if (icon != null) ...[

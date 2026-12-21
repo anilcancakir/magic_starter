@@ -348,10 +348,23 @@ void main() {
       );
 
       expect(
-        settingsSectionContainerRecipe(theme: theme),
+        buildSettingsSectionContainerRecipe(theme)(),
         contains('bg-surface-container rounded-xl border'),
       );
-      expect(settingsSectionCaptionRecipe(theme: theme), 'text-sm tv:text-xl');
+      expect(buildSettingsSectionCaptionRecipe(theme)(), 'text-sm tv:text-xl');
+    });
+
+    test('the builders on the stock theme emit the stock recipes', () {
+      const stock = MagicStarterSettingsTheme();
+
+      expect(
+        buildSettingsSectionContainerRecipe(stock)(className: 'mt-10'),
+        settingsSectionContainerRecipe(className: 'mt-10'),
+      );
+      expect(
+        buildSettingsSectionCaptionRecipe(stock)(className: 'mt-10'),
+        settingsSectionCaptionRecipe(className: 'mt-10'),
+      );
     });
 
     testWidgets('a section with no settings theme draws the stock classNames', (

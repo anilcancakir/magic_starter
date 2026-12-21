@@ -124,25 +124,28 @@ class MSSettingsRow extends StatelessWidget {
     return '${MagicStarter.settingsTheme.rowTitleClassName} $toneClass';
   }
 
-  /// Resolves the root container className from the recipe, with the themed
-  /// selected look when [selected] and the host's settings row focus ring only
-  /// on a tappable row: a `focus:` class alone makes a div a focus stop.
+  /// Resolves the root container className from the recipe, with the host's
+  /// settings row focus ring only on a tappable row (a `focus:` class alone
+  /// makes a div a focus stop) and the themed selected look last when
+  /// [selected], so a `focus:` token in it wins over the ring's.
   ///
   /// `focus:rounded-lg` is the section card's radius: the row is square, so
   /// without it the inset ring's corners fall outside the card's rounded clip.
   /// It precedes the host's classes so a host can still pick its own radius.
   String _resolveContainerClassName() {
     final MagicStarterSettingsTheme theme = MagicStarter.settingsTheme;
-    final String base = settingsRowRecipe(
-      theme: theme,
+    final String base = buildSettingsRowRecipe(theme)(
       variants: {kSettingsRowToneAxis: tone.name},
-      className: selected ? theme.rowSelectedClassName : null,
     );
 
-    if (onTap == null) return base;
-
-    return '$base focus:rounded-lg '
-        '${MagicStarter.navigationTheme.settingsRowFocusClassName}';
+    return [
+      base,
+      if (onTap != null) ...[
+        'focus:rounded-lg',
+        MagicStarter.navigationTheme.settingsRowFocusClassName,
+      ],
+      if (selected) theme.rowSelectedClassName,
+    ].join(' ');
   }
 
   @override
