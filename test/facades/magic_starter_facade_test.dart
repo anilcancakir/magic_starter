@@ -509,6 +509,50 @@ void main() {
         expect(MagicStarter.deviceTheme.urlClassName, isNull);
       });
 
+      test('useSettingsTheme registers the settings sub-theme', () {
+        expect(
+          MagicStarter.settingsTheme.rowSizeClassName,
+          'min-h-12 px-5 py-4',
+        );
+
+        MagicStarter.useSettingsTheme(
+          const MagicStarterSettingsTheme(rowSizeClassName: 'themed-row'),
+        );
+
+        expect(MagicStarter.settingsTheme.rowSizeClassName, 'themed-row');
+        expect(MagicStarter.theme.settings.rowSizeClassName, 'themed-row');
+      });
+
+      test('manager reset() clears the settings theme', () {
+        MagicStarter.useSettingsTheme(
+          const MagicStarterSettingsTheme(rowSizeClassName: 'themed-row'),
+        );
+
+        MagicStarter.manager.reset();
+
+        expect(
+          MagicStarter.settingsTheme.rowSizeClassName,
+          'min-h-12 px-5 py-4',
+        );
+      });
+
+      test('useTheme distributes and resets the settings sub-theme', () {
+        MagicStarter.useTheme(
+          const MagicStarterTheme(
+            settings: MagicStarterSettingsTheme(rowSizeClassName: 'themed-row'),
+          ),
+        );
+
+        expect(MagicStarter.settingsTheme.rowSizeClassName, 'themed-row');
+
+        MagicStarter.useTheme(const MagicStarterTheme());
+
+        expect(
+          MagicStarter.settingsTheme.rowSizeClassName,
+          'min-h-12 px-5 py-4',
+        );
+      });
+
       test('useFieldTheme survives a later dropdown and button theme', () {
         // Why the controls are a sub-theme of their own: every setter assigns
         // its whole struct, so a field living inside a theme the host refines

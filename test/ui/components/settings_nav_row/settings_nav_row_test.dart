@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -328,5 +329,289 @@ void main() {
     await tester.pumpWidget(wrap(const SettingsNavRowPreview()));
     await tester.pump();
     expect(find.byType(SettingsNavRowPreview), findsOneWidget);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Settings theme: size, type and selected state
+  // ---------------------------------------------------------------------------
+
+  group('settings theme', () {
+    Widget wrapTv(Widget widget, {bool television = false}) {
+      return MaterialApp(
+        home: WindTheme(
+          data: WindThemeData(
+            aliases: MagicStarterTokens.defaultAliases,
+            television: television,
+          ),
+          child: Scaffold(body: SingleChildScrollView(child: widget)),
+        ),
+      );
+    }
+
+    double? fontSizeOf(WidgetTester tester, String text) {
+      return tester
+          .renderObject<RenderParagraph>(find.text(text))
+          .text
+          .style
+          ?.fontSize;
+    }
+
+    WDiv rootOf(WidgetTester tester) {
+      return tester.widgetList<WDiv>(find.byType(WDiv)).first;
+    }
+
+    WText textOf(WidgetTester tester, String data) {
+      return tester
+          .widgetList<WText>(find.byType(WText))
+          .firstWhere((WText t) => t.data == data);
+    }
+
+    test('the exported constants keep their strings', () {
+      const WindRecipe recipe = settingsNavRowRecipe;
+
+      expect(recipe(), settingsNavRowRecipe());
+      expect(kSettingsNavRowTitleClassName, 'text-base font-medium text-fg');
+      expect(kSettingsNavRowSubtitleClassName, 'text-sm text-fg-muted');
+      expect(kSettingsNavRowValueClassName, 'text-sm text-fg-muted');
+    });
+
+    test('the theme defaults share the constants where the strings match', () {
+      const theme = MagicStarterSettingsTheme();
+
+      expect(theme.rowSubtitleClassName, kSettingsNavRowSubtitleClassName);
+      expect(theme.navRowValueClassName, kSettingsNavRowValueClassName);
+    });
+
+    test('the builder on the stock theme emits the const recipe', () {
+      expect(
+        buildSettingsNavRowRecipe(const MagicStarterSettingsTheme())(),
+        settingsNavRowRecipe(),
+      );
+      expect(
+        buildSettingsNavRowRecipe(
+          const MagicStarterSettingsTheme(rowSizeClassName: 'min-h-14'),
+        )(),
+        contains('items-center min-h-14 bg-surface-container'),
+      );
+    });
+
+    test('the default recipe keeps the stock size and layout', () {
+      expect(
+        settingsNavRowRecipe(),
+        'w-full flex flex-row items-center min-h-12 px-5 py-4 '
+        'bg-surface-container hover:bg-surface-container-high '
+        'focus:rounded-lg',
+      );
+    });
+
+    testWidgets('a row with no settings theme draws the stock classNames', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          const MSSettingsNavRow(
+            title: 'Profile',
+            subtitle: 'Name',
+            value: 'On',
+            to: '/settings/profile',
+          ),
+        ),
+      );
+
+      expect(
+        textOf(tester, 'Profile').className,
+        'text-base font-medium text-fg',
+      );
+      expect(textOf(tester, 'Name').className, 'text-sm text-fg-muted');
+      expect(textOf(tester, 'On').className, 'text-sm text-fg-muted');
+      expect(
+        rootOf(tester).className,
+        startsWith(
+          'w-full flex flex-row items-center min-h-12 px-5 py-4 '
+          'bg-surface-container hover:bg-surface-container-high '
+          'focus:rounded-lg ',
+        ),
+      );
+    });
+
+    testWidgets(
+      'the title, subtitle and value take their type from the theme',
+      (tester) async {
+        MagicStarter.useSettingsTheme(
+          const MagicStarterSettingsTheme(
+            rowTitleClassName: 'text-2xl font-bold',
+            rowSubtitleClassName: 'text-lg text-fg-muted',
+            navRowValueClassName: 'text-xl text-fg-muted',
+          ),
+        );
+        await tester.pumpWidget(
+          wrapTv(
+            const MSSettingsNavRow(
+              title: 'Profile',
+              subtitle: 'Name',
+              value: 'On',
+              to: '/settings/profile',
+            ),
+          ),
+        );
+
+        expect(fontSizeOf(tester, 'Profile'), 24);
+        expect(fontSizeOf(tester, 'Name'), 18);
+        expect(fontSizeOf(tester, 'On'), 20);
+        expect(textOf(tester, 'Profile').className, endsWith(' text-fg'));
+      },
+    );
+
+    testWidgets('a tv: size applies on a television only', (tester) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          rowSizeClassName: 'min-h-12 px-5 py-4 tv:min-h-32 tv:px-7',
+          rowTitleClassName: 'text-base tv:text-3xl font-medium',
+        ),
+      );
+      const row = MSSettingsNavRow(title: 'Profile', to: '/settings/profile');
+
+      await tester.pumpWidget(wrapTv(row));
+      expect(
+        tester.getSize(find.byWidget(rootOf(tester))).height,
+        closeTo(56, 1),
+      );
+      expect(tester.getTopLeft(find.text('Profile')).dx, 20);
+      expect(fontSizeOf(tester, 'Profile'), 16);
+
+      await tester.pumpWidget(wrapTv(row, television: true));
+      expect(tester.getSize(find.byWidget(rootOf(tester))).height, 128);
+      expect(tester.getTopLeft(find.text('Profile')).dx, 28);
+      expect(fontSizeOf(tester, 'Profile'), 30);
+    });
+
+    testWidgets('a row is not selected unless asked', (tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        wrap(const MSSettingsNavRow(title: 'Profile', to: '/settings/profile')),
+      );
+
+      expect(rootOf(tester).className, isNot(contains('bg-primary/10')));
+      expect(
+        tester.getSemantics(find.text('Profile')),
+        isNot(isSemantics(hasSelectedState: true)),
+      );
+      handle.dispose();
+    });
+
+    Color? backgroundOf(WidgetTester tester) {
+      final DecoratedBox box = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byWidget(rootOf(tester)),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .first;
+      return (box.decoration as BoxDecoration).color;
+    }
+
+    testWidgets('a selected row paints the stock primary tint', (tester) async {
+      await tester.pumpWidget(
+        wrapTv(
+          const MSSettingsNavRow(
+            title: 'Profile',
+            to: '/settings/profile',
+            selected: true,
+          ),
+        ),
+      );
+
+      expect(
+        backgroundOf(tester),
+        WindThemeData().getColor('primary', 600)!.withAlpha(26),
+      );
+    });
+
+    testWidgets('a row that is not selected keeps its surface background', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapTv(
+          const MSSettingsNavRow(title: 'Profile', to: '/settings/profile'),
+        ),
+      );
+
+      expect(backgroundOf(tester), isNotNull);
+      expect(
+        backgroundOf(tester),
+        isNot(WindThemeData().getColor('primary', 600)!.withAlpha(26)),
+      );
+    });
+
+    testWidgets('a selected row paints the theme selected colour', (
+      tester,
+    ) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(rowSelectedClassName: 'bg-amber-500'),
+      );
+      await tester.pumpWidget(
+        wrapTv(
+          const MSSettingsNavRow(
+            title: 'Profile',
+            to: '/settings/profile',
+            selected: true,
+          ),
+        ),
+      );
+
+      expect(backgroundOf(tester), WindThemeData().getColor('amber', 500));
+    });
+
+    testWidgets('the selected className comes after every other class', (
+      tester,
+    ) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          rowSelectedClassName: 'bg-amber-500 focus:rounded-xl',
+        ),
+      );
+      await tester.pumpWidget(
+        wrapTv(
+          const MSSettingsNavRow(
+            title: 'Profile',
+            to: '/settings/profile',
+            selected: true,
+          ),
+        ),
+      );
+
+      final String cls = rootOf(tester).className!;
+      expect(cls, endsWith(' bg-amber-500 focus:rounded-xl'));
+      expect(
+        cls.indexOf(MagicStarter.navigationTheme.settingsRowFocusClassName),
+        lessThan(cls.indexOf('bg-amber-500')),
+      );
+      expect(
+        cls.indexOf('focus:rounded-lg'),
+        lessThan(cls.indexOf('bg-amber-500')),
+      );
+    });
+
+    testWidgets('a selected row tells assistive technology it is selected', (
+      tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        wrap(
+          const MSSettingsNavRow(
+            title: 'Profile',
+            to: '/settings/profile',
+            selected: true,
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.text('Profile')),
+        isSemantics(isSelected: true, hasSelectedState: true),
+      );
+      handle.dispose();
+    });
   });
 }

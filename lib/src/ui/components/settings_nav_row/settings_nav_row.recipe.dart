@@ -1,5 +1,7 @@
 import 'package:magic/magic.dart';
 
+import '../../../configuration/magic_starter_theme.dart';
+
 /// The row layout axis key for the settings nav row recipe.
 const String kSettingsNavRowLayoutAxis = 'layout';
 
@@ -8,9 +10,9 @@ const String kSettingsNavRowLayoutDefault = 'default';
 
 /// The settings nav row [WindRecipe].
 ///
-/// A const recipe — no theme override hook needed here; semantic alias tokens
-/// handle light/dark automatically. The row uses the same horizontal inset
-/// (`px-5 py-3.5`) and 44-pt minimum height (`min-h-11`) as iOS list rows.
+/// The stock recipe: semantic alias tokens handle light and dark, and the row
+/// is `min-h-12 px-5 py-4`. [MSSettingsNavRow] builds its own through
+/// [buildSettingsNavRowRecipe], which reads `MagicStarterSettingsTheme`.
 ///
 /// The focus ring's colour is not here: [MSSettingsNavRow] adds the host's
 /// `MagicStarterNavigationTheme.settingsRowFocusClassName`. The radius is,
@@ -51,3 +53,27 @@ const String kSettingsNavRowValueClassName = 'text-sm text-fg-muted';
 
 /// Trailing chevron icon className.
 const String kSettingsNavRowChevronClassName = 'text-fg-muted';
+
+/// Builds the settings nav row recipe with the minimum height and padding of
+/// [theme] ([MagicStarterSettingsTheme.rowSizeClassName]).
+///
+/// [MSSettingsNavRow] calls this with `MagicStarter.settingsTheme`; on the stock
+/// theme the output is byte-identical to [settingsNavRowRecipe]. The focus ring
+/// and the selected look are added by the row, after this recipe.
+///
+/// Emission order: `base ++ layout-variant`.
+WindRecipe buildSettingsNavRowRecipe(MagicStarterSettingsTheme theme) {
+  return WindRecipe(
+    base:
+        'w-full flex flex-row items-center ${theme.rowSizeClassName} '
+        'bg-surface-container '
+        'hover:bg-surface-container-high '
+        'focus:rounded-lg',
+    variants: const {
+      kSettingsNavRowLayoutAxis: {kSettingsNavRowLayoutDefault: ''},
+    },
+    defaultVariants: const {
+      kSettingsNavRowLayoutAxis: kSettingsNavRowLayoutDefault,
+    },
+  );
+}

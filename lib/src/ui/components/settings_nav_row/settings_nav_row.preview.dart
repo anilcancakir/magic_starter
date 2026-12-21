@@ -69,7 +69,20 @@ class SettingsNavRowPreview extends StatelessWidget {
           ),
         ),
 
-        // 5. Multiple rows in a grouped section (edge-to-edge).
+        // 5. Selected: the open page of a master-detail list.
+        WDiv(
+          className:
+              'flex flex-col overflow-hidden rounded-lg '
+              'border border-color-border-subtle',
+          child: const MSSettingsNavRow(
+            title: 'Playback',
+            icon: Icons.play_circle_outline,
+            to: '/settings/playback',
+            selected: true,
+          ),
+        ),
+
+        // 6. Multiple rows in a grouped section (edge-to-edge).
         WDiv(
           className:
               'flex flex-col overflow-hidden rounded-lg '

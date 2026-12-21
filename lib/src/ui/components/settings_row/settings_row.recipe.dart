@@ -1,5 +1,7 @@
 import 'package:magic/magic.dart';
 
+import '../../../configuration/magic_starter_theme.dart';
+
 /// The tone axis key for the settings row recipe (`SettingsRowTone.<value>.name`).
 const String kSettingsRowToneAxis = 'tone';
 
@@ -20,13 +22,15 @@ enum SettingsRowTone {
 ///
 /// Drives the row container's className for each [SettingsRowTone]. The
 /// destructive title colour is not here: [MSSettingsRow] resolves it against
-/// the active theme at build time. The recipe is a top-level const because
-/// [MSSettingsRow] has no theme-override hook.
+/// the active theme at build time. This const is the stock recipe;
+/// [MSSettingsRow] builds its own through [buildSettingsRowRecipe], which
+/// reads `MagicStarterSettingsTheme`.
 ///
 /// Emission order: `base ++ tone-variant`.
 ///
 /// Tone -> semantic token mapping:
-/// - defaultTone: `text-fg font-medium text-base`
+/// - defaultTone: `text-fg` (the title's type is the theme's
+///   `rowTitleClassName`)
 /// - destructive: no colour token; [MSSettingsRow] adds the resolved role to the
 ///   title, since the container class cannot read the theme
 const WindRecipe settingsRowRecipe = WindRecipe(
@@ -36,3 +40,21 @@ const WindRecipe settingsRowRecipe = WindRecipe(
   },
   defaultVariants: {kSettingsRowToneAxis: 'defaultTone'},
 );
+
+/// Builds the settings row recipe with the minimum height and padding of
+/// [theme] ([MagicStarterSettingsTheme.rowSizeClassName]).
+///
+/// [MSSettingsRow] calls this with `MagicStarter.settingsTheme`; on the stock
+/// theme the output is byte-identical to [settingsRowRecipe]. The tone colours
+/// and the destructive title role work as they do there.
+///
+/// Emission order: `size ++ layout ++ tone-variant`.
+WindRecipe buildSettingsRowRecipe(MagicStarterSettingsTheme theme) {
+  return WindRecipe(
+    base: '${theme.rowSizeClassName} flex flex-row items-center gap-3',
+    variants: const {
+      kSettingsRowToneAxis: {'defaultTone': 'text-fg', 'destructive': ''},
+    },
+    defaultVariants: const {kSettingsRowToneAxis: 'defaultTone'},
+  );
+}
