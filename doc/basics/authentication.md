@@ -69,7 +69,7 @@ await MagicStarterAuthController.instance.doLogin(
 The login flow has three possible outcomes:
 
 1. **Success**: the controller hands the body to `CompletesSignIn.completeSignIn()`, the one path every token takes (password, social, two-factor challenge, OTP and guest): it extracts `token` and `user` from the nested `data` key, calls `Auth.login()`, shows the `social.deletion_cancelled` toast when `data.deletion_cancelled` is `true` (a sign-in during the grace period of a scheduled account deletion cancels it), sets success state, and calls `navigateHome()`. That is the intended url a bounced deep link recorded, read once through `MagicRouter.pullIntendedUrl()`, and `MagicStarterConfig.homeRoute()` only as the fallback when nothing was recorded or the recorded value is not an in-app path. An intent belongs to the session that asked for it: `MagicStarterServiceProvider` listens to `Auth.stateNotifier` and discards it whenever the state goes to signed-out, so it never reaches the next person on the device. That covers the sign-out a user asks for, the account deletion, and the one the app performs on its own when a token refresh fails, since all three go through the same notifier. No host wiring is needed; the provider boots in every starter app.
-2. **Two-factor required**: the controller detects the challenge flag and navigates to `MagicStarterConfig.twoFactorChallengeRoute()` with the encrypted token as a query parameter. No login occurs yet.
+2. **Two-factor required**: the controller detects the challenge flag and navigates to `MagicStarterConfig.twoFactorChallengeRoute()` with the encrypted token as a query parameter. No login occurs yet. An answer whose `two_factor_token` is missing, empty or not a string opens no challenge: it is an unusable answer (`server`), since the challenge cannot be submitted without it.
 3. **Failure**: `handleApiError()` sets the error state with a localised fallback message, and `lastLoginFailure` names the kind (see below).
 
 > [!IMPORTANT]
@@ -101,8 +101,9 @@ switch (controller.lastLoginFailure) {
     // The email or password did not match: say so under the password field.
     passwordError = trans('auth.login_failed');
   case MagicStarterLoginFailure.validation:
-    // The field errors are already on the form (`controller.firstError`).
-    break;
+    // A 422 puts its messages on the fields; a local check (an empty
+    // password, no email or phone) sets only the state error.
+    if (!controller.hasErrors) showBanner(controller.rxStatus.message);
   default:
     // A server, throttling or device failure says nothing about the password;
     // its sentence is the state error, not a field error.

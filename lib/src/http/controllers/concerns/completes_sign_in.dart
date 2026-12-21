@@ -16,7 +16,8 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// Concludes a sign-in from the backend's response [body].
   ///
   /// A two-factor answer (`two_factor: true`, at the top level or under
-  /// `data`) opens the challenge with its `two_factor_token`. A session
+  /// `data`) opens the challenge with its `two_factor_token`, which has to be
+  /// a non-empty string (the backend requires it to answer). A session
   /// (`data.token` and `data.user`) is logged in, announced with a toast when
   /// `data.deletion_cancelled` is true, and sent home. With [saveCredentials]
   /// true, which only the email and password sign-in passes, the platform is
@@ -52,16 +53,16 @@ mixin CompletesSignIn on NavigatesRoutes {
     if (top?['two_factor'] == true || data?['two_factor'] == true) {
       final Object? topToken = top?['two_factor_token'];
       final Object? dataToken = data?['two_factor_token'];
-      final String? twoFactorToken = topToken is String
-          ? topToken
-          : dataToken is String
-          ? dataToken
-          : null;
+      final Object? twoFactorToken = topToken ?? dataToken;
+      // The challenge cannot be answered without its token, so a missing or
+      // malformed one is an unusable answer, not a challenge to open.
+      if (twoFactorToken is! String || twoFactorToken.isEmpty) {
+        return false;
+      }
+
       navigateTo(
         MagicStarterConfig.twoFactorChallengeRoute(),
-        query: twoFactorToken != null
-            ? {'two_factor_token': twoFactorToken}
-            : null,
+        query: {'two_factor_token': twoFactorToken},
       );
 
       return true;
