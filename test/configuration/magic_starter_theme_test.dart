@@ -2574,6 +2574,11 @@ void main() {
             (t) => t.approveDoneDetailClassName,
             (t) => t.copyWith(approveDoneDetailClassName: 'changed'),
           ),
+          field(
+            'confirmPromptClassName',
+            (t) => t.confirmPromptClassName,
+            (t) => t.copyWith(confirmPromptClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterDeviceTheme(
           codeTitleClassName: 'device-code-title',
@@ -2636,6 +2641,7 @@ void main() {
           approveMainClassName: 'device-approve-main',
           showApprovedDetail: true,
           approveDoneDetailClassName: 'device-approve-done-detail',
+          confirmPromptClassName: 'device-confirm-prompt',
         ),
         defaults: const MagicStarterDeviceTheme(),
         copy: (t) => t.copyWith(),

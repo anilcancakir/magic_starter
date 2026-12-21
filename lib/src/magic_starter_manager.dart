@@ -1437,5 +1437,6 @@ MagicStarterDeviceTheme _mergeDevice(_WindMerge<MagicStarterDeviceTheme> m) {
     approveMainClassName: m.pick((t) => t.approveMainClassName),
     showApprovedDetail: m.pick((t) => t.showApprovedDetail),
     approveDoneDetailClassName: m.pick((t) => t.approveDoneDetailClassName),
+    confirmPromptClassName: m.pick((t) => t.confirmPromptClassName),
   );
 }

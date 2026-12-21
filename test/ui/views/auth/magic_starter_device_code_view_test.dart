@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart' hide EventDispatcher;
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -15,9 +17,11 @@ const String _uriComplete = 'https://watchools.com/device?code=BCDFGHJK';
 
 /// The package's shipped English catalogue, flattened to the dotted keys
 /// `trans()` reads, so a key the screen uses that the stub lacks renders raw
-/// and fails here.
+/// and fails here. [overrides] replaces single keys, as a short sentence.
 class _ShippedCatalogueLoader implements TranslationLoader {
-  const _ShippedCatalogueLoader();
+  const _ShippedCatalogueLoader([this.overrides = const {}]);
+
+  final Map<String, String> overrides;
 
   @override
   Future<Map<String, dynamic>> load(Locale _) async {
@@ -40,7 +44,7 @@ class _ShippedCatalogueLoader implements TranslationLoader {
 
     walk('', stub);
 
-    return flat;
+    return {...flat, ...overrides};
   }
 }
 
@@ -79,6 +83,39 @@ class _CountLogout extends MagicListener<AuthLogout> {
 /// Every className the screen hands to Wind, in tree order: boxes, texts,
 /// glyphs, and each button's intent and className (not the button's own
 /// insides, which the button component owns).
+/// How far the painted glyphs of the one [WText] showing [data] sit from the
+/// centre of the nearest flex column around it, in logical pixels: the box of
+/// a stretched text spans the column whatever its alignment, so only the
+/// glyph boxes tell a centred line from one at the start.
+double _offCentre(WidgetTester tester, String data) {
+  final Finder text = find.byWidgetPredicate(
+    (Widget widget) => widget is WText && widget.data == data,
+  );
+  final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: text, matching: find.byType(RichText)),
+  );
+  final List<TextBox> boxes = paragraph.getBoxesForSelection(
+    TextSelection(baseOffset: 0, extentOffset: data.length),
+  );
+  final double left = boxes.map((TextBox box) => box.left).reduce(min);
+  final double right = boxes.map((TextBox box) => box.right).reduce(max);
+  final double painted =
+      paragraph.localToGlobal(Offset.zero).dx + (left + right) / 2;
+  final Rect column = tester.getRect(
+    find
+        .ancestor(
+          of: text,
+          matching: find.byWidgetPredicate(
+            (Widget widget) =>
+                widget is WDiv && (widget.className ?? '').contains('flex-col'),
+          ),
+        )
+        .first,
+  );
+
+  return painted - column.center.dx;
+}
+
 List<String> _drawnClassNames(WidgetTester tester) {
   return [
     for (final Element element
@@ -1364,6 +1401,33 @@ void main() {
         lessThan(tester.getRect(find.text('Ada')).left),
       );
     });
+  });
+
+  // A one-line sentence whose className says `text-center` has to paint at
+  // the centre of its column, not at its start.
+  group('one-line sentences', () {
+    for (final (String error, String key) in const [
+      ('expired_token', 'magic_starter.device_code.expired'),
+      ('access_denied', 'magic_starter.device_code.denied'),
+    ]) {
+      testWidgets('$key paints at the centre at 440 wide', (tester) async {
+        tester.view.physicalSize = const Size(440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        Translator.reset();
+        Translator.instance.setLoader(_ShippedCatalogueLoader({key: 'Gone.'}));
+        await Translator.instance.setLocale(const Locale('en'));
+        arrange(pollError: error);
+
+        await mount(tester);
+        await tester.pump(const Duration(seconds: 5));
+
+        final double off = _offCentre(tester, 'Gone.');
+        printOnFailure('$key off centre: $off');
+        expect(off.abs(), lessThan(1));
+      });
+    }
   });
 
   // Pinned from the screen as it stood before the theme grew its layout hooks:

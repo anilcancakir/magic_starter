@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -10,9 +12,11 @@ const String _code = 'BCDFGHJK';
 
 /// The package's shipped English catalogue, flattened to the dotted keys
 /// `trans()` reads, so a key the screen uses that the stub lacks renders raw
-/// and fails here.
+/// and fails here. [overrides] replaces single keys, as a short sentence.
 class _ShippedCatalogueLoader implements TranslationLoader {
-  const _ShippedCatalogueLoader();
+  const _ShippedCatalogueLoader([this.overrides = const {}]);
+
+  final Map<String, String> overrides;
 
   @override
   Future<Map<String, dynamic>> load(Locale _) async {
@@ -35,7 +39,7 @@ class _ShippedCatalogueLoader implements TranslationLoader {
 
     walk('', stub);
 
-    return flat;
+    return {...flat, ...overrides};
   }
 }
 
@@ -65,6 +69,39 @@ MagicResponse _facts({bool sameNetwork = true}) {
 /// Every className the screen hands to Wind, in tree order: boxes, texts,
 /// glyphs, each button's intent and className and each field's className
 /// (not the insides of a button or a field, which their components own).
+/// How far the painted glyphs of the one [WText] showing [data] sit from the
+/// centre of the nearest flex column around it, in logical pixels: the box of
+/// a stretched text spans the column whatever its alignment, so only the
+/// glyph boxes tell a centred line from one at the start.
+double _offCentre(WidgetTester tester, String data) {
+  final Finder text = find.byWidgetPredicate(
+    (Widget widget) => widget is WText && widget.data == data,
+  );
+  final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: text, matching: find.byType(RichText)),
+  );
+  final List<TextBox> boxes = paragraph.getBoxesForSelection(
+    TextSelection(baseOffset: 0, extentOffset: data.length),
+  );
+  final double left = boxes.map((TextBox box) => box.left).reduce(min);
+  final double right = boxes.map((TextBox box) => box.right).reduce(max);
+  final double painted =
+      paragraph.localToGlobal(Offset.zero).dx + (left + right) / 2;
+  final Rect column = tester.getRect(
+    find
+        .ancestor(
+          of: text,
+          matching: find.byWidgetPredicate(
+            (Widget widget) =>
+                widget is WDiv && (widget.className ?? '').contains('flex-col'),
+          ),
+        )
+        .first,
+  );
+
+  return painted - column.center.dx;
+}
+
 List<String> _drawnClassNames(WidgetTester tester) {
   return [
     for (final Element element
@@ -129,7 +166,10 @@ const List<String> _factsLook = [
   _muted,
 ];
 
+// A centred sentence sits in a `w-full` box so its `text-center` centres it
+// (#354): the one change to the pinned look, in this list and the approval.
 const List<String> _decisionLook = [
+  'div w-full',
   'text text-center font-medium text-gray-900 dark:text-gray-50',
   'div w-full flex flex-col items-stretch gap-3',
   'button secondary w-full',
@@ -172,6 +212,7 @@ const List<String> _enteringLook = [
 const List<String> _approvedLook = [
   ..._cardLook,
   'div w-full flex flex-col items-stretch gap-4',
+  'div w-full',
   'text text-center text-gray-900 dark:text-gray-50',
   'button primary w-full bg-primary hover:bg-primary/80 text-white '
       'font-semibold',
@@ -954,6 +995,22 @@ void main() {
       );
     });
 
+    testWidgets('styles the confirm prompt', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(confirmPromptClassName: 'device-prompt'),
+      );
+      arrange();
+      await visit(tester, {'code': _code});
+
+      expect(
+        classNameOf(
+          tester,
+          trans('magic_starter.device_approve.confirm_prompt'),
+        ),
+        'device-prompt',
+      );
+    });
+
     testWidgets('names nobody by default', (tester) async {
       arrange();
       await visit(tester, {'code': _code});
@@ -1226,6 +1283,35 @@ void main() {
         text('magic_starter.device_approve.approved_detail'),
         findsNothing,
       );
+    });
+  });
+
+  // A one-line sentence whose className says `text-center` has to paint at
+  // the centre of its column, not at its start.
+  group('one-line sentences', () {
+    testWidgets('the confirm prompt and a denial paint at the centre at 440 '
+        'wide', (tester) async {
+      Translator.reset();
+      Translator.instance.setLoader(
+        const _ShippedCatalogueLoader({
+          'magic_starter.device_approve.confirm_prompt': 'Approve it.',
+          'magic_starter.device_approve.denied': 'Denied.',
+        }),
+      );
+      await Translator.instance.setLocale(const Locale('en'));
+      arrange();
+      await visit(tester, {'code': _code});
+      tester.view.physicalSize = const Size(440, 1800);
+      await tester.pumpAndSettle();
+
+      final double prompt = _offCentre(tester, 'Approve it.');
+      await tester.tap(button('magic_starter.device_approve.deny_button'));
+      await tester.pumpAndSettle();
+      final double denied = _offCentre(tester, 'Denied.');
+
+      printOnFailure('confirm_prompt off centre: $prompt, denied: $denied');
+      expect(prompt.abs(), lessThan(1));
+      expect(denied.abs(), lessThan(1));
     });
   });
 

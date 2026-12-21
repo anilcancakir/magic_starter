@@ -196,9 +196,13 @@ class _MagicStarterDeviceApproveViewState
           if (showFacts) _buildFacts(facts),
           if (controller.mustType) _buildCodeField() else _buildCodeToMatch(),
           if (showFacts)
-            WText(
-              trans('magic_starter.device_approve.confirm_prompt'),
-              className: 'text-center font-medium $_fg',
+            _lineAcross(
+              WText(
+                trans('magic_starter.device_approve.confirm_prompt'),
+                className:
+                    theme.confirmPromptClassName ??
+                    'text-center font-medium $_fg',
+              ),
             ),
           _buildDecision(),
         ];
@@ -355,6 +359,11 @@ class _MagicStarterDeviceApproveViewState
           : buttons,
     );
   }
+
+  /// [text] given its column's whole width, so a `text-center` in its
+  /// className centres a short line: a Wind column stretches a box child but
+  /// leaves a bare text at its own width, at the column's start.
+  Widget _lineAcross(Widget text) => WDiv(className: 'w-full', child: text);
 
   /// Whether the window is at least as wide as the theme's breakpoint [name];
   /// false when the theme names none. [field] names the theme field in the
@@ -578,22 +587,29 @@ class _MagicStarterDeviceApproveViewState
           WDiv(
             className: 'w-full flex flex-col items-stretch gap-1',
             children: [
-              WText(
-                trans('magic_starter.device_approve.approved_title'),
-                className: theme.approveDoneTextClassName ?? 'text-center $_fg',
+              _lineAcross(
+                WText(
+                  trans('magic_starter.device_approve.approved_title'),
+                  className:
+                      theme.approveDoneTextClassName ?? 'text-center $_fg',
+                ),
               ),
-              WText(
-                trans('magic_starter.device_approve.approved_detail'),
-                className:
-                    theme.approveDoneDetailClassName ??
-                    'text-center text-sm $_fgMuted',
+              _lineAcross(
+                WText(
+                  trans('magic_starter.device_approve.approved_detail'),
+                  className:
+                      theme.approveDoneDetailClassName ??
+                      'text-center text-sm $_fgMuted',
+                ),
               ),
             ],
           )
         else
-          WText(
-            trans(messageKey),
-            className: theme.approveDoneTextClassName ?? 'text-center $_fg',
+          _lineAcross(
+            WText(
+              trans(messageKey),
+              className: theme.approveDoneTextClassName ?? 'text-center $_fg',
+            ),
           ),
         MSButton(
           onPressed: controller.close,

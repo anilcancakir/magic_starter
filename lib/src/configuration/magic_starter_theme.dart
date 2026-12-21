@@ -2712,6 +2712,12 @@ class MagicStarterDeviceTheme {
   /// Null draws `'text-center text-sm text-fg-muted'`.
   final String? approveDoneDetailClassName;
 
+  /// The "Approve only if this code is on your TV" line above Approve and
+  /// Deny on the approval screen.
+  ///
+  /// Null draws `'text-center font-medium text-fg'`.
+  final String? confirmPromptClassName;
+
   const MagicStarterDeviceTheme({
     this.codeTitleClassName,
     this.codeClassName,
@@ -2773,6 +2779,7 @@ class MagicStarterDeviceTheme {
     this.approveMainClassName,
     this.showApprovedDetail = false,
     this.approveDoneDetailClassName,
+    this.confirmPromptClassName,
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2842,6 +2849,7 @@ class MagicStarterDeviceTheme {
     String? approveMainClassName,
     bool? showApprovedDetail,
     String? approveDoneDetailClassName,
+    String? confirmPromptClassName,
   }) {
     return MagicStarterDeviceTheme(
       codeTitleClassName: codeTitleClassName ?? this.codeTitleClassName,
@@ -2919,6 +2927,8 @@ class MagicStarterDeviceTheme {
       showApprovedDetail: showApprovedDetail ?? this.showApprovedDetail,
       approveDoneDetailClassName:
           approveDoneDetailClassName ?? this.approveDoneDetailClassName,
+      confirmPromptClassName:
+          confirmPromptClassName ?? this.confirmPromptClassName,
     );
   }
 }

@@ -326,7 +326,13 @@ class _MagicStarterDeviceCodeViewState
     return WDiv(
       className: 'w-full flex flex-col items-stretch gap-4',
       children: [
-        WText(trans(messageKey), className: 'text-center $_fg'),
+        // A Wind column stretches a box child but leaves a bare text at its
+        // own width, at the column's start: the box gives `text-center` the
+        // column's width to centre in.
+        WDiv(
+          className: 'w-full',
+          child: WText(trans(messageKey), className: 'text-center $_fg'),
+        ),
         MSButton(
           onPressed: controller.start,
           size: ButtonSize.lg,
