@@ -33,15 +33,15 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// either way.
   ///
   /// [stillWanted] is asked once the login has finished, for a caller whose
-  /// screen can close while it runs: when it answers `false` the session is
-  /// logged out again and nothing navigates or toasts. The caller owns the
-  /// token the server minted, so it revokes it; the login is the one step that
-  /// can be slow enough for the viewer to leave.
+  /// screen can close while it runs (the guest redirect leaves a sign-in page
+  /// as soon as the session exists): when it answers `false` the session
+  /// stays, because the viewer already asked for it, and only the toast and the
+  /// navigation, which belong to a screen that is gone, are skipped.
   ///
   /// Returns `false` when [body] is neither, including a body whose fields
-  /// have the wrong type (a list, a numeric token), or when [stillWanted]
-  /// withdrew the sign-in, leaving the caller to report it as a server answer
-  /// it cannot use; the caller also owns its controller state.
+  /// have the wrong type (a list, a numeric token), leaving the caller to
+  /// report it as a server answer it cannot use; the caller also owns its
+  /// controller state.
   Future<bool> completeSignIn(
     Object? body, {
     bool navigate = true,
@@ -70,11 +70,7 @@ mixin CompletesSignIn on NavigatesRoutes {
         :final Map<String, dynamic> data,
       ):
         await Auth.login({'token': token}, MagicStarter.createUser(user));
-        if (stillWanted != null && !stillWanted()) {
-          await Auth.logout();
-
-          return false;
-        }
+        if (stillWanted != null && !stillWanted()) return true;
         if (data['deletion_cancelled'] == true) {
           Magic.toast(trans('social.deletion_cancelled'));
         }

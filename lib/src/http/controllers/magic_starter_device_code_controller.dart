@@ -56,7 +56,7 @@ enum MagicStarterDeviceCodeStatus {
 ///   body does not read as a session ends in `failed`. With
 ///   [MagicStarterConfig.hasDeviceCodeSignedInFeatures] on, the session is held
 ///   in `signedIn` and concluded by [continueSignIn] instead; [cancel] revokes
-///   a session still held, and one [continueSignIn] was still logging in.
+///   a session still held, never one [continueSignIn] is logging in.
 ///
 /// A failed poll (a dropped connection, a 5xx) is not an answer, so the loop
 /// keeps its rhythm and the countdown bounds it. Reaching zero on the
@@ -227,9 +227,12 @@ class MagicStarterDeviceCodeController extends MagicController
   ///
   /// The session is concluded once: a second call finds nothing held.
   ///
-  /// A [cancel] that lands while the login runs withdraws the sign-in: it
-  /// logs the account out again, navigates nowhere and revokes the token, which
-  /// [cancel] cannot reach because this call already took it.
+  /// Pressing Continue is the viewer's confirmation, so a [cancel] that lands
+  /// while the login runs (the guest redirect closes the screen as soon as the
+  /// session exists) does not undo it: the account stays signed in with the
+  /// token, and only the toast and the navigation, which belong to a screen
+  /// that is gone, are skipped. A login that fails after that [cancel] revokes
+  /// the token, which [cancel] cannot reach because this call already took it.
   Future<void> continueSignIn() async {
     final Map<String, dynamic>? session = _held;
     if (session == null) return;
@@ -240,16 +243,18 @@ class MagicStarterDeviceCodeController extends MagicController
       session,
       stillWanted: () => epoch == _epoch,
     );
+    if (signedIn) return;
+
+    // A login that failed after the screen left never became a session, and
+    // [cancel] cannot reach the token this call took.
     if (epoch != _epoch) {
-      if (!signedIn) _revoke(session);
+      _revoke(session);
 
       return;
     }
 
-    if (!signedIn) {
-      _heldUser = null;
-      _end(MagicStarterDeviceCodeStatus.failed);
-    }
+    _heldUser = null;
+    _end(MagicStarterDeviceCodeStatus.failed);
   }
 
   /// Leaves for the email sign-in, which the code was an alternative to.
@@ -450,13 +455,13 @@ class MagicStarterDeviceCodeController extends MagicController
   }
 
   Future<void> _revokeToken(String token) async {
-    final String header = Config.get<String>(
-      'auth.token.header',
-      'Authorization',
-    )!;
-    final String prefix = Config.get<String>('auth.token.prefix', 'Bearer')!;
-
     try {
+      final String header = Config.get<String>(
+        'auth.token.header',
+        'Authorization',
+      )!;
+      final String prefix = Config.get<String>('auth.token.prefix', 'Bearer')!;
+
       final MagicResponse response = await _driver().post(
         revokePath,
         headers: {header: '$prefix $token'},

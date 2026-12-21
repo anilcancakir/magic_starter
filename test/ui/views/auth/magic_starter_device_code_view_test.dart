@@ -1,7 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide EventDispatcher;
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,8 +55,32 @@ MagicResponse _issued({int expiresIn = 600}) {
   });
 }
 
+/// Holds `Auth.login` open until [gate] completes, the way the real guard's
+/// user caching does after it bumped `Auth.stateNotifier`.
+class _HoldLogin extends MagicListener<AuthLogin> {
+  _HoldLogin(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<void> handle(AuthLogin event) => gate.future;
+}
+
+/// Counts the sign-outs the app saw.
+class _CountLogout extends MagicListener<AuthLogout> {
+  _CountLogout(this.onLogout);
+
+  final void Function() onLogout;
+
+  @override
+  Future<void> handle(AuthLogout event) async => onLogout();
+}
+
 void main() {
   late FakeNetworkDriver server;
+
+  /// The driver a dropped session is revoked on.
+  late FakeNetworkDriver revoker;
 
   /// The poll answers [pollError] (HTTP 400 `{error}`) every time, or
   /// [poll] when one is given.
@@ -73,12 +98,11 @@ void main() {
 
     // A session dropped with the screen is revoked on a driver of the
     // controller's own, which a real one would leave a request timer on.
+    revoker = FakeNetworkDriver(
+      stubs: (MagicRequest request) => Http.response({}),
+    );
     Magic.put<MagicStarterDeviceCodeController>(
-      MagicStarterDeviceCodeController(
-        driver: () => FakeNetworkDriver(
-          stubs: (MagicRequest request) => Http.response({}),
-        ),
-      ),
+      MagicStarterDeviceCodeController(driver: () => revoker),
     );
   }
 
@@ -115,6 +139,7 @@ void main() {
   });
 
   tearDown(() {
+    EventDispatcher.instance.clear();
     Http.unfake();
     Auth.unfake();
     Log.unfake();
@@ -640,6 +665,64 @@ void main() {
           trans('magic_starter.device_code.continue_button'),
         ),
       );
+    });
+  });
+
+  // The route sits behind `guest`, and the guard bumps the auth state before
+  // it finishes caching the user, so the router leaves the screen while
+  // `Auth.login` is still awaiting. Pressing Continue is the confirmation: the
+  // screen going away mid-login must not undo it.
+  group('Continue behind the guest middleware', () {
+    testWidgets('keeps the viewer signed in with the confirmed token when the '
+        'redirect closes the screen mid-login', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      Kernel.registerAll({
+        'guest': () => RedirectIfAuthenticated(),
+        'auth': () => EnsureAuthenticated(),
+      });
+      final Completer<void> gate = Completer<void>();
+      Event.listen<AuthLogin>(() => _HoldLogin(gate));
+      int logouts = 0;
+      Event.listen<AuthLogout>(() => _CountLogout(() => logouts++));
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {'id': 'user-ada', 'name': 'Ada'},
+          },
+        }),
+      );
+      MagicRoute.page('/', () => const Text('home-page'));
+      registerMagicStarterAuthRoutes();
+      MagicRouter.instance.setInitialLocation(
+        MagicStarterConfig.deviceCodeRoute(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) =>
+              WindTheme(data: WindThemeData(), child: child!),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+
+      await tester.tap(
+        find.text(trans('magic_starter.device_code.continue_button')),
+      );
+      await tester.pumpAndSettle();
+
+      // The guard redirected the screen away while the login was in flight.
+      expect(find.text('home-page'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isTrue);
+      expect(logouts, 0);
+      expect(revoker.recorded, isEmpty);
     });
   });
 

@@ -412,8 +412,8 @@ void main() {
       expect(controller.homes, 1);
     });
 
-    testWidgets('cancel while the login is in flight signs nobody in, goes '
-        'nowhere and revokes the held token', (tester) async {
+    testWidgets('cancel while the login is in flight keeps the session, goes '
+        'nowhere and revokes nothing', (tester) async {
       final Completer<void> gate = Completer<void>();
       Event.listen<AuthLogin>(() => _HoldLogin(gate));
       arrange(polls: [_session()]);
@@ -429,11 +429,10 @@ void main() {
       await continuing;
       await tester.pump();
 
-      auth.assertLoggedOut();
+      auth.assertLoggedIn();
       expect(controller.homes, 0);
       expect(controller.status, MagicStarterDeviceCodeStatus.issuing);
-      expect(revokes(), hasLength(1));
-      expect(revokes().single.headers['Authorization'], 'Bearer $_token');
+      expect(revokes(), isEmpty);
     });
 
     testWidgets('a login that fails after cancel still revokes the held '
