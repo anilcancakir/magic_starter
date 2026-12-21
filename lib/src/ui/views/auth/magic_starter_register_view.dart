@@ -158,7 +158,7 @@ class _MagicStarterRegisterViewState
                     autofillHints: const [AutofillHints.name],
                     placeholder: trans('fields.name_placeholder'),
                     validator: rules([Required(), Min(2)], field: 'name'),
-                    className: MagicStarter.formTheme.inputClassName,
+                    className: MagicStarter.formTheme.authInputClassName,
                     placeholderClassName:
                         MagicStarter.formTheme.placeholderClassName,
                     labelClassName: MagicStarter.formTheme.labelClassName,
@@ -182,7 +182,7 @@ class _MagicStarterRegisterViewState
                       onToggle: () =>
                           setState(() => _obscurePassword = !_obscurePassword),
                     ),
-                    className: MagicStarter.formTheme.inputClassName,
+                    className: MagicStarter.formTheme.authInputClassName,
                     placeholderClassName:
                         MagicStarter.formTheme.placeholderClassName,
                     labelClassName: MagicStarter.formTheme.labelClassName,
@@ -208,7 +208,7 @@ class _MagicStarterRegisterViewState
                         () => _obscureConfirmation = !_obscureConfirmation,
                       ),
                     ),
-                    className: MagicStarter.formTheme.inputClassName,
+                    className: MagicStarter.formTheme.authInputClassName,
                     placeholderClassName:
                         MagicStarter.formTheme.placeholderClassName,
                     labelClassName: MagicStarter.formTheme.labelClassName,
@@ -380,7 +380,7 @@ class _MagicStarterRegisterViewState
         required ? [Required(), Email()] : [Email()],
         field: 'email',
       ),
-      className: MagicStarter.formTheme.inputClassName,
+      className: MagicStarter.formTheme.authInputClassName,
       placeholderClassName: MagicStarter.formTheme.placeholderClassName,
       labelClassName: MagicStarter.formTheme.labelClassName,
     );
@@ -395,7 +395,7 @@ class _MagicStarterRegisterViewState
       type: InputType.text,
       autofillHints: const [AutofillHints.telephoneNumber],
       validator: rules(required ? [Required()] : [], field: 'phone'),
-      className: MagicStarter.formTheme.inputClassName,
+      className: MagicStarter.formTheme.authInputClassName,
       placeholderClassName: MagicStarter.formTheme.placeholderClassName,
       labelClassName: MagicStarter.formTheme.labelClassName,
     );
