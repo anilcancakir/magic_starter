@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MagicStarterReleaseFeed` reads the minimum supported build per platform.** magic-starter-laravel's release feed reports `meta.minimum_build` (anilcancakir/magic-starter-laravel#211); `minimumIosBuild` and `minimumAndroidBuild` now carry it, `null` for no minimum and for a backend that does not send it. The constructor takes both as optional named arguments, so existing callers keep compiling. No screen acts on them yet: an app with a required-update screen compares them with the installed build. `lib/src/models/magic_starter_release.dart`, `test/models/magic_starter_release_test.dart`, `doc/basics/releases.md`
+
 ## [1.11.6] - 2026-12-21
 
 ### Added
