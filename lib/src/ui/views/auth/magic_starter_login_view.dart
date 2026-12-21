@@ -152,7 +152,7 @@ class _MagicStarterLoginViewState
                   onToggle: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
                 ),
-                className: MagicStarter.formTheme.inputClassName,
+                className: MagicStarter.formTheme.authInputClassName,
                 placeholderClassName:
                     MagicStarter.formTheme.placeholderClassName,
                 labelClassName: MagicStarter.formTheme.labelClassName,
@@ -325,7 +325,7 @@ class _MagicStarterLoginViewState
       type: InputType.email,
       autofillHints: const [AutofillHints.username, AutofillHints.email],
       validator: rules([Required(), Email()], field: 'email'),
-      className: formTheme.inputClassName,
+      className: formTheme.authInputClassName,
       placeholderClassName: formTheme.placeholderClassName,
       labelClassName: formTheme.labelClassName,
     );
@@ -342,7 +342,7 @@ class _MagicStarterLoginViewState
       type: InputType.text,
       autofillHints: const [AutofillHints.telephoneNumber],
       validator: rules([Required()], field: 'phone'),
-      className: formTheme.inputClassName,
+      className: formTheme.authInputClassName,
       placeholderClassName: formTheme.placeholderClassName,
       labelClassName: formTheme.labelClassName,
     );

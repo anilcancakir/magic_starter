@@ -815,6 +815,20 @@ void main() {
         );
       });
 
+      test('keeps a host field focus class set before it', () {
+        MagicStarter.useFormTheme(
+          const MagicStarterFormTheme(
+            inputFocusClassName: 'focus:ring-2 focus:ring-bg-primary',
+          ),
+        );
+        MagicStarter.useWindTheme(windTheme);
+
+        expect(
+          MagicStarter.formTheme.inputFocusClassName,
+          'focus:ring-2 focus:ring-bg-primary',
+        );
+      });
+
       test('derives the sent page text from the foreground roles', () {
         MagicStarter.useWindTheme(windTheme);
         final MagicStarterAuthTheme auth = MagicStarter.authTheme;

@@ -148,6 +148,31 @@ void main() {
       expect(find.text(resendIn('1:00')), findsOneWidget);
     });
 
+    testWidgets('focuses the Back to Sign In button, so a remote has a stop', (
+      tester,
+    ) async {
+      arrange();
+      await mount(tester);
+
+      await sendLink(tester);
+      await tester.pump();
+
+      final Finder back = find.ancestor(
+        of: find.text(trans('auth.back_to_login')),
+        matching: find.byType(MSButton),
+      );
+      final BuildContext? focused = FocusManager.instance.primaryFocus?.context;
+
+      expect(focused, isNotNull);
+      expect(
+        find.descendant(
+          of: back,
+          matching: find.byElementPredicate((Element e) => e == focused),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('reads the link lifetime from the config', (tester) async {
       Config.set('magic_starter.password_reset.link_expires_minutes', 30);
       arrange();

@@ -128,6 +128,63 @@ void main() {
     });
   });
 
+  group('MagicStarterResetPasswordView success page', () {
+    setUp(setUpApp);
+
+    tearDown(() {
+      Http.unfake();
+      MagicRouter.reset();
+    });
+
+    Future<void> reset(WidgetTester tester) async {
+      Http.fake((request) => Http.response(<String, dynamic>{'message': 'ok'}));
+
+      await mount(
+        tester,
+        location: '/auth/reset-password?token=abc&email=a@b.co',
+      );
+
+      final Finder fields = find.byType(EditableText);
+      await tester.enterText(fields.at(1), 'new-password-1');
+      await tester.enterText(fields.at(2), 'new-password-1');
+      await tester.tap(find.text(trans('auth.reset_password_button')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('drops the form title and subtitle, keeping the mark, '
+        'message and link', (tester) async {
+      await reset(tester);
+
+      expect(find.byType(EditableText), findsNothing);
+      expect(find.text(trans('auth.reset_password_title')), findsNothing);
+      expect(find.text(trans('auth.reset_password_subtitle')), findsNothing);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      expect(find.text(trans('auth.password_reset_success')), findsOneWidget);
+      expect(find.text(trans('auth.back_to_login')), findsOneWidget);
+    });
+
+    testWidgets('focuses the link back to sign in, so a remote has a stop', (
+      tester,
+    ) async {
+      await reset(tester);
+
+      final Finder back = find.ancestor(
+        of: find.text(trans('auth.back_to_login')),
+        matching: find.byType(WAnchor),
+      );
+      final BuildContext? focused = FocusManager.instance.primaryFocus?.context;
+
+      expect(focused, isNotNull);
+      expect(
+        find.descendant(
+          of: back,
+          matching: find.byElementPredicate((Element e) => e == focused),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('MagicStarterResetPasswordView — the mailed link', () {
     setUp(setUpApp);
 

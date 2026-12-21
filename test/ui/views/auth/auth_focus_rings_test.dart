@@ -207,6 +207,149 @@ void main() {
     );
   });
 
+  group('auth focus rings: text fields', () {
+    const String slot = 'focus:ring-2 focus:ring-primary-500';
+
+    setUp(_setUpApp);
+    tearDown(MagicRouter.reset);
+
+    void useSlot() {
+      MagicStarter.useFormTheme(
+        MagicStarter.formTheme.copyWith(inputFocusClassName: slot),
+      );
+    }
+
+    Future<void> mountOnRouter(
+      WidgetTester tester,
+      String path,
+      Widget Function() view,
+    ) async {
+      MagicRouter.reset();
+      MagicRoute.page(path, view);
+      MagicRouter.instance.setInitialLocation(path);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (BuildContext context, Widget? child) => WindTheme(
+            data: WindThemeData(),
+            child: Scaffold(body: SingleChildScrollView(child: child)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    List<String> fieldClassNames(WidgetTester tester) => tester
+        .widgetList<WFormInput>(find.byType(WFormInput))
+        .map((WFormInput field) => '${field.className}')
+        .toList();
+
+    final Map<String, Future<void> Function(WidgetTester)> screens = {
+      'login': (WidgetTester tester) async {
+        await tester.pumpWidget(_wrap(const MagicStarterLoginView()));
+        await tester.pumpAndSettle();
+      },
+      'register': (WidgetTester tester) async {
+        await tester.pumpWidget(_wrap(const MagicStarterRegisterView()));
+        await tester.pumpAndSettle();
+      },
+      'forgot password': (WidgetTester tester) async {
+        await tester.pumpWidget(_wrap(const MagicStarterForgotPasswordView()));
+        await tester.pumpAndSettle();
+      },
+      'reset password': (WidgetTester tester) => mountOnRouter(
+        tester,
+        '/auth/reset-password',
+        () => const MagicStarterResetPasswordView(),
+      ),
+      'two-factor challenge': (WidgetTester tester) {
+        Config.set('magic_starter.features.two_factor', true);
+
+        return mountOnRouter(
+          tester,
+          MagicStarterConfig.twoFactorChallengeRoute(),
+          () => const MagicStarterTwoFactorChallengeView(),
+        );
+      },
+      'one-time code': (WidgetTester tester) async {
+        Magic.put(MagicStarterOtpController());
+        await tester.pumpWidget(_wrap(const MagicStarterOtpVerifyView()));
+        await tester.pumpAndSettle();
+      },
+    };
+
+    for (final MapEntry<String, Future<void> Function(WidgetTester)> screen
+        in screens.entries) {
+      testWidgets('${screen.key}: every field carries the theme slot', (
+        WidgetTester tester,
+      ) async {
+        useSlot();
+        await screen.value(tester);
+
+        final List<String> classNames = fieldClassNames(tester);
+        expect(classNames, isNotEmpty);
+        for (final String className in classNames) {
+          expect(className, endsWith(' $slot'));
+        }
+      });
+
+      testWidgets(
+        '${screen.key}: no slot leaves the field className as it was',
+        (WidgetTester tester) async {
+          await screen.value(tester);
+
+          final List<String> classNames = fieldClassNames(tester);
+          expect(classNames, isNotEmpty);
+          for (final String className in classNames) {
+            expect(className, MagicStarter.formTheme.inputClassName);
+          }
+        },
+      );
+    }
+
+    testWidgets('a focused login field rings through the theme slot', (
+      WidgetTester tester,
+    ) async {
+      _useDesktopKeyboard(tester);
+      // The input string a host brings carries no ring of its own.
+      MagicStarter.useFormTheme(
+        MagicStarter.formTheme.copyWith(
+          inputClassName: 'w-full px-3 py-3 rounded-lg border',
+          inputFocusClassName: slot,
+        ),
+      );
+
+      await tester.pumpWidget(_wrap(const MagicStarterLoginView()));
+      await tester.pumpAndSettle();
+
+      expect(_rings, findsNothing);
+
+      await tester.tap(find.byType(EditableText).first);
+      await tester.pumpAndSettle();
+
+      expect(_rings, findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('a focused login field draws no ring without the slot', (
+      WidgetTester tester,
+    ) async {
+      _useDesktopKeyboard(tester);
+      MagicStarter.useFormTheme(
+        MagicStarter.formTheme.copyWith(
+          inputClassName: 'w-full px-3 py-3 rounded-lg border',
+        ),
+      );
+
+      await tester.pumpWidget(_wrap(const MagicStarterLoginView()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(EditableText).first);
+      await tester.pumpAndSettle();
+
+      expect(_rings, findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
+
   group('auth focus rings: every stop on the other screens', () {
     setUp(_setUpApp);
     tearDown(MagicRouter.reset);
