@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MagicStarterAuthController.lastLoginFailure` says why `doLogin` failed, so a custom `auth.login` view can tell a wrong password from a server error (#338).** The new `MagicStarterLoginFailure` enum has seven values: `credentials` (401), `validation` (422, an empty password, or neither an email nor a phone), `throttled` (429), `server` (any other non-2xx status, or a 2xx the client cannot sign in with), `timeout`, `network` and `unexpected`. The field is cleared when an attempt starts, so a successful sign-in leaves it `null`, and it is set before the error state notifies, so a listener sees the kind with the error. Messages and states are unchanged. `lib/src/http/controllers/magic_starter_auth_controller.dart`, `test/http/controllers/magic_starter_auth_controller_test.dart`, `doc/basics/authentication.md`, `skills/magic-starter/references/controllers-and-routes.md`
+
 ## [1.11.6] - 2026-12-21
 
 ### Added

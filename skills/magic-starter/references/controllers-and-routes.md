@@ -6,7 +6,7 @@ Each is a `MagicController` reached through `.instance` (`Magic.findOrPut`), exc
 
 | Controller | Owns |
 |:-----------|:-----|
-| `MagicStarterAuthController` | `doLogin`, `doRegister` (`invitation:` from the register link), `doSocialSignIn`, `doForgotPassword` (keeps `resetLinkEmail`, starts `resendCountdown`; `forgetResetLink()` drops both), `doResetPassword`, `doVerifyEmail`, `doTwoFactorChallenge`, `logout` |
+| `MagicStarterAuthController` | `doLogin` (a failed attempt leaves a `MagicStarterLoginFailure` in `lastLoginFailure`: `credentials` 401, `validation` 422 or a local check, `throttled` 429, `server` any other status or an unusable 2xx, `timeout`, `network`, `unexpected`; `null` after a success; a custom `auth.login` view branches on it instead of reading the message), `doRegister` (`invitation:` from the register link), `doSocialSignIn`, `doForgotPassword` (keeps `resetLinkEmail`, starts `resendCountdown`; `forgetResetLink()` drops both), `doResetPassword`, `doVerifyEmail`, `doTwoFactorChallenge`, `logout` |
 | `MagicStarterGuestAuthController` | `doGuestLogin` (navigates home), `openGuestSession()` (answers whether a session exists, navigates nowhere, keeps a session already held) |
 | `MagicStarterOtpController` | Send and verify a phone one-time code |
 | `MagicStarterHandoffController` | Trading a handoff code for a session |

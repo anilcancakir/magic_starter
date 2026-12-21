@@ -70,12 +70,41 @@ The login flow has three possible outcomes:
 
 1. **Success**: the controller hands the body to `CompletesSignIn.completeSignIn()`, the one path every token takes (password, social, two-factor challenge, OTP and guest): it extracts `token` and `user` from the nested `data` key, calls `Auth.login()`, shows the `social.deletion_cancelled` toast when `data.deletion_cancelled` is `true` (a sign-in during the grace period of a scheduled account deletion cancels it), sets success state, and calls `navigateHome()`. That is the intended url a bounced deep link recorded, read once through `MagicRouter.pullIntendedUrl()`, and `MagicStarterConfig.homeRoute()` only as the fallback when nothing was recorded or the recorded value is not an in-app path. An intent belongs to the session that asked for it: `MagicStarterServiceProvider` listens to `Auth.stateNotifier` and discards it whenever the state goes to signed-out, so it never reaches the next person on the device. That covers the sign-out a user asks for, the account deletion, and the one the app performs on its own when a token refresh fails, since all three go through the same notifier. No host wiring is needed; the provider boots in every starter app.
 2. **Two-factor required**: the controller detects the challenge flag and navigates to `MagicStarterConfig.twoFactorChallengeRoute()` with the encrypted token as a query parameter. No login occurs yet.
-3. **Failure**: `handleApiError()` sets the error state with a localised fallback message.
+3. **Failure**: `handleApiError()` sets the error state with a localised fallback message, and `lastLoginFailure` names the kind (see below).
 
 > [!IMPORTANT]
 > Two-factor detection checks **both** `response['two_factor']` and `response['data']['two_factor']`. Some backends nest the flag differently, and the controller handles both variants.
 
 A `_isSubmitting` guard prevents double-submit: concurrent calls to `doLogin()` are silently discarded.
+
+A host that overrides the `auth.login` view reads why a sign-in failed from `MagicStarterAuthController.lastLoginFailure`, a `MagicStarterLoginFailure?`. It is `null` until an attempt fails and is cleared when the next attempt starts, so a successful sign-in leaves it `null`; it is set before the error state notifies, so a listener that sees the error sees its kind. A call dropped by the double-submit guard changes nothing.
+
+| Value | When |
+|:------|:-----|
+| `credentials` | The server answered 401: the email or password did not match |
+| `validation` | The server answered 422, or the password was empty, or neither an email nor a phone was given (both before any request) |
+| `throttled` | The server answered 429 |
+| `server` | Any other non-2xx status (5xx, 403, 404 ...), or a 2xx the client cannot sign in with |
+| `timeout` | The request timed out |
+| `network` | The device could not reach the server |
+| `unexpected` | Any other failure thrown while signing in |
+
+```dart
+final controller = MagicStarterAuthController.instance;
+
+await controller.doLogin(email: email, password: password);
+
+switch (controller.lastLoginFailure) {
+  case null:
+    break;
+  case MagicStarterLoginFailure.credentials:
+    // The email or password did not match: say so under the password field.
+    passwordError = trans('auth.login_failed');
+  default:
+    // A server, throttling or device failure says nothing about the password.
+    showBanner(controller.firstError);
+}
+```
 
 The login, register, forgot-password and reset-password views hint their fields (`username`/`email`, `password`, `newPassword`, `telephoneNumber`) so a password manager or the OS keychain can fill them. The login, register and reset-password forms sit in an `AutofillGroup` that cancels on dispose, and the login and register forms stay mounted while the request is in flight; the context is committed (`TextInput.finishAutofillContext(shouldSave: true)`) only after an email and password sign-in or a registration has logged a session in and is about to navigate (`completeSignIn(saveCredentials: true)`), so a failed attempt, a provider or one-time-code sign-in, and a background guest session are never offered for saving.
 
@@ -504,7 +533,7 @@ Authentication features are controlled by these configuration toggles. All defau
 
 | Controller | Singleton | Key Methods |
 |-----------|----------|-------------|
-| `MagicStarterAuthController` | `.instance` | `doLogin()`, `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
+| `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
 | `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `step`, `phoneNumber` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |

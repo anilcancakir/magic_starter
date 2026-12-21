@@ -14,6 +14,33 @@ import '../../contracts/magic_starter_social_auth.dart';
 import '../../facades/magic_starter.dart';
 import '../../support/social_failure_message.dart';
 
+/// Why a [MagicStarterAuthController.doLogin] attempt failed, for a host view
+/// that words the failure itself.
+enum MagicStarterLoginFailure {
+  /// The server refused the email or password (status 401).
+  credentials,
+
+  /// The input was refused: status 422, an empty password or neither an email
+  /// nor a phone, the last two before any request leaves the device.
+  validation,
+
+  /// Too many attempts (status 429).
+  throttled,
+
+  /// The server failed or refused for another reason (5xx, 403, 404 ...), or
+  /// answered 2xx with a body the client cannot sign in with.
+  server,
+
+  /// The request timed out.
+  timeout,
+
+  /// The device could not reach the server.
+  network,
+
+  /// Any other failure thrown while signing in.
+  unexpected,
+}
+
 /// Auth controller for Magic Starter plugin.
 ///
 /// Supports 3 identity modes for login and registration:
@@ -33,6 +60,7 @@ class MagicStarterAuthController extends MagicController
   bool _isSubmitting = false;
   int _socialAttempt = 0;
   String? _pendingSocialProvider;
+  MagicStarterLoginFailure? _lastLoginFailure;
   String? _resetLinkEmail;
   final ValueNotifier<int> _resendCountdown = ValueNotifier<int>(0);
   Timer? _resendTicker;
@@ -46,6 +74,13 @@ class MagicStarterAuthController extends MagicController
   /// Drives the busy state of the social buttons; the controller's own state
   /// stays empty meanwhile so the form is not replaced by a spinner.
   String? get pendingSocialProvider => _pendingSocialProvider;
+
+  /// Why the last [doLogin] attempt failed, or `null` when it did not.
+  ///
+  /// Cleared when an attempt starts and set before the error state notifies,
+  /// so a listener that sees the error sees its kind. A call dropped by the
+  /// double-submit guard changes nothing.
+  MagicStarterLoginFailure? get lastLoginFailure => _lastLoginFailure;
 
   /// Render login view via registry key.
   Widget login() => MagicStarter.view.make('auth.login');
@@ -84,8 +119,11 @@ class MagicStarterAuthController extends MagicController
   }) async {
     if (_isSubmitting) return;
 
+    _lastLoginFailure = null;
+
     // Input validation
     if (password.isEmpty) {
+      _lastLoginFailure = MagicStarterLoginFailure.validation;
       setError(trans('validation.required', {'attribute': 'password'}));
       return;
     }
@@ -94,6 +132,7 @@ class MagicStarterAuthController extends MagicController
     final hasPhone = phone?.isNotEmpty ?? false;
 
     if (!hasEmail && !hasPhone) {
+      _lastLoginFailure = MagicStarterLoginFailure.validation;
       setError(trans('auth.login_failed'));
       return;
     }
@@ -114,6 +153,7 @@ class MagicStarterAuthController extends MagicController
       final response = await Http.post('/auth/login', data: payload);
 
       if (!response.successful) {
+        _lastLoginFailure = _loginFailureForStatus(response.statusCode);
         handleApiError(response, fallback: trans('auth.login_failed'));
         return;
       }
@@ -123,6 +163,7 @@ class MagicStarterAuthController extends MagicController
         response.data as Map<String, dynamic>?,
         saveCredentials: true,
       )) {
+        _lastLoginFailure = MagicStarterLoginFailure.server;
         setError(trans('auth.invalid_response'));
         return;
       }
@@ -132,19 +173,32 @@ class MagicStarterAuthController extends MagicController
       Log.error(
         '[MagicStarterAuthController.doLogin] Timeout: $e\n$stackTrace',
       );
+      _lastLoginFailure = MagicStarterLoginFailure.timeout;
       setError(trans('errors.network_timeout'));
     } on SocketException catch (e, stackTrace) {
       Log.error(
         '[MagicStarterAuthController.doLogin] Network error: $e\n$stackTrace',
       );
+      _lastLoginFailure = MagicStarterLoginFailure.network;
       setError(trans('errors.network_error'));
     } catch (e, stackTrace) {
       Log.error('[MagicStarterAuthController.doLogin] $e\n$stackTrace');
+      _lastLoginFailure = MagicStarterLoginFailure.unexpected;
       setError(trans('errors.unexpected'));
     } finally {
       _isSubmitting = false;
     }
   }
+
+  /// Read from the status because [handleApiError] hides it, and a 422 with
+  /// no message ends as an empty state rather than an error.
+  static MagicStarterLoginFailure _loginFailureForStatus(int statusCode) =>
+      switch (statusCode) {
+        401 => MagicStarterLoginFailure.credentials,
+        422 => MagicStarterLoginFailure.validation,
+        429 => MagicStarterLoginFailure.throttled,
+        _ => MagicStarterLoginFailure.server,
+      };
 
   /// Signs in with [provider] through the registered social login bridge.
   ///
