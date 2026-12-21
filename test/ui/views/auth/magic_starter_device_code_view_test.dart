@@ -923,8 +923,18 @@ void main() {
           find.ancestor(of: labelled(key), matching: find.byType(MSButton)),
         );
 
-    PrettyQrView qrOf(WidgetTester tester) =>
-        tester.widget<PrettyQrView>(find.byType(PrettyQrView));
+    // The QR image is protected on the widget; its diagnostics carry it.
+    int levelOf(WidgetTester tester) =>
+        (tester
+                    .widget<PrettyQrView>(find.byType(PrettyQrView))
+                    .toDiagnosticsNode()
+                    .getProperties()
+                    .firstWhere(
+                      (DiagnosticsNode node) => node.name == 'qrImage',
+                    )
+                    .value!
+                as QrImage)
+            .errorCorrectLevel;
 
     MagicResponse approval() => Http.response({
       'data': {
@@ -940,7 +950,7 @@ void main() {
 
       await mount(tester);
 
-      expect(qrOf(tester).qrImage.errorCorrectLevel, QrErrorCorrectLevel.M);
+      expect(levelOf(tester), QrErrorCorrectLevel.M);
       expect(find.byType(WIcon), findsOneWidget);
     });
 
@@ -957,7 +967,7 @@ void main() {
 
       await mount(tester);
 
-      expect(qrOf(tester).qrImage.errorCorrectLevel, QrErrorCorrectLevel.H);
+      expect(levelOf(tester), QrErrorCorrectLevel.H);
       final Finder mark = find.descendant(
         of: box('qr-mark'),
         matching: find.byWidgetPredicate(
