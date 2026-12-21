@@ -854,6 +854,58 @@ void main() {
         );
       }
     });
+
+    test(
+      'an intent size class lands after the size class of its pair only',
+      () {
+        final recipe = buildButtonRecipe(
+          const MagicStarterButtonTheme(
+            mdClassName: 'md-class',
+            intentSizeClassNames: {
+              ButtonIntent.ghost: {ButtonSize.md: 'ghost-md-class'},
+            },
+          ),
+        );
+
+        expect(
+          recipe(
+            variants: {
+              kButtonIntentAxis: ButtonIntent.ghost.name,
+              kButtonSizeAxis: ButtonSize.md.name,
+            },
+          ),
+          endsWith('md-class ghost-md-class'),
+        );
+        for (final intent in ButtonIntent.values) {
+          for (final size in ButtonSize.values) {
+            if (intent == ButtonIntent.ghost && size == ButtonSize.md) continue;
+
+            expect(
+              recipe(
+                variants: {
+                  kButtonIntentAxis: intent.name,
+                  kButtonSizeAxis: size.name,
+                },
+              ),
+              isNot(contains('ghost-md-class')),
+            );
+          }
+        }
+      },
+    );
+
+    test('an empty intent size class adds no token and no double space', () {
+      final cls = buildButtonRecipe(
+        const MagicStarterButtonTheme(
+          intentSizeClassNames: {
+            ButtonIntent.secondary: {ButtonSize.md: ''},
+          },
+        ),
+      )(variants: {kButtonIntentAxis: 'secondary', kButtonSizeAxis: 'md'});
+
+      expect(cls, endsWith('px-4 py-2 text-sm'));
+      expect(cls, isNot(contains('  ')));
+    });
   });
 
   group('button default theme', () {
@@ -1023,6 +1075,122 @@ void main() {
       );
 
       expect(paintedDecoration(tester).borderRadius, BorderRadius.circular(8));
+    });
+  });
+
+  group('button intent size classes', () {
+    // A 22 px label line in 14 px of padding each side: the 50 px standard of
+    // anilcancakir/magic_starter#330 and #332.
+    const fiftyPixels = 'px-6 py-[14px] text-[17px] leading-[22px]';
+
+    for (final size in [ButtonSize.md, ButtonSize.lg]) {
+      testWidgets('a secondary ${size.name} with a 1.5 px border matches the '
+          'primary height once its padding gives the border back', (
+        tester,
+      ) async {
+        MagicStarter.useButtonTheme(
+          MagicStarter.buttonTheme.copyWith(
+            mdClassName: fiftyPixels,
+            lgClassName: fiftyPixels,
+            secondaryBorderClassName: 'border-[1.5px] border-color-border',
+            intentSizeClassNames: {
+              ButtonIntent.secondary: {
+                ButtonSize.md: 'py-[12.5px]',
+                ButtonSize.lg: 'py-[12.5px]',
+              },
+            },
+          ),
+        );
+
+        await pumpAt(tester, desktop, labelled(size));
+        final primary = tester.getSize(find.byType(MSButton)).height;
+        await pumpAt(
+          tester,
+          desktop,
+          labelled(size, intent: ButtonIntent.secondary),
+        );
+
+        expect(primary, 50);
+        expect(tester.getSize(find.byType(MSButton)).height, 50);
+        expect(paintedDecoration(tester).border, isNotNull);
+      });
+
+      testWidgets(
+        'a ghost ${size.name} takes its own padding and type over the '
+        'size it shares with the other intents',
+        (tester) async {
+          MagicStarter.useButtonTheme(
+            MagicStarter.buttonTheme.copyWith(
+              mdClassName: fiftyPixels,
+              lgClassName: fiftyPixels,
+              intentSizeClassNames: {
+                ButtonIntent.ghost: {
+                  ButtonSize.md:
+                      'px-4 py-3 text-[15px] leading-[20px] min-h-11',
+                  ButtonSize.lg:
+                      'px-4 py-3 text-[15px] leading-[20px] min-h-11',
+                },
+              },
+            ),
+          );
+
+          await pumpAt(
+            tester,
+            desktop,
+            labelled(size, intent: ButtonIntent.ghost),
+          );
+          final label = tester.renderObject<RenderParagraph>(find.text('Save'));
+
+          expect(tester.getSize(find.byType(MSButton)).height, 44);
+          expect(label.text.style?.fontSize, 15);
+          expect(
+            tester.getTopLeft(find.text('Save')).dx -
+                tester.getTopLeft(find.byType(WButton)).dx,
+            16,
+          );
+        },
+      );
+    }
+
+    testWidgets('a ghost on a minimum height still grows with a larger text '
+        'scale', (tester) async {
+      MagicStarter.useButtonTheme(
+        const MagicStarterButtonTheme(
+          intentSizeClassNames: {
+            ButtonIntent.ghost: {
+              ButtonSize.md: 'px-4 py-3 text-[15px] leading-[20px] min-h-11',
+            },
+          },
+        ),
+      );
+
+      await pumpAt(
+        tester,
+        desktop,
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: labelled(ButtonSize.md, intent: ButtonIntent.ghost),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(MSButton)).height, greaterThan(44));
+    });
+
+    testWidgets('a pair the host does not name keeps the size it shares', (
+      tester,
+    ) async {
+      MagicStarter.useButtonTheme(
+        const MagicStarterButtonTheme(
+          mdClassName: fiftyPixels,
+          intentSizeClassNames: {
+            ButtonIntent.ghost: {ButtonSize.md: 'py-3 min-h-11'},
+          },
+        ),
+      );
+
+      await pumpAt(tester, desktop, labelled(ButtonSize.md));
+
+      expect(tester.getSize(find.byType(MSButton)).height, 50);
     });
   });
 

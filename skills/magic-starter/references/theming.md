@@ -14,7 +14,7 @@ The screens, layouts and `MS` components read className strings from sub-themes 
 | `usePageHeaderTheme` | `MagicStarterPageHeaderTheme` | `MSPageHeader` container, title, subtitle; `inlineActions`, `largeTitle` |
 | `useLayoutTheme` | `MagicStarterLayoutTheme` | Sidebar, header, drawer, content; `sidebarWidth` (256), `navigationBreakpoint` (`'lg'`), `sidebarExpandedBreakpoint` (`'lg'`), `sidebarCompactWidth` (80) |
 | `useDropdownTheme` | `MagicStarterDropdownTheme` | The team switcher and user menu panels; keep a border in `panelClassName` (`border border-transparent` at least), or Wind clips the shadow |
-| `useButtonTheme` | `MagicStarterButtonTheme` | `MSButton` shape (`shapeClassName`), the `sm`, `md`, `lg` sizes, the secondary border |
+| `useButtonTheme` | `MagicStarterButtonTheme` | `MSButton` shape (`shapeClassName`), the `sm`, `md`, `lg` sizes, the secondary border, the ghost intent, per intent and size classes (`intentSizeClassNames`) |
 | `useFieldTheme` | `MagicStarterFieldTheme` | The padding, minimum height and type of `MSInput`, `MSSelect`, `MSCombobox`, `MagicStarterTimezoneSelect` and `MSSegmentedControl` |
 
 `useTheme(MagicStarterTheme(...))` sets all of them; `MagicStarterTheme` has `copyWith` for every sub-theme. `useWindTheme(WindThemeData)` is not a `useTheme` call: it derives a theme through `MagicStarterTheme.fromWind(theme)` and merges it onto the fields the host has not set (`manager.applyWindTheme`). A field is the host's when it differs from its sub-theme's default and from what the previous `useWindTheme()` derived; those are kept. The derivation reads the palette's semantic roles (`bg-surface`, `bg-surface-container`, `text-fg`, `text-fg-muted`, `bg-primary`, `text-on-primary`, `border-color-border`, `bg-destructive`, ...), keeps the shipped default for a role the palette does not define, and derives nothing for the button and field themes, so they keep what you set and otherwise stay at their defaults.
@@ -34,6 +34,7 @@ Call them from a provider's `boot()`, before the shell first paints.
 - A text input paints its border inside its padding and a select trigger adds it, so one `py-*` cannot make both the same height. The auth, profile and settings forms use `WFormInput` on `formTheme.inputClassName`, outside the field theme.
 - `secondaryBorderClassName: ''` drops the secondary border; `border-0` still paints a hairline.
 - `ghostClassName` replaces the whole `ButtonIntent.ghost` intent (fill, label colour, edge, hover), so a frosted ghost is one theme field, not a className on every button.
+- The size classes are shared by every intent and emitted after it, so a ghost or secondary string cannot change a size's padding or label. `intentSizeClassNames` (`Map<ButtonIntent, Map<ButtonSize, String>>`, `{}` by default) adds classes for one intent at one size after that size: with `mdClassName: 'px-6 py-[14px] ...'` and `secondaryBorderClassName: 'border-[1.5px] ...'`, `{ButtonIntent.secondary: {ButtonSize.md: 'py-[12.5px]'}}` gives the border back in the padding, `{ButtonIntent.ghost: {ButtonSize.md: 'px-4 py-3 text-[15px] leading-5 min-h-11'}}` gives the ghost its own size. Use `min-h-*`, not `h-*`, so a larger text scale still grows the button.
 - The dialogs and the team invite button draw raw `WButton`s on the modal theme and ignore the button theme.
 
 ## Modal presentation

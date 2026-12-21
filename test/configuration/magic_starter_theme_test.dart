@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:material_ui/material_ui.dart' show Icons, MaterialColor;
 import 'package:magic_starter/src/configuration/magic_starter_theme.dart';
+import 'package:magic_starter/src/ui/components/button/button.recipe.dart'
+    show ButtonIntent, ButtonSize;
 import 'package:magic_starter/src/ui/theme/magic_starter_tokens.dart';
 
 void main() {
@@ -1337,6 +1339,7 @@ void main() {
                   false,
                   _changedBuilder,
                   Icons.mail_outline,
+                  _changedIntentSizes,
                 ]),
                 reason: f.name,
               );
@@ -2147,6 +2150,11 @@ void main() {
             (t) => t.ghostClassName,
             (t) => t.copyWith(ghostClassName: 'changed'),
           ),
+          field(
+            'intentSizeClassNames',
+            (t) => t.intentSizeClassNames,
+            (t) => t.copyWith(intentSizeClassNames: _changedIntentSizes),
+          ),
         ],
         original: const MagicStarterButtonTheme(
           shapeClassName: 'button-shape',
@@ -2155,6 +2163,9 @@ void main() {
           lgClassName: 'button-lg',
           secondaryBorderClassName: 'button-border',
           ghostClassName: 'button-ghost',
+          intentSizeClassNames: {
+            ButtonIntent.ghost: {ButtonSize.md: 'button-ghost-md'},
+          },
         ),
         defaults: const MagicStarterButtonTheme(),
         copy: (t) => t.copyWith(),
@@ -2493,6 +2504,10 @@ Widget _brandBuilder(BuildContext context) => const SizedBox();
 Widget _compactBrandBuilder(BuildContext context) => const SizedBox();
 
 Widget _changedBuilder(BuildContext context) => const SizedBox();
+
+const _changedIntentSizes = {
+  ButtonIntent.primary: {ButtonSize.sm: 'changed'},
+};
 
 /// One field of a theme under test: how to read it, and how to set it through
 /// `copyWith` to a value no distinct test theme uses.
