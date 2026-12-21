@@ -187,9 +187,12 @@ void main() {
       wrap(const MSSettingsNavRow(title: 'Profile', to: '/settings/profile')),
     );
 
+    // The box that paints a ring: Wind may hold an empty one while unfocused.
     final Finder ring = find.byWidgetPredicate(
       (Widget w) =>
-          w is DecoratedBox && w.position == DecorationPosition.foreground,
+          w is DecoratedBox &&
+          w.position == DecorationPosition.foreground &&
+          (w.decoration as BoxDecoration).border != null,
     );
     expect(ring, findsNothing);
 
@@ -507,7 +510,9 @@ void main() {
               matching: find.byType(DecoratedBox),
             ),
           )
-          .first;
+          .firstWhere(
+            (DecoratedBox box) => box.position == DecorationPosition.background,
+          );
       return (box.decoration as BoxDecoration).color;
     }
 

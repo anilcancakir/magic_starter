@@ -77,9 +77,13 @@ void main() {
         wrap(MSSettingsRow(title: 'Language', onTap: () {})),
       );
 
+      // The box that paints a ring: Wind may hold an empty one while
+      // unfocused.
       final Finder ring = find.byWidgetPredicate(
         (Widget w) =>
-            w is DecoratedBox && w.position == DecorationPosition.foreground,
+            w is DecoratedBox &&
+            w.position == DecorationPosition.foreground &&
+            (w.decoration as BoxDecoration).border != null,
       );
       expect(ring, findsNothing);
 
