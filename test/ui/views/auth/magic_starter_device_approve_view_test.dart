@@ -925,6 +925,35 @@ void main() {
       expect(find.byType(MSAvatar), findsOneWidget);
     });
 
+    testWidgets('wraps a long approver email beside the avatar', (
+      tester,
+    ) async {
+      const String email =
+          'a.very.long.address.for.someone@an-equally-long-domain.example.com';
+      Auth.fake(
+        user: MagicStarter.createUser({
+          'id': 'user-ada',
+          'name': 'Ada',
+          'email': email,
+          'has_password': true,
+        }),
+      );
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(showApproverIdentity: true),
+      );
+      arrange();
+      await visit(tester);
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(find.text(email)).right, lessThanOrEqualTo(390));
+      expect(
+        tester.getRect(find.text('Ada')).left,
+        greaterThan(tester.getRect(find.byType(MSAvatar)).right),
+      );
+    });
+
     testWidgets('names nobody by default', (tester) async {
       arrange();
       await visit(tester, {'code': _code});

@@ -349,8 +349,10 @@ class _MagicStarterDeviceCodeViewState
     final String? email = controller.signedInEmail;
     final IconData? mark = theme.doneMarkIcon;
     final Widget account = WDiv(
+      // Beside the avatar the account takes the rest of the row, so a long
+      // email wraps there instead of running past the card.
       className: theme.showSignedInAvatar
-          ? 'flex flex-col items-start gap-1'
+          ? 'flex-1 flex flex-col items-start gap-1'
           : 'flex flex-col items-center gap-1',
       children: [
         if (name != null && name.isNotEmpty)
@@ -372,9 +374,7 @@ class _MagicStarterDeviceCodeViewState
       onPressed: controller.continueSignIn,
       autofocus: true,
       size: ButtonSize.lg,
-      className: _withActionClass(
-        MagicStarter.formTheme.primaryButtonClassName,
-      ),
+      className: _withFillClass(MagicStarter.formTheme.primaryButtonClassName),
       child: WText(
         trans('magic_starter.device_code.continue_button'),
         className: 'text-center',
@@ -447,13 +447,12 @@ class _MagicStarterDeviceCodeViewState
   Widget _buildAlternatives(MagicStarterDeviceTheme theme) {
     final bool row = theme.actionLayout == MagicStarterDeviceActionLayout.row;
     final bool fill = theme.actionButtonFill;
-    final String width = fill ? 'w-full' : '';
     final List<Widget> actions = [
       MSButton(
         onPressed: controller.useEmail,
         intent: theme.actionButtonIntent,
         size: ButtonSize.lg,
-        className: _withActionClass(width),
+        className: _withFillClass('w-full'),
         child: WText(
           trans('magic_starter.device_code.email_button'),
           className: 'text-center',
@@ -465,7 +464,7 @@ class _MagicStarterDeviceCodeViewState
           onPressed: controller.start,
           intent: theme.actionButtonIntent,
           size: ButtonSize.lg,
-          className: _withActionClass(width),
+          className: _withFillClass('w-full'),
           child: WText(
             trans('magic_starter.device_code.new_code_button'),
             className: 'text-center',
@@ -476,7 +475,7 @@ class _MagicStarterDeviceCodeViewState
           onPressed: MagicStarterGuestAuthController.instance.doGuestLogin,
           intent: theme.actionButtonIntent,
           size: ButtonSize.md,
-          className: _withActionClass(
+          className: _withFillClass(
             MagicStarter.authTheme.guestButtonClassName,
           ),
           child: WText(
@@ -507,6 +506,24 @@ class _MagicStarterDeviceCodeViewState
   /// itself when the theme sets none.
   String _withActionClass(String base) {
     return '$base ${MagicStarter.deviceTheme.actionButtonClassName}'.trim();
+  }
+
+  /// [_withActionClass] for an action that fills its width only while
+  /// `actionButtonFill` is on: off, a bare `w-full` token in [base] (the stock
+  /// Continue and guest classNames carry one) is dropped before the action
+  /// className is appended, so the button takes its own width or the host's.
+  /// A prefixed token (`md:w-full`) or another width (`max-w-full`) stays.
+  String _withFillClass(String base) {
+    if (MagicStarter.deviceTheme.actionButtonFill) {
+      return _withActionClass(base);
+    }
+
+    return _withActionClass(
+      base
+          .split(RegExp(r'\s+'))
+          .where((String token) => token.isNotEmpty && token != 'w-full')
+          .join(' '),
+    );
   }
 
   /// [seconds] as `m:ss`.

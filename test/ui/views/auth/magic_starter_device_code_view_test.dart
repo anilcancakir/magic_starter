@@ -1045,10 +1045,23 @@ void main() {
       }
     });
 
+    double widthOf(WidgetTester tester, String key) => tester
+        .getSize(
+          find.ancestor(of: labelled(key), matching: find.byType(MSButton)),
+        )
+        .width;
+
+    /// The nearest box with [className] around the button labelled [key].
+    double columnOf(WidgetTester tester, String key, String className) => tester
+        .getSize(
+          find.ancestor(of: labelled(key), matching: box(className)).first,
+        )
+        .width;
+
     testWidgets('leaves each action at its own width in a row', (tester) async {
+      Config.set('magic_starter.features.guest_auth', true);
       MagicStarter.useDeviceTheme(
         const MagicStarterDeviceTheme(
-          showNewCodeWhileWaiting: true,
           actionLayout: MagicStarterDeviceActionLayout.row,
           actionButtonFill: false,
         ),
@@ -1063,18 +1076,24 @@ void main() {
         '',
       );
       expect(find.ancestor(of: email, matching: box('flex-1')), findsNothing);
-      expect(
-        tester
-            .getSize(find.ancestor(of: email, matching: find.byType(MSButton)))
-            .width,
-        lessThan(800 / 2),
-      );
+      const String row = 'w-full flex flex-row items-center gap-3';
+      for (final String key in [
+        'magic_starter.device_code.email_button',
+        'magic_starter.auth.continue_as_guest',
+      ]) {
+        expect(
+          widthOf(tester, key),
+          lessThan(columnOf(tester, key, row) / 2),
+          reason: key,
+        );
+      }
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('lines stacked actions at their own width up at the start', (
       tester,
     ) async {
+      Config.set('magic_starter.features.guest_auth', true);
       MagicStarter.useDeviceTheme(
         const MagicStarterDeviceTheme(
           actionButtonFill: false,
@@ -1089,10 +1108,43 @@ void main() {
         buttonOf(tester, 'magic_starter.device_code.email_button').className,
         'device-action',
       );
-      expect(box('w-full flex flex-col items-start gap-3'), findsOneWidget);
+      const String column = 'w-full flex flex-col items-start gap-3';
+      expect(box(column), findsOneWidget);
+      final String guest = buttonOf(
+        tester,
+        'magic_starter.auth.continue_as_guest',
+      ).className!;
+      expect(guest.split(RegExp(r'\s+')), isNot(contains('w-full')));
+      expect(guest, endsWith('device-action'));
+      for (final String key in [
+        'magic_starter.device_code.email_button',
+        'magic_starter.auth.continue_as_guest',
+      ]) {
+        expect(
+          widthOf(tester, key),
+          lessThan(columnOf(tester, key, column) / 2),
+          reason: key,
+        );
+      }
     });
 
-    testWidgets('leaves Continue at its own width', (tester) async {
+    testWidgets('lets Continue fill its column by default', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      arrange(poll: approval());
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      const String key = 'magic_starter.device_code.continue_button';
+      expect(
+        widthOf(tester, key),
+        columnOf(tester, key, 'w-full flex flex-col items-center gap-4'),
+      );
+    });
+
+    testWidgets('leaves Continue at its own width, which a host width sets', (
+      tester,
+    ) async {
       Config.set('magic_starter.features.device_code_signed_in', true);
       MagicStarter.useDeviceTheme(
         const MagicStarterDeviceTheme(actionButtonFill: false),
@@ -1102,13 +1154,33 @@ void main() {
       await mount(tester);
       await tester.pump(const Duration(seconds: 5));
 
+      const String key = 'magic_starter.device_code.continue_button';
       expect(
         find.ancestor(
-          of: labelled('magic_starter.device_code.continue_button'),
+          of: labelled(key),
           matching: box('w-full flex flex-col items-stretch'),
         ),
         findsNothing,
       );
+      expect(
+        widthOf(tester, key),
+        lessThan(
+          columnOf(tester, key, 'w-full flex flex-col items-center gap-4') / 2,
+        ),
+      );
+
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          actionButtonFill: false,
+          actionButtonClassName: 'w-[300px]',
+        ),
+      );
+      await tester.pumpWidget(const SizedBox());
+      arrange(poll: approval());
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(widthOf(tester, key), 300);
     });
 
     testWidgets('sets the gap beside the QR code and the width of the text '
@@ -1229,6 +1301,41 @@ void main() {
         avatar.fallback,
         isA<WText>().having((WText text) => text.data, 'initial', 'A'),
       );
+    });
+
+    testWidgets('wraps a long email beside the avatar on a phone, and keeps a '
+        'short name next to it', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showSignedInAvatar: true,
+          signedInClassName: 'w-full flex flex-col items-start gap-4',
+        ),
+      );
+      const String email =
+          'a.very.long.address.for.someone@an-equally-long-domain.example.com';
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {'id': 'user-ada', 'name': 'Ada', 'email': email},
+          },
+        }),
+      );
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(tester.takeException(), isNull);
+      final Rect avatar = tester.getRect(find.byType(MSAvatar));
+      final Rect name = tester.getRect(find.text('Ada'));
+      expect(tester.getRect(find.text(email)).right, lessThanOrEqualTo(390));
+      expect(name.left - avatar.right, moreOrLessEquals(16));
+      expect(name.top, lessThan(avatar.bottom));
     });
 
     testWidgets('aligns the signed-in state and draws the avatar beside the '
