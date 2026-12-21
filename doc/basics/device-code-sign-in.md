@@ -115,7 +115,7 @@ A wrong proof is a `422` with field errors: the dialog stays open and shows the 
 <a name="theming-the-screens"></a>
 ## Theming the Screens
 
-`MagicStarter.useDeviceTheme(MagicStarterDeviceTheme(...))` styles and arranges both screens. A theme that sets nothing draws them as described above. Every className field is nullable: null keeps the screen's own className, which tightens on a window under 800 high and falls back to the shipped pair when the Wind theme has no `text-fg` alias, and a string replaces it whole, so size per device with variants (`tv:text-[64px]`).
+`MagicStarter.useDeviceTheme(MagicStarterDeviceTheme(...))` styles and arranges both screens. A theme that sets nothing draws them as described above. Every className field but one is nullable: null keeps the screen's own className, which tightens on a window under 800 high and falls back to the shipped pair when the Wind theme has no `text-fg` alias, and a string replaces it whole, so size per device with variants (`tv:text-[64px]`). The exception is `actionButtonClassName`, a plain `String` that defaults to `''` and is appended to each button's own className instead of replacing it.
 
 ```dart
 MagicStarter.useDeviceTheme(
@@ -167,7 +167,7 @@ The approval screen:
 | `factsClassName` | The box around the facts; a ground and padding draw it as a tile. |
 | `factLabelClassName`, `factValueClassName`, `factDetailClassName` | The "reported by the device" marker, the device, and the lines under it (the name it gave, both countries, how long ago). |
 | `approveButtonIntent` | The intent of Approve, `ButtonIntent.secondary` by default like Deny; Deny and the lookup keep the secondary intent. |
-| `actionButtonClassName` | Classes appended to Approve, Deny and the lookup, and to every action of the code screen (email, new code, guest, Continue), so a host sizes the labels per device (`'tv:text-xl'`). `''` by default, which appends nothing. |
+| `actionButtonClassName` | Classes appended to every action button of both screens: email, new code (while waiting and after a denied, expired or failed code), guest and Continue on the code screen; the lookup, Approve, Deny and Close on the approval screen. A host uses it so a host sizes the labels per device (`'tv:text-xl'`). `''` by default, which appends nothing. |
 | `noticeIcon`, `noticeIconClassName` | A glyph before each warning, inside `MagicStarterAuthTheme.errorBannerClassName`; it takes the banner's text colour unless the className names one. |
 | `approveDoneTextClassName` | The approved and denied sentences. |
 

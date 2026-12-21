@@ -1361,6 +1361,41 @@ void main() {
       );
     });
 
+    testWidgets('appends its action className to the lookup of the entering '
+        'state and to Close', (tester) async {
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(actionButtonClassName: 'device-action'),
+      );
+      arrange();
+      await visit(tester);
+
+      final String primary = MagicStarter.formTheme.primaryButtonClassName;
+      expect(
+        tester
+            .widget<MSButton>(
+              button('magic_starter.device_approve.lookup_button'),
+            )
+            .className,
+        '$primary device-action',
+      );
+
+      await tester.enterText(find.byType(EditableText), _code);
+      await tester.pumpAndSettle();
+      await tester.tap(button('magic_starter.device_approve.lookup_button'));
+      await tester.pumpAndSettle();
+      await tester.tap(button('magic_starter.device_approve.deny_button'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<MSButton>(
+              button('magic_starter.device_approve.close_button'),
+            )
+            .className,
+        '$primary device-action',
+      );
+    });
+
     testWidgets('draws the notice icon beside each warning', (tester) async {
       MagicStarter.useDeviceTheme(
         const MagicStarterDeviceTheme(

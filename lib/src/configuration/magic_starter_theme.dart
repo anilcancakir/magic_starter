@@ -1523,10 +1523,10 @@ class MagicStarterAuthTheme {
   /// Defaults to `'flex flex-row gap-1'`.
   final String linkRowContentClassName;
 
-  /// The submit button of the register, forgot password and reset password
-  /// forms, handed to a `ButtonSize.lg` primary `MSButton` like
-  /// [MagicStarterFormTheme.primaryButtonClassName]. The sign-in form and the
-  /// other screens keep the form theme's button.
+  /// The submit button of the sign-in, register, forgot password and reset
+  /// password forms, handed to a `ButtonSize.lg` primary `MSButton` like
+  /// [MagicStarterFormTheme.primaryButtonClassName]. The other screens keep
+  /// the form theme's button.
   ///
   /// Null, the default, draws [MagicStarterFormTheme.primaryButtonClassName].
   /// A string replaces it whole. The button takes the width
@@ -1536,7 +1536,7 @@ class MagicStarterAuthTheme {
   /// stretch it.
   final String? submitButtonClassName;
 
-  /// The box around the submit button of the same three forms. Its
+  /// The box around the submit button of the same four forms. Its
   /// `items-*` sets the button's width: `items-stretch` fills the form,
   /// `tv:items-start` lets the button take its own width at the form edge on
   /// a television.
@@ -2507,10 +2507,10 @@ class MagicStarterDeviceTheme {
   final String? approveDoneTextClassName;
 
   /// Classes appended to the className of every action button of the code
-  /// screen (sign in with email, a new code, continue as guest, and Continue in
-  /// the signed-in state) and of the approval screen (Approve, Deny and the
-  /// lookup that replaces Approve). A host sizes a label per device here, as
-  /// `'tv:text-xl'`.
+  /// screen (sign in with email, a new code while waiting and after a denied,
+  /// expired or failed code, continue as guest, and Continue in the signed-in
+  /// state) and of the approval screen (the lookup, Approve, Deny and Close).
+  /// A host sizes a label per device here, as `'tv:text-xl'`.
   ///
   /// Each button keeps its own intent, size and base className.
   ///

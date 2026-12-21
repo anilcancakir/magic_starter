@@ -330,7 +330,9 @@ class _MagicStarterDeviceCodeViewState
         MSButton(
           onPressed: controller.start,
           size: ButtonSize.lg,
-          className: MagicStarter.formTheme.primaryButtonClassName,
+          className: _withActionClass(
+            MagicStarter.formTheme.primaryButtonClassName,
+          ),
           child: WText(
             trans('magic_starter.device_code.new_code_button'),
             className: 'text-center',
