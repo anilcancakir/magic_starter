@@ -308,6 +308,7 @@ class _MagicStarterOtpVerifyViewState
             const WSpacer(className: 'h-4'),
             WAnchor(
               onTap: _resendCode,
+              isDisabled: isLoading,
               // The ring goes on the row, not around the text: the text's
               // hover: reads the nearest anchor, and a wrapper of its own would
               // shrink the hover area from the row to the glyphs.

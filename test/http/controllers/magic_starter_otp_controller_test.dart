@@ -441,6 +441,54 @@ void main() {
       });
     }
 
+    test('sendOtp: a dropped send does not hold up the next one', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      final Future<void> dropped = controller.sendOtp(
+        email: 'ayse@example.com',
+      );
+      controller.resetToPhoneInput();
+
+      final Future<void> next = controller.sendOtp(phone: '+905301234567');
+      await dropped;
+      await next;
+
+      expect(controller.phoneNumber, '+905301234567');
+      expect(controller.step, OtpStep.codeInput);
+    });
+
+    test('verifyOtp: a refusal after forgetRecipient sets no error', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(email: 'ayse@example.com');
+      mockDriver.mockResponse(statusCode: 401, data: {'message': 'Invalid.'});
+
+      final Future<void> request = controller.verifyOtp(code: '123456');
+      controller.forgetRecipient();
+      await request;
+
+      expect(controller.isError, isFalse);
+    });
+
+    test('verifyOtp: a session answered after Back signs nobody in', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(email: 'ayse@example.com');
+      mockDriver.mockResponse(
+        statusCode: 200,
+        data: {
+          'data': {
+            'token': 'late',
+            'user': {'id': 1, 'name': 'Ayse'},
+          },
+        },
+      );
+
+      final Future<void> request = controller.verifyOtp(code: '123456');
+      controller.resetToPhoneInput();
+      await request;
+
+      expect(mockGuard.check(), isFalse);
+      expect(controller.email, 'ayse@example.com');
+    });
+
     test('forgetRecipient: the next person starts on step one', () async {
       mockDriver.mockResponse(statusCode: 200, data: {});
       await controller.sendOtp(email: 'ayse@example.com');

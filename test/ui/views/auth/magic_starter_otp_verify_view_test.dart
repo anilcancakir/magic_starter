@@ -55,6 +55,9 @@ void _channelTests() {
 
     /// Holds the send answers back until it completes.
     Future<void>? sendGate;
+
+    /// The same for the verify answers.
+    Future<void>? verifyGate;
     late int verifyStatus;
     late Map<String, dynamic> verifyBody;
     late Map<String, dynamic> sendBody;
@@ -74,11 +77,14 @@ void _channelTests() {
 
       sendStatus = 200;
       sendGate = null;
+      verifyGate = null;
       sendBody = {'message': 'Sent.'};
       verifyStatus = 401;
       verifyBody = {'message': 'The code is invalid.'};
       server = Http.fake((MagicRequest request) async {
         if (request.url != '/auth/otp/send') {
+          await verifyGate;
+
           return Http.response(verifyBody, verifyStatus);
         }
         await sendGate;
@@ -375,6 +381,25 @@ void _channelTests() {
       expect(requests('/auth/otp/send').last, {'phone': _number});
       expect(find.text('Wait before asking again.'), findsOneWidget);
       expect(typed(tester, 'Verification Code'), '123');
+    });
+
+    testWidgets('resend waits for the verification in flight', (tester) async {
+      enable(email: true);
+      await mount(tester);
+      await send(tester, _emailLabel, _address);
+      final Completer<void> verifying = Completer<void>();
+      verifyGate = verifying.future;
+      await tester.enterText(editable('Verification Code'), '123456');
+      await tester.tap(find.text('Verify Code'));
+      await tester.pump();
+
+      await tester.tap(find.text('Resend code'));
+      await tester.pump();
+      expect(typed(tester, 'Verification Code'), '123456');
+
+      verifying.complete();
+      await tester.pumpAndSettle();
+      expect(requests('/auth/otp/send'), hasLength(1));
     });
 
     testWidgets('leaving the screen forgets the address', (tester) async {
