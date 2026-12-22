@@ -586,6 +586,27 @@ void main() {
         expect(sendButton, findsOneWidget);
       });
 
+      testWidgets('the field stays while the action runs', (tester) async {
+        signInAs(_user(codeChannel: 'email'));
+        fakeBackend();
+        final answer = Completer<String?>();
+
+        await open(tester, onProof: (_) => answer.future);
+        await tester.tap(sendButton);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText), '123456');
+        await tester.tap(confirm);
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byType(WFormInput), findsOneWidget);
+        expect(sendButton, findsNothing);
+
+        answer.complete(null);
+        await tester.pumpAndSettle();
+        expect(closed, isTrue);
+      });
+
       testWidgets('resend asks for another code and empties the field', (
         tester,
       ) async {

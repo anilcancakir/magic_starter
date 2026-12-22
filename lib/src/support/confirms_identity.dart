@@ -15,7 +15,8 @@ import '../ui/widgets/magic_starter_step_up_dialog.dart';
 /// - A guest (`is_guest`, no password) passes with no dialog: `{}`.
 /// - Any other password-less account gets [MagicStarterStepUpDialog]: a
 ///   `{code}` when two-factor is on, or a `{confirmation_token}` from
-///   re-authenticating with a linked provider.
+///   re-authenticating with a linked provider or from a one-time code sent to
+///   the account's own address.
 ///
 /// Answers `null` when the user cancels. The proof is minted per call and
 /// never kept; a retry asks again, because a confirmation token is single

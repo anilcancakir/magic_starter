@@ -282,8 +282,8 @@ Exactly one of `code` or `recoveryCode` must be provided; the controller asserts
 Enabling 2FA is a multi-step process managed by `MagicStarterProfileController`:
 
 1. **Enable**: `doEnableTwoFactor(proof:)` calls `POST /two-factor-authentication`. Returns a map containing `secret`, `qr_url`, `qr_svg`, and `recovery_codes`.
-2. **Confirm**: `doConfirmTwoFactor(code:)` calls `POST /two-factor-authentication/confirm` with the TOTP code from the authenticator app.
-3. **Disable**: `doDisableTwoFactor(proof:)` uses Laravel method spoofing (`{'_method': 'DELETE'}`) via `Http.post()`.
+2. **Confirm**: `doConfirmTwoFactor(code:)` calls `POST /two-factor-authentication/confirm` with the TOTP code from the authenticator app. In a view of your own, call `Auth.restore()` once `MagicStarterTwoFactorModal.show` has answered `true`, so the next confirmation knows two-factor is on; earlier, the refreshed user remounts the app and takes the recovery codes off the screen.
+3. **Disable**: `doDisableTwoFactor(proof:)` uses Laravel method spoofing (`{'_method': 'DELETE'}`) via `Http.post()`, then restores the user.
 
 > [!NOTE]
 > The `isTwoFactorEnabled` getter reads `two_factor_enabled` from the authenticated user model. Use it to conditionally render the enable/disable UI.

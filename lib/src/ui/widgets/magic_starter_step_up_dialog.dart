@@ -190,12 +190,15 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
     }, fallback: 'magic_starter.otp.verify_error');
     if (response == null || !mounted) return;
 
-    // The code is spent whatever the action answers.
+    final data = response['data'] as Map<String, dynamic>;
+    final accepted = await _conclude({
+      _tokenProof: data[_tokenProof] as String,
+    });
+    if (accepted || !mounted) return;
+
+    // The refused token spent the code, so the next attempt needs a new one.
     _codeController.clear();
     setState(() => _identityCodeSent = false);
-
-    final data = response['data'] as Map<String, dynamic>;
-    await _conclude({_tokenProof: data[_tokenProof] as String});
   }
 
   /// Posts [data] with the dialog busy. Answers the response with the dialog
@@ -278,21 +281,24 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
   }
 
   /// Hands [proof] to [MagicStarterStepUpDialog.onProof] and closes on
-  /// success, or shows the refusal and stays open for a fresh proof.
-  Future<void> _conclude(Map<String, String> proof) async {
+  /// success, or shows the refusal and stays open for a fresh proof. Answers
+  /// whether the proof was taken.
+  Future<bool> _conclude(Map<String, String> proof) async {
     final error = await widget.onProof?.call(proof);
 
-    if (!mounted) return;
+    if (!mounted) return error == null;
 
     if (error != null) {
       setState(() {
         _isLoading = false;
         _errorMessage = error;
       });
-      return;
+      return false;
     }
 
     Navigator.of(context).pop(proof);
+
+    return true;
   }
 
   /// Whether Cancel works: not while a request is in flight, but yes while

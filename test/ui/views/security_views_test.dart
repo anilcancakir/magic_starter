@@ -352,6 +352,79 @@ void main() {
       expect(find.byType(MagicStarterPasswordConfirmDialog), findsOneWidget);
     });
 
+    for (final (String name, Widget view) in <(String, Widget)>[
+      ('security page', const MagicStarterTwoFactorView()),
+      (
+        'profile page',
+        const SingleChildScrollView(child: MagicStarterProfileSettingsView()),
+      ),
+    ]) {
+      testWidgets('enabling on the $name restores the user once the recovery '
+          'codes are left', (WidgetTester tester) async {
+        Config.set('magic_starter.features.sessions', false);
+        var restores = 0;
+        mockGuard.onRestore = () => restores++;
+        mockDriver.mockResponse(
+          statusCode: 200,
+          data: <String, dynamic>{
+            'data': <String, dynamic>{
+              'secret': 'S3CRET',
+              'recovery_codes': <String>['one', 'two'],
+            },
+          },
+        );
+        mockDriver.mockResponse(statusCode: 200);
+
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        // 1. Confirm the password.
+        await tester.pumpWidget(wrap(view));
+        await tester.pump();
+        final enable = find.text('profile.two_factor_enable');
+        await tester.ensureVisible(enable);
+        await tester.tap(enable);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(MagicStarterPasswordConfirmDialog),
+            matching: find.byType(EditableText),
+          ),
+          'secret-password',
+        );
+        await tester.tap(find.text('common.confirm'));
+        await tester.pumpAndSettle();
+
+        // 2. Confirm the authenticator. The recovery codes are still on
+        //    screen, and a restore can remount the app under them.
+        await tester.enterText(
+          // The secret above the field is selectable, so editable text too.
+          find.descendant(
+            of: find.descendant(
+              of: find.byType(MagicStarterTwoFactorModal),
+              matching: find.byType(WFormInput),
+            ),
+            matching: find.byType(EditableText),
+          ),
+          '123456',
+        );
+        await tester.tap(find.text('common.confirm'));
+        await tester.pumpAndSettle();
+        expect(find.text('one'), findsOneWidget);
+        expect(restores, 0);
+
+        // 3. Leave with the system back gesture rather than Done.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MagicStarterTwoFactorModal), findsNothing);
+        expect(restores, 1);
+        expect(find.text('profile.two_factor_disable'), findsOneWidget);
+      });
+    }
+
     testWidgets(
       'a password-less account is asked for a code, which the call carries',
       (WidgetTester tester) async {
