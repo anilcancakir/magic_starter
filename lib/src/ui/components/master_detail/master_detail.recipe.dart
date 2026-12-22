@@ -3,16 +3,20 @@ import 'package:magic/magic.dart';
 /// Returns the className of the split row [MSMasterDetail] renders from its
 /// breakpoint up.
 ///
-/// Inside a page scroll it is top-aligned, so a short detail does not stretch
-/// to the list's height. With [panesScroll] (a bounded height, each column
-/// scrolling on its own) it fills that height and stretches both columns to
-/// it. The page's section gap sits between the two columns either way.
+/// By default it is top-aligned, so a short detail does not stretch to the
+/// list's height. With [panesScroll] (`scrollPanes` in a bounded height, each
+/// column scrolling on its own) it fills that height and stretches both
+/// columns to it. The page's section gap sits between the two columns either
+/// way.
 /// [className] is the caller's override, appended last.
 String masterDetailSplitRecipe({bool panesScroll = false, String? className}) {
   return const WindRecipe(
-    base: 'w-full flex flex-row gap-6',
+    base: 'w-full flex flex-row',
     variants: {
-      'scroll': {'page': 'items-start', 'panes': 'h-full items-stretch'},
+      'scroll': {
+        'page': 'items-start gap-6',
+        'panes': 'h-full items-stretch gap-6',
+      },
     },
   )(variants: {'scroll': panesScroll ? 'panes' : 'page'}, className: className);
 }
@@ -49,14 +53,14 @@ String masterDetailDetailColumnRecipe({
 }
 
 /// Returns the className of the one column [MSMasterDetail] shows below its
-/// breakpoint when it is given a bounded height: it scrolls that column
+/// breakpoint with `scrollPanes` in a bounded height: it scrolls that column
 /// itself, the one scroll a page would otherwise give it.
 String masterDetailStackedRecipe() {
   return const WindRecipe(base: 'w-full h-full overflow-y-auto')();
 }
 
-/// The column variant: nothing inside a page scroll, a scroll of its own when
-/// the panes scroll.
+/// The column variant: nothing by default, a scroll of its own when the panes
+/// scroll.
 const Map<String, Map<String, String>> _paneScroll = {
   'scroll': {'page': '', 'panes': 'overflow-y-auto'},
 };

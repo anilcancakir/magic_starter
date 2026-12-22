@@ -5,6 +5,7 @@ import 'package:magic/magic.dart';
 
 import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
+import 'concerns/revokes_dropped_sessions.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
 
@@ -45,7 +46,7 @@ class MagicStarterHandoffController extends MagicController
   /// Creates the controller. [driver] defaults to the bare driver described
   /// above; a test injects a fake to observe the exchange.
   MagicStarterHandoffController({NetworkDriver Function()? driver})
-    : _driver = driver ?? _bareDriver;
+    : _driver = driver ?? bareNetworkDriver;
 
   static MagicStarterHandoffController get instance =>
       Magic.findOrPut(MagicStarterHandoffController.new);
@@ -54,7 +55,7 @@ class MagicStarterHandoffController extends MagicController
   static const String exchangePath = '/auth/handoff/exchange';
 
   /// The endpoint that revokes the token presenting it.
-  static const String revokePath = '/auth/logout';
+  static const String revokePath = sessionRevokePath;
 
   final NetworkDriver Function() _driver;
 
@@ -271,43 +272,13 @@ class MagicStarterHandoffController extends MagicController
     }
   }
 
-  /// Revokes the token a dropped answer [body] carries, without waiting; a
-  /// challenge carries none. Best effort: a refusal or a transport failure is
-  /// logged by status or type only, and the open session is never involved,
-  /// since the request presents the handed token on the bare driver.
-  void _revoke(Map<String, dynamic> body) {
-    final Object? data = body['data'];
-    final Object? token = data is Map<String, dynamic> ? data['token'] : null;
-    if (token is! String) return;
-
-    unawaited(_revokeToken(token));
-  }
-
-  Future<void> _revokeToken(String token) async {
-    final String header = Config.get<String>(
-      'auth.token.header',
-      'Authorization',
-    )!;
-    final String prefix = Config.get<String>('auth.token.prefix', 'Bearer')!;
-
-    try {
-      final MagicResponse response = await _driver().post(
-        revokePath,
-        headers: {header: '$prefix $token'},
-      );
-      if (!response.successful) {
-        Log.info(
-          '[MagicStarterHandoffController] a declined handoff token was not '
-          'revoked (${response.statusCode}).',
-        );
-      }
-    } catch (error) {
-      Log.info(
-        '[MagicStarterHandoffController] a declined handoff token was not '
-        'revoked (${error.runtimeType}).',
-      );
-    }
-  }
+  /// Revokes the token a dropped answer [body] carries; the open session is
+  /// never involved, since the request presents the handed token.
+  void _revoke(Map<String, dynamic> body) => revokeDroppedSession(
+    body,
+    driver: _driver,
+    owner: 'MagicStarterHandoffController',
+  );
 
   /// Carries [next] without a code: there when signed in, to the configured
   /// signed-out route keeping it when not, else home or the sign-in screen.
@@ -341,31 +312,6 @@ class MagicStarterHandoffController extends MagicController
     final Object? next = data is Map<String, dynamic> ? data['next'] : null;
 
     return next is String ? next : null;
-  }
-
-  /// A driver on the facade driver's origin, timeout and default headers,
-  /// with none of its interceptors; from `network.drivers.api` when the facade
-  /// driver is not a [DioNetworkDriver].
-  static NetworkDriver _bareDriver() {
-    final NetworkDriver facade = Magic.make<NetworkDriver>('network');
-    if (facade is DioNetworkDriver) {
-      return DioNetworkDriver(
-        baseUrl: facade.baseUrl,
-        timeout: facade.timeout,
-        defaultHeaders: facade.defaultHeaders,
-      );
-    }
-
-    final Map<String, dynamic> config =
-        Config.get<Map<String, dynamic>>('network.drivers.api') ?? {};
-
-    return DioNetworkDriver(
-      baseUrl: config['base_url'] as String? ?? '',
-      timeout: config['timeout'] as int? ?? 10000,
-      defaultHeaders: Map<String, String>.from(
-        config['headers'] as Map? ?? const <String, String>{},
-      ),
-    );
   }
 }
 
