@@ -1124,6 +1124,30 @@ void main() {
     testWidgets('puts the waiting line and the countdown on one row', (
       tester,
     ) async {
+      // Small type, so both fit beside the QR in the wide test font.
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          showWaitingLine: true,
+          statusLayout: MagicStarterDeviceStatusLayout.row,
+          waitingClassName: 'text-[5px]',
+          countdownClassName: 'text-[5px]',
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      final Rect waiting = tester.getRect(
+        labelled('magic_starter.device_code.waiting'),
+      );
+      final Rect countdown = tester.getRect(find.textContaining('10:00'));
+      expect(countdown.center.dy, moreOrLessEquals(waiting.center.dy));
+      expect(countdown.left, greaterThan(waiting.right));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('drops the countdown under the waiting line where the row is '
+        'too narrow for both', (tester) async {
       MagicStarter.useDeviceTheme(
         const MagicStarterDeviceTheme(
           showWaitingLine: true,
@@ -1138,8 +1162,7 @@ void main() {
         labelled('magic_starter.device_code.waiting'),
       );
       final Rect countdown = tester.getRect(find.textContaining('10:00'));
-      expect(countdown.center.dy, moreOrLessEquals(waiting.center.dy));
-      expect(countdown.left, greaterThan(waiting.right));
+      expect(countdown.top, greaterThanOrEqualTo(waiting.bottom));
       expect(tester.takeException(), isNull);
     });
 

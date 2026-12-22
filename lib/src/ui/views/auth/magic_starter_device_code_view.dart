@@ -190,7 +190,7 @@ class _MagicStarterDeviceCodeViewState
                 ),
               ],
             ),
-            ..._buildStatus(theme),
+            ..._buildStatus(theme, beside: beside),
           ],
         );
 
@@ -229,8 +229,11 @@ class _MagicStarterDeviceCodeViewState
   }
 
   /// The waiting line, when the theme shows it, and the countdown: one under
-  /// the other, or on one row where the countdown takes what the line leaves.
-  List<Widget> _buildStatus(MagicStarterDeviceTheme theme) {
+  /// the other, or on one row while both fit in it.
+  List<Widget> _buildStatus(
+    MagicStarterDeviceTheme theme, {
+    required bool beside,
+  }) {
     // The one part that moves every second, so the only part a tick
     // rebuilds: the QR code beside it is costly to lay out.
     final Widget countdown = ValueListenableBuilder<int>(
@@ -249,10 +252,12 @@ class _MagicStarterDeviceCodeViewState
 
     return [
       WDiv(
-        className: 'flex flex-row items-center gap-4',
+        className:
+            'wrap items-center ${beside ? 'justify-start' : 'justify-center'} '
+            'gap-x-4 gap-y-1',
         children: [
           if (theme.showWaitingLine) _buildWaitingLine(theme),
-          WDiv(className: 'flex-1', child: countdown),
+          countdown,
         ],
       ),
     ];
