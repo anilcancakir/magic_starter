@@ -1,23 +1,14 @@
-import 'package:magic/magic.dart';
-import 'package:magic_starter/magic_starter.dart';
+import 'package:magic_starter/magic_starter.dart' as starter;
 
-/// Middleware that redirects authenticated users away from guest-only pages.
+/// Sends a signed-in account away from the guest-only pages.
 ///
-/// Use this in guest-only route groups (auth pages):
+/// Extends the starter's middleware, so it follows the package. To change where
+/// it sends a visitor, override `redirectTargetFor` and call `super`.
 ///
 /// ```dart
 /// MagicRoute.group(
-///   middleware: [RedirectIfAuthenticated()],
+///   middleware: ['guest'],
 ///   routes: () { /* auth pages */ },
 /// );
 /// ```
-class RedirectIfAuthenticated extends MagicMiddleware {
-  @override
-  Future<void> handle(void Function() next) async {
-    if (Auth.check()) {
-      MagicRoute.to(MagicStarterConfig.homeRoute());
-      return;
-    }
-    next();
-  }
-}
+class RedirectIfAuthenticated extends starter.RedirectIfAuthenticated {}

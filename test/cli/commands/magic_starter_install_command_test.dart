@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dowel/dowel.dart';
 import 'package:magic_starter/src/cli/commands/magic_starter_install_command.dart';
+import 'package:magic_starter/src/cli/helpers/magic_starter_config_helper.dart';
 import 'package:test/test.dart';
 import 'package:path/path.dart' as p;
 
@@ -583,7 +584,9 @@ final magicStarterConfig = {
       expect(middlewareFile.existsSync(), isTrue);
       expect(
         middlewareFile.readAsStringSync(),
-        contains('class EnsureAuthenticated'),
+        contains(
+          'class EnsureAuthenticated extends starter.EnsureAuthenticated',
+        ),
       );
     });
 
@@ -598,7 +601,9 @@ final magicStarterConfig = {
       expect(middlewareFile.existsSync(), isTrue);
       expect(
         middlewareFile.readAsStringSync(),
-        contains('class RedirectIfAuthenticated'),
+        contains(
+          'class RedirectIfAuthenticated extends starter.RedirectIfAuthenticated',
+        ),
       );
     });
 
@@ -743,35 +748,6 @@ final magicStarterConfig = {
       // is still wired, just not through the standalone setter.
       expect(content, contains('onLogout: () async {'));
       expect(content, contains('await Auth.logout();'));
-    });
-
-    test('middleware stubs use correct handle() signature', () async {
-      setupMagicProjectFiles(tempDir);
-
-      await runInstall(command);
-
-      final String ensureContent = File(
-        '${tempDir.path}/lib/app/middleware/ensure_authenticated.dart',
-      ).readAsStringSync();
-      final String redirectContent = File(
-        '${tempDir.path}/lib/app/middleware/redirect_if_authenticated.dart',
-      ).readAsStringSync();
-
-      expect(ensureContent, contains('handle(void Function() next)'));
-      expect(redirectContent, contains('handle(void Function() next)'));
-
-      expect(ensureContent, isNot(contains('MagicRequest')));
-      expect(redirectContent, isNot(contains('MagicRequest')));
-
-      expect(ensureContent, isNot(contains('offAllNamed')));
-      expect(redirectContent, isNot(contains('offAllNamed')));
-      expect(ensureContent, contains('MagicRoute.to('));
-      expect(redirectContent, contains('MagicRoute.to('));
-
-      expect(ensureContent, contains('next();'));
-      expect(ensureContent, isNot(contains('await next()')));
-      expect(redirectContent, contains('next();'));
-      expect(redirectContent, isNot(contains('await next()')));
     });
 
     test(
@@ -1251,6 +1227,26 @@ flutter:
         );
 
         expect(dashboardFile.existsSync(), isTrue);
+      });
+
+      test('writes Dart that parses with every feature on', () async {
+        setupMagicProjectFiles(tempDir);
+
+        await runInstall(
+          command,
+          force: true,
+          features: MagicStarterConfigHelper.featureKeys.join(','),
+        );
+
+        // `dart format` parses each file and exits 65 on a syntax error; the
+        // test command stubs the format step of the install itself.
+        final ProcessResult result = Process.runSync('dart', [
+          'format',
+          '--output=none',
+          '${tempDir.path}/lib',
+        ]);
+
+        expect(result.exitCode, 0, reason: '${result.stderr}');
       });
 
       test('creates app routes scaffold file', () async {

@@ -170,7 +170,7 @@ void registerStarter() {
 
 Failure mode: an `auth` or `guest` alias nobody registered is unresolvable, and magic's `Kernel.resolveAll` throws `StateError` for it. `starter:install` writes both into `lib/app/kernel.dart`.
 
-`starter:install` registers its own copies in `lib/app/middleware/`, not the package classes: they redirect without recording the intended URL and do not let a guest session through. Register the package's `EnsureAuthenticated` and `RedirectIfAuthenticated` to get the behaviour in the table.
+`starter:install` registers a subclass of each, written into `lib/app/middleware/` for the app to customise. An app installed with 1.11.6 or earlier has `handle`-based copies there instead, which redirect without recording the intended URL and do not let a guest session through.
 
 ## View registry
 
