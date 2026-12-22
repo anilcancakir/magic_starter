@@ -7,7 +7,7 @@ import 'package:magic/magic.dart';
 /// conflicts per family), so it refines the default rather than replacing it.
 const WindRecipe dropdownMenuPanelRecipe = WindRecipe(
   base:
-      'min-w-40 bg-surface border border-color-border rounded-lg shadow-lg '
+      'bg-surface border border-color-border rounded-lg shadow-lg '
       'py-1 overflow-hidden',
 );
 

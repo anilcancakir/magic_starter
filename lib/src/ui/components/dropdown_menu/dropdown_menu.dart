@@ -16,6 +16,9 @@ class MSDropdownMenuItem {
   final bool disabled;
 
   /// Optional leading icon or widget rendered before the label.
+  ///
+  /// The panel measures its rows, so a leading built on a [LayoutBuilder]
+  /// needs a fixed size around it.
   final Widget? leading;
 
   /// Optional caller className appended after the item recipe output.
@@ -95,9 +98,15 @@ class MSDropdownMenu extends StatelessWidget {
   }
 
   Widget _buildItems(VoidCallback close) {
-    return WDiv(
-      className: 'flex flex-col',
-      children: [for (final item in items) _buildItem(item, close)],
+    // A column stretches its rows to the width it is offered, which in an
+    // unpinned panel is the whole window. Wind has no shrink-to-fit class, so
+    // the native widget offers the widest row instead. The minimum sits here
+    // because Wind drops `min-w-*` on the panel, which clips its overflow.
+    return IntrinsicWidth(
+      child: WDiv(
+        className: 'flex flex-col min-w-40',
+        children: [for (final item in items) _buildItem(item, close)],
+      ),
     );
   }
 
