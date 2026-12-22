@@ -42,9 +42,13 @@ class _CountingController extends MagicStarterDeviceCodeController {
 
   int homes = 0;
 
+  /// Makes the navigation that follows a login throw.
+  bool failHome = false;
+
   @override
   void navigateHome() {
     homes++;
+    if (failHome) throw StateError('no such route');
     super.navigateHome();
   }
 }
@@ -58,6 +62,26 @@ class _HoldLogin extends MagicListener<AuthLogin> {
 
   @override
   Future<void> handle(AuthLogin event) => gate.future;
+}
+
+/// An auth service whose guard cannot answer at all.
+class _BrokenAuth extends FakeAuthManager {
+  @override
+  Guard guard([String? name]) => throw StateError('no guard');
+}
+
+/// A signed-in guest whose stored token never comes back from the store.
+class _HangingTokenAuth extends FakeAuthManager {
+  @override
+  Guard guard([String? name]) => _HangingTokenGuard();
+}
+
+class _HangingTokenGuard extends Fake implements Guard {
+  @override
+  bool check() => true;
+
+  @override
+  Future<String?> getToken() => Completer<String?>().future;
 }
 
 void main() {
@@ -353,6 +377,11 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
 
       expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(
+        revokes(),
+        hasLength(1),
+        reason: 'the poll minted a token that never became a session',
+      );
     });
 
     testWidgets('the countdown reaching zero expires the code', (tester) async {
@@ -501,6 +530,73 @@ void main() {
 
       expect(controller.status, MagicStarterDeviceCodeStatus.failed);
       expect(controller.signedInName, isNull);
+    });
+
+    testWidgets('a login that fails with the screen still open revokes the '
+        'held token', (tester) async {
+      MagicStarter.useUserModel(
+        (Map<String, dynamic> data) => throw const FormatException('bad user'),
+      );
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      await controller.continueSignIn();
+      await tester.pump();
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(revokes(), hasLength(1));
+      expect(revokes().single.headers['Authorization'], 'Bearer $_token');
+    });
+
+    testWidgets('a login that fails while the token store hangs still ends in '
+        'failed', (tester) async {
+      MagicStarter.useUserModel(
+        (Map<String, dynamic> data) => throw const FormatException('bad user'),
+      );
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      Magic.singleton('auth', _HangingTokenAuth.new);
+      unawaited(controller.continueSignIn());
+      await tester.pump();
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(revokes(), isEmpty);
+    });
+
+    testWidgets('a login that fails with a broken auth service lets no error '
+        'escape the cleanup', (tester) async {
+      MagicStarter.useUserModel(
+        (Map<String, dynamic> data) => throw const FormatException('bad user'),
+      );
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      Magic.singleton('auth', _BrokenAuth.new);
+      await controller.continueSignIn();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(revokes(), isEmpty);
+    });
+
+    testWidgets('a failure after the login opened the session revokes '
+        'nothing: the token is the session', (tester) async {
+      arrange(polls: [_session()]);
+      controller.failHome = true;
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      await controller.continueSignIn();
+      await tester.pump();
+
+      auth.assertLoggedIn();
+      expect(controller.homes, 1);
+      expect(revokes(), isEmpty);
     });
 
     testWidgets('two continues started together conclude the session once', (
@@ -743,6 +839,86 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       auth.assertLoginCount(0);
+    });
+
+    // The server minted the token as it answered, and spent the code: an
+    // answer dropped without a revoke leaves a live token nobody holds.
+    testWidgets('an approval that lands after cancel revokes its token', (
+      tester,
+    ) async {
+      final Completer<MagicResponse> held = holdPolls();
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      controller.cancel();
+      held.complete(_session());
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(revokes(), hasLength(1));
+      expect(revokes().single.url, MagicStarterDeviceCodeController.revokePath);
+      expect(revokes().single.headers['Authorization'], 'Bearer $_token');
+    });
+
+    testWidgets('an approval with an empty token has nothing to revoke', (
+      tester,
+    ) async {
+      arrange(
+        polls: [
+          Http.response({
+            'data': {
+              'token': '',
+              'user': {'id': 'user-ada'},
+            },
+          }),
+        ],
+      );
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(revokes(), isEmpty);
+    });
+
+    testWidgets('an approval that lands after a new code was asked for revokes '
+        'its token and leaves the new code waiting', (tester) async {
+      final Completer<MagicResponse> held = holdPolls();
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      controller.start();
+      await tester.pump();
+      held.complete(_session());
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(revokes(), hasLength(1));
+      expect(controller.status, MagicStarterDeviceCodeStatus.waiting);
+      auth.assertLoginCount(0);
+
+      controller.cancel();
+    });
+
+    testWidgets('a late answer that carries no session revokes nothing', (
+      tester,
+    ) async {
+      for (final MagicResponse answer in [
+        Http.response({'two_factor': true, 'two_factor_token': 'tf-token'}),
+        Http.response({
+          'data': {'two_factor': true, 'two_factor_token': 'tf-token'},
+        }),
+        _error('authorization_pending'),
+      ]) {
+        final Completer<MagicResponse> held = holdPolls();
+
+        controller.start();
+        await tester.pump(const Duration(seconds: 5));
+        controller.cancel();
+        held.complete(answer);
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(revokes(), isEmpty);
+      }
     });
 
     testWidgets('the same held poll signs in when nothing cancels it', (

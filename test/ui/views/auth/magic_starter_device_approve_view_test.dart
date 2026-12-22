@@ -66,9 +66,6 @@ MagicResponse _facts({bool sameNetwork = true}) {
   });
 }
 
-/// Every className the screen hands to Wind, in tree order: boxes, texts,
-/// glyphs, each button's intent and className and each field's className
-/// (not the insides of a button or a field, which their components own).
 /// How far the painted glyphs of the one [WText] showing [data] sit from the
 /// centre of the nearest flex column around it, in logical pixels: the box of
 /// a stretched text spans the column whatever its alignment, so only the
@@ -102,6 +99,9 @@ double _offCentre(WidgetTester tester, String data) {
   return painted - column.center.dx;
 }
 
+/// Every className the screen hands to Wind, in tree order: boxes, texts,
+/// glyphs, each button's intent and className and each field's className
+/// (not the insides of a button or a field, which their components own).
 List<String> _drawnClassNames(WidgetTester tester) {
   return [
     for (final Element element

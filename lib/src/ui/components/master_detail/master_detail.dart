@@ -27,20 +27,23 @@ import 'master_detail.recipe.dart';
 ///
 /// ### Scroll
 ///
-/// The height it is given decides who scrolls. Inside a page scroll (an
-/// unbounded height, the scaffold's default) both columns scroll with the
-/// page. Given a bounded height, as `MSPageScaffold(scrollable: false)` hands
-/// its last section, nothing above scrolls, so each column scrolls on its own
-/// and fills that height: a list row brought into focus scrolls the list,
-/// not the detail. Below the breakpoint the one column shown scrolls itself
-/// there, and switching between the list and the detail starts at the top, as
-/// a pushed page would.
+/// By default it adds no scroll: inside a page scroll (the scaffold's default)
+/// both columns scroll with the page, and a pane may be a scroll view itself
+/// (a `ListView` list) where the height is bounded.
 ///
-/// Side by side, the list keeps its offset when the selection changes and the
-/// detail opens at its top, as Mail and the macOS Settings do. The widget tells
-/// one item from the next by the [detail]'s own `key`, so key the detail per
-/// item (`ProductDetail(key: ValueKey(productId), ...)`). A detail that carries
-/// no key is one item to it, so it keeps its offset while it only rebuilds.
+/// With [scrollPanes] each column scrolls on its own and fills the height it
+/// is given, as `MSPageScaffold(scrollable: false)` bounds it for its last
+/// section: a list row brought into focus scrolls the list, not the detail.
+/// Below the breakpoint the one column shown scrolls itself there, and
+/// switching between the list and the detail starts at the top, as a pushed
+/// page would.
+///
+/// Side by side, the list then keeps its offset when the selection changes and
+/// the detail opens at its top, as Mail and the macOS Settings do. The widget
+/// tells one item from the next by the [detail]'s own `key`, so key the detail
+/// per item (`ProductDetail(key: ValueKey(productId), ...)`). A detail that
+/// carries no key is one item to it, so it keeps its offset while it only
+/// rebuilds.
 ///
 /// ### Example: both columns scroll with the page
 /// ```dart
@@ -64,6 +67,7 @@ import 'master_detail.recipe.dart';
 ///   scrollable: !MSMasterDetail.isSplit(context),
 ///   children: [
 ///     MSMasterDetail(
+///       scrollPanes: true,
 ///       master: StockList(selectedId: productId),
 ///       detail: productId == null
 ///           ? null
@@ -82,9 +86,9 @@ class MSMasterDetail extends StatelessWidget {
   ///
   /// Below [breakpoint] a non-null detail replaces the list.
   ///
-  /// With the panes scrolling on their own, side by side, the detail's `key`
-  /// names the item: a new key opens the detail column at its top, the same
-  /// key keeps its offset, and no key counts as one item.
+  /// With [scrollPanes], side by side, the detail's `key` names the item: a
+  /// new key opens the detail column at its top, the same key keeps its
+  /// offset, and no key counts as one item.
   final Widget? detail;
 
   /// What the detail column shows from [breakpoint] up while [detail] is null.
@@ -97,6 +101,15 @@ class MSMasterDetail extends StatelessWidget {
   /// the shell's own `navigationBreakpoint` default, so the split starts where
   /// the sidebar does.
   final String breakpoint;
+
+  /// Whether each pane gets its own scroll when the height is bounded.
+  ///
+  /// False, the default, adds no scroll, so a pane may bring its own. True
+  /// needs panes that are not scroll views themselves: one inside the pane's
+  /// scroll has no bounded height and throws. In an unbounded height, a page
+  /// scroll, true adds no scroll either. True measures the height with a
+  /// [LayoutBuilder], which cannot sit under an `IntrinsicHeight`.
+  final bool scrollPanes;
 
   /// Extra className for the split row, appended after the recipe.
   final String? className;
@@ -115,6 +128,7 @@ class MSMasterDetail extends StatelessWidget {
     this.detail,
     this.placeholder,
     this.breakpoint = 'lg',
+    this.scrollPanes = false,
     this.className,
     this.masterClassName,
     this.detailClassName,
@@ -139,9 +153,13 @@ class MSMasterDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool split = isSplit(context, breakpoint: breakpoint);
 
-    // The height decides who scrolls: unbounded means a page scroll above
-    // holds both columns, bounded means nothing above scrolls and each column
-    // has to.
+    // 1. No scroll asked for: no LayoutBuilder either, which would throw under
+    //    a parent that measures intrinsic sizes.
+    if (!scrollPanes) return split ? _split(false) : _stacked(false);
+
+    // 2. The height decides who scrolls: unbounded means a page scroll above
+    //    holds both columns, bounded means nothing above scrolls and each
+    //    column has to.
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final bool panesScroll = constraints.hasBoundedHeight;
@@ -171,12 +189,12 @@ class MSMasterDetail extends StatelessWidget {
   /// for it) taking the rest.
   ///
   /// Each column sits at the same place in the tree whatever is selected, so
-  /// the list that scrolls itself keeps its offset across selections. A keyed
-  /// [detail] sits in a [_DetailPane] keyed by that key, so a new item gets a
-  /// new scroll owner, cut off from any outer page storage, and opens at its
-  /// top.
+  /// the list that scrolls itself keeps its offset across selections. With
+  /// [scrollPanes] a keyed [detail] sits in a [_DetailPane] keyed by that key,
+  /// so a new item gets a new scroll owner, cut off from any outer page
+  /// storage, and opens at its top.
   Widget _split(bool panesScroll) {
-    final Key? detailKey = detail?.key;
+    final Key? detailKey = scrollPanes ? detail?.key : null;
 
     final Widget detailColumn = WDiv(
       className: masterDetailDetailColumnRecipe(

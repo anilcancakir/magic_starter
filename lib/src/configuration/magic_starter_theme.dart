@@ -2273,7 +2273,9 @@ enum MagicStarterDeviceActionLayout {
   /// One full-width button under another. The default.
   stacked,
 
-  /// One row, each button an equal share of it.
+  /// One row, each button an equal share of it; with
+  /// [MagicStarterDeviceTheme.actionButtonFill] off, each at its own width,
+  /// wrapping onto the next line when the card is too narrow.
   row,
 }
 
@@ -2319,12 +2321,14 @@ enum MagicStarterDeviceFact {
 /// code screen a television shows (`auth.device_code`) and the approval
 /// screen a signed-in phone or desktop opens (`auth.device_approve`).
 ///
-/// Every className field is nullable, and null, the default, draws what the
-/// screen draws without this theme: the code screen tightens its sizes on a
-/// short window, and the foreground roles fall back to the shipped pair under
-/// a Wind theme without them, neither of which one constant string can say. A
-/// string replaces that className whole, so a host sizes per device with
-/// variants (`'text-4xl tv:text-[64px] font-mono font-bold text-fg'`).
+/// Every className field but [actionButtonClassName] (a `String`, `''` by
+/// default, appended to each button's own className) is nullable, and null,
+/// the default, draws what the screen draws without this theme: the code
+/// screen tightens its sizes on a short window, and the foreground roles fall
+/// back to the shipped pair under a Wind theme without them, neither of which
+/// one constant string can say. A string replaces that className whole, so a
+/// host sizes per device with variants
+/// (`'text-4xl tv:text-[64px] font-mono font-bold text-fg'`).
 ///
 /// The flags and layout options all default to today's screen, so a host
 /// that sets nothing sees no change. [MagicStarter.useWindTheme] derives
@@ -2558,7 +2562,8 @@ class MagicStarterDeviceTheme {
   /// state, fills the width it is given: the whole column when stacked, an
   /// equal share of the row in [MagicStarterDeviceActionLayout.row]. False
   /// draws each button at its own width, sized by [actionButtonClassName]; a
-  /// stacked column then lines them up at its start. It drops a bare `w-full`
+  /// row then wraps the ones that do not fit onto the next line, and a stacked
+  /// column lines them up at its start. It drops a bare `w-full`
   /// token from the base classNames of Continue
   /// ([MagicStarterFormTheme.primaryButtonClassName]) and of the guest button
   /// ([MagicStarterAuthTheme.guestButtonClassName]) before appending
