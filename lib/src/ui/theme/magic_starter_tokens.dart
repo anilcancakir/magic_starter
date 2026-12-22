@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart' show BuildContext, Color;
+import 'package:flutter/widgets.dart' show BoxDecoration, BuildContext, Color;
 import 'package:magic/magic.dart';
 
 /// **Semantic Token Alias Convention**
@@ -187,7 +187,8 @@ final class MagicStarterTokens {
   }
 
   /// The focus ring colour of a control with no theme to measure: a recipe
-  /// called without a build context, or a theme that gives the fill no colour.
+  /// called without a build context, no `WindTheme` above it, or a theme that
+  /// gives the fill no colour.
   static const String primaryFocusRing =
       'focus:ring-primary-500 dark:focus:ring-primary-400';
 
@@ -202,20 +203,27 @@ final class MagicStarterTokens {
   /// Wind reads a ring colour from a palette name, a hex or an alias of its own,
   /// never from a `bg-*` alias, and paints its default blue for a class it cannot
   /// read. So the answer is, in order: the host's `ring-<role>` alias
-  /// (`ring-primary`) when the theme has one; the colour [fill] paints in the
-  /// current brightness, as a hex and without its alpha; [primaryFocusRing] or
-  /// [destructiveFocusRing] when the theme gives the fill no colour. The hex holds
-  /// for one brightness at a time: the context depends on the theme, so a
-  /// brightness change rebuilds it.
+  /// (`ring-primary`) when the theme has one; [WindThemeData.ringColor], for
+  /// every role, when it is not Wind's default; the colour [fill] paints in the
+  /// current brightness (the first stop of a gradient), as a hex and without its
+  /// alpha; [primaryFocusRing] or [destructiveFocusRing] when there is no theme
+  /// or it gives the fill no colour. The hex holds for one brightness at a time:
+  /// the context depends on the theme, so a brightness change rebuilds it.
   static String focusRing(BuildContext context, {required String fill}) {
+    final Color? hostRing = WindTheme.maybeDataOf(context)?.ringColor;
+
     return _inFillColour(
           context,
           family: 'ring',
           fill: fill,
           state: 'focus:',
+          hostColour: hostRing == _windRingColour ? null : hostRing,
         ) ??
         (fill == 'bg-destructive' ? destructiveFocusRing : primaryFocusRing);
   }
+
+  /// The ring colour of a theme whose host set none.
+  static final Color _windRingColour = WindThemeData().ringColor;
 
   /// The border colour of a field in error with no theme to measure: the
   /// shades of the stock `bg-destructive`.
@@ -227,7 +235,8 @@ final class MagicStarterTokens {
   ///
   /// Resolved like [focusRing], for the same reason (Wind reads no
   /// `border-bg-*`): the host's `border-<role>` alias, else the colour [fill]
-  /// paints now, else the shades of the stock fill.
+  /// paints now, else the shades of the stock fill. `ringColor` is for rings and
+  /// has no say here.
   static String stateBorder(
     BuildContext context, {
     required String fill,
@@ -247,21 +256,31 @@ final class MagicStarterTokens {
   }
 
   /// The [family] class (`ring`, `border`) that paints what [fill] paints: the
-  /// host's `<family>-<role>` alias, else the fill's colour as a hex, or null
-  /// when the theme gives the fill no colour.
+  /// host's `<family>-<role>` alias, else [hostColour] as it is, else the fill's
+  /// colour as a hex, or null when no theme gives the fill a colour.
   static String? _inFillColour(
     BuildContext context, {
     required String family,
     required String fill,
     required String state,
+    Color? hostColour,
   }) {
-    final String role = '$family-${_backingColorKey(fill)}';
     final WindThemeData? theme = WindTheme.maybeDataOf(context);
-    if (theme != null && theme.aliases.containsKey(role)) {
+    if (theme == null) return null;
+
+    final String role = '$family-${_backingColorKey(fill)}';
+    if (theme.aliases.containsKey(role)) {
       return '$state$role';
     }
 
-    final Color? colour = WindParser.parse(fill, context).decoration?.color;
+    if (hostColour != null) {
+      final String argb = hostColour.toARGB32().toRadixString(16);
+
+      return '$state$family-[#${argb.padLeft(8, '0')}]';
+    }
+
+    final BoxDecoration? painted = WindParser.parse(fill, context).decoration;
+    final Color? colour = painted?.gradient?.colors.first ?? painted?.color;
 
     return colour == null ? null : '$state$family-[${hexOf(colour)}]';
   }

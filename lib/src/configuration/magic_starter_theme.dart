@@ -2155,7 +2155,8 @@ class MagicStarterButtonTheme {
   ///
   /// Defaults to `null`: a 2 px ring, 1 px off the button, in the colour of
   /// `bg-primary`, or of `bg-destructive` on a destructive button (a
-  /// `ring-primary` or `ring-destructive` alias overrides it).
+  /// `ring-primary` or `ring-destructive` alias, or the theme's own `ringColor`,
+  /// overrides it).
   final String? focusRingClassName;
 
   const MagicStarterButtonTheme({

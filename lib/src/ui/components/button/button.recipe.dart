@@ -85,8 +85,8 @@ enum ButtonSize {
 ///
 /// [ringClassName] is the ring colour of the button being built, which takes a
 /// context to resolve ([MagicStarterTokens.focusRing]). Without it each intent
-/// names the shipped pair of its own colour. It opens the ghost and secondary
-/// classes, so a ring in a host's string for either comes later and wins.
+/// names the shipped pair of its own colour. It opens the recipe, so a ring in
+/// any class string of the theme comes later and wins.
 /// [MagicStarterButtonTheme.focusRingClassName] replaces it, width and offset
 /// included.
 ///
@@ -105,35 +105,34 @@ WindRecipe buildButtonRecipe(
   String? ringClassName,
 }) {
   final String? hostRing = theme.focusRingClassName;
-  final String ring = hostRing == null
-      ? ringClassName ?? MagicStarterTokens.primaryFocusRing
-      : '';
-  final String destructiveRing = hostRing == null
-      ? ringClassName ?? MagicStarterTokens.destructiveFocusRing
-      : '';
   // An empty part is dropped, not blanked in place, so an empty theme field
   // leaves no doubled space between the other tokens.
   String join(List<String> parts) =>
       parts.where((part) => part.isNotEmpty).join(' ');
 
   return WindRecipe(
-    base:
-        'inline-flex items-center font-medium ${theme.shapeClassName} '
-        'transition-colors disabled:opacity-50 disabled:cursor-not-allowed '
-        'focus:outline-none ${hostRing ?? 'focus:ring-2 focus:ring-offset-1'}',
+    base: join([
+      if (hostRing == null)
+        ringClassName ?? MagicStarterTokens.primaryFocusRing,
+      'inline-flex items-center font-medium',
+      theme.shapeClassName,
+      'transition-colors disabled:opacity-50 disabled:cursor-not-allowed '
+          'focus:outline-none',
+      hostRing ?? 'focus:ring-2 focus:ring-offset-1',
+    ]),
     variants: {
       kButtonIntentAxis: {
-        'primary': join(['bg-primary text-on-primary hover:opacity-90', ring]),
+        'primary': 'bg-primary text-on-primary hover:opacity-90',
         'secondary': join([
-          ring,
           'bg-surface-container-high text-fg',
           theme.secondaryBorderClassName,
           'hover:bg-surface-container-high hover:opacity-80',
         ]),
-        'ghost': join([ring, theme.ghostClassName]),
+        'ghost': theme.ghostClassName,
         'destructive': join([
           'bg-destructive text-on-destructive hover:opacity-90',
-          destructiveRing,
+          if (hostRing == null && ringClassName == null)
+            MagicStarterTokens.destructiveFocusRing,
         ]),
       },
       kButtonSizeAxis: {

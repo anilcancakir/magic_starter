@@ -87,6 +87,7 @@ void main() {
     Widget child, {
     Brightness brightness = Brightness.light,
     Map<String, String> aliases = const {},
+    Color? ringColor,
   }) async {
     final FocusHighlightStrategy previous =
         FocusManager.instance.highlightStrategy;
@@ -94,7 +95,9 @@ void main() {
         FocusHighlightStrategy.alwaysTraditional;
     addTearDown(() => FocusManager.instance.highlightStrategy = previous);
 
-    await tester.pumpWidget(host(themeOf(brightness, aliases), child));
+    await tester.pumpWidget(
+      host(themeOf(brightness, aliases).copyWith(ringColor: ringColor), child),
+    );
     await tester.pump();
     expect(ring(tester), isNull, reason: 'nothing is focused yet');
 
@@ -209,6 +212,42 @@ void main() {
     });
   });
 
+  testWidgets('a gradient fill rings in its first stop', (tester) async {
+    final BorderSide? side = await focusedRing(
+      tester,
+      button(ButtonIntent.primary),
+      aliases: {'bg-primary': 'bg-gradient-to-r from-[#C2381B] to-[#123456]'},
+    );
+
+    expect(side?.color, _primary[Brightness.light]);
+  });
+
+  testWidgets('no WindTheme answers the shipped classes', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      Builder(
+        builder: (BuildContext inner) {
+          context = inner;
+
+          return const SizedBox();
+        },
+      ),
+    );
+
+    expect(
+      MagicStarterTokens.focusRing(context, fill: 'bg-destructive'),
+      MagicStarterTokens.destructiveFocusRing,
+    );
+    expect(
+      MagicStarterTokens.stateBorder(
+        context,
+        fill: 'bg-primary',
+        state: 'checked:',
+      ),
+      'checked:border-primary-600 dark:checked:border-primary-500',
+    );
+  });
+
   testWidgets('the ring follows a brightness change', (tester) async {
     await focusedRing(tester, button(ButtonIntent.primary));
 
@@ -242,6 +281,76 @@ void main() {
       );
 
       expect(side?.color, hostColour);
+    });
+
+    // Alpha kept: it is the ring the host drew, not a fill to borrow from.
+    const Color amber = Color(0x80FFC107);
+    for (final ButtonIntent intent in [
+      ButtonIntent.primary,
+      ButtonIntent.destructive,
+    ]) {
+      testWidgets('as the ringColor of the theme, on a ${intent.name} button', (
+        tester,
+      ) async {
+        final BorderSide? side = await focusedRing(
+          tester,
+          button(intent),
+          ringColor: amber,
+        );
+
+        expect(side?.color, amber);
+      });
+    }
+
+    testWidgets('as an alias over the ringColor of the theme', (tester) async {
+      final BorderSide? side = await focusedRing(
+        tester,
+        const MSInput(),
+        aliases: {'ring-primary': 'ring-[#123456]'},
+        ringColor: amber,
+      );
+
+      expect(side?.color, hostColour);
+    });
+
+    for (final ButtonIntent intent in ButtonIntent.values) {
+      testWidgets('in the shape classes of a ${intent.name} button', (
+        tester,
+      ) async {
+        MagicStarter.useButtonTheme(
+          const MagicStarterButtonTheme(
+            shapeClassName: 'rounded-lg focus:ring-[#123456]',
+          ),
+        );
+
+        final BorderSide? side = await focusedRing(tester, button(intent));
+
+        expect(side?.color, hostColour);
+      });
+    }
+
+    testWidgets('in the size classes of every field', (tester) async {
+      MagicStarter.useFieldTheme(
+        const MagicStarterFieldTheme(
+          inputSizeClassName: 'py-3 focus:ring-[#123456]',
+          selectSizeClassName: 'py-3 focus:ring-[#123456]',
+          segmentedMdClassName: 'py-3 focus:ring-[#123456]',
+        ),
+      );
+
+      for (final Widget control in [
+        const MSInput(),
+        const MSInput(state: InputState.error),
+        select(),
+        segments(),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        expect(
+          (await focusedRing(tester, control))?.color,
+          hostColour,
+          reason: '$control',
+        );
+      }
     });
 
     for (final ButtonIntent intent in ButtonIntent.values) {

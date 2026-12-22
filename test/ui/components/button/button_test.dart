@@ -725,22 +725,19 @@ void main() {
   group('button recipe from a theme', () {
     // The previous const recipe, not derived from the builder: a refactor that
     // moved a token cannot move this with it. Copied verbatim but for the ring
-    // colours: two intents named a class Wind cannot read, two named none.
+    // colours: two intents named a class Wind cannot read, two named none. They
+    // open the string, so a ring in a theme's own classes wins.
     const legacyBase =
+        'focus:ring-primary-500 dark:focus:ring-primary-400 '
         'inline-flex items-center font-medium rounded-lg transition-colors '
         'disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none '
         'focus:ring-2 focus:ring-offset-1';
     const legacyIntent = {
-      'primary':
-          'bg-primary text-on-primary hover:opacity-90 '
-          'focus:ring-primary-500 dark:focus:ring-primary-400',
+      'primary': 'bg-primary text-on-primary hover:opacity-90',
       'secondary':
-          'focus:ring-primary-500 dark:focus:ring-primary-400 '
           'bg-surface-container-high text-fg border border-color-border '
           'hover:bg-surface-container-high hover:opacity-80',
-      'ghost':
-          'focus:ring-primary-500 dark:focus:ring-primary-400 '
-          'bg-transparent text-fg hover:bg-surface-container-high',
+      'ghost': 'bg-transparent text-fg hover:bg-surface-container-high',
       'destructive':
           'bg-destructive text-on-destructive hover:opacity-90 '
           'focus:ring-red-500 dark:focus:ring-red-400',

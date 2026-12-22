@@ -218,15 +218,16 @@ void main() {
   // The recipe before the size became a theme field, not derived from the
   // builder: a refactor that moved a token cannot move this with it. Copied
   // verbatim but for the ring colours and the error border, which named classes
-  // Wind cannot read.
+  // Wind cannot read. The ring colour opens the string, so a ring in a theme's
+  // size wins.
   const legacyBase =
+      'focus:ring-primary-500 dark:focus:ring-primary-400 '
       'rounded-lg border px-3 py-3 lg:py-2.5 text-fg text-sm leading-5 '
       'focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed';
   const legacyState = {
     'normal':
         'bg-surface-container-high border-color-border '
-        'focus:border-color-border '
-        'focus:ring-primary-500 dark:focus:ring-primary-400',
+        'focus:border-color-border',
     'error':
         'bg-surface-container-high border-red-600 dark:border-red-500 '
         'focus:ring-red-500 dark:focus:ring-red-400',
@@ -236,6 +237,7 @@ void main() {
   // one run of tokens a theme can replace: `text-fg` sat between the padding
   // and the type, and a host's string has no business restating the colour.
   const defaultBase =
+      'focus:ring-primary-500 dark:focus:ring-primary-400 '
       'rounded-lg border px-3 text-fg py-3 lg:py-2.5 text-sm leading-5 '
       'focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
@@ -297,6 +299,7 @@ void main() {
       expect(
         cls,
         startsWith(
+          'focus:ring-primary-500 dark:focus:ring-primary-400 '
           'rounded-lg border px-3 text-fg py-[11px] text-[17px] '
           'leading-[22px] focus:ring-2 disabled:opacity-50',
         ),

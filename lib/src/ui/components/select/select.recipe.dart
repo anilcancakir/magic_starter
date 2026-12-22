@@ -19,7 +19,8 @@ import '../../theme/magic_starter_tokens.dart';
 /// the item slots do not read it.
 ///
 /// [ringClassName] is the focus ring colour of the trigger, which takes a
-/// context to resolve ([MagicStarterTokens.focusRing]).
+/// context to resolve ([MagicStarterTokens.focusRing]). It opens the slot, so a
+/// ring in the theme's size string wins.
 Map<String, String> selectRecipe({
   MagicStarterFieldTheme theme = const MagicStarterFieldTheme(),
   String ringClassName = MagicStarterTokens.primaryFocusRing,
@@ -29,9 +30,9 @@ Map<String, String> selectRecipe({
   final recipe = WindSlotRecipe(
     slots: {
       'trigger':
-          'w-full px-3 ${theme.selectSizeClassName} rounded-lg bg-surface-container-high border '
+          '$ringClassName w-full px-3 ${theme.selectSizeClassName} rounded-lg bg-surface-container-high border '
           'border-color-border text-fg flex items-center justify-between gap-2 '
-          'focus:ring-2 $ringClassName',
+          'focus:ring-2',
       'popup': 'bg-surface border border-color-border rounded-lg shadow-md overflow-hidden',
       'item':
           'px-3 py-2 text-sm text-fg hover:bg-surface-container cursor-pointer',

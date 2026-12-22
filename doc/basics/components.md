@@ -53,8 +53,8 @@ final aliases = MagicStarterTokens.defaultAliases;
 |:-------|:--------|
 | `MagicStarterTokens.role(theme, token)` | The token itself when the theme defines it (an alias key, or a backing colour in `WindThemeData.colors`); otherwise the default alias or a fallback pair, so a partly configured theme never renders an invisible surface. |
 | `MagicStarterTokens.readableOn(context, fill:, role:)` | The on-colour class for a fill: the host's own role when it defines one, otherwise `text-white` or `text-gray-950`, whichever has the better contrast against the fill in the current brightness. |
-| `MagicStarterTokens.focusRing(context, fill:)` | The `focus:` ring colour class for a control in the role of `bg-primary` or `bg-destructive`: the host's `ring-primary` or `ring-destructive` alias when it defines one, otherwise the colour the fill paints in the current brightness. Pair it with `focus:ring-2`. |
-| `MagicStarterTokens.stateBorder(context, fill:, state:)` | The border colour class for a control in the role of the fill, behind an optional state prefix (`'checked:'`): the host's `border-primary` or `border-destructive` alias when it defines one, otherwise the colour the fill paints in the current brightness. Pair it with `border`. |
+| `MagicStarterTokens.focusRing(context, fill:)` | The `focus:` ring colour class for a control in the role of `bg-primary` or `bg-destructive`: the host's `ring-primary` or `ring-destructive` alias when it defines one, else `WindThemeData.ringColor` when it is not Wind's default, else the colour the fill paints in the current brightness (the first stop of a gradient). Pair it with `focus:ring-2`. |
+| `MagicStarterTokens.stateBorder(context, fill:, state:)` | The border colour class for a control in the role of the fill, behind an optional state prefix (`'checked:'`): the host's `border-primary` or `border-destructive` alias when it defines one, otherwise the colour the fill paints in the current brightness (the first stop of a gradient). `ringColor` does not apply. Pair it with `border`. |
 
 <a name="wiring-into-windthemedata"></a>
 ### Wiring into WindThemeData
