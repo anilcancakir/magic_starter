@@ -229,6 +229,79 @@ void main() {
     });
   });
 
+  // A host may scroll a pane itself, or size the pair by its content: the
+  // widget adds no scroll and no layout builder unless `scrollPanes` asks.
+  group('by default', () {
+    testWidgets(
+      'a keyed detail sits in its column with no storage of its own',
+      (tester) async {
+        setWidth(tester, 1200);
+        final PageStorageBucket outer = PageStorageBucket();
+
+        await tester.pumpWidget(
+          wrap(
+            PageStorage(
+              bucket: outer,
+              child: const MSMasterDetail(
+                master: list,
+                detail: Text('item', key: Key('item')),
+              ),
+            ),
+          ),
+        );
+
+        expect(PageStorage.of(tester.element(find.text('item'))), same(outer));
+      },
+    );
+
+    for (final double width in const <double>[390, 1200]) {
+      testWidgets('a scroll view as the list renders in a bounded height at '
+          '$width', (tester) async {
+        setWidth(tester, width);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: WindTheme(
+              data: WindThemeData(),
+              child: Scaffold(
+                body: Column(
+                  children: <Widget>[
+                    Expanded(
+                      child: MSMasterDetail(
+                        master: ListView(
+                          children: const <Widget>[Text('row 0')],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('row 0'), findsOneWidget);
+        expect(find.byType(Scrollable), findsOneWidget);
+      });
+
+      testWidgets('renders under IntrinsicHeight at $width', (tester) async {
+        setWidth(tester, width);
+
+        await tester.pumpWidget(
+          wrap(
+            const IntrinsicHeight(
+              child: MSMasterDetail(master: list, detail: item),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('item'), findsOneWidget);
+      });
+    }
+  });
+
   group('given a bounded height', () {
     const Key masterKey = Key('master');
     const Key detailKey = Key('detail');
@@ -269,6 +342,7 @@ void main() {
       await tester.pumpWidget(
         bounded(
           MSMasterDetail(
+            scrollPanes: true,
             master: rows(masterKey, 'row'),
             detail: rows(detailKey, 'field'),
           ),
@@ -306,6 +380,7 @@ void main() {
       await tester.pumpWidget(
         bounded(
           MSMasterDetail(
+            scrollPanes: true,
             master: rows(masterKey, 'row'),
             detail: const SizedBox(key: detailKey, height: 10),
           ),
@@ -344,6 +419,7 @@ void main() {
       Widget page(String selected) {
         return bounded(
           MSMasterDetail(
+            scrollPanes: true,
             master: rows(masterKey, 'row'),
             detail: Text(selected, key: detailKey),
           ),
@@ -367,6 +443,7 @@ void main() {
         return bounded(
           MSMasterDetail(
             key: key,
+            scrollPanes: true,
             master: rows(masterKey, 'row'),
             detail: detail,
           ),
@@ -487,6 +564,7 @@ void main() {
       await tester.pumpWidget(
         bounded(
           MSMasterDetail(
+            scrollPanes: true,
             master: rows(masterKey, 'row'),
             detail: rows(detailKey, 'field', focusable: false),
           ),
@@ -520,6 +598,7 @@ void main() {
       await tester.pumpWidget(
         bounded(
           MSMasterDetail(
+            scrollPanes: true,
             master: rows(masterKey, 'row'),
             detail: rows(detailKey, 'field'),
           ),
@@ -544,6 +623,7 @@ void main() {
       Widget page({required bool selected}) {
         return bounded(
           MSMasterDetail(
+            scrollPanes: true,
             master: rows(masterKey, 'row'),
             detail: selected ? rows(detailKey, 'field') : null,
           ),
@@ -567,7 +647,7 @@ void main() {
     setWidth(tester, 1440);
 
     await tester.pumpWidget(
-      wrap(const MSMasterDetail(master: list, detail: item)),
+      wrap(const MSMasterDetail(scrollPanes: true, master: list, detail: item)),
     );
 
     expect(find.byType(Scrollable), findsOneWidget);

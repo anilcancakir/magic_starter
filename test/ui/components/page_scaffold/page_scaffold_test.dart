@@ -668,6 +668,7 @@ void main() {
             scrollable: false,
             children: <Widget>[
               MSMasterDetail(
+                scrollPanes: true,
                 master: rows(masterKey, 'row'),
                 detail: rows(detailKey, 'field'),
               ),
@@ -707,6 +708,7 @@ void main() {
             largeTitle: true,
             children: <Widget>[
               MSMasterDetail(
+                scrollPanes: true,
                 master: rows(masterKey, 'row'),
                 detail: rows(detailKey, 'field'),
               ),
