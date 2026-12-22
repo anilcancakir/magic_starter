@@ -1,0 +1,338 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic/magic.dart';
+import 'package:magic_starter/magic_starter.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Names the action a form submitted, and sends nothing.
+class _RecordingAuth extends MagicStarterAuthController {
+  final List<String> submitted = [];
+
+  @override
+  Future<void> doLogin({
+    String? email,
+    String? phone,
+    required String password,
+    bool rememberMe = false,
+  }) async => submitted.add('login $password');
+
+  @override
+  Future<void> doRegister({
+    required String name,
+    String? email,
+    String? phone,
+    String? invitation,
+    bool subscribeNewsletter = false,
+    required String password,
+    required String passwordConfirmation,
+  }) async => submitted.add('register $password');
+
+  @override
+  Future<void> doForgotPassword({required String email}) async =>
+      submitted.add('forgot $email');
+
+  @override
+  Future<void> doResetPassword({
+    required String token,
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+  }) async => submitted.add('reset $password');
+
+  @override
+  Future<void> doTwoFactorChallenge({
+    required String twoFactorToken,
+    String? code,
+    String? recoveryCode,
+  }) async => submitted.add('challenge $code');
+}
+
+/// The same for the one-time code form.
+class _RecordingOtp extends MagicStarterOtpController {
+  final List<String> submitted = [];
+
+  @override
+  Future<void> sendOtp({String? phone, String? email}) async =>
+      submitted.add('otp ${phone ?? email}');
+}
+
+/// A one-time code flow that already sent its code, recording the code typed.
+class _CodeStepOtp extends MagicStarterOtpController {
+  final List<String> submitted = [];
+
+  @override
+  OtpStep get step => OtpStep.codeInput;
+
+  @override
+  Future<void> verifyOtp({
+    String? phone,
+    String? email,
+    required String code,
+    String? name,
+  }) async => submitted.add('verify $code');
+}
+
+/// What the auth forms share: they stay on screen while a request runs, Enter
+/// in the last field submits them, and the links under them are tall enough
+/// for a thumb.
+void main() {
+  setUp(() {
+    MagicApp.reset();
+    Magic.flush();
+    MagicRouter.reset();
+    Magic.singleton('log', () => LogManager());
+    Magic.singleton('magic_starter', () => MagicStarterManager());
+    Config.set('magic_starter.features.registration', true);
+  });
+
+  tearDown(() {
+    Magic.delete<MagicStarterAuthController>();
+    Magic.delete<MagicStarterOtpController>();
+    MagicRouter.reset();
+  });
+
+  /// Mounts [view] on a router, because some of them read the route.
+  Future<void> mount(WidgetTester tester, Widget view) async {
+    MagicRoute.page('/form', () => view);
+    MagicRouter.instance.setInitialLocation('/form');
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: MagicRouter.instance.routerConfig,
+        builder: (context, child) => WindTheme(
+          data: WindThemeData(),
+          child: Scaffold(body: SingleChildScrollView(child: child)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  group('a request in flight keeps the form on screen', () {
+    final auth = MagicStarterAuthController.new;
+    final otp = MagicStarterOtpController.new;
+
+    for (final (String name, MagicStateMixin Function() make, Widget view)
+        in <(String, MagicStateMixin Function(), Widget)>[
+          ('forgot password', auth, const MagicStarterForgotPasswordView()),
+          ('reset password', auth, const MagicStarterResetPasswordView()),
+          ('two factor', auth, const MagicStarterTwoFactorChallengeView()),
+          ('one-time code', otp, const MagicStarterOtpVerifyView()),
+        ]) {
+      testWidgets(name, (tester) async {
+        final MagicStateMixin controller = make();
+        if (controller is MagicStarterAuthController) Magic.put(controller);
+        if (controller is MagicStarterOtpController) Magic.put(controller);
+        await mount(tester, view);
+        final State<StatefulWidget> field = tester.state(
+          find.byType(EditableText).first,
+        );
+
+        controller.setLoading();
+        await tester.pump();
+
+        // The same field, so what was typed and the focus survive.
+        expect(tester.state(find.byType(EditableText).first), same(field));
+        expect(find.text('Loading...'), findsNothing);
+        expect(
+          tester.widgetList<MSButton>(find.byType(MSButton)).first.isLoading,
+          isTrue,
+        );
+      });
+    }
+  });
+
+  group('Enter in the last field submits', () {
+    for (final (String name, Widget view, List<String> typed, String sent)
+        in <(String, Widget, List<String>, String)>[
+          (
+            'login',
+            const MagicStarterLoginView(),
+            ['a@example.test', 'Password1'],
+            'login Password1',
+          ),
+          (
+            'register',
+            const MagicStarterRegisterView(),
+            ['Ada', 'a@example.test', 'Password1', 'Password1'],
+            'register Password1',
+          ),
+          (
+            'forgot password',
+            const MagicStarterForgotPasswordView(),
+            ['a@example.test'],
+            'forgot a@example.test',
+          ),
+          (
+            'reset password',
+            const MagicStarterResetPasswordView(),
+            ['a@example.test', 'Password1', 'Password1'],
+            'reset Password1',
+          ),
+          (
+            'two factor',
+            const MagicStarterTwoFactorChallengeView(),
+            ['123456'],
+            'challenge 123456',
+          ),
+          (
+            'one-time code',
+            const MagicStarterOtpVerifyView(),
+            ['+905550000000'],
+            'otp +905550000000',
+          ),
+        ]) {
+      testWidgets(name, (tester) async {
+        final _RecordingAuth auth = _RecordingAuth();
+        final _RecordingOtp otp = _RecordingOtp();
+        Magic.put<MagicStarterAuthController>(auth);
+        Magic.put<MagicStarterOtpController>(otp);
+        await mount(tester, view);
+
+        final Finder fields = find.byType(EditableText);
+        expect(fields, findsNWidgets(typed.length));
+        for (int i = 0; i < typed.length; i++) {
+          await tester.enterText(fields.at(i), typed[i]);
+        }
+        // A remote selects the field to open the keyboard, and only the
+        // keyboard's own action submits.
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pump();
+        expect([...auth.submitted, ...otp.submitted], isEmpty);
+
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+
+        expect([...auth.submitted, ...otp.submitted], [sent]);
+      });
+    }
+
+    testWidgets('one-time code by email', (tester) async {
+      Config.set('magic_starter.features.phone_otp', false);
+      Config.set('magic_starter.features.email_otp', true);
+      addTearDown(() => Config.set('magic_starter.features.email_otp', false));
+      final _RecordingOtp otp = _RecordingOtp();
+      Magic.put<MagicStarterOtpController>(otp);
+      await mount(tester, const MagicStarterOtpVerifyView());
+
+      expect(find.byKey(const ValueKey<String>('otp-email')), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'a@example.test');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(otp.submitted, ['otp a@example.test']);
+    });
+
+    testWidgets('the code step of the one-time code', (tester) async {
+      final _CodeStepOtp otp = _CodeStepOtp();
+      Magic.put<MagicStarterOtpController>(otp);
+      await mount(tester, const MagicStarterOtpVerifyView());
+
+      await tester.enterText(find.byType(EditableText), '123456');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(otp.submitted, ['verify 123456']);
+    });
+  });
+
+  group('a link that changes the form waits for the request', () {
+    // The one with the tap: a text with a `hover:` class has its own.
+    Finder anchorOf(String key) => find
+        .ancestor(
+          of: find.text(trans(key)),
+          matching: find.byWidgetPredicate(
+            (Widget widget) => widget is WAnchor && widget.onTap != null,
+          ),
+        )
+        .first;
+
+    Future<void> expectClosedWhileLoading(
+      WidgetTester tester,
+      MagicStateMixin controller,
+      List<String> links,
+    ) async {
+      for (final String link in links) {
+        expect(tester.widget<WAnchor>(anchorOf(link)).isDisabled, isFalse);
+      }
+
+      controller.setLoading();
+      await tester.pump();
+
+      for (final String link in links) {
+        expect(
+          tester.widget<WAnchor>(anchorOf(link)).isDisabled,
+          isTrue,
+          reason: link,
+        );
+      }
+    }
+
+    testWidgets('the resend link of the code step; Back stays open, so a '
+        'request that hangs can be left', (tester) async {
+      final _CodeStepOtp otp = _CodeStepOtp();
+      Magic.put<MagicStarterOtpController>(otp);
+      await mount(tester, const MagicStarterOtpVerifyView());
+
+      await expectClosedWhileLoading(tester, otp, [
+        'magic_starter.otp.resend_link',
+      ]);
+      expect(
+        tester
+            .widget<WAnchor>(anchorOf('magic_starter.otp.back_button'))
+            .isDisabled,
+        isFalse,
+      );
+    });
+
+    testWidgets('the recovery code toggle', (tester) async {
+      final MagicStarterAuthController auth = MagicStarterAuthController();
+      Magic.put(auth);
+      await mount(tester, const MagicStarterTwoFactorChallengeView());
+
+      await expectClosedWhileLoading(tester, auth, ['auth.use_recovery_code']);
+    });
+  });
+
+  group('a link under a form is at least 44 high', () {
+    for (final (String name, Widget view, List<String> links)
+        in <(String, Widget, List<String>)>[
+          (
+            'login',
+            const MagicStarterLoginView(),
+            ['auth.remember_me', 'auth.forgot_password', 'auth.sign_up'],
+          ),
+          ('register', const MagicStarterRegisterView(), ['auth.sign_in']),
+          (
+            'forgot password',
+            const MagicStarterForgotPasswordView(),
+            ['auth.back_to_login'],
+          ),
+          (
+            'one-time code',
+            const MagicStarterOtpVerifyView(),
+            ['auth.back_to_login'],
+          ),
+        ]) {
+      testWidgets(name, (tester) async {
+        Magic.put(MagicStarterAuthController());
+        Magic.put(MagicStarterOtpController());
+        await mount(tester, view);
+
+        for (final String link in links) {
+          final Finder anchor = find.ancestor(
+            of: find.text(trans(link)),
+            matching: find.byWidgetPredicate(
+              (Widget widget) => widget is WAnchor && widget.onTap != null,
+            ),
+          );
+
+          expect(
+            tester.getSize(anchor.first).height,
+            greaterThanOrEqualTo(44),
+            reason: link,
+          );
+        }
+      });
+    }
+  });
+}

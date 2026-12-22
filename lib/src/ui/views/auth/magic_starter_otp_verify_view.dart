@@ -194,11 +194,11 @@ class _MagicStarterOtpVerifyViewState
                 ),
               ),
             ],
-            const WSpacer(className: 'h-6'),
             WAnchor(
               onTap: () => MagicRoute.to('/auth/login'),
+              // The gap above is part of the link, for a thumb.
               child: WDiv(
-                className: 'flex flex-row justify-center',
+                className: 'flex flex-row justify-center pt-6',
                 child: WDiv(
                   className: MagicStarter.formTheme.focusRingClassName,
                   child: WText(
@@ -225,6 +225,7 @@ class _MagicStarterOtpVerifyViewState
       key: const ValueKey<String>('otp-phone'),
       label: trans('attributes.phone'),
       controller: _recipientForm['phone'],
+      onSubmitted: (_) => _submitRecipient(),
       placeholder: trans('fields.phone_placeholder'),
       type: InputType.text,
       validator: rules([Required()], field: 'phone'),
@@ -239,6 +240,7 @@ class _MagicStarterOtpVerifyViewState
       key: const ValueKey<String>('otp-email'),
       label: trans('attributes.email'),
       controller: _recipientForm['email'],
+      onSubmitted: (_) => _submitRecipient(),
       placeholder: trans('fields.email_placeholder'),
       type: InputType.email,
       autofillHints: const [AutofillHints.username, AutofillHints.email],
@@ -290,6 +292,7 @@ class _MagicStarterOtpVerifyViewState
             WFormInput(
               label: trans('magic_starter.otp.code_label'),
               controller: _codeForm['code'],
+              onSubmitted: (_) => _submitCode(),
               placeholder: trans('fields.otp_placeholder'),
               type: InputType.number,
               inputFormatters: [LengthLimitingTextInputFormatter(6)],

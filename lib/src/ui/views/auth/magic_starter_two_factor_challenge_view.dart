@@ -81,6 +81,8 @@ class _MagicStarterTwoFactorChallengeViewState
     return controller.renderState(
       (_) => _buildContent(context),
       onEmpty: _buildContent(context),
+      // The form stays while the request runs, its button busy.
+      onLoading: _buildContent(context),
       onError: (message) => _buildContent(context, errorMessage: message),
     );
   }
@@ -111,6 +113,7 @@ class _MagicStarterTwoFactorChallengeViewState
           // MSInput
           WFormInput(
             controller: _codeController,
+            onSubmitted: (_) => _submit(),
             label: _useRecoveryCode
                 ? trans('auth.recovery_code')
                 : trans('auth.authentication_code'),
@@ -136,6 +139,8 @@ class _MagicStarterTwoFactorChallengeViewState
                   _useRecoveryCode = !_useRecoveryCode;
                   _codeController.clear();
                 }),
+                // The answer under way belongs to the code still in the field.
+                isDisabled: isLoading,
                 child: WDiv(
                   className: MagicStarter.formTheme.focusRingClassName,
                   child: WText(

@@ -79,6 +79,8 @@ class _MagicStarterResetPasswordViewState
     return controller.renderState(
       (_) => _buildSuccess(context),
       onEmpty: _buildForm(context),
+      // The form stays while the request runs, its button busy.
+      onLoading: _buildForm(context),
       onError: (message) => _buildForm(context, errorMessage: message),
     );
   }
@@ -197,6 +199,7 @@ class _MagicStarterResetPasswordViewState
               WFormInput(
                 label: trans('attributes.password_confirmation'),
                 controller: form['password_confirmation'],
+                onSubmitted: (_) => _submit(),
                 placeholder: trans('fields.password_confirmation_placeholder'),
                 type: _obscureConfirmation
                     ? InputType.password

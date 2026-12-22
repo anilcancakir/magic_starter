@@ -189,6 +189,81 @@ void main() {
     });
   });
 
+  group('side by side, focus', () {
+    Widget column(String name, List<FocusNode> nodes) {
+      return Column(
+        children: [
+          for (final FocusNode node in nodes)
+            Focus(
+              focusNode: node,
+              child: SizedBox(width: 100, height: 40, child: Text(name)),
+            ),
+        ],
+      );
+    }
+
+    testWidgets('Tab walks the whole list before the detail', (tester) async {
+      setWidth(tester, 1440);
+      final List<FocusNode> rows = [
+        for (final String name in ['l1', 'l2', 'l3', 'd1', 'd2', 'd3'])
+          FocusNode(debugLabel: name),
+      ];
+      addTearDown(() {
+        for (final FocusNode node in rows) {
+          node.dispose();
+        }
+      });
+
+      await tester.pumpWidget(
+        wrap(
+          MSMasterDetail(
+            master: column('list', rows.sublist(0, 3)),
+            detail: column('item', rows.sublist(3)),
+          ),
+        ),
+      );
+
+      final List<String?> order = [];
+      for (int i = 0; i < rows.length; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        order.add(FocusManager.instance.primaryFocus?.debugLabel);
+      }
+
+      expect(order, ['l1', 'l2', 'l3', 'd1', 'd2', 'd3']);
+
+      // The arrows still cross from one column to the other.
+      rows[1].requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(rows[4].hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('the columns keep the traversal policy around them', (
+      tester,
+    ) async {
+      setWidth(tester, 1440);
+      final FocusTraversalPolicy policy = WidgetOrderTraversalPolicy();
+
+      await tester.pumpWidget(
+        wrap(
+          FocusTraversalGroup(
+            policy: policy,
+            child: const MSMasterDetail(master: list, detail: item),
+          ),
+        ),
+      );
+
+      for (final String text in ['list', 'item']) {
+        expect(
+          FocusTraversalGroup.of(tester.element(find.text(text))),
+          same(policy),
+        );
+      }
+    });
+  });
+
   group('isSplit', () {
     testWidgets('answers what the widget does at each width', (tester) async {
       final List<bool> answers = <bool>[];

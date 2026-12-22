@@ -1346,6 +1346,37 @@ void main() {
       );
     });
 
+    for (final double textScale in <double>[1, 2]) {
+      testWidgets('scales a code wider than its column down to it, at text '
+          'size x$textScale', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        MagicStarter.useDeviceTheme(
+          const MagicStarterDeviceTheme(
+            codeClassName: 'text-4xl whitespace-nowrap',
+            codeColumnClassName: 'w-[200px]',
+          ),
+        );
+        arrange();
+
+        await mount(tester);
+
+        final Finder code = find.descendant(
+          of: find.byWidgetPredicate(
+            (Widget widget) => widget is WText && widget.data == _userCode,
+          ),
+          matching: find.byType(RichText),
+        );
+        final RenderParagraph paragraph = tester.renderObject(code);
+        expect(
+          paragraph.size.width,
+          greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
+          reason: 'the whole code is laid out on one line',
+        );
+        expect(tester.getRect(code).width, lessThanOrEqualTo(200.1));
+      });
+    }
+
     testWidgets('keeps the heading across the top of the card by default', (
       tester,
     ) async {
@@ -1573,7 +1604,82 @@ void main() {
     });
   });
 
+  testWidgets('a Continue that fails offers a new code, which works', (
+    tester,
+  ) async {
+    Config.set('magic_starter.features.device_code_signed_in', true);
+    MagicStarter.useUserModel(
+      (Map<String, dynamic> data) => throw const FormatException('bad user'),
+    );
+    arrange(
+      poll: Http.response({
+        'data': {
+          'token': 'session-token',
+          'user': {'id': 'user-ada', 'name': 'Ada'},
+        },
+      }),
+    );
+
+    await mount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.tap(
+      find.text(trans('magic_starter.device_code.continue_button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(Auth.check(), isFalse);
+    expect(
+      find.text(trans('magic_starter.device_code.continue_button')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.text(trans('magic_starter.device_code.new_code_button')),
+    );
+    await tester.pump();
+
+    expect(find.text(_userCode), findsOneWidget);
+    expect(count(MagicStarterDeviceCodeController.issuePath), 2);
+  });
+
   group('leaving the screen', () {
+    testWidgets('signs nobody in when the approval lands afterwards, and '
+        'revokes its token', (tester) async {
+      arrange();
+      final Completer<MagicResponse> held = Completer<MagicResponse>();
+      int polls = 0;
+      server = Http.fake((MagicRequest request) async {
+        if (request.url == MagicStarterDeviceCodeController.issuePath) {
+          return _issued();
+        }
+        polls++;
+
+        return held.future;
+      });
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+      expect(polls, 1);
+
+      await tester.pumpWidget(const SizedBox());
+      held.complete(
+        Http.response({
+          'data': {
+            'token': 'late-token',
+            'user': {'id': 'user-ada', 'name': 'Ada'},
+          },
+        }),
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(Auth.check(), isFalse);
+      expect(
+        revoker.recorded.single.$1.headers['Authorization'],
+        'Bearer late-token',
+      );
+    });
+
     testWidgets('stops polling when the view is disposed', (tester) async {
       arrange();
 
