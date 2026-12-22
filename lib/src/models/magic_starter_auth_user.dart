@@ -34,6 +34,10 @@ class MagicStarterAuthUser extends Model with Authenticatable {
   /// has a password.
   bool get hasPassword => get<bool>('has_password') ?? true;
 
+  /// Where a one-time code that confirms this account goes: `email`, `phone`,
+  /// or `null` when it confirms another way.
+  String? get identityCodeChannel => get<String>('identity_code_channel');
+
   /// Whether this is a device-bound guest account.
   bool get isGuest => get<bool>('is_guest') ?? false;
 

@@ -115,6 +115,7 @@ void main() {
           'id': 1,
           'has_password': false,
           'is_guest': true,
+          'identity_code_channel': 'email',
           'social_accounts': [
             {
               'provider': 'github',
@@ -128,6 +129,7 @@ void main() {
 
         expect(user.hasPassword, isFalse);
         expect(user.isGuest, isTrue);
+        expect(user.identityCodeChannel, 'email');
         expect(user.socialAccounts, hasLength(1));
         expect(user.socialAccounts.single['provider'], 'github');
         expect(user.deletionScheduledAt, DateTime.utc(2026, 11, 1, 10));

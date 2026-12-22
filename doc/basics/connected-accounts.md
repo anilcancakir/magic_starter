@@ -77,6 +77,7 @@ On `MagicStarterProfileController`:
 | Getter | Source | Meaning |
 |:-------|:-------|:--------|
 | `hasPassword` | `has_password` | Whether the account can sign in with a password. `true` when a backend that predates social login does not send the field. |
+| `identityCodeChannel` | `identity_code_channel` | Where a one-time code that [confirms the account](./identity-confirmation.md#the-step-up-dialog) goes: `email`, `phone`, or `null`. |
 | `isGuest` | `is_guest` | A device-bound guest account. |
 | `socialAccounts` | `social_accounts` | Linked identities: `provider`, `email_at_link`, `created_at`, `revoked_at`. |
 | `deletionScheduledAt` | `deletion_scheduled_at` | When a scheduled account deletion runs, or `null`. |
