@@ -39,6 +39,8 @@ Call `registerMiddleware()` once from your bootstrap, before the router builds i
 
 Redirects an unauthenticated visitor to `MagicStarterConfig.loginRoute()`. It leaves the login route itself alone so the redirect can never loop: `go_router` raises past five successive redirects.
 
+A guest account passes every gated page but one: with `device_code` on, the device approval page sends it to the login route too, because the server answers a guest's approval with a 403. The link is recorded, so signing in to an account comes back to it; **Continue as guest** drops it and goes home.
+
 Before it redirects, it records the link it bounced, query included, as the router's intended url (`MagicRouter.setIntendedUrl`), so a successful sign-in lands there through `navigateHome()`: a `?token=...` survives the sign-in, and so does the `?code=` of a device approval link. Nothing is recorded for the login route or for the guest-only auth pages (register, forgot and reset password, two-factor challenge, OTP, and the device-code screen at `/auth/device` while `device_code` is on; with it off the path is recorded like any other, since a host may use it for its own page). Those are matched on the path alone, so a query does not change the answer. It needs `magic` 1.4.0, whose `redirectTargetFor` hands a guard the full uri.
 
 ```dart

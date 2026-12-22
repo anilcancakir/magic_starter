@@ -1,6 +1,7 @@
 import 'package:magic/magic.dart';
 
 import '../configuration/magic_starter_config.dart';
+import '../facades/magic_starter.dart';
 
 /// Middleware that redirects unauthenticated users to the login page.
 ///
@@ -22,6 +23,10 @@ import '../configuration/magic_starter_config.dart';
 /// those cannot use it as a post-login destination either. Those are matched
 /// on the location, which carries no query.
 ///
+/// A guest account passes every gated page but the device approval page, which
+/// the server refuses it: there it is bounced to login like a visitor, and
+/// comes back to the approval once it has a real account.
+///
 /// ```dart
 /// MagicRoute.group(
 ///   middleware: ['auth'],
@@ -42,7 +47,7 @@ class EnsureAuthenticated extends MagicMiddleware {
 
   @override
   String? redirectTargetFor(Uri uri, String location) {
-    if (Auth.check()) return null;
+    if (Auth.check() && !_isGuestAtApproval(location)) return null;
 
     // Guard the login route itself so the redirect can never loop: go_router
     // raises after more than five successive redirects.
@@ -54,6 +59,14 @@ class EnsureAuthenticated extends MagicMiddleware {
     }
 
     return login;
+  }
+
+  /// Whether a guest account is opening the device approval page. Off with
+  /// `device_code`, when the path is the host's own.
+  bool _isGuestAtApproval(String location) {
+    return MagicStarterConfig.hasDeviceCodeFeatures() &&
+        location == MagicStarterConfig.deviceApproveRoute() &&
+        MagicStarter.isGuest();
   }
 
   /// Whether [location] is one of the guest-only auth routes registered in

@@ -4,6 +4,7 @@ import 'package:magic/magic.dart';
 
 import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
+import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
 
 /// Controller managing guest authentication and device-ID-based upgrade flows.
@@ -46,8 +47,14 @@ class MagicStarterGuestAuthController extends MagicController
   /// A user who is already a guest goes home without a request. The login
   /// page lets a guest in (it is where a guest signs in to an account), so
   /// "Continue as guest" is that guest's way back.
+  ///
+  /// The device approval page is the one place a guest is not sent back to:
+  /// `EnsureAuthenticated` would return it to the login page.
   Future<void> doGuestLogin() async {
     if (!await openGuestSession()) return;
+    if (MagicStarterConfig.hasDeviceCodeFeatures() && MagicStarter.isGuest()) {
+      forgetIntendedPath(MagicStarterConfig.deviceApproveRoute());
+    }
 
     navigateHome();
   }
