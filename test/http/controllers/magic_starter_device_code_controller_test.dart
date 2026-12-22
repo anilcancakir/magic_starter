@@ -64,6 +64,20 @@ class _HoldLogin extends MagicListener<AuthLogin> {
   Future<void> handle(AuthLogin event) => gate.future;
 }
 
+/// A signed-in guest whose stored token never comes back from the store.
+class _HangingTokenAuth extends FakeAuthManager {
+  @override
+  Guard guard([String? name]) => _HangingTokenGuard();
+}
+
+class _HangingTokenGuard extends Fake implements Guard {
+  @override
+  bool check() => true;
+
+  @override
+  Future<String?> getToken() => Completer<String?>().future;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -527,6 +541,23 @@ void main() {
       expect(controller.status, MagicStarterDeviceCodeStatus.failed);
       expect(revokes(), hasLength(1));
       expect(revokes().single.headers['Authorization'], 'Bearer $_token');
+    });
+
+    testWidgets('a login that fails while the token store hangs still ends in '
+        'failed', (tester) async {
+      MagicStarter.useUserModel(
+        (Map<String, dynamic> data) => throw const FormatException('bad user'),
+      );
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      Magic.singleton('auth', _HangingTokenAuth.new);
+      unawaited(controller.continueSignIn());
+      await tester.pump();
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(revokes(), isEmpty);
     });
 
     testWidgets('a failure after the login opened the session revokes '

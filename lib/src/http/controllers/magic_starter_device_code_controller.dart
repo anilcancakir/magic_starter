@@ -433,9 +433,15 @@ class MagicStarterDeviceCodeController extends MagicController
       );
     }
 
-    if (!await _isOpenSession(body)) _revoke(body);
+    // Detached: the failed state must not wait for the token store.
+    unawaited(_revokeUnlessOpen(body));
 
     return false;
+  }
+
+  /// Revokes the token of [body] unless the open session runs on it.
+  Future<void> _revokeUnlessOpen(Map<String, dynamic> body) async {
+    if (!await _isOpenSession(body)) _revoke(body);
   }
 
   /// Whether the token of [body] is the open session's: what throws after

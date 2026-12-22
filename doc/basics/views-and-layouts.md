@@ -519,7 +519,7 @@ MSPageScaffold(
 )
 ```
 
-With `scrollPanes: true` a pane must not be a scroll view itself: a `ListView` inside the pane's scroll has no bounded height and throws. Leave the flag at `false`, its default, for panes that bring their own scroll; the widget then adds none.
+With `scrollPanes: true` a pane must not be a scroll view itself: a `ListView` inside the pane's scroll has no bounded height and throws. Leave the flag at `false`, its default, for panes that bring their own scroll; the widget then adds none. Such a pane still needs a bounded height, so keep `scrollable: false` on the scaffold: inside the page scroll a `ListView` throws too.
 
 Key the detail per item, as above: side by side, the list keeps its scroll offset when the selection changes, and the detail column opens at its top whenever the detail's `key` changes, as Mail does. A detail with no key counts as one item and keeps its offset while it rebuilds.
 
