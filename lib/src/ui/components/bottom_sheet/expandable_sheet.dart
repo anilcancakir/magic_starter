@@ -11,8 +11,13 @@ import '../../../support/reduce_motion.dart';
 import 'bottom_sheet_panel.dart';
 
 /// The two shares of the usable height an expandable sheet rests at.
-const double _half = 0.5;
+const double _halfShare = 0.5;
 const double _full = 1;
+
+/// The least height half may have above the safe area. Below it a handle, a
+/// one-line header and a footer do not fit, so the sheet rests at full only: a
+/// phone in landscape, or a small one with the keyboard up.
+const double _minHalfHeight = 200;
 
 /// The release speed, in logical pixels a second, from which a drag is a
 /// fling, and the share of the half-height sheet that must still show for a
@@ -80,13 +85,16 @@ class _ExpandableSheetState extends State<ExpandableSheet>
   /// half height and slides down instead of shrinking.
   late final AnimationController _share = AnimationController(
     vsync: this,
-    value: _half,
+    value: _halfShare,
   );
 
   late final _SheetScrollController _scroll = _SheetScrollController(this);
 
   /// The usable height in logical pixels, as of the last layout.
   double _usable = 0;
+
+  /// Whether half is too short to rest at, as of the last layout.
+  bool _onlyFull = false;
 
   /// The height the sheet rests at or is on its way to.
   bool _expanded = false;
@@ -100,6 +108,9 @@ class _ExpandableSheetState extends State<ExpandableSheet>
   bool _keyboardUp = false;
   bool _hasFocus = false;
   bool _typing = false;
+
+  /// The lower of the two heights: full where half has no room.
+  double get _half => _onlyFull ? _full : _halfShare;
 
   /// The lowest share a drag may reach now. Read on every move, so a guard
   /// that turns false holds the sheet even in the middle of a drag.
@@ -244,19 +255,54 @@ class _ExpandableSheetState extends State<ExpandableSheet>
   }
 
   /// Closes the route, or brings the sheet back to half when a `PopScope` in
-  /// the body refuses.
+  /// the body refuses or another route is on top of it. A sheet the app closed
+  /// under the finger is no longer the current route, and a pop would take the
+  /// page below it.
   Future<void> _close() async {
     final ModalRoute<Object?> route = ModalRoute.of(context)!;
-    await Navigator.of(context).maybePop();
+    if (route.isCurrent) {
+      await Navigator.of(context).maybePop();
+    }
 
     if (mounted && route.isActive) {
       unawaited(_moveTo(_half));
     }
   }
 
+  /// Takes in the height the route gives. A sheet at half that has no room for
+  /// it any more goes to full after this frame, since a layout may not move it.
+  void _measure(double height, {required double safeArea}) {
+    _usable = math.max(0, height - _inset);
+    final bool onlyFull = _usable * _halfShare < _minHalfHeight + safeArea;
+    if (onlyFull == _onlyFull) return;
+    _onlyFull = onlyFull;
+
+    if (onlyFull && !_expanded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_onlyFull || _expanded) return;
+        _share.value = _full;
+        setState(() => _expanded = true);
+      });
+    }
+  }
+
+  /// The part of the panel that shows. The panel spends the [keyboard]'s share
+  /// as its own padding, so that strip is no part of what slides away.
+  double _shownPart(double keyboard) {
+    final double half = _half * _usable + keyboard;
+
+    return half <= 0
+        ? 1
+        : math.min(1, (_share.value * _usable + keyboard) / half);
+  }
+
   @override
   Widget build(BuildContext context) {
     final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final double safeArea = math.max(
+      0,
+      MediaQuery.viewPaddingOf(context).bottom - keyboard,
+    );
 
     // The semantics actions of this detector would scroll-drag the sheet; a
     // person who cannot drag has the handle instead.
@@ -272,15 +318,14 @@ class _ExpandableSheetState extends State<ExpandableSheet>
         onFocusChange: _onFocusChange,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            _usable = math.max(0, constraints.maxHeight - _inset);
+            _measure(constraints.maxHeight, safeArea: safeArea);
 
             return AnimatedBuilder(
               animation: _share,
               builder: (context, panel) => Align(
                 alignment: Alignment.topCenter,
-                heightFactor: math.min(1, _share.value / _half),
+                heightFactor: _shownPart(keyboard),
                 child: SizedBox(
-                  // The panel spends the keyboard's share as its own padding.
                   height: math.max(_share.value, _half) * _usable + keyboard,
                   child: panel,
                 ),
@@ -304,8 +349,12 @@ class _ExpandableSheetState extends State<ExpandableSheet>
   }
 
   /// The handle as a control: the way to both heights for a person who cannot
-  /// drag.
+  /// drag. With one height to rest at it is a mark only.
   Widget _buildHandle(Widget bar) {
+    if (_onlyFull) {
+      return SizedBox(height: 44, child: Center(child: bar));
+    }
+
     return MergeSemantics(
       child: Semantics(
         expanded: _expanded,

@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -457,6 +459,125 @@ void main() {
     await tester.pumpAndSettle();
     expect(sheetHeight(tester), isHalf(tester));
     expect(find.byType(TextField).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('below half the sheet follows the finger over the keyboard', (
+    tester,
+  ) async {
+    setScreen(tester, const Size(390, 844));
+    await open(tester);
+    setKeyboard(tester, 320);
+    await tester.pumpAndSettle();
+    final double rest = sheetHeight(tester);
+
+    final TestGesture gesture = await tester.startGesture(header(tester));
+    await gesture.moveBy(const Offset(0, 30));
+    await gesture.moveBy(const Offset(0, 10));
+    await tester.pump();
+    final double before = sheetHeight(tester);
+    await gesture.moveBy(const Offset(0, 60));
+    await tester.pump();
+
+    expect(before, closeTo(rest - 10, 0.5));
+    expect(before - sheetHeight(tester), closeTo(60, 0.5));
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  group('where half has no room for the footer', () {
+    for (final bool scrollable in [true, false]) {
+      testWidgets('a landscape phone rests at full only '
+          '(scrollable: $scrollable)', (tester) async {
+        setScreen(tester, const Size(844, 390));
+        await open(tester, scrollable: scrollable, body: const SizedBox());
+
+        expect(tester.takeException(), isNull);
+        expect(sheetHeight(tester), isFull(tester));
+        expect(find.bySemanticsLabel('Sheet handle'), findsNothing);
+
+        await dragFrom(tester, header(tester), 60);
+        expect(sheetHeight(tester), isFull(tester));
+        await dragFrom(tester, header(tester), usable(tester) * 0.8);
+        expect(panel, findsNothing);
+      });
+    }
+
+    testWidgets('a turn to landscape and back keeps a height that fits', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      await open(tester, scrollable: false, body: const SizedBox());
+      expect(sheetHeight(tester), isHalf(tester));
+
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(sheetHeight(tester), isFull(tester));
+
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+      await dragFrom(tester, header(tester), usable(tester) * 0.4);
+      expect(sheetHeight(tester), isHalf(tester));
+    });
+
+    testWidgets('a small phone with the keyboard up does not go back to half', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(360, 640));
+      await open(tester, scrollable: false, body: const TextField());
+      await tester.tap(find.byType(TextField));
+      setKeyboard(tester, 300);
+      await tester.pumpAndSettle();
+
+      await dragFrom(tester, header(tester), usable(tester) * 0.4);
+
+      expect(tester.takeException(), isNull);
+      expect(sheetHeight(tester), isFull(tester));
+    });
+  });
+
+  testWidgets('a drag released while the sheet is leaving pops nothing else', (
+    tester,
+  ) async {
+    setScreen(tester, const Size(390, 844));
+    await open(tester);
+    final NavigatorState navigator = tester.state(find.byType(Navigator));
+    // The page the sheet is over, with one of its own below it.
+    navigator.pop();
+    await tester.pumpAndSettle();
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => MSBottomSheet.show<void>(
+                context,
+                title: 'Filters',
+                body: rows(60),
+                expandable: true,
+              ),
+              child: const Text('Page B'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Page B'));
+    await tester.pumpAndSettle();
+
+    final TestGesture gesture = await tester.startGesture(header(tester));
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    await gesture.moveBy(Offset(0, usable(tester) * 0.4));
+    await tester.pump();
+    navigator.pop();
+    await tester.pump(const Duration(milliseconds: 20));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(panel, findsNothing);
+    expect(find.text('Page B'), findsOneWidget);
   });
 
   testWidgets('a drag interrupted by a jump still settles', (tester) async {

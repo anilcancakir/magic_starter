@@ -3116,7 +3116,7 @@ class _TrialGlow extends StatefulWidget {
 }
 
 class _TrialGlowState extends State<_TrialGlow>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// One way of a pulse; a full pulse is twice this.
   static const Duration _halfPulse = Duration(milliseconds: 700);
 
@@ -3134,17 +3134,29 @@ class _TrialGlowState extends State<_TrialGlow>
   bool _started = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _stopForReducedMotion();
+    _pulseOnce();
+  }
 
-    // Reduced motion can be switched on while the pulse runs.
+  /// The iOS setting rebuilds nothing, so it is heard here.
+  @override
+  void didChangeAccessibilityFeatures() => _stopForReducedMotion();
+
+  /// Reduced motion can be switched on while the pulse runs.
+  void _stopForReducedMotion() {
     if (magicStarterReducesMotion(context) && _pulse.isAnimating) {
       _pulse
         ..stop()
         ..value = 0;
     }
-
-    _pulseOnce();
   }
 
   @override
@@ -3167,6 +3179,7 @@ class _TrialGlowState extends State<_TrialGlow>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pulse.dispose();
     super.dispose();
   }
