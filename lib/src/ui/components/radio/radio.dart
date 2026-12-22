@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../theme/magic_starter_tokens.dart';
 import 'radio.recipe.dart';
 
 /// A reusable radio button component for Magic Starter forms.
@@ -55,9 +56,18 @@ class MSRadio<T> extends StatelessWidget {
     this.semanticLabel,
   });
 
-  /// Resolves the shell className from the recipe with the caller className
-  /// appended last.
-  String _resolveClassName() => radioShellRecipe(className: className);
+  /// Resolves the shell className from the recipe, the hover border in the
+  /// host's primary fill, and the caller className appended last.
+  String _resolveClassName(BuildContext context) => radioShellRecipe(
+    className: <String>[
+      MagicStarterTokens.stateBorder(
+        context,
+        fill: 'bg-primary',
+        state: 'hover:',
+      ),
+      ?className,
+    ].join(' '),
+  );
 
   /// Resolves the indicator className from the recipe with the caller className
   /// appended last.
@@ -71,7 +81,7 @@ class MSRadio<T> extends StatelessWidget {
       groupValue: groupValue,
       onChanged: onChanged,
       disabled: disabled,
-      className: _resolveClassName(),
+      className: _resolveClassName(context),
       indicatorClassName: _resolveIndicatorClassName(),
       semanticLabel: semanticLabel,
     );

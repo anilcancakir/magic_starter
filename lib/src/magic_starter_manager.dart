@@ -1146,7 +1146,7 @@ MagicStarterNavigationTheme _mergeNavigation(
     dropdownAvatarClassName: m.pick((t) => t.dropdownAvatarClassName),
     dropdownAvatarTextClassName: m.pick((t) => t.dropdownAvatarTextClassName),
     focusItemClassName: m.pick((t) => t.focusItemClassName),
-    settingsRowFocusClassName: m.pick((t) => t.settingsRowFocusClassName),
+    settingsRowFocusClassName: m.pick((t) => t.hostSettingsRowFocusClassName),
     badgeClassName: m.pick((t) => t.badgeClassName),
   );
 }
@@ -1185,7 +1185,7 @@ MagicStarterFormTheme _mergeForm(_WindMerge<MagicStarterFormTheme> m) {
     secondaryButtonClassName: m.pick((t) => t.secondaryButtonClassName),
     linkClassName: m.pick((t) => t.linkClassName),
     checkboxLabelClassName: m.pick((t) => t.checkboxLabelClassName),
-    focusRingClassName: m.pick((t) => t.focusRingClassName),
+    focusRingClassName: m.pick((t) => t.hostFocusRingClassName),
     inputFocusClassName: m.pick((t) => t.inputFocusClassName),
   );
 }
@@ -1352,6 +1352,7 @@ MagicStarterButtonTheme _mergeButton(_WindMerge<MagicStarterButtonTheme> m) {
     secondaryBorderClassName: m.pick((t) => t.secondaryBorderClassName),
     ghostClassName: m.pick((t) => t.ghostClassName),
     intentSizeClassNames: m.pick((t) => t.intentSizeClassNames),
+    focusRingClassName: m.pick((t) => t.focusRingClassName),
   );
 }
 

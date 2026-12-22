@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart' hide TextDirection;
 
 import '../../../facades/magic_starter.dart';
+import '../../theme/magic_starter_tokens.dart';
 import 'segmented_control.recipe.dart';
 
 /// A tab-bar-style segmented control component for Magic Starter.
@@ -205,6 +206,7 @@ class _MSSegmentedControlState<T> extends State<MSSegmentedControl<T>> {
     // 1. Resolve slot classNames from the recipe for the requested size.
     final slots = segmentedControlRecipe(
       theme: MagicStarter.fieldTheme,
+      ringClassName: MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
       variants: {kSegmentedControlSizeAxis: widget.size.name},
       classNames: widget.classNames,
     );

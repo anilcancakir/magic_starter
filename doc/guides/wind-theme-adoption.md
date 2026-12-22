@@ -96,9 +96,13 @@ The role tokens match the `MagicStarterTokens.defaultAliases` contract. Generate
 | `bg-destructive-container` | Tinted danger surface (error banners) |
 | `text-destructive` | Inline error text (falls back to red when undefined) |
 | `bg-warning` | Warning action surface |
+| `ring-primary` / `ring-destructive` | Focus ring of every starter control that draws one and whose own ring string the host has not set, except the action of a toned `MSToast`, whose ring takes its label colour (when undefined, a `ringColor` of your own on the `WindThemeData`, else the colour of `bg-primary` / `bg-destructive`; the second is a destructive button, or an `MSInput` or `MSTextarea` in error) |
+| `border-primary` / `border-destructive` | Border of a checked checkbox, a hovered radio and a chosen or focused feedback score / of an `MSInput` or `MSTextarea` in error (when undefined, the colour of `bg-primary` / `bg-destructive`) |
 | `text-on-success` / `text-on-warning` | Text and icons on `bg-success` / `bg-warning` (when undefined, `MSToast` picks white or near-black by measured contrast against the fill) |
 
 A host that defines `text-destructive` (as an alias, or through a `destructive` colour) re-skins the outlined danger buttons, the destructive `MSSettingsRow` title and the inline error text; without it they fall back to the red pair. `MagicStarterTokens.role(theme, token)` is the lookup they share.
+
+A ring in the fill colour is only as visible as that fill is on the page. A dark brand colour used unchanged in dark mode can fall under the 3:1 contrast a focus ring needs on `bg-surface`; there, define the alias with a lighter dark half: `'ring-primary': 'ring-primary-500 dark:ring-primary-300'`.
 
 `MSToast` is the one place that reads `text-on-success` and `text-on-warning`: its success and warning variants paint the message, the action label and the focus ring in them (the error variant reads `text-on-destructive`). The alias contract ships the fills and not these two roles, so a host that defines its own `bg-success` and `bg-warning` defines them beside the fills, and a host whose dark fills are light (a pale green on a dark surface) writes dark text for the dark half. A role the host does not define is not assumed to suit the stock fills: the toast resolves the fill it paints in the current mode and takes the better of white and near-black by WCAG contrast, so the stock green and amber get near-black and a mid-dark green gets white. A role the host defines is used as written, poor contrast included.
 
@@ -228,8 +232,8 @@ Nothing is derived. `MSButton`'s recipe already writes the semantic aliases
 map re-skins every button, and `MagicStarterButtonTheme` carries only what an
 alias cannot: the corner radius, the padding, minimum height and label type of
 each size, the secondary border, the whole ghost intent, for a design whose
-low-emphasis button is a tinted surface rather than bare text, and the classes of
-one intent at one size. `useWindTheme()`
+low-emphasis button is a tinted surface rather than bare text, the classes of
+one intent at one size, and the focus ring. `useWindTheme()`
 keeps a button theme you
 set on either side of it; `useTheme()` resets it to its defaults, so set it
 after that.
@@ -243,6 +247,7 @@ after that.
 | `secondaryBorderClassName` | `border border-color-border` |
 | `ghostClassName` | `bg-transparent text-fg hover:bg-surface-container-high` |
 | `intentSizeClassNames` | `{}` |
+| `focusRingClassName` | `null`: `focus:ring-2 focus:ring-offset-1` in the colour of `bg-primary`, or of `bg-destructive` on a destructive button. A string replaces the ring of every intent, width and offset included; `''` draws none |
 
 One 44 px capsule for every intent and size:
 

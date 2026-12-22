@@ -167,7 +167,7 @@ class _MagicStarterLoginViewState
                     value: form.value<bool>('remember_me'),
                     onChanged: (value) => form.setValue('remember_me', value),
                     className:
-                        '${MagicStarter.formTheme.focusRingClassName} '
+                        '${MagicStarter.formTheme.focusRingOf(context)} '
                         'focus:rounded',
                     // A class token rather than a Flexible: the theme's class
                     // is the host's, and WText wraps itself when it carries a
@@ -185,7 +185,7 @@ class _MagicStarterLoginViewState
                     child: WDiv(
                       className: 'py-3',
                       child: WDiv(
-                        className: MagicStarter.formTheme.focusRingClassName,
+                        className: MagicStarter.formTheme.focusRingOf(context),
                         child: WText(
                           trans('auth.forgot_password'),
                           className: MagicStarter.formTheme.linkClassName,
@@ -247,7 +247,7 @@ class _MagicStarterLoginViewState
                     child: WDiv(
                       className:
                           'flex flex-row gap-1 '
-                          '${MagicStarter.formTheme.focusRingClassName}',
+                          '${MagicStarter.formTheme.focusRingOf(context)}',
                       children: [
                         WText(
                           trans('auth.dont_have_account'),

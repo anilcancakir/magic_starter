@@ -13,9 +13,10 @@ paths:
 ## Recipe and theme
 
 - The recipe is `buildButtonRecipe(MagicStarter.buttonTheme)`, not a const. `shapeClassName` sits where `rounded-lg` was in the base; `smClassName`, `mdClassName` and `lgClassName` carry the padding, minimum height and label type of a size.
-- Two fields carry colour. `secondaryBorderClassName`, because a border costs layout: `''` drops it, while `border-0` paints a hairline. `ghostClassName`, the whole ghost intent (fill, label, edge, hover), for a design whose low-emphasis button is a tinted surface. Every other colour stays in the recipe as a semantic alias, so `useWindTheme()` derives nothing here and keeps the theme you set; `useTheme()` resets it.
+- Besides `focusRingClassName`, two fields carry colour. `secondaryBorderClassName`, because a border costs layout: `''` drops it, while `border-0` paints a hairline. `ghostClassName`, the whole ghost intent (fill, label, edge, hover), for a design whose low-emphasis button is a tinted surface. Every other colour stays in the recipe as a semantic alias, so `useWindTheme()` derives nothing here and keeps the theme you set; `useTheme()` resets it.
 - `intentSizeClassNames` emits one `WindCompoundVariant` per intent and size pair, after the size classes, so a pair wins over the size every intent shares; an empty string adds no token.
-- The default theme emits the previous classNames byte for byte; a test pins all 12 intent and size pairs.
+- `focusRingClassName` replaces the whole focus ring of every intent (width, offset and colour); null keeps the 2 px ring in the colour `MagicStarterTokens.focusRing` resolves, `''` draws none.
+- A test pins the default theme's classNames for all 12 intent and size pairs: the previous ones but for the ring colour, which opens the string so a ring in any theme string wins.
 - A caller `className` is appended after the theme and wins on any family it names.
 
 ## Size and hit area

@@ -77,12 +77,20 @@ enum ButtonSize {
 /// Builds the button [WindRecipe] from a [MagicStarterButtonTheme].
 ///
 /// The recipe is theme-driven (not a top-level const) because the shape, the
-/// three size classes, the secondary border, the ghost intent and the classes
-/// of one intent at one size are overridable through
+/// three size classes, the secondary border, the ghost intent, the classes
+/// of one intent at one size and the focus ring are overridable through
 /// `MagicStarter.useButtonTheme()`. The other colour
 /// classes stay in here, written as semantic aliases, so a `DESIGN.md` alias
-/// map re-skins every button without the theme. With the default theme the
-/// output is byte-identical to the const recipe this replaced.
+/// map re-skins every button without the theme.
+///
+/// [ringClassName] is the ring colour of the button being built, which takes a
+/// context to resolve ([MagicStarterTokens.focusRing]). Without it each intent
+/// names the shipped pair of its own colour, and the destructive one then comes
+/// after the theme's shape classes: pass it wherever there is a context. The
+/// ring opens the recipe, width and offset included, so a ring in any class
+/// string of the theme comes later and wins.
+/// [MagicStarterButtonTheme.focusRingClassName] replaces it, width and offset
+/// included.
 ///
 /// Emission order: `base ++ intent-classes ++ size-classes ++ compound`.
 ///
@@ -94,26 +102,41 @@ enum ButtonSize {
 /// resolves conflicts per family), so it refines the recipe rather than replacing
 /// it; full-width is the dedicated `fullWidth` prop (a SizedBox wrapper), not a
 /// className token.
-WindRecipe buildButtonRecipe(MagicStarterButtonTheme theme) {
+WindRecipe buildButtonRecipe(
+  MagicStarterButtonTheme theme, {
+  String? ringClassName,
+}) {
+  final String? hostRing = theme.focusRingClassName;
+  // An empty part is dropped, not blanked in place, so an empty theme field
+  // leaves no doubled space between the other tokens.
+  String join(List<String> parts) =>
+      parts.where((part) => part.isNotEmpty).join(' ');
+
   return WindRecipe(
-    base:
-        'inline-flex items-center font-medium ${theme.shapeClassName} '
-        'transition-colors disabled:opacity-50 disabled:cursor-not-allowed '
-        'focus:outline-none focus:ring-2 focus:ring-offset-1',
+    base: join([
+      if (hostRing == null)
+        'focus:ring-2 focus:ring-offset-1 '
+            '${ringClassName ?? MagicStarterTokens.primaryFocusRing}',
+      'inline-flex items-center font-medium',
+      theme.shapeClassName,
+      'transition-colors disabled:opacity-50 disabled:cursor-not-allowed '
+          'focus:outline-none',
+      ?hostRing,
+    ]),
     variants: {
       kButtonIntentAxis: {
-        'primary': 'bg-primary text-on-primary hover:opacity-90 focus:ring-color-border',
-        // The border is dropped from the string, not blanked in place, so an
-        // empty theme field leaves no doubled space between the other tokens.
-        'secondary': [
+        'primary': 'bg-primary text-on-primary hover:opacity-90',
+        'secondary': join([
           'bg-surface-container-high text-fg',
           theme.secondaryBorderClassName,
           'hover:bg-surface-container-high hover:opacity-80',
-        ].where((part) => part.isNotEmpty).join(' '),
+        ]),
         'ghost': theme.ghostClassName,
-        'destructive':
-            'bg-destructive text-on-destructive hover:opacity-90 '
-            'focus:ring-bg-destructive',
+        'destructive': join([
+          'bg-destructive text-on-destructive hover:opacity-90',
+          if (hostRing == null && ringClassName == null)
+            MagicStarterTokens.destructiveFocusRing,
+        ]),
       },
       kButtonSizeAxis: {
         'sm': theme.smClassName,

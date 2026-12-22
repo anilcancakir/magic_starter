@@ -108,12 +108,17 @@ const String kToastToneAxis = 'tone';
 /// and not a text role: they are the label's colour, and so read against the
 /// fill exactly as the label does (3:1 for the ring is met wherever 4.5:1 is
 /// for the label). Without [onRole] the toast is the neutral `info` one: a
-/// primary label on the surface, with a primary ring.
-Map<String, String> toastActionRecipe({String? onRole, Color? onColour}) {
+/// primary label on the surface, with the ring colour [neutralRingClassName],
+/// which takes a context to resolve ([MagicStarterTokens.focusRing]).
+Map<String, String> toastActionRecipe({
+  String? onRole,
+  Color? onColour,
+  String neutralRingClassName = MagicStarterTokens.primaryFocusRing,
+}) {
   final bool toned = onRole != null;
   final String? hex = onColour == null
       ? null
-      : '#${(onColour.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+      : MagicStarterTokens.hexOf(onColour);
 
   final recipe = WindSlotRecipe(
     slots: const {
@@ -125,10 +130,8 @@ Map<String, String> toastActionRecipe({String? onRole, Color? onColour}) {
     },
     variants: {
       kToastToneAxis: {
-        'neutral': const {
-          'cell':
-              'hover:bg-surface-container-high focus:ring-primary-500 '
-              'dark:focus:ring-primary-400',
+        'neutral': {
+          'cell': 'hover:bg-surface-container-high $neutralRingClassName',
           'label': 'text-primary',
         },
         'toned': {

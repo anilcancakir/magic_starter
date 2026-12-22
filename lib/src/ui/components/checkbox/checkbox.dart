@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../theme/magic_starter_tokens.dart';
 import 'checkbox.recipe.dart';
 
 /// A reusable checkbox component for Magic Starter forms.
@@ -48,7 +49,19 @@ class MSCheckbox extends StatelessWidget {
       value: value,
       onChanged: onChanged,
       disabled: disabled,
-      className: checkboxRecipe(className: className),
+      className: checkboxRecipe(
+        // Ahead of the caller's className, so a ring or border named there
+        // still wins.
+        className: <String>[
+          MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
+          MagicStarterTokens.stateBorder(
+            context,
+            fill: 'bg-primary',
+            state: 'checked:',
+          ),
+          ?className,
+        ].join(' '),
+      ),
     );
   }
 }

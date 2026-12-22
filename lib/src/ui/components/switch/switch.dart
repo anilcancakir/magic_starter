@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 // intl's TextDirection would shadow the one Directionality hands out.
 import 'package:magic/magic.dart' hide TextDirection;
 
+import '../../theme/magic_starter_tokens.dart';
 import 'switch.recipe.dart';
 
 /// A reusable toggle switch component for Magic Starter forms.
@@ -65,9 +66,14 @@ class MSSwitch extends StatelessWidget {
     this.label,
   });
 
-  /// Resolves the track className from the recipe with the caller className
-  /// appended last.
-  String _resolveClassName() => switchTrackRecipe(className: className);
+  /// Resolves the track className from the recipe, the focus ring in the host's
+  /// primary fill, and the caller className appended last.
+  String _resolveClassName(BuildContext context) => switchTrackRecipe(
+    className: <String>[
+      MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
+      ?className,
+    ].join(' '),
+  );
 
   /// Resolves the thumb className from the recipe with the caller className
   /// appended last.
@@ -84,7 +90,7 @@ class MSSwitch extends StatelessWidget {
       value: value,
       onChanged: onChanged,
       disabled: disabled,
-      className: _resolveClassName(),
+      className: _resolveClassName(context),
       thumbClassName: _resolveThumbClassName(),
       semanticLabel: semanticLabel ?? label,
     );

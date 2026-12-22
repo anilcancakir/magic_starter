@@ -114,6 +114,7 @@ void main() {
     WidgetTester tester,
     Widget card, {
     Size size = const Size(800, 1200),
+    WindThemeData? theme,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -122,10 +123,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: WindTheme(
-          data: WindThemeData(
-            colors: <String, MaterialColor>{'primary': Colors.green},
-            aliases: _semanticAliases,
-          ),
+          data:
+              theme ??
+              WindThemeData(
+                colors: <String, MaterialColor>{'primary': Colors.green},
+                aliases: _semanticAliases,
+              ),
           child: Scaffold(body: SingleChildScrollView(child: card)),
         ),
       ),
@@ -391,6 +394,67 @@ void main() {
       expect(borderOf().color, isNot(equals(resting.color)));
     });
   });
+
+  for (final (Brightness brightness, Color colour) in <(Brightness, Color)>[
+    (Brightness.light, const Color(0xFFC2381B)),
+    (Brightness.dark, const Color(0xFFFF8A65)),
+  ]) {
+    testWidgets('a focused score takes the host fill for its ring and border, '
+        'and a chosen one for its border, in ${brightness.name}', (
+      tester,
+    ) async {
+      backend();
+      await mount(
+        tester,
+        const MagicStarterFeedbackCard(),
+        theme: WindThemeData(
+          brightness: brightness,
+          syncWithSystem: false,
+          aliases: <String, String>{
+            ..._semanticAliases,
+            'bg-primary': 'bg-[#C2381B] dark:bg-[#FF8A65]',
+          },
+        ),
+      );
+      final Finder score = find.byKey(
+        const ValueKey<String>('feedback-score-0'),
+      );
+      List<BorderSide> sidesOf(DecorationPosition position) => tester
+          .widgetList<DecoratedBox>(
+            find.descendant(of: score, matching: find.byType(DecoratedBox)),
+          )
+          .where((DecoratedBox box) => box.position == position)
+          .map((DecoratedBox box) => (box.decoration as BoxDecoration).border)
+          .nonNulls
+          .map((BoxBorder border) => border.top)
+          .toList();
+      List<Color> bordersOf(DecorationPosition position) =>
+          sidesOf(position).map((BorderSide side) => side.color).toList();
+
+      final FocusNode node = tester
+          .widget<Focus>(
+            find.descendant(of: score, matching: find.byType(Focus)).first,
+          )
+          .focusNode!;
+      node.requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(bordersOf(DecorationPosition.foreground), <Color>[colour]);
+      expect(bordersOf(DecorationPosition.background), <Color>[colour]);
+
+      node.unfocus();
+      await tester.tap(score);
+      await tester.pumpAndSettle();
+
+      expect(bordersOf(DecorationPosition.background), <Color>[colour]);
+
+      node.requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(sidesOf(DecorationPosition.background).single.width, 2);
+      expect(bordersOf(DecorationPosition.background), <Color>[colour]);
+    });
+  }
 
   group('control states', () {
     /// The fill of the button's or the chip's own surface.

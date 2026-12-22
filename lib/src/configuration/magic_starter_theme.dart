@@ -138,8 +138,31 @@ class MagicStarterNavigationTheme {
   /// here. A row without `onTap` gets none of it, because a `focus:` class alone
   /// makes a div a focus stop.
   ///
-  /// Defaults to an inset `primary-500` ring (`primary-400` dark).
-  final String settingsRowFocusClassName;
+  /// Defaults to an inset 2 px ring in the colour of `bg-primary` (a
+  /// `ring-primary` alias, or the theme's own `ringColor`, overrides it), which
+  /// takes a context to resolve: a row draws [settingsRowFocusOf], and this
+  /// getter answers the default as a `primary-500` ring (`primary-400` dark).
+  String get settingsRowFocusClassName =>
+      hostSettingsRowFocusClassName ??
+      _settingsRowFocus(MagicStarterTokens.primaryFocusRing);
+
+  /// The [settingsRowFocusClassName] the host set, or null when it set none.
+  ///
+  /// Null, rather than a comparison with the default, so a host that writes the
+  /// default string itself keeps it.
+  final String? hostSettingsRowFocusClassName;
+
+  /// The focus className a settings row draws: the host's string as written,
+  /// else the default ring in the colour the theme of [context] gives
+  /// `bg-primary` ([MagicStarterTokens.focusRing]).
+  String settingsRowFocusOf(BuildContext context) =>
+      hostSettingsRowFocusClassName ??
+      _settingsRowFocus(
+        MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
+      );
+
+  static String _settingsRowFocus(String ringClassName) =>
+      'focus:ring-2 focus:ring-inset $ringClassName';
 
   /// Extra className for the count badge on a nav item.
   ///
@@ -164,11 +187,9 @@ class MagicStarterNavigationTheme {
     this.dropdownAvatarClassName = 'bg-gradient-to-tr from-primary to-gray-200',
     this.dropdownAvatarTextClassName = 'text-sm font-bold text-white',
     this.focusItemClassName = '',
-    this.settingsRowFocusClassName =
-        'focus:ring-2 focus:ring-inset '
-        'focus:ring-primary-500 dark:focus:ring-primary-400',
+    String? settingsRowFocusClassName,
     this.badgeClassName = '',
-  });
+  }) : hostSettingsRowFocusClassName = settingsRowFocusClassName;
 
   /// Returns a copy of this theme with the given fields replaced.
   ///
@@ -208,7 +229,7 @@ class MagicStarterNavigationTheme {
           dropdownAvatarTextClassName ?? this.dropdownAvatarTextClassName,
       focusItemClassName: focusItemClassName ?? this.focusItemClassName,
       settingsRowFocusClassName:
-          settingsRowFocusClassName ?? this.settingsRowFocusClassName,
+          settingsRowFocusClassName ?? hostSettingsRowFocusClassName,
       badgeClassName: badgeClassName ?? this.badgeClassName,
     );
   }
@@ -557,9 +578,29 @@ class MagicStarterFormTheme {
   /// keyboard user cannot see which of these controls is focused. A checkbox
   /// box keeps its own corner radius over a `focus:rounded-*` given here.
   ///
-  /// Defaults to a `primary-500` ring (`primary-400` dark) with `rounded-lg`
-  /// corners; `''` leaves the controls with no ring.
-  final String focusRingClassName;
+  /// Defaults to a 2 px ring with `rounded-lg` corners in the colour of
+  /// `bg-primary` (a `ring-primary` alias, or the theme's own `ringColor`,
+  /// overrides it), which takes a context to resolve: a control draws
+  /// [focusRingOf], and this getter answers the default as a `primary-500` ring
+  /// (`primary-400` dark). `''` leaves the controls with no ring.
+  String get focusRingClassName =>
+      hostFocusRingClassName ?? _focusRing(MagicStarterTokens.primaryFocusRing);
+
+  /// The [focusRingClassName] the host set, or null when it set none.
+  ///
+  /// Null, rather than a comparison with the default, so a host that writes the
+  /// default string itself keeps it.
+  final String? hostFocusRingClassName;
+
+  /// The focus className a small control draws: the host's string as written,
+  /// else the default ring in the colour the theme of [context] gives
+  /// `bg-primary` ([MagicStarterTokens.focusRing]).
+  String focusRingOf(BuildContext context) =>
+      hostFocusRingClassName ??
+      _focusRing(MagicStarterTokens.focusRing(context, fill: 'bg-primary'));
+
+  static String _focusRing(String ringClassName) =>
+      'focus:ring-2 $ringClassName focus:rounded-lg';
 
   /// Focus className for the text fields of the auth screens (sign in,
   /// register, forgot and reset password, one-time code and two-factor
@@ -585,11 +626,9 @@ class MagicStarterFormTheme {
     this.secondaryButtonClassName = 'w-full bg-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:opacity-90',
     this.linkClassName = 'text-sm font-medium text-primary',
     this.checkboxLabelClassName = 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 ml-1',
-    this.focusRingClassName =
-        'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
-        'focus:rounded-lg',
+    String? focusRingClassName,
     this.inputFocusClassName = '',
-  });
+  }) : hostFocusRingClassName = focusRingClassName;
 
   /// The className of an auth screen's text field: [inputClassName] with
   /// [inputFocusClassName] after it, so the focus tokens win a clash.
@@ -633,7 +672,7 @@ class MagicStarterFormTheme {
       linkClassName: linkClassName ?? this.linkClassName,
       checkboxLabelClassName:
           checkboxLabelClassName ?? this.checkboxLabelClassName,
-      focusRingClassName: focusRingClassName ?? this.focusRingClassName,
+      focusRingClassName: focusRingClassName ?? hostFocusRingClassName,
       inputFocusClassName: inputFocusClassName ?? this.inputFocusClassName,
     );
   }
@@ -2106,6 +2145,20 @@ class MagicStarterButtonTheme {
   /// Defaults to an empty map: every intent takes its size as it is.
   final Map<ButtonIntent, Map<ButtonSize, String>> intentSizeClassNames;
 
+  /// The focus ring of every intent: width, offset and colour.
+  ///
+  /// Each token carries the `focus:` prefix, and a colour needs a width beside
+  /// it (`'focus:ring-2 focus:ring-primary'`). It replaces the whole ring, so an
+  /// offset it does not name is gone; `''` draws no ring. A ring class in
+  /// [ghostClassName], in a size class or in a caller `className` comes later
+  /// and still wins.
+  ///
+  /// Defaults to `null`: a 2 px ring, 1 px off the button, in the colour of
+  /// `bg-primary`, or of `bg-destructive` on a destructive button (a
+  /// `ring-primary` or `ring-destructive` alias, or the theme's own `ringColor`,
+  /// overrides it).
+  final String? focusRingClassName;
+
   const MagicStarterButtonTheme({
     this.shapeClassName = 'rounded-lg',
     this.smClassName = 'px-3 py-1.5 text-sm',
@@ -2115,6 +2168,7 @@ class MagicStarterButtonTheme {
     this.ghostClassName =
         'bg-transparent text-fg hover:bg-surface-container-high',
     this.intentSizeClassNames = const {},
+    this.focusRingClassName,
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2129,6 +2183,7 @@ class MagicStarterButtonTheme {
     String? secondaryBorderClassName,
     String? ghostClassName,
     Map<ButtonIntent, Map<ButtonSize, String>>? intentSizeClassNames,
+    String? focusRingClassName,
   }) {
     return MagicStarterButtonTheme(
       shapeClassName: shapeClassName ?? this.shapeClassName,
@@ -2139,6 +2194,7 @@ class MagicStarterButtonTheme {
           secondaryBorderClassName ?? this.secondaryBorderClassName,
       ghostClassName: ghostClassName ?? this.ghostClassName,
       intentSizeClassNames: intentSizeClassNames ?? this.intentSizeClassNames,
+      focusRingClassName: focusRingClassName ?? this.focusRingClassName,
     );
   }
 }

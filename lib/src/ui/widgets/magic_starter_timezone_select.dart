@@ -6,6 +6,7 @@ import 'package:magic/magic.dart';
 import '../../facades/magic_starter.dart';
 import '../components/select/select.recipe.dart';
 import '../components/spinner/index.dart';
+import '../theme/magic_starter_tokens.dart';
 
 /// Searchable timezone select widget for Magic Starter.
 ///
@@ -448,7 +449,10 @@ class _MagicStarterTimezoneSelectState
   @override
   Widget build(BuildContext context) {
     // Resolve the select slot recipe for semantic-token defaults.
-    final slots = selectRecipe(theme: MagicStarter.fieldTheme);
+    final slots = selectRecipe(
+      theme: MagicStarter.fieldTheme,
+      ringClassName: MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
+    );
 
     if (_isInitializing) {
       return WDiv(

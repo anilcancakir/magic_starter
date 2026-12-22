@@ -1,5 +1,7 @@
 import 'package:magic/magic.dart';
 
+import '../../theme/magic_starter_tokens.dart';
+
 /// The state axis key for the textarea recipe.
 const String kTextareaStateAxis = 'state';
 
@@ -21,6 +23,11 @@ enum TextareaState {
 /// configures multiline on [WInput] separately). Width-agnostic: full-width
 /// is the dedicated [MSTextarea.fullWidth] prop (a `SizedBox` wrapper), not a
 /// baked-in `w-full` token, so the default renders at content width.
+///
+/// The focus ring and the error border name the shipped pair of the state's
+/// colour. [MSTextarea] has a context to resolve the host's, so it appends
+/// [MagicStarterTokens.focusRing] and [MagicStarterTokens.stateBorder] after the
+/// recipe, where they win.
 const WindRecipe textareaRecipe = WindRecipe(
   base:
       'rounded-lg border text-fg text-sm '
@@ -30,10 +37,10 @@ const WindRecipe textareaRecipe = WindRecipe(
     kTextareaStateAxis: {
       'normal':
           'bg-surface-container-high border-color-border '
-          'focus:border-color-border focus:ring-bg-primary',
+          'focus:border-color-border ${MagicStarterTokens.primaryFocusRing}',
       'error':
-          'bg-surface-container-high border-bg-destructive '
-          'focus:ring-bg-destructive',
+          'bg-surface-container-high ${MagicStarterTokens.destructiveBorder} '
+          '${MagicStarterTokens.destructiveFocusRing}',
     },
   },
   defaultVariants: {kTextareaStateAxis: 'normal'},

@@ -226,7 +226,7 @@ class _MagicStarterRegisterViewState
                     onChanged: (value) =>
                         setState(() => _subscribeNewsletter = value),
                     className:
-                        '${MagicStarter.formTheme.focusRingClassName} '
+                        '${MagicStarter.formTheme.focusRingOf(context)} '
                         'focus:rounded',
                     label: Flexible(
                       child: WText(
@@ -283,7 +283,7 @@ class _MagicStarterRegisterViewState
                     child: WDiv(
                       className:
                           '${MagicStarter.authTheme.linkRowContentClassName} '
-                          '${MagicStarter.formTheme.focusRingClassName}',
+                          '${MagicStarter.formTheme.focusRingOf(context)}',
                       children: [
                         WText(
                           trans('auth.already_have_account'),
@@ -428,7 +428,7 @@ class _MagicStarterRegisterViewState
           WAnchor(
             onTap: () => Launch.url(termsUrl),
             child: WDiv(
-              className: MagicStarter.formTheme.focusRingClassName,
+              className: MagicStarter.formTheme.focusRingOf(context),
               child: WText(
                 trans('auth.terms_of_service'),
                 className: theme.legalLinkClassName,
@@ -441,7 +441,7 @@ class _MagicStarterRegisterViewState
           WAnchor(
             onTap: () => Launch.url(privacyUrl),
             child: WDiv(
-              className: MagicStarter.formTheme.focusRingClassName,
+              className: MagicStarter.formTheme.focusRingOf(context),
               child: WText(
                 trans('auth.privacy_policy'),
                 className: theme.legalLinkClassName,

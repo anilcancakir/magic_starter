@@ -8,6 +8,7 @@ import 'package:magic/magic.dart';
 
 import '../../../support/control_name.dart';
 import '../../../support/reduce_motion.dart';
+import '../../theme/magic_starter_tokens.dart';
 import 'bottom_sheet_panel.dart';
 
 /// The two shares of the usable height an expandable sheet rests at.
@@ -368,8 +369,8 @@ class _ExpandableSheetState extends State<ExpandableSheet>
           onTap: _toggle,
           className:
               'w-24 h-11 flex items-center justify-center rounded-lg '
-              'focus:ring-2 focus:ring-inset focus:ring-primary-500 '
-              'dark:focus:ring-primary-400',
+              'focus:ring-2 focus:ring-inset '
+              '${MagicStarterTokens.focusRing(context, fill: 'bg-primary')}',
           child: bar,
         ),
       ),

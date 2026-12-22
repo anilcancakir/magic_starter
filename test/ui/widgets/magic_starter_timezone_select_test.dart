@@ -205,7 +205,11 @@ void main() {
         find.byType(WFormSelect<String>),
       );
 
-      expect(select.className, selectRecipe()['trigger']);
+      // The theme's own primary, which the focus ring takes as MSSelect's does.
+      expect(
+        select.className,
+        selectRecipe(ringClassName: 'focus:ring-[#3b82f6]')['trigger'],
+      );
     });
 
     testWidgets('its trigger follows the field theme like MSSelect', (
@@ -226,7 +230,13 @@ void main() {
         find.byType(WFormSelect<String>),
       );
 
-      expect(select.className, selectRecipe(theme: hostFieldTheme)['trigger']);
+      expect(
+        select.className,
+        selectRecipe(
+          theme: hostFieldTheme,
+          ringClassName: 'focus:ring-[#3b82f6]',
+        )['trigger'],
+      );
       expect(select.className, contains('py-2.5 text-[17px] leading-[22px]'));
       expect(select.className, isNot(contains('min-h-11')));
     });

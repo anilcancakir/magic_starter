@@ -781,11 +781,12 @@ void main() {
                   as Border;
           final windTheme = WindThemeData();
           // The ring of a toned variant is the colour of its label, which is
-          // the colour that has to read against the fill.
+          // the colour that has to read against the fill; the neutral one is
+          // the stock `bg-primary`.
           final expected = variant == ToastVariant.info
               ? windTheme.getColor(
                   'primary',
-                  brightness == Brightness.dark ? 400 : 500,
+                  brightness == Brightness.dark ? 500 : 600,
                 )
               : colourOf(tester, 'Undo');
 

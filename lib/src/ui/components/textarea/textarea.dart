@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../theme/magic_starter_tokens.dart';
 import 'textarea.recipe.dart';
 
 /// A reusable multiline text input component for Magic Starter forms.
@@ -136,7 +137,19 @@ class _MSTextareaState extends State<MSTextarea> {
       type: InputType.multiline,
       className: textareaRecipe(
         variants: {kTextareaStateAxis: widget.state.name},
-        className: widget.className,
+        // Ahead of the caller's className, so a ring or border named there
+        // still wins.
+        className: <String>[
+          MagicStarterTokens.focusRing(
+            context,
+            fill: widget.state == TextareaState.error
+                ? 'bg-destructive'
+                : 'bg-primary',
+          ),
+          if (widget.state == TextareaState.error)
+            MagicStarterTokens.stateBorder(context, fill: 'bg-destructive'),
+          ?widget.className,
+        ].join(' '),
       ),
       placeholder: widget.placeholder,
       enabled: widget.enabled,

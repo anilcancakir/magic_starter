@@ -35,7 +35,7 @@ The components are exported from `package:magic_starter/magic_starter.dart`. The
 <a name="magicstartertokens"></a>
 ### MagicStarterTokens
 
-`MagicStarterTokens` is a `final` class with a `const` map, `defaultAliases`, and two helpers. `defaultAliases` maps semantic class names to light and dark Wind className pairs. Each key is the full class it replaces (`bg-surface`, `text-fg`, `border-color-border`), not a bare role name, because Wind expands an alias only when a whole token matches a key:
+`MagicStarterTokens` is a `final` class with a `const` map, `defaultAliases`, and the helpers below. `defaultAliases` maps semantic class names to light and dark Wind className pairs. Each key is the full class it replaces (`bg-surface`, `text-fg`, `border-color-border`), not a bare role name, because Wind expands an alias only when a whole token matches a key:
 
 ```dart
 final aliases = MagicStarterTokens.defaultAliases;
@@ -53,6 +53,8 @@ final aliases = MagicStarterTokens.defaultAliases;
 |:-------|:--------|
 | `MagicStarterTokens.role(theme, token)` | The token itself when the theme defines it (an alias key, or a backing colour in `WindThemeData.colors`); otherwise the default alias or a fallback pair, so a partly configured theme never renders an invisible surface. |
 | `MagicStarterTokens.readableOn(context, fill:, role:)` | The on-colour class for a fill: the host's own role when it defines one, otherwise `text-white` or `text-gray-950`, whichever has the better contrast against the fill in the current brightness. |
+| `MagicStarterTokens.focusRing(context, fill:)` | The `focus:` ring colour class for a control in the role of `bg-primary` or `bg-destructive`: the host's `ring-primary` or `ring-destructive` alias when it defines one, else `WindThemeData.ringColor` when it is not Wind's default, else the colour the fill paints in the current brightness (the first visible stop of a gradient). Pair it with `focus:ring-2`. |
+| `MagicStarterTokens.stateBorder(context, fill:, state:)` | The border colour class for a control in the role of the fill, behind an optional state prefix (`'checked:'`): the host's `border-primary` or `border-destructive` alias when it defines one, otherwise the colour the fill paints in the current brightness (the first visible stop of a gradient). `ringColor` does not apply. Pair it with `border`. |
 
 <a name="wiring-into-windthemedata"></a>
 ### Wiring into WindThemeData
@@ -143,7 +145,7 @@ The `.recipe.dart` file holds the recipe: a top-level `WindRecipe` or slot recip
 
 | Component | Enums / Helpers | Notes |
 |-----------|----------------|-------|
-| `MSButton` | `ButtonIntent` (primary/secondary/ghost/destructive), `ButtonSize` (sm/md/lg), `buildButtonRecipe` | Use `ButtonIntent.destructive` for delete / danger actions; `fullWidth: true` fills the parent width (wraps in `SizedBox`, defaults `false`). Shape, the three sizes, the secondary border, the ghost intent and the classes of one intent at one size (`intentSizeClassNames`) come from `MagicStarterButtonTheme` (`MagicStarter.useButtonTheme`). Below `lg`, every size keeps its painted size but takes a 44x44 hit area. `focusNode` (owned by the caller, never disposed by the button) and `autofocus: true` reach the button's own focus stop, so a screen can focus its primary action on open without an outer `Focus` wrapper |
+| `MSButton` | `ButtonIntent` (primary/secondary/ghost/destructive), `ButtonSize` (sm/md/lg), `buildButtonRecipe` | Use `ButtonIntent.destructive` for delete / danger actions; `fullWidth: true` fills the parent width (wraps in `SizedBox`, defaults `false`). Shape, the three sizes, the secondary border, the ghost intent, the classes of one intent at one size (`intentSizeClassNames`) and the focus ring (`focusRingClassName`, by default in the colour of the primary or destructive fill) come from `MagicStarterButtonTheme` (`MagicStarter.useButtonTheme`). Below `lg`, every size keeps its painted size but takes a 44x44 hit area. `focusNode` (owned by the caller, never disposed by the button) and `autofocus: true` reach the button's own focus stop, so a screen can focus its primary action on open without an outer `Focus` wrapper |
 | `MSInput` | `InputState` (normal/error), `buildInputRecipe` | Pairs with `MSFormField` for label + error display; `fullWidth: true` fills the parent width (defaults `false`). A single-line field is 44px tall below `lg` and 40px from `lg` up (`py-3 lg:py-2.5` over a `leading-5` line); the padding and type of the text, placeholder and value come from `MagicStarterFieldTheme.inputSizeClassName` (`MagicStarter.useFieldTheme`) |
 | `MSTextarea` | `TextareaState` (normal/error), `textareaRecipe` | Multi-line input, same state model as `MSInput`; `fullWidth: true` fills the parent width (defaults `false`). On iOS a focused field carries a Done toolbar above the keyboard, since a multiline field's Return key inserts a newline and would otherwise leave the keyboard with no way out. One consequence for consumer TESTS: while that toolbar is up it schedules a frame callback every frame, so `pumpAndSettle` under `debugDefaultTargetPlatformOverride = TargetPlatform.iOS` never settles; pump explicitly instead |
 | `MSCheckbox` | | Boolean toggle; Wind-only, no Material dependency |

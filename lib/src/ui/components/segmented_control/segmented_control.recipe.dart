@@ -1,6 +1,7 @@
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_theme.dart';
+import '../../theme/magic_starter_tokens.dart';
 
 /// Size axis key for [MSSegmentedControl].
 const String kSegmentedControlSizeAxis = 'size';
@@ -30,8 +31,12 @@ enum SegmentedControlSize {
 /// [MagicStarterFieldTheme.segmentedMdClassName]); the widget passes
 /// `MagicStarter.fieldTheme`, and the default is the stock look. The `hit` cell
 /// is the touch target and never reads it.
+///
+/// [ringClassName] is the focus ring colour of an `item`, which takes a context
+/// to resolve ([MagicStarterTokens.focusRing]).
 Map<String, String> segmentedControlRecipe({
   MagicStarterFieldTheme theme = const MagicStarterFieldTheme(),
+  String ringClassName = MagicStarterTokens.primaryFocusRing,
   Map<String, String?>? variants,
   Map<String, String>? classNames,
 }) {
@@ -47,7 +52,7 @@ Map<String, String> segmentedControlRecipe({
       // root's `p-1 gap-1` (4 px) leaves room for its 2 px plus 1 px offset.
       'item':
           'px-3 py-1.5 rounded-md text-sm font-medium text-center text-fg-muted cursor-pointer selected:bg-surface selected:text-fg selected:shadow-sm transition-colors '
-          'focus:ring-2 focus:ring-offset-1 focus:ring-primary-500 dark:focus:ring-primary-400',
+          'focus:ring-2 focus:ring-offset-1 $ringClassName',
       // The touch target around a segment's painted pill: at least 44 px each
       // way on a phone with the pill centred in it (a one-word label such as
       // "All" paints narrower than that), nothing extra from `lg` up.

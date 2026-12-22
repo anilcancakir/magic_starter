@@ -12,6 +12,7 @@ import '../../../http/controllers/magic_starter_support_controller.dart';
 import '../../../models/magic_starter_support_conversation.dart';
 import '../../components/form_field/index.dart';
 import '../../components/spinner/index.dart';
+import '../../theme/magic_starter_tokens.dart';
 import 'magic_starter_support_attachments.dart';
 import 'magic_starter_support_message_bubble.dart';
 import 'magic_starter_support_rating.dart';
@@ -496,10 +497,12 @@ class _MagicStarterSupportComposerState
       minLines: 1,
       maxLines: 5,
       placeholder: trans('magic_starter.support.reply_placeholder'),
-      className: '''
+      className:
+          '''
         w-full pl-3.5 pr-1 py-1.5 rounded-3xl border text-sm text-fg
         bg-surface-container border-color-border
-        focus:border-color-border focus:ring-2 focus:ring-bg-primary
+        focus:border-color-border focus:ring-2
+        ${MagicStarterTokens.focusRing(context, fill: 'bg-primary')}
       ''',
       prefix: MagicStarterConfig.hasSupportAttachmentsFeatures()
           ? MagicStarterSupportAttachButton(onTap: pickAttachments)

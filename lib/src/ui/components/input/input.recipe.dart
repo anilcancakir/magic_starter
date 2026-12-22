@@ -1,6 +1,7 @@
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_theme.dart';
+import '../../theme/magic_starter_tokens.dart';
 
 /// The state axis key for the input recipe.
 const String kInputStateAxis = 'state';
@@ -41,20 +42,33 @@ enum InputState {
 /// paints its border inside the padding (so a border adds no height) and, with
 /// the padding and a fixed line height, centres the text in the box without
 /// being told to.
-WindRecipe buildInputRecipe(MagicStarterFieldTheme theme) {
+///
+/// [ringClassName] is the focus ring colour of the state being built, which
+/// takes a context to resolve ([MagicStarterTokens.focusRing]). Without it each
+/// state names the shipped pair of its own colour, and the error one then comes
+/// after the theme's size string: pass it wherever there is a context. The ring
+/// opens the recipe, width included, so a ring in the theme's size string wins.
+/// [errorBorderClassName] is the border of the error state, resolved the same way
+/// ([MagicStarterTokens.stateBorder]).
+WindRecipe buildInputRecipe(
+  MagicStarterFieldTheme theme, {
+  String? ringClassName,
+  String errorBorderClassName = MagicStarterTokens.destructiveBorder,
+}) {
   return WindRecipe(
     base:
+        'focus:ring-2 ${ringClassName ?? MagicStarterTokens.primaryFocusRing} '
         'rounded-lg border px-3 text-fg ${theme.inputSizeClassName} '
-        'focus:ring-2 '
         'disabled:opacity-50 disabled:cursor-not-allowed',
     variants: {
       kInputStateAxis: {
         'normal':
             'bg-surface-container-high border-color-border '
-            'focus:border-color-border focus:ring-bg-primary',
-        'error':
-            'bg-surface-container-high border-bg-destructive '
-            'focus:ring-bg-destructive',
+            'focus:border-color-border',
+        'error': [
+          'bg-surface-container-high $errorBorderClassName',
+          if (ringClassName == null) MagicStarterTokens.destructiveFocusRing,
+        ].join(' '),
       },
     },
     defaultVariants: {kInputStateAxis: 'normal'},

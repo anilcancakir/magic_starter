@@ -142,7 +142,7 @@ class _MagicStarterTwoFactorChallengeViewState
                 // The answer under way belongs to the code still in the field.
                 isDisabled: isLoading,
                 child: WDiv(
-                  className: MagicStarter.formTheme.focusRingClassName,
+                  className: MagicStarter.formTheme.focusRingOf(context),
                   child: WText(
                     _useRecoveryCode
                         ? trans('auth.use_authentication_code')

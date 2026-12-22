@@ -9,6 +9,13 @@ import 'package:magic_starter/src/ui/components/button/button.recipe.dart'
     show ButtonIntent, ButtonSize;
 import 'package:magic_starter/src/ui/theme/magic_starter_tokens.dart';
 
+/// A named parameter of a theme's constructor: `this.name`, or a plain
+/// `String? name` behind a getter that answers its default.
+final RegExp _constructorParameter = RegExp(
+  r'(?:this\.|^    String\? )(\w+)',
+  multiLine: true,
+);
+
 void main() {
   // -------------------------------------------------------------------------
   // MagicStarterFormTheme
@@ -1124,11 +1131,11 @@ void main() {
       final source = File('lib/src/configuration/magic_starter_theme.dart')
           .readAsStringSync();
       final start = source.indexOf('  const $className({');
-      final end = source.indexOf('\n  });', start);
+      final end = source.indexOf('\n  })', start);
 
       expect(start, isNonNegative, reason: 'no const $className constructor');
 
-      return RegExp(r'this\.(\w+)')
+      return _constructorParameter
           .allMatches(source.substring(start, end))
           .map((m) => m.group(1)!)
           .toSet();
@@ -2223,6 +2230,11 @@ void main() {
             (t) => t.intentSizeClassNames,
             (t) => t.copyWith(intentSizeClassNames: _changedIntentSizes),
           ),
+          field(
+            'focusRingClassName',
+            (t) => t.focusRingClassName,
+            (t) => t.copyWith(focusRingClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterButtonTheme(
           shapeClassName: 'button-shape',
@@ -2234,6 +2246,7 @@ void main() {
           intentSizeClassNames: {
             ButtonIntent.ghost: {ButtonSize.md: 'button-ghost-md'},
           },
+          focusRingClassName: 'button-ring',
         ),
         defaults: const MagicStarterButtonTheme(),
         copy: (t) => t.copyWith(),
@@ -2787,7 +2800,7 @@ void main() {
       String source,
       String opening,
       RegExp name, {
-      String closing = '\n  });',
+      String closing = '\n  })',
     }) {
       final start = source.indexOf(opening);
       final end = source.indexOf(closing, start);
@@ -2819,7 +2832,7 @@ void main() {
         final fields = namesIn(
           theme,
           '  const $className({',
-          RegExp(r'this\.(\w+)'),
+          _constructorParameter,
         );
         final picked = namesIn(
           manager,

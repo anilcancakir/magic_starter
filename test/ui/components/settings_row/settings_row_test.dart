@@ -357,6 +357,33 @@ void main() {
     expect(find.byType(SettingsRowPreview), findsOneWidget);
   });
 
+  testWidgets('SettingsRowPreview paints its hairlines', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WindTheme(
+          data: WindThemeData(
+            aliases: const {'border-color-border-subtle': 'border-[#123456]'},
+          ),
+          child: const Scaffold(
+            body: SingleChildScrollView(child: SettingsRowPreview()),
+          ),
+        ),
+      ),
+    );
+
+    final Iterable<Color> hairlines = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((DecoratedBox box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((BoxDecoration decoration) => decoration.border?.top)
+        .nonNulls
+        .map((BorderSide side) => side.color);
+    expect(hairlines, <Color>[
+      const Color(0xFF123456),
+      const Color(0xFF123456),
+    ]);
+  });
+
   testWidgets('SettingsRowPreview renders both tone variants', (tester) async {
     await tester.pumpWidget(wrap(const SettingsRowPreview()));
     await tester.pump();

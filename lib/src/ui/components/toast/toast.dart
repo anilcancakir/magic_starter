@@ -172,6 +172,10 @@ class MSToast extends StatelessWidget {
       onColour: onClassName == null
           ? null
           : WindParser.parse(onClassName, context).color,
+      neutralRingClassName: MagicStarterTokens.focusRing(
+        context,
+        fill: 'bg-primary',
+      ),
     );
 
     // 3. The message column takes the vertical padding and the 44 px cell sits
