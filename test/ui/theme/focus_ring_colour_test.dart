@@ -120,6 +120,12 @@ void main() {
     classNames: classNames,
   );
 
+  Widget combobox() => MSCombobox<String>(
+    options: const [SelectOption(value: 'a', label: 'A')],
+    placeholder: 'Pick one',
+    onChange: (_) {},
+  );
+
   Widget segments({Map<String, String>? classNames}) =>
       MSSegmentedControl<String>(
         options: const ['Monthly'],
@@ -148,6 +154,11 @@ void main() {
     'a switch': (() => MSSwitch(value: false, onChanged: (_) {}), _primary),
     'a select': (() => select(), _primary),
     'a segment': (() => segments(), _primary),
+    'a combobox': (() => combobox(), _primary),
+    'a radio': (
+      () => MSRadio<int>(value: 1, groupValue: 2, onChanged: (_) {}),
+      _primary,
+    ),
     'the action of a neutral toast': (
       () => MSToast(message: 'Archived', actionLabel: 'Undo', onAction: () {}),
       _primary,
@@ -184,6 +195,29 @@ void main() {
           expect(side?.width, 2);
         });
       }
+    }
+
+    for (final Brightness brightness in Brightness.values) {
+      testWidgets(
+        'a row of a dropdown menu rings in the primary fill in ${brightness.name}',
+        (tester) async {
+          final BorderSide? trigger = await focusedRing(
+            tester,
+            MSDropdownMenu(
+              items: [MSDropdownMenuItem(label: 'Edit', onTap: () {})],
+              child: const Text('Open'),
+            ),
+            brightness: brightness,
+          );
+          expect(trigger, isNull);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+
+          await tab(tester);
+
+          expect(ring(tester)?.color, _primary[brightness]);
+        },
+      );
     }
 
     testWidgets('the handle of an expandable sheet rings in the primary fill', (
@@ -389,6 +423,7 @@ void main() {
         const MSInput(),
         const MSInput(state: InputState.error),
         select(),
+        combobox(),
         segments(),
       ]) {
         await tester.pumpWidget(const SizedBox());

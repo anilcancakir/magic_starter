@@ -351,6 +351,244 @@ void main() {
     });
   });
 
+  group('lastLoginFailure across a social attempt', () {
+    /// Ends a password attempt in [status], so the two fields are set before
+    /// the social attempt under test starts.
+    Future<void> failLogin({
+      int status = 401,
+      Map<String, dynamic> headers = const {},
+      Map<String, List<String>> errors = const {},
+    }) async {
+      Http.fake({
+        '*/auth/login': MagicResponse(
+          data: {'message': 'Refused', 'errors': errors},
+          statusCode: status,
+          headers: headers,
+        ),
+      });
+
+      await controller.doLogin(email: 'ada@example.com', password: 'wrong');
+    }
+
+    const refusal = MagicStarterSocialException(code: 'social_email_taken');
+
+    test('a refusal leaves no password failure behind its error', () async {
+      await failLogin();
+      expect(controller.lastLoginFailure, MagicStarterLoginFailure.credentials);
+      MagicStarter.useSocialAuth(_FakeSocialAuth(failure: refusal));
+
+      await controller.doSocialSignIn('google');
+
+      expect(controller.isError, isTrue);
+      expect(controller.lastLoginFailure, isNull);
+    });
+
+    test('a cancelled flow leaves no password failure', () async {
+      await failLogin();
+      MagicStarter.useSocialAuth(
+        _FakeSocialAuth(
+          failure: const MagicStarterSocialException(cancelled: true),
+        ),
+      );
+
+      await controller.doSocialSignIn('google');
+
+      expect(controller.isError, isFalse);
+      expect(controller.lastLoginFailure, isNull);
+    });
+
+    testWidgets('a throttled wait is gone after a social sign-in', (
+      tester,
+    ) async {
+      await mountOnLogin(tester);
+      await failLogin(status: 429, headers: {'retry-after': '42'});
+      expect(controller.lastLoginRetryAfter, const Duration(seconds: 42));
+      MagicStarter.useSocialAuth(
+        _FakeSocialAuth(
+          body: {
+            'data': {
+              'token': 'social-token',
+              'user': {'id': 7},
+            },
+          },
+        ),
+      );
+
+      await controller.doSocialSignIn('google');
+      await tester.pumpAndSettle();
+
+      expect(controller.isSuccess, isTrue);
+      expect(controller.lastLoginFailure, isNull);
+      expect(controller.lastLoginRetryAfter, isNull);
+    });
+
+    test('a listener never sees the old kind during the attempt', () async {
+      await failLogin(status: 429, headers: {'retry-after': '42'});
+      MagicStarter.useSocialAuth(_FakeSocialAuth(failure: refusal));
+      final seen = <(MagicStarterLoginFailure?, Duration?)>[];
+      controller.addListener(
+        () => seen.add((
+          controller.lastLoginFailure,
+          controller.lastLoginRetryAfter,
+        )),
+      );
+
+      await controller.doSocialSignIn('google');
+
+      expect(seen, isNotEmpty);
+      expect(seen, everyElement((null, null)));
+    });
+
+    test('a tap dropped while a login is in flight changes nothing', () async {
+      final bridge = _FakeSocialAuth(failure: refusal);
+      MagicStarter.useSocialAuth(bridge);
+      Http.fake({
+        '*/auth/login': Http.response({'message': 'Refused'}, 401),
+      });
+
+      final login = controller.doLogin(
+        email: 'ada@example.com',
+        password: 'wrong',
+      );
+      final tap = controller.doSocialSignIn('google');
+
+      expect(bridge.signInCalls, isEmpty);
+      expect(controller.pendingSocialProvider, isNull);
+      expect(controller.isLoading, isTrue);
+
+      await tap;
+      await login;
+
+      expect(controller.lastLoginFailure, MagicStarterLoginFailure.credentials);
+    });
+
+    test(
+      'a tap dropped by another submission keeps the last failure',
+      () async {
+        await failLogin(status: 429, headers: {'retry-after': '42'});
+        MagicStarter.useSocialAuth(_FakeSocialAuth(failure: refusal));
+        Http.fake({'*/auth/forgot-password': Http.response()});
+
+        final reset = controller.doForgotPassword(email: 'ada@example.com');
+        final tap = controller.doSocialSignIn('google');
+
+        expect(controller.lastLoginFailure, MagicStarterLoginFailure.throttled);
+        expect(controller.lastLoginRetryAfter, const Duration(seconds: 42));
+
+        await tap;
+        await reset;
+        controller.forgetResetLink();
+      },
+    );
+
+    test('a refusal after a login made meanwhile drops its kind', () async {
+      final gate = Completer<Map<String, dynamic>>();
+      MagicStarter.useSocialAuth(_FakeSocialAuth(gate: gate));
+      final social = controller.doSocialSignIn('google');
+      await failLogin(status: 429, headers: {'retry-after': '42'});
+
+      gate.completeError(refusal);
+      await social;
+
+      expect(controller.isError, isTrue);
+      expect(controller.lastLoginFailure, isNull);
+      expect(controller.lastLoginRetryAfter, isNull);
+    });
+
+    test(
+      'a bridge crash after a login made meanwhile drops its kind',
+      () async {
+        final gate = Completer<Map<String, dynamic>>();
+        MagicStarter.useSocialAuth(_FakeSocialAuth(gate: gate));
+        final social = controller.doSocialSignIn('google');
+        await failLogin();
+
+        gate.completeError(StateError('bridge'));
+        await social;
+
+        expect(controller.isError, isTrue);
+        expect(controller.lastLoginFailure, isNull);
+      },
+    );
+
+    for (final (
+          String ending,
+          void Function(Completer<Map<String, dynamic>>) end,
+        )
+        in [
+          ('a refusal', (gate) => gate.completeError(refusal)),
+          (
+            'a bridge crash',
+            (gate) => gate.completeError(StateError('bridge')),
+          ),
+          // A body with no token ends in the invalid-response error.
+          ('an unusable session', (gate) => gate.complete({})),
+        ]) {
+      test(
+        '$ending drops the field errors of a login made meanwhile',
+        () async {
+          final gate = Completer<Map<String, dynamic>>();
+          MagicStarter.useSocialAuth(_FakeSocialAuth(gate: gate));
+          final social = controller.doSocialSignIn('google');
+          await failLogin(
+            status: 422,
+            errors: {
+              'email': ['Not an address'],
+            },
+          );
+          expect(controller.getError('email'), 'Not an address');
+
+          end(gate);
+          await social;
+
+          expect(controller.isError, isTrue);
+          expect(controller.getError('email'), isNull);
+          expect(controller.lastLoginFailure, isNull);
+        },
+      );
+    }
+
+    testWidgets('a sign-in after a login made meanwhile drops its kind', (
+      tester,
+    ) async {
+      final gate = Completer<Map<String, dynamic>>();
+      MagicStarter.useSocialAuth(_FakeSocialAuth(gate: gate));
+      final social = controller.doSocialSignIn('google');
+      await failLogin();
+
+      gate.complete({
+        'data': {
+          'token': 'social-token',
+          'user': {'id': 'u-1', 'name': 'Ada', 'email': 'ada@example.com'},
+        },
+      });
+      await social;
+
+      expect(controller.isSuccess, isTrue);
+      expect(controller.lastLoginFailure, isNull);
+    });
+
+    test('a cancel after a login made meanwhile keeps its kind', () async {
+      final gate = Completer<Map<String, dynamic>>();
+      MagicStarter.useSocialAuth(_FakeSocialAuth(gate: gate));
+      final social = controller.doSocialSignIn('google');
+      await failLogin(
+        status: 422,
+        errors: {
+          'email': ['Not an address'],
+        },
+      );
+
+      gate.completeError(const MagicStarterSocialException(cancelled: true));
+      await social;
+
+      // The error on screen is still the login's own.
+      expect(controller.isError, isTrue);
+      expect(controller.lastLoginFailure, MagicStarterLoginFailure.validation);
+      expect(controller.getError('email'), 'Not an address');
+    });
+  });
+
   group('the shared completion', () {
     testWidgets('doTwoFactorChallenge announces a cancelled deletion', (
       tester,

@@ -79,11 +79,15 @@ class MagicStarterAuthController extends MagicController
   /// stays empty meanwhile so the form is not replaced by a spinner.
   String? get pendingSocialProvider => _pendingSocialProvider;
 
-  /// Why the last [doLogin] attempt failed, or `null` when it did not.
+  /// Why the last [doLogin] attempt failed, or `null` when it did not or a
+  /// [doSocialSignIn] has started since: the two share one error state, so the
+  /// kind never describes a provider's refusal.
   ///
   /// Cleared when an attempt starts and set before the error state notifies,
-  /// so a listener that sees the error sees its kind. A call dropped by the
-  /// double-submit guard changes nothing.
+  /// so a listener that sees the error sees its kind. A social flow that ends
+  /// in an error or a session also drops the kind of a [doLogin] made while the
+  /// provider was open; a cancelled one keeps it, since that error is still on
+  /// screen. A call dropped by the double-submit guard changes nothing.
   MagicStarterLoginFailure? get lastLoginFailure => _lastLoginFailure;
 
   /// How long a throttled [doLogin] has to wait, from the `Retry-After` header
@@ -132,8 +136,7 @@ class MagicStarterAuthController extends MagicController
   }) async {
     if (_isSubmitting) return;
 
-    _lastLoginFailure = null;
-    _lastLoginRetryAfter = null;
+    _clearLoginFailure();
 
     // Input validation
     if (password.isEmpty) {
@@ -207,6 +210,11 @@ class MagicStarterAuthController extends MagicController
     }
   }
 
+  void _clearLoginFailure() {
+    _lastLoginFailure = null;
+    _lastLoginRetryAfter = null;
+  }
+
   /// Read from the status because [handleApiError] hides it, and a 422 with
   /// no message ends as an empty state rather than an error.
   static MagicStarterLoginFailure _loginFailureForStatus(int statusCode) =>
@@ -261,6 +269,7 @@ class MagicStarterAuthController extends MagicController
     // 1. Open the provider first; the form stays usable while it is open.
     final attempt = ++_socialAttempt;
     _pendingSocialProvider = provider;
+    _clearLoginFailure();
     setEmpty();
     clearErrors();
 
@@ -271,6 +280,9 @@ class MagicStarterAuthController extends MagicController
       if (attempt != _socialAttempt) return;
       _endSocialAttempt();
       if (!e.cancelled) {
+        // A login made while the provider was open left its own errors.
+        _clearLoginFailure();
+        clearErrors();
         setError(socialFailureMessage(e));
       }
       return;
@@ -278,6 +290,8 @@ class MagicStarterAuthController extends MagicController
       Log.error('[MagicStarterAuthController.doSocialSignIn] $e\n$stackTrace');
       if (attempt != _socialAttempt) return;
       _endSocialAttempt();
+      _clearLoginFailure();
+      clearErrors();
       setError(trans('errors.unexpected'));
       return;
     }
@@ -289,6 +303,8 @@ class MagicStarterAuthController extends MagicController
     // 3. Conclude like every other sign-in, unless another submission won.
     if (_isSubmitting) return;
     _isSubmitting = true;
+    _clearLoginFailure();
+    clearErrors();
     setLoading();
 
     try {
