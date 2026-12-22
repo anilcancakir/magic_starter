@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../theme/magic_starter_tokens.dart';
 import 'dropdown_menu.recipe.dart';
 
 /// A single item entry for [MSDropdownMenu].
@@ -99,11 +100,16 @@ class MSDropdownMenu extends StatelessWidget {
       className: panelClassName,
       enableTriggerOnTap: true,
       triggerBuilder: (_, _, _) => child,
-      contentBuilder: (_, close) => _buildItems(close),
+      contentBuilder: _buildItems,
     );
   }
 
-  Widget _buildItems(VoidCallback close) {
+  Widget _buildItems(BuildContext context, VoidCallback close) {
+    final ringClassName = MagicStarterTokens.focusRing(
+      context,
+      fill: 'bg-primary',
+    );
+
     // A column stretches its rows to the width it is offered, which in an
     // unpinned panel is the whole window. Wind has no shrink-to-fit class, so
     // the native widget offers the widest row instead. The minimum sits here
@@ -111,12 +117,18 @@ class MSDropdownMenu extends StatelessWidget {
     return IntrinsicWidth(
       child: WDiv(
         className: 'flex flex-col min-w-40',
-        children: [for (final item in items) _buildItem(item, close)],
+        children: [
+          for (final item in items) _buildItem(item, close, ringClassName),
+        ],
       ),
     );
   }
 
-  Widget _buildItem(MSDropdownMenuItem item, VoidCallback close) {
+  Widget _buildItem(
+    MSDropdownMenuItem item,
+    VoidCallback close,
+    String ringClassName,
+  ) {
     // 3. Disabled items: muted style, no tap handler.
     if (item.disabled) {
       return WDiv(
@@ -132,7 +144,10 @@ class MSDropdownMenu extends StatelessWidget {
         close();
       },
       child: WDiv(
-        className: dropdownMenuItemRecipe(className: item.className),
+        // Ahead of the item's className, so a ring named there still wins.
+        className: dropdownMenuItemRecipe(
+          className: <String>[ringClassName, ?item.className].join(' '),
+        ),
         children: _itemChildren(item),
       ),
     );

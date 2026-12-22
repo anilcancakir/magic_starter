@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
+import '../../theme/magic_starter_tokens.dart';
 import 'combobox.recipe.dart';
 
 /// A searchable single-select combobox component for Magic Starter.
@@ -98,6 +99,7 @@ class MSCombobox<T> extends StatelessWidget {
     // 1. Resolve slot classNames from the recipe.
     final slots = comboboxRecipe(
       theme: MagicStarter.fieldTheme,
+      ringClassName: MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
       classNames: classNames,
     );
 

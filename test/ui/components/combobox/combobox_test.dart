@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -267,6 +268,119 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
+  // Keyboard focus ring
+  // ---------------------------------------------------------------------------
+
+  group('Combobox keyboard focus', () {
+    /// A `bg-primary` no palette default paints, so the ring has to come from
+    /// the theme and not from the recipe's fallback.
+    final theme = WindThemeData(
+      aliases: const {'bg-primary': 'bg-emerald-700'},
+    );
+
+    /// The ring is an outline wind paints in a foreground DecoratedBox, so the
+    /// resolved colour is read off the border rather than the className string.
+    Finder ringOutline() => find.descendant(
+      of: find.byType(MSCombobox<String>),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.position == DecorationPosition.foreground &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).border != null,
+      ),
+    );
+
+    Future<void> pumpCombobox(
+      WidgetTester tester, {
+      bool disabled = false,
+      Map<String, String>? classNames,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WindTheme(
+            data: theme,
+            child: Scaffold(
+              body: MSCombobox<String>(
+                value: null,
+                options: const [SelectOption(value: 'a', label: 'Option A')],
+                onChange: (_) {},
+                disabled: disabled,
+                classNames: classNames,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<BorderSide> tabToRing(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(ringOutline(), findsOneWidget);
+      final decoration =
+          tester.widget<DecoratedBox>(ringOutline()).decoration
+              as BoxDecoration;
+
+      return (decoration.border! as Border).top;
+    }
+
+    test('the trigger slot carries a focus ring with its dark pair', () {
+      final trigger = comboboxRecipe()['trigger'];
+      expect(trigger, contains('focus:ring-2'));
+      expect(trigger, contains('focus:ring-primary-500'));
+      expect(trigger, contains('dark:focus:ring-primary-400'));
+    });
+
+    testWidgets('paints no ring while the combobox is at rest', (tester) async {
+      await pumpCombobox(tester);
+
+      expect(ringOutline(), findsNothing);
+    });
+
+    testWidgets('Tab onto the combobox paints the primary ring', (
+      tester,
+    ) async {
+      await pumpCombobox(tester);
+
+      final side = await tabToRing(tester);
+
+      expect(side.width, 2);
+      expect(side.color, theme.getColor('emerald', 700));
+      // Focus alone must not open the menu.
+      expect(find.text('Option A'), findsNothing);
+    });
+
+    testWidgets('a disabled combobox is skipped by Tab and paints no ring', (
+      tester,
+    ) async {
+      await pumpCombobox(tester, disabled: true);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(ringOutline(), findsNothing);
+    });
+
+    testWidgets('a ring named in the caller trigger className wins', (
+      tester,
+    ) async {
+      await pumpCombobox(
+        tester,
+        classNames: const {
+          'trigger': 'focus:ring-red-500 dark:focus:ring-red-400',
+        },
+      );
+
+      final side = await tabToRing(tester);
+
+      expect(side.color, theme.getColor('red', 500));
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // Touch target: 44 px below lg, unchanged from lg up
   // ---------------------------------------------------------------------------
 
@@ -352,8 +466,9 @@ void main() {
   group('combobox recipe from a theme', () {
     // The trigger before its size became a theme field, copied verbatim and not
     // derived from the recipe: a refactor that moved a token cannot move this
-    // with it.
+    // with it. The ring opens the slot, so one in a theme's size wins.
     const legacyTrigger =
+        'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
         'w-full px-3 py-[9px] min-h-11 lg:min-h-0 rounded-lg '
         'bg-surface-container-high border border-color-border text-fg flex '
         'items-center justify-between gap-2';
@@ -379,7 +494,10 @@ void main() {
 
       expect(
         trigger,
-        startsWith('w-full px-3 py-2.5 text-[17px] leading-[22px] rounded-lg '),
+        startsWith(
+          'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
+          'w-full px-3 py-2.5 text-[17px] leading-[22px] rounded-lg ',
+        ),
       );
       for (final gone in ['py-[9px]', 'min-h-11', 'lg:min-h-0']) {
         expect(trigger.split(' '), isNot(contains(gone)));

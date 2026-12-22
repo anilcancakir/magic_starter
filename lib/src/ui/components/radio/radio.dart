@@ -56,10 +56,11 @@ class MSRadio<T> extends StatelessWidget {
     this.semanticLabel,
   });
 
-  /// Resolves the shell className from the recipe, the hover border in the
-  /// host's primary fill, and the caller className appended last.
+  /// Resolves the shell className from the recipe, the focus ring and the hover
+  /// border in the host's primary fill, and the caller className appended last.
   String _resolveClassName(BuildContext context) => radioShellRecipe(
     className: <String>[
+      MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
       MagicStarterTokens.stateBorder(
         context,
         fill: 'bg-primary',

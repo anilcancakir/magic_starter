@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart'
     hide DropdownMenu, DropdownMenuItem, DropdownMenuEntry;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -198,6 +199,114 @@ void main() {
         expect(itemDiv.className, contains('text-fg-disabled'));
       },
     );
+  });
+
+  group('DropdownMenu keyboard focus', () {
+    /// A `bg-primary` no palette default paints, so the ring has to come from
+    /// the theme and not from the recipe's fallback.
+    final theme = WindThemeData(
+      aliases: const {'bg-primary': 'bg-emerald-700'},
+    );
+
+    /// The ring is an outline wind paints in a foreground DecoratedBox, so the
+    /// resolved colour is read off the border rather than the className string.
+    Finder ringOutline() => find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedBox &&
+          widget.position == DecorationPosition.foreground &&
+          widget.decoration is BoxDecoration &&
+          (widget.decoration as BoxDecoration).border != null,
+    );
+
+    Future<void> openByKeyboard(
+      WidgetTester tester, {
+      String? firstClassName,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WindTheme(
+            data: theme,
+            child: Scaffold(
+              body: Center(
+                child: MSDropdownMenu(
+                  items: [
+                    MSDropdownMenuItem(
+                      label: 'Edit',
+                      onTap: () {},
+                      className: firstClassName,
+                    ),
+                    MSDropdownMenuItem(label: 'Delete', onTap: () {}),
+                  ],
+                  child: const Text('open menu'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+
+    Future<BorderSide> tabToRing(WidgetTester tester, String label) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(ringOutline(), findsOneWidget);
+      expect(
+        find.descendant(of: ringOutline(), matching: find.text(label)),
+        findsOneWidget,
+      );
+      final decoration =
+          tester.widget<DecoratedBox>(ringOutline()).decoration
+              as BoxDecoration;
+
+      return (decoration.border! as Border).top;
+    }
+
+    test('the row recipe carries an inset focus ring with its dark pair', () {
+      final cls = dropdownMenuItemRecipe();
+      expect(cls, contains('focus:ring-2'));
+      expect(cls, contains('focus:ring-inset'));
+      expect(cls, contains('focus:ring-primary-500'));
+      expect(cls, contains('dark:focus:ring-primary-400'));
+    });
+
+    testWidgets('an open menu paints no ring before a row is focused', (
+      tester,
+    ) async {
+      await openByKeyboard(tester);
+
+      expect(find.text('Edit'), findsOneWidget);
+      expect(ringOutline(), findsNothing);
+    });
+
+    testWidgets('Tab rings one row at a time, inside the clipped panel', (
+      tester,
+    ) async {
+      await openByKeyboard(tester);
+
+      for (final label in ['Edit', 'Delete']) {
+        final side = await tabToRing(tester, label);
+
+        expect(side.width, 2);
+        expect(side.color, theme.getColor('emerald', 700));
+        expect(side.strokeAlign, BorderSide.strokeAlignInside);
+      }
+    });
+
+    testWidgets('a ring named in the item className wins', (tester) async {
+      await openByKeyboard(
+        tester,
+        firstClassName: 'focus:ring-red-500 dark:focus:ring-red-400',
+      );
+
+      final side = await tabToRing(tester, 'Edit');
+
+      expect(side.color, theme.getColor('red', 500));
+    });
   });
 
   group('DropdownMenu long labels', () {

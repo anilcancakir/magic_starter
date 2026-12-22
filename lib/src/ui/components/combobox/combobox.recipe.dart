@@ -1,6 +1,7 @@
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_theme.dart';
+import '../../theme/magic_starter_tokens.dart';
 
 /// Builds the slot recipe for [MSCombobox] from semantic tokens.
 ///
@@ -18,14 +19,20 @@ import '../../../configuration/magic_starter_theme.dart';
 /// ([MagicStarterFieldTheme.selectSizeClassName], the same field as the select's
 /// trigger); the widget passes `MagicStarter.fieldTheme`, and the default is the
 /// stock look.
+///
+/// [ringClassName] is the focus ring colour of the trigger, which takes a
+/// context to resolve ([MagicStarterTokens.focusRing]). It opens the slot, so a
+/// ring in the theme's size string wins.
 Map<String, String> comboboxRecipe({
   MagicStarterFieldTheme theme = const MagicStarterFieldTheme(),
+  String ringClassName = MagicStarterTokens.primaryFocusRing,
   Map<String, String?>? variants,
   Map<String, String>? classNames,
 }) {
   final recipe = WindSlotRecipe(
     slots: {
       'trigger':
+          'focus:ring-2 $ringClassName '
           'w-full px-3 ${theme.selectSizeClassName} rounded-lg bg-surface-container-high border '
           'border-color-border text-fg flex items-center justify-between gap-2',
       'popup': 'bg-surface border border-color-border rounded-lg shadow-md overflow-hidden',
