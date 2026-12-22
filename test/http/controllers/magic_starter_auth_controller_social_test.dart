@@ -357,10 +357,11 @@ void main() {
     Future<void> failLogin({
       int status = 401,
       Map<String, dynamic> headers = const {},
+      Map<String, List<String>> errors = const {},
     }) async {
       Http.fake({
         '*/auth/login': MagicResponse(
-          data: {'message': 'Refused'},
+          data: {'message': 'Refused', 'errors': errors},
           statusCode: status,
           headers: headers,
         ),
@@ -510,17 +511,60 @@ void main() {
       },
     );
 
-    test('a session after a login made meanwhile drops its kind', () async {
+    for (final (
+          String ending,
+          void Function(Completer<Map<String, dynamic>>) end,
+        )
+        in [
+          ('a refusal', (gate) => gate.completeError(refusal)),
+          (
+            'a bridge crash',
+            (gate) => gate.completeError(StateError('bridge')),
+          ),
+          // A body with no token ends in the invalid-response error.
+          ('an unusable session', (gate) => gate.complete({})),
+        ]) {
+      test(
+        '$ending drops the field errors of a login made meanwhile',
+        () async {
+          final gate = Completer<Map<String, dynamic>>();
+          MagicStarter.useSocialAuth(_FakeSocialAuth(gate: gate));
+          final social = controller.doSocialSignIn('google');
+          await failLogin(
+            status: 422,
+            errors: {
+              'email': ['Not an address'],
+            },
+          );
+          expect(controller.getError('email'), 'Not an address');
+
+          end(gate);
+          await social;
+
+          expect(controller.isError, isTrue);
+          expect(controller.getError('email'), isNull);
+          expect(controller.lastLoginFailure, isNull);
+        },
+      );
+    }
+
+    testWidgets('a sign-in after a login made meanwhile drops its kind', (
+      tester,
+    ) async {
       final gate = Completer<Map<String, dynamic>>();
       MagicStarter.useSocialAuth(_FakeSocialAuth(gate: gate));
       final social = controller.doSocialSignIn('google');
       await failLogin();
 
-      // A body with no token ends in the invalid-response error.
-      gate.complete({});
+      gate.complete({
+        'data': {
+          'token': 'social-token',
+          'user': {'id': 'u-1', 'name': 'Ada', 'email': 'ada@example.com'},
+        },
+      });
       await social;
 
-      expect(controller.isError, isTrue);
+      expect(controller.isSuccess, isTrue);
       expect(controller.lastLoginFailure, isNull);
     });
 
@@ -528,14 +572,20 @@ void main() {
       final gate = Completer<Map<String, dynamic>>();
       MagicStarter.useSocialAuth(_FakeSocialAuth(gate: gate));
       final social = controller.doSocialSignIn('google');
-      await failLogin();
+      await failLogin(
+        status: 422,
+        errors: {
+          'email': ['Not an address'],
+        },
+      );
 
       gate.completeError(const MagicStarterSocialException(cancelled: true));
       await social;
 
       // The error on screen is still the login's own.
       expect(controller.isError, isTrue);
-      expect(controller.lastLoginFailure, MagicStarterLoginFailure.credentials);
+      expect(controller.lastLoginFailure, MagicStarterLoginFailure.validation);
+      expect(controller.getError('email'), 'Not an address');
     });
   });
 

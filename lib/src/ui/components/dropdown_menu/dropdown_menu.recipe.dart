@@ -20,7 +20,9 @@ const WindRecipe dropdownMenuPanelRecipe = WindRecipe(
 ///
 /// The focus ring is inset because the panel clips its overflow, and names the
 /// shipped primary pair: [MSDropdownMenu] appends the context-resolved
-/// [MagicStarterTokens.focusRing] after the recipe, where it wins.
+/// [MagicStarterTokens.focusRing] after the recipe, where it wins. Used on its
+/// own, the row belongs inside a [WAnchor]: elsewhere its `focus:` classes make
+/// it a Tab stop that Enter does not run.
 const WindRecipe dropdownMenuItemRecipe = WindRecipe(
   base:
       'flex flex-row items-center gap-2 px-4 py-2 text-sm text-fg '

@@ -280,8 +280,9 @@ class MagicStarterAuthController extends MagicController
       if (attempt != _socialAttempt) return;
       _endSocialAttempt();
       if (!e.cancelled) {
-        // A login made while the provider was open left its own kind.
+        // A login made while the provider was open left its own errors.
         _clearLoginFailure();
+        clearErrors();
         setError(socialFailureMessage(e));
       }
       return;
@@ -290,6 +291,7 @@ class MagicStarterAuthController extends MagicController
       if (attempt != _socialAttempt) return;
       _endSocialAttempt();
       _clearLoginFailure();
+      clearErrors();
       setError(trans('errors.unexpected'));
       return;
     }
@@ -302,6 +304,7 @@ class MagicStarterAuthController extends MagicController
     if (_isSubmitting) return;
     _isSubmitting = true;
     _clearLoginFailure();
+    clearErrors();
     setLoading();
 
     try {
