@@ -333,12 +333,13 @@ class MagicStarterAuthController extends MagicController
       final userData = data?['user'] as Map<String, dynamic>?;
 
       if (token != null && userData != null) {
-        // 4. Auto-login when the server returns credentials immediately.
+        // 4. Auto-login when the server returns credentials immediately. The
+        //    account exists, so its password is offered for saving first: the
+        //    guest redirect can take the form off the screen while the login
+        //    is still writing the session, and that cancels its autofill group.
+        TextInput.finishAutofillContext(shouldSave: true);
         await Auth.login({'token': token}, MagicStarter.createUser(userData));
         setSuccess(true);
-        // The new credentials just worked: offer them for saving before the
-        // route swap cancels the form's autofill group.
-        TextInput.finishAutofillContext(shouldSave: true);
 
         if (invitation != null && response['joined_team'] is Map) {
           forgetIntendedPath(
