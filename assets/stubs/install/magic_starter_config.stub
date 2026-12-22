@@ -14,6 +14,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'two_factor': {{ feature_two_factor }},
       'sessions': {{ feature_sessions }},
       'phone_otp': {{ feature_phone_otp }},
+      'email_otp': {{ feature_email_otp }},
       'newsletter': {{ feature_newsletter }},
       'analytics': {{ feature_analytics }},
       'notifications': {{ feature_notifications }},

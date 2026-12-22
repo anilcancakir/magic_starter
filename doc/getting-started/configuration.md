@@ -41,6 +41,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'two_factor': false,
       'sessions': false,
       'phone_otp': false,
+      'email_otp': false,
       'newsletter': false,
       'analytics': false,
       'notifications': false,
@@ -134,7 +135,8 @@ Each toggle controls whether routes are registered, views are put in the registr
 | `social_login` | `false` | Provider buttons on the login and register screens, the Connected accounts settings page and the provider option of the identity-confirmation dialog. Needs a bridge registered with `MagicStarter.useSocialAuth(...)`, see [Social Login](../basics/authentication.md#social-login); the flag alone renders nothing. |
 | `two_factor` | `false` | Two-factor setup, the challenge screen and recovery codes. |
 | `sessions` | `false` | The browser sessions list with revoke. |
-| `phone_otp` | `false` | The phone-based one-time code flow (send, verify). |
+| `phone_otp` | `false` | The one-time code sign-in by phone number (send, verify). |
+| `email_otp` | `false` | The one-time code sign-in by email address. The `/auth/otp` page exists while this or `phone_otp` is on. |
 | `newsletter` | `false` | The newsletter subscribe toggle on the Email & privacy settings page. |
 | `analytics` | `false` | The account-level "Share usage data" switch on the Email & privacy page, and applying the account's choice through your `applyAnalyticsOptOut` hook on boot, sign-in and sign-out. The starter imports no analytics package: with this on and no hook set, `boot()` throws a `StateError`. |
 | `notifications` | `false` | The in-app notification list, unread badge and preferences screen, and the push identity this package declares. |
@@ -169,7 +171,7 @@ To enable features, set their values to `true`:
 ```
 
 > [!TIP]
-> A disabled feature registers no route and no view, so asking the view registry for its key (`MagicStarter.view.make('teams.create')`) throws a `StateError`. Check `MagicStarterConfig.hasTeamFeatures()` and its siblings before building a link to a gated page. The one shared page is Email & privacy: its route and `settings.newsletter` key register while either `newsletter` or `analytics` is on, so turning `newsletter` off alone does not remove it.
+> A disabled feature registers no route and no view, so asking the view registry for its key (`MagicStarter.view.make('teams.create')`) throws a `StateError`. Check `MagicStarterConfig.hasTeamFeatures()` and its siblings before building a link to a gated page. Two pages are shared. Email & privacy: its route and `settings.newsletter` key register while either `newsletter` or `analytics` is on. The one-time code page: its route and `auth.otp_verify` key register while either `phone_otp` or `email_otp` is on. Turning one of the two off alone does not remove the page.
 
 <a name="route-customization"></a>
 ## Route Customisation

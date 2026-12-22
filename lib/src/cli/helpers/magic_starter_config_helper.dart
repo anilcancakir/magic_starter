@@ -44,6 +44,7 @@ abstract class MagicStarterConfigHelper {
     'two_factor',
     'sessions',
     'phone_otp',
+    'email_otp',
     'newsletter',
     'analytics',
     'notifications',

@@ -71,7 +71,8 @@ void registerMagicStarterAuthRoutes() {
             .transition(RouteTransition.none);
       }
 
-      if (MagicStarterConfig.hasPhoneOtpFeatures()) {
+      if (MagicStarterConfig.hasPhoneOtpFeatures() ||
+          MagicStarterConfig.hasEmailOtpFeatures()) {
         MagicRoute.page(
           '/otp',
           MagicStarterOtpController.instance.otpVerify,

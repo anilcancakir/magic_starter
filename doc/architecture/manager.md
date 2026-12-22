@@ -368,7 +368,7 @@ MagicStarter.useLogin(() async {
 });
 ```
 
-`MagicStarterServiceProvider` registers an internal listener on magic's `AuthLogin` event (dispatched at the end of `BaseGuard.startSession`) that calls this callback, unawaited, and logs rather than rethrows on failure. It fires for every fresh sign-in path this package ships (password, two-factor challenge, social, guest, and phone OTP) and deliberately **not** for a cold-boot restore of a stored session or a team switch: both go through `Auth.restore()`, which dispatches `AuthRestored`, and only once an API sync confirms the user (never offline, never on a failed sync, never without a `userEndpoint` configured); neither path ever dispatches `AuthLogin`.
+`MagicStarterServiceProvider` registers an internal listener on magic's `AuthLogin` event (dispatched at the end of `BaseGuard.startSession`) that calls this callback, unawaited, and logs rather than rethrows on failure. It fires for every fresh sign-in path this package ships (password, two-factor challenge, social, guest, and a one-time code by phone or email) and deliberately **not** for a cold-boot restore of a stored session or a team switch: both go through `Auth.restore()`, which dispatches `AuthRestored`, and only once an API sync confirms the user (never offline, never on a failed sync, never without a `userEndpoint` configured); neither path ever dispatches `AuthLogin`.
 
 When `onLogin` is `null` (the default), nothing runs.
 
@@ -825,7 +825,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `auth.two_factor_challenge` | `MagicStarterTwoFactorChallengeView` | `hasTwoFactorFeatures()` |
 | `auth.handoff` | `MagicStarterHandoffView` | `hasHandoffFeatures()` |
 | `auth.device_code`, `auth.device_approve` | `MagicStarterDeviceCodeView`, `MagicStarterDeviceApproveView` | `hasDeviceCodeFeatures()` |
-| `auth.otp_verify` | `MagicStarterOtpVerifyView` | `hasPhoneOtpFeatures()` |
+| `auth.otp_verify` | `MagicStarterOtpVerifyView` | `hasPhoneOtpFeatures()` or `hasEmailOtpFeatures()` |
 | `settings.hub`, `profile.profile`, `settings.appearance`, `settings.security.password` | `MagicStarterSettingsHubView`, `MagicStarterProfileSubPageView`, `MagicStarterAppearanceView`, `MagicStarterPasswordView` | Always |
 | `settings.language` | `MagicStarterLanguageView` | `hasExtendedProfileFeatures()` |
 | `settings.timezone` | `MagicStarterTimezoneView` | `hasTimezoneFeatures()` |

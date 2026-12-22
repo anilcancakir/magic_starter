@@ -24,6 +24,7 @@ class MagicStarterConfigureCommand extends DowelCommand {
     'two-factor': 'two_factor',
     'sessions': 'sessions',
     'phone-otp': 'phone_otp',
+    'email-otp': 'email_otp',
     'newsletter': 'newsletter',
     'analytics': 'analytics',
     'notifications': 'notifications',
@@ -39,6 +40,7 @@ class MagicStarterConfigureCommand extends DowelCommand {
       '{--two-factor : Enable or disable the two_factor feature} '
       '{--sessions : Enable or disable the sessions feature} '
       '{--phone-otp : Enable or disable the phone_otp feature} '
+      '{--email-otp : Enable or disable the email_otp feature} '
       '{--newsletter : Enable or disable the newsletter feature} '
       '{--analytics : Enable or disable the analytics feature} '
       '{--notifications : Enable or disable the notifications feature} '

@@ -49,6 +49,10 @@ void main() {
         expect(MagicStarterConfig.hasPhoneOtpFeatures(), isFalse);
       });
 
+      test('hasEmailOtpFeatures() returns false by default', () {
+        expect(MagicStarterConfig.hasEmailOtpFeatures(), isFalse);
+      });
+
       test('hasNewsletterFeatures() returns false by default', () {
         expect(MagicStarterConfig.hasNewsletterFeatures(), isFalse);
       });
@@ -252,6 +256,12 @@ void main() {
         Config.set('magic_starter.features.phone_otp', true);
 
         expect(MagicStarterConfig.hasPhoneOtpFeatures(), isTrue);
+      });
+
+      test('hasEmailOtpFeatures() returns true when config is set', () {
+        Config.set('magic_starter.features.email_otp', true);
+
+        expect(MagicStarterConfig.hasEmailOtpFeatures(), isTrue);
       });
 
       test('hasNewsletterFeatures() returns true when config is set', () {

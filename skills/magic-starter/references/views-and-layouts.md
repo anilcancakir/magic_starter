@@ -12,7 +12,7 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `auth.reset_password` | always | `MagicStarterResetPasswordView` |
 | `auth.verify_email` | `email_verification` | `MagicStarterVerifyEmailView` |
 | `auth.two_factor_challenge` | `two_factor` | `MagicStarterTwoFactorChallengeView` |
-| `auth.otp_verify` | `phone_otp` | `MagicStarterOtpVerifyView` |
+| `auth.otp_verify` | `phone_otp` or `email_otp` | `MagicStarterOtpVerifyView` |
 | `auth.handoff` | `handoff` | `MagicStarterHandoffView` |
 | `auth.device_code` | `device_code` | `MagicStarterDeviceCodeView` (the TV's code, QR and poll) |
 | `auth.device_approve` | `device_code` | `MagicStarterDeviceApproveView` (the signed-in phone approves or denies) |
