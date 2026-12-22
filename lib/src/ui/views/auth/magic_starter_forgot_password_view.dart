@@ -269,7 +269,7 @@ class _MagicStarterForgotPasswordViewState
                 child: WDiv(
                   className: MagicStarter.authTheme.linkRowClassName,
                   child: WDiv(
-                    className: MagicStarter.formTheme.focusRingClassName,
+                    className: MagicStarter.formTheme.focusRingOf(context),
                     child: WText(
                       trans('auth.back_to_login'),
                       className: MagicStarter.formTheme.linkClassName,

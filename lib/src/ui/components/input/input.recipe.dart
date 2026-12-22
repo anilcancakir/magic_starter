@@ -45,10 +45,13 @@ enum InputState {
 ///
 /// [ringClassName] is the focus ring colour of the state being built, which
 /// takes a context to resolve ([MagicStarterTokens.focusRing]). Without it each
-/// state names the shipped pair of its own colour.
+/// state names the shipped pair of its own colour. [errorBorderClassName] is the
+/// border of the error state, resolved the same way
+/// ([MagicStarterTokens.stateBorder]).
 WindRecipe buildInputRecipe(
   MagicStarterFieldTheme theme, {
   String? ringClassName,
+  String errorBorderClassName = MagicStarterTokens.destructiveBorder,
 }) {
   return WindRecipe(
     base:
@@ -62,7 +65,7 @@ WindRecipe buildInputRecipe(
             'focus:border-color-border '
             '${ringClassName ?? MagicStarterTokens.primaryFocusRing}',
         'error':
-            'bg-surface-container-high border-bg-destructive '
+            'bg-surface-container-high $errorBorderClassName '
             '${ringClassName ?? MagicStarterTokens.destructiveFocusRing}',
       },
     },

@@ -530,7 +530,7 @@ MagicStarter.useFormTheme(
 );
 ```
 
-`focusRingClassName` is the focus ring of the auth screens' small controls: the password eye, a checkbox box, the theme toggle and every inline text link. Each token carries the `focus:` prefix and lights while the control holds keyboard focus, without adding a Tab stop. It defaults to a `primary-500` ring (`primary-400` dark) with `rounded-lg` corners; a checkbox box keeps its own corner radius, and `''` turns the ring off.
+`focusRingClassName` is the focus ring of the auth screens' small controls: the password eye, a checkbox box, the theme toggle and every inline text link. Each token carries the `focus:` prefix and lights while the control holds keyboard focus, without adding a Tab stop. Left out, it is a 2 px ring with `rounded-lg` corners in the colour of `bg-primary` (a `ring-primary` alias overrides it), which the screens read through `focusRingOf(context)`; a string you set is drawn as written; a checkbox box keeps its own corner radius, and `''` turns the ring off.
 
 `inputFocusClassName` is the focus class of the auth screens' text fields (sign in, register, forgot and reset password, one-time code, two-factor challenge). It is appended to `inputClassName` through `authInputClassName`, so a host whose input string has no `focus:` tokens sets the ring once here: `MagicStarter.useFormTheme(MagicStarter.formTheme.copyWith(inputFocusClassName: 'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400'))`. It defaults to `''`, which leaves a field as `inputClassName` draws it, and the profile, settings and team forms never read it.
 

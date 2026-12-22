@@ -40,14 +40,14 @@ class SettingsRowPreview extends StatelessWidget {
               icon: _kIconPerson,
               onTap: () {},
             ),
-            WDiv(className: 'h-px bg-color-border-subtle mx-5'),
+            WDiv(className: 'border-t border-color-border-subtle mx-5'),
             MSSettingsRow(
               title: 'Notifications',
               icon: _kIconNotifications,
               trailing: WText('On', className: 'text-sm text-fg-muted'),
               onTap: () {},
             ),
-            WDiv(className: 'h-px bg-color-border-subtle mx-5'),
+            WDiv(className: 'border-t border-color-border-subtle mx-5'),
             const MSSettingsRow(
               title: 'Language',
               trailing: SizedBox(width: 40, height: 20),

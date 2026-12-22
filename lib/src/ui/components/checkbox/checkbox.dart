@@ -50,9 +50,15 @@ class MSCheckbox extends StatelessWidget {
       onChanged: onChanged,
       disabled: disabled,
       className: checkboxRecipe(
-        // Ahead of the caller's className, so a ring named there still wins.
+        // Ahead of the caller's className, so a ring or border named there
+        // still wins.
         className: <String>[
           MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
+          MagicStarterTokens.stateBorder(
+            context,
+            fill: 'bg-primary',
+            state: 'checked:',
+          ),
           ?className,
         ].join(' '),
       ),

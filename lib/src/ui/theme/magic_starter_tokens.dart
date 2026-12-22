@@ -208,18 +208,62 @@ final class MagicStarterTokens {
   /// for one brightness at a time: the context depends on the theme, so a
   /// brightness change rebuilds it.
   static String focusRing(BuildContext context, {required String fill}) {
-    final String ringRole = 'ring-${_backingColorKey(fill)}';
+    return _inFillColour(
+          context,
+          family: 'ring',
+          fill: fill,
+          state: 'focus:',
+        ) ??
+        (fill == 'bg-destructive' ? destructiveFocusRing : primaryFocusRing);
+  }
+
+  /// The border colour of a field in error with no theme to measure: the
+  /// shades of the stock `bg-destructive`.
+  static const String destructiveBorder = 'border-red-600 dark:border-red-500';
+
+  /// The border colour class of a control in the role of [fill] (`bg-primary`,
+  /// `bg-destructive`), behind the [state] prefix it lights in (`checked:`,
+  /// colon included; none by default). Colour only: pair it with `border`.
+  ///
+  /// Resolved like [focusRing], for the same reason (Wind reads no
+  /// `border-bg-*`): the host's `border-<role>` alias, else the colour [fill]
+  /// paints now, else the shades of the stock fill.
+  static String stateBorder(
+    BuildContext context, {
+    required String fill,
+    String state = '',
+  }) {
+    final String? resolved = _inFillColour(
+      context,
+      family: 'border',
+      fill: fill,
+      state: state,
+    );
+    if (resolved != null) return resolved;
+
+    final String palette = fill == 'bg-destructive' ? 'red' : 'primary';
+
+    return '${state}border-$palette-600 dark:${state}border-$palette-500';
+  }
+
+  /// The [family] class (`ring`, `border`) that paints what [fill] paints: the
+  /// host's `<family>-<role>` alias, else the fill's colour as a hex, or null
+  /// when the theme gives the fill no colour.
+  static String? _inFillColour(
+    BuildContext context, {
+    required String family,
+    required String fill,
+    required String state,
+  }) {
+    final String role = '$family-${_backingColorKey(fill)}';
     final WindThemeData? theme = WindTheme.maybeDataOf(context);
-    if (theme != null && theme.aliases.containsKey(ringRole)) {
-      return 'focus:$ringRole';
+    if (theme != null && theme.aliases.containsKey(role)) {
+      return '$state$role';
     }
 
     final Color? colour = WindParser.parse(fill, context).decoration?.color;
-    if (colour != null) {
-      return 'focus:ring-[${hexOf(colour)}]';
-    }
 
-    return fill == 'bg-destructive' ? destructiveFocusRing : primaryFocusRing;
+    return colour == null ? null : '$state$family-[${hexOf(colour)}]';
   }
 
   /// [colour] as the `#rrggbb` an arbitrary Wind class takes (`ring-[#rrggbb]`),

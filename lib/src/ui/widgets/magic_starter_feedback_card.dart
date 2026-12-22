@@ -9,18 +9,14 @@ import '../components/button/index.dart';
 import '../components/card/index.dart';
 import '../components/form_field/index.dart';
 import '../components/textarea/index.dart';
+import '../theme/magic_starter_tokens.dart';
 
 /// The `score` axis key: whether a score chip is the chosen one.
 const String _scoreAxis = 'score';
 
-/// What a focused score looks like.
-///
-/// It trails each variant's own border classes, not the base: wind resolves a
-/// family last-wins across the active classes, so a `border-*` colour that came
-/// after `focus:border-2` would undo the thicker border.
-const String _scoreFocus =
-    'focus:border-2 focus:border-primary-400 '
-    'focus:ring-2 focus:ring-offset-2 focus:ring-primary-500';
+/// What a focused score looks like, but for its colours, which take a context
+/// to resolve ([MagicStarterTokens]).
+const String _scoreFocus = 'focus:border-2 focus:ring-2 focus:ring-offset-2';
 
 /// The card's slots.
 ///
@@ -64,9 +60,7 @@ const WindSlotRecipe _recipe = WindSlotRecipe(
         'label': 'text-fg',
       },
       'selected': {
-        'score':
-            'border-primary-600 dark:border-primary-500 bg-primary '
-            '$_scoreFocus',
+        'score': 'bg-primary $_scoreFocus',
         'label': 'text-on-primary',
       },
     },
@@ -272,6 +266,17 @@ class _MagicStarterFeedbackCardState extends State<MagicStarterFeedbackCard> {
     final selected = _score == score;
     final slots = _recipe(
       variants: <String, String>{_scoreAxis: selected ? 'selected' : 'idle'},
+      classNames: <String, String>{
+        'score': <String>[
+          // A chosen score wears it at rest too, an idle one only in focus.
+          MagicStarterTokens.stateBorder(
+            context,
+            fill: 'bg-primary',
+            state: selected ? '' : 'focus:',
+          ),
+          MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
+        ].join(' '),
+      },
     );
 
     // The anchor's own `semanticLabel` makes it the one button of this score;

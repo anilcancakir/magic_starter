@@ -448,7 +448,7 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
         onTap: () => _sendIdentityCode(recipient),
         isDisabled: _isLoading,
         child: WDiv(
-          className: MagicStarter.formTheme.focusRingClassName,
+          className: MagicStarter.formTheme.focusRingOf(context),
           child: WText(
             trans('magic_starter.otp.resend_link'),
             className: MagicStarter.formTheme.linkClassName,

@@ -152,6 +152,10 @@ class MSInput extends StatelessWidget {
           context,
           fill: state == InputState.error ? 'bg-destructive' : 'bg-primary',
         ),
+        errorBorderClassName: MagicStarterTokens.stateBorder(
+          context,
+          fill: 'bg-destructive',
+        ),
       )(variants: {kInputStateAxis: state.name}, className: className),
       placeholder: placeholder,
       enabled: enabled,

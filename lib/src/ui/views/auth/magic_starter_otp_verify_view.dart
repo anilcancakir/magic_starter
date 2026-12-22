@@ -181,7 +181,7 @@ class _MagicStarterOtpVerifyViewState
                 child: WDiv(
                   className: 'flex flex-row justify-center',
                   child: WDiv(
-                    className: MagicStarter.formTheme.focusRingClassName,
+                    className: MagicStarter.formTheme.focusRingOf(context),
                     child: WText(
                       trans(
                         asksForEmail
@@ -200,7 +200,7 @@ class _MagicStarterOtpVerifyViewState
               child: WDiv(
                 className: 'flex flex-row justify-center pt-6',
                 child: WDiv(
-                  className: MagicStarter.formTheme.focusRingClassName,
+                  className: MagicStarter.formTheme.focusRingOf(context),
                   child: WText(
                     trans('auth.back_to_login'),
                     className: MagicStarter.formTheme.linkClassName,
@@ -322,7 +322,7 @@ class _MagicStarterOtpVerifyViewState
               child: WDiv(
                 className:
                     'flex flex-row justify-center '
-                    '${MagicStarter.formTheme.focusRingClassName}',
+                    '${MagicStarter.formTheme.focusRingOf(context)}',
                 child: WText(
                   trans('magic_starter.otp.resend_link'),
                   className:
@@ -337,7 +337,7 @@ class _MagicStarterOtpVerifyViewState
               child: WDiv(
                 className: 'flex flex-row justify-center',
                 child: WDiv(
-                  className: MagicStarter.formTheme.focusRingClassName,
+                  className: MagicStarter.formTheme.focusRingOf(context),
                   child: WText(
                     trans('magic_starter.otp.back_button'),
                     className: MagicStarter.formTheme.linkClassName,

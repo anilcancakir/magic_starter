@@ -217,7 +217,8 @@ void main() {
 
   // The recipe before the size became a theme field, not derived from the
   // builder: a refactor that moved a token cannot move this with it. Copied
-  // verbatim but for the ring colours, which named classes Wind cannot read.
+  // verbatim but for the ring colours and the error border, which named classes
+  // Wind cannot read.
   const legacyBase =
       'rounded-lg border px-3 py-3 lg:py-2.5 text-fg text-sm leading-5 '
       'focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed';
@@ -227,7 +228,7 @@ void main() {
         'focus:border-color-border '
         'focus:ring-primary-500 dark:focus:ring-primary-400',
     'error':
-        'bg-surface-container-high border-bg-destructive '
+        'bg-surface-container-high border-red-600 dark:border-red-500 '
         'focus:ring-red-500 dark:focus:ring-red-400',
   };
 

@@ -42,7 +42,7 @@ class MagicStarterPasswordToggle extends StatelessWidget {
         className:
             'w-[44px] h-[44px] lg:w-[40px] lg:h-[40px] '
             'flex items-center justify-center '
-            '${MagicStarter.formTheme.focusRingClassName}',
+            '${MagicStarter.formTheme.focusRingOf(context)}',
         child: WIcon(
           obscured ? _iconVisible : _iconHidden,
           className: 'text-fg-muted text-xl',

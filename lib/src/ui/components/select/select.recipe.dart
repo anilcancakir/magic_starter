@@ -1,6 +1,7 @@
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_theme.dart';
+import '../../theme/magic_starter_tokens.dart';
 
 /// Builds the slot recipe for [MSSelect] from semantic tokens.
 ///
@@ -16,8 +17,12 @@ import '../../../configuration/magic_starter_theme.dart';
 /// ([MagicStarterFieldTheme.selectSizeClassName]); the widgets pass
 /// `MagicStarter.fieldTheme`, and the default is the stock look. The popup and
 /// the item slots do not read it.
+///
+/// [ringClassName] is the focus ring colour of the trigger, which takes a
+/// context to resolve ([MagicStarterTokens.focusRing]).
 Map<String, String> selectRecipe({
   MagicStarterFieldTheme theme = const MagicStarterFieldTheme(),
+  String ringClassName = MagicStarterTokens.primaryFocusRing,
   Map<String, String?>? variants,
   Map<String, String>? classNames,
 }) {
@@ -26,7 +31,7 @@ Map<String, String> selectRecipe({
       'trigger':
           'w-full px-3 ${theme.selectSizeClassName} rounded-lg bg-surface-container-high border '
           'border-color-border text-fg flex items-center justify-between gap-2 '
-          'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400',
+          'focus:ring-2 $ringClassName',
       'popup': 'bg-surface border border-color-border rounded-lg shadow-md overflow-hidden',
       'item':
           'px-3 py-2 text-sm text-fg hover:bg-surface-container cursor-pointer',

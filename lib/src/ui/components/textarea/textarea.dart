@@ -137,7 +137,8 @@ class _MSTextareaState extends State<MSTextarea> {
       type: InputType.multiline,
       className: textareaRecipe(
         variants: {kTextareaStateAxis: widget.state.name},
-        // Ahead of the caller's className, so a ring named there still wins.
+        // Ahead of the caller's className, so a ring or border named there
+        // still wins.
         className: <String>[
           MagicStarterTokens.focusRing(
             context,
@@ -145,6 +146,8 @@ class _MSTextareaState extends State<MSTextarea> {
                 ? 'bg-destructive'
                 : 'bg-primary',
           ),
+          if (widget.state == TextareaState.error)
+            MagicStarterTokens.stateBorder(context, fill: 'bg-destructive'),
           ?widget.className,
         ].join(' '),
       ),

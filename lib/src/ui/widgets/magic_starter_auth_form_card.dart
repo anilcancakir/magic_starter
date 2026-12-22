@@ -48,7 +48,7 @@ class MagicStarterAuthFormCard extends StatelessWidget {
             child: WDiv(
               className:
                   '${MagicStarter.authTheme.themeToggleClassName} '
-                  '${MagicStarter.formTheme.focusRingClassName}',
+                  '${MagicStarter.formTheme.focusRingOf(context)}',
               child: WIcon(
                 Icons.brightness_6_outlined,
                 className: MagicStarter.authTheme.themeToggleIconClassName,

@@ -110,6 +110,21 @@ void main() {
     child: const WText('Save'),
   );
 
+  Widget select({Map<String, String>? classNames}) => MSSelect<String>(
+    options: const [SelectOption(value: 'a', label: 'A')],
+    placeholder: 'Pick one',
+    onChange: (_) {},
+    classNames: classNames,
+  );
+
+  Widget segments({Map<String, String>? classNames}) =>
+      MSSegmentedControl<String>(
+        options: const ['Monthly'],
+        selectedIndex: 0,
+        onChanged: (_) {},
+        classNames: classNames,
+      );
+
   final Map<String, (Widget Function(), Map<Brightness, Color>)> controls = {
     for (final ButtonIntent intent in ButtonIntent.values)
       'a ${intent.name} button': (
@@ -128,6 +143,24 @@ void main() {
     ),
     'a checkbox': (() => MSCheckbox(value: false, onChanged: (_) {}), _primary),
     'a switch': (() => MSSwitch(value: false, onChanged: (_) {}), _primary),
+    'a select': (() => select(), _primary),
+    'a segment': (() => segments(), _primary),
+    'the action of a neutral toast': (
+      () => MSToast(message: 'Archived', actionLabel: 'Undo', onAction: () {}),
+      _primary,
+    ),
+    'a tappable settings row': (
+      () => MSSettingsRow(title: 'Language', onTap: () {}),
+      _primary,
+    ),
+    'a settings nav row': (
+      () => const MSSettingsNavRow(title: 'Profile', to: '/profile'),
+      _primary,
+    ),
+    'a small control of the auth screens': (
+      () => MagicStarterPasswordToggle(obscured: true, onToggle: () {}),
+      _primary,
+    ),
   };
 
   group('under a theme that only names the fills', () {
@@ -265,12 +298,112 @@ void main() {
         onChanged: (_) {},
         className: 'focus:ring-[#123456]',
       ),
+      'a select trigger': select(
+        classNames: {'trigger': 'focus:ring-[#123456]'},
+      ),
+      'a segment': segments(classNames: {'item': 'focus:ring-[#123456]'}),
     };
     for (final MapEntry(key: name, value: control) in withClassName.entries) {
       testWidgets('in the className of $name', (tester) async {
         expect((await focusedRing(tester, control))?.color, hostColour);
       });
     }
+  });
+
+  group('a ring string of the host stays as written', () {
+    // The shipped defaults, copied: a host that names the palette on purpose is
+    // not a host that said nothing.
+    const String formRing =
+        'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
+        'focus:rounded-lg';
+    const String rowRing =
+        'focus:ring-2 focus:ring-inset '
+        'focus:ring-primary-500 dark:focus:ring-primary-400';
+
+    test('and the defaults read as before without a context', () {
+      expect(const MagicStarterFormTheme().focusRingClassName, formRing);
+      expect(
+        const MagicStarterNavigationTheme().settingsRowFocusClassName,
+        rowRing,
+      );
+    });
+
+    for (final (String name, String form, String row, Color colour) in [
+      (
+        'its own colour',
+        'focus:ring-2 focus:ring-[#123456]',
+        'focus:ring-2 focus:ring-inset focus:ring-[#123456]',
+        const Color(0xFF123456),
+      ),
+      ('the shipped string', formRing, rowRing, _windDefault),
+    ]) {
+      void useHostRings() {
+        MagicStarter.useFormTheme(
+          MagicStarterFormTheme(focusRingClassName: form),
+        );
+        MagicStarter.useNavigationTheme(
+          MagicStarterNavigationTheme(settingsRowFocusClassName: row),
+        );
+      }
+
+      Future<void> expectHostRings(WidgetTester tester) async {
+        for (final Widget control in [
+          MagicStarterPasswordToggle(obscured: true, onToggle: () {}),
+          MSSettingsRow(title: 'Language', onTap: () {}),
+          const MSSettingsNavRow(title: 'Profile', to: '/profile'),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          expect((await focusedRing(tester, control))?.color, colour);
+        }
+        expect(MagicStarter.formTheme.focusRingClassName, form);
+        expect(MagicStarter.navigationTheme.settingsRowFocusClassName, row);
+      }
+
+      testWidgets('with $name', (tester) async {
+        useHostRings();
+
+        await expectHostRings(tester);
+      });
+
+      testWidgets('with $name, through copyWith and useWindTheme', (
+        tester,
+      ) async {
+        useHostRings();
+        MagicStarter.useFormTheme(
+          MagicStarter.formTheme.copyWith(linkClassName: 'text-fg'),
+        );
+        MagicStarter.useNavigationTheme(
+          MagicStarter.navigationTheme.copyWith(badgeClassName: 'text-fg'),
+        );
+        MagicStarter.useWindTheme(themeOf(Brightness.light));
+        MagicStarter.useWindTheme(themeOf(Brightness.light));
+
+        await expectHostRings(tester);
+      });
+    }
+
+    testWidgets('and one it never set still resolves after both', (
+      tester,
+    ) async {
+      MagicStarter.useFormTheme(
+        MagicStarter.formTheme.copyWith(linkClassName: 'text-fg'),
+      );
+      MagicStarter.useNavigationTheme(
+        MagicStarter.navigationTheme.copyWith(badgeClassName: 'text-fg'),
+      );
+      MagicStarter.useWindTheme(themeOf(Brightness.light));
+
+      for (final Widget control in [
+        MagicStarterPasswordToggle(obscured: true, onToggle: () {}),
+        MSSettingsRow(title: 'Language', onTap: () {}),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        expect(
+          (await focusedRing(tester, control))?.color,
+          _primary[Brightness.light],
+        );
+      }
+    });
   });
 
   group('MagicStarterButtonTheme.focusRingClassName', () {

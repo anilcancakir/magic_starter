@@ -148,7 +148,7 @@ const List<String> _waitingLook = [
   'div w-full flex flex-row justify-end mb-2',
   'div p-2 rounded-lg duration-150 bg-transparent hover:bg-gray-100 '
       'dark:hover:bg-gray-800 flex items-center justify-center focus:ring-2 '
-      'focus:ring-primary-500 dark:focus:ring-primary-400 focus:rounded-lg',
+      'focus:ring-[#3b82f6] focus:rounded-lg',
   'icon text-2xl text-gray-500 dark:text-gray-400',
   'text text-2xl font-bold text-gray-900 dark:text-white text-center',
   'text text-sm text-gray-600 dark:text-gray-400 text-center',
@@ -177,7 +177,7 @@ const List<String> _signedInLook = [
   'div w-full flex flex-row justify-end mb-2',
   'div p-2 rounded-lg duration-150 bg-transparent hover:bg-gray-100 '
       'dark:hover:bg-gray-800 flex items-center justify-center focus:ring-2 '
-      'focus:ring-primary-500 dark:focus:ring-primary-400 focus:rounded-lg',
+      'focus:ring-[#3b82f6] focus:rounded-lg',
   'icon text-2xl text-gray-500 dark:text-gray-400',
   'div w-full flex flex-col items-center gap-4',
   'div w-full flex flex-col items-center gap-4',

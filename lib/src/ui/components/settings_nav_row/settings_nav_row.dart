@@ -126,7 +126,7 @@ class MSSettingsNavRow extends StatelessWidget {
       // in it wins over the ring's.
       className: [
         recipeClassName,
-        MagicStarter.navigationTheme.settingsRowFocusClassName,
+        MagicStarter.navigationTheme.settingsRowFocusOf(context),
         if (selected) theme.rowSelectedClassName,
       ].join(' '),
       children: [

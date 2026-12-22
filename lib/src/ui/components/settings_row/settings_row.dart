@@ -132,7 +132,7 @@ class MSSettingsRow extends StatelessWidget {
   /// `focus:rounded-lg` is the section card's radius: the row is square, so
   /// without it the inset ring's corners fall outside the card's rounded clip.
   /// It precedes the host's classes so a host can still pick its own radius.
-  String _resolveContainerClassName() {
+  String _resolveContainerClassName(BuildContext context) {
     final MagicStarterSettingsTheme theme = MagicStarter.settingsTheme;
     final String base = buildSettingsRowRecipe(theme)(
       variants: {kSettingsRowToneAxis: tone.name},
@@ -142,7 +142,7 @@ class MSSettingsRow extends StatelessWidget {
       base,
       if (onTap != null) ...[
         'focus:rounded-lg',
-        MagicStarter.navigationTheme.settingsRowFocusClassName,
+        MagicStarter.navigationTheme.settingsRowFocusOf(context),
       ],
       if (selected) theme.rowSelectedClassName,
     ].join(' ');
@@ -152,7 +152,7 @@ class MSSettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     // 1. Assemble row content.
     final rowContent = WDiv(
-      className: _resolveContainerClassName(),
+      className: _resolveContainerClassName(context),
       children: [
         // 1a. Optional leading icon tile.
         if (icon != null)

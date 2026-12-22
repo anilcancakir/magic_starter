@@ -24,9 +24,10 @@ enum TextareaState {
 /// is the dedicated [MSTextarea.fullWidth] prop (a `SizedBox` wrapper), not a
 /// baked-in `w-full` token, so the default renders at content width.
 ///
-/// The focus ring names the shipped pair of the state's colour. [MSTextarea] has
-/// a context to resolve the host's, so it appends [MagicStarterTokens.focusRing]
-/// after the recipe, where it wins.
+/// The focus ring and the error border name the shipped pair of the state's
+/// colour. [MSTextarea] has a context to resolve the host's, so it appends
+/// [MagicStarterTokens.focusRing] and [MagicStarterTokens.stateBorder] after the
+/// recipe, where they win.
 const WindRecipe textareaRecipe = WindRecipe(
   base:
       'rounded-lg border text-fg text-sm '
@@ -38,7 +39,7 @@ const WindRecipe textareaRecipe = WindRecipe(
           'bg-surface-container-high border-color-border '
           'focus:border-color-border ${MagicStarterTokens.primaryFocusRing}',
       'error':
-          'bg-surface-container-high border-bg-destructive '
+          'bg-surface-container-high ${MagicStarterTokens.destructiveBorder} '
           '${MagicStarterTokens.destructiveFocusRing}',
     },
   },
