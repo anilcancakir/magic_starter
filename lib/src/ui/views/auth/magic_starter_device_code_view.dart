@@ -162,12 +162,17 @@ class _MagicStarterDeviceCodeViewState
               'flex flex-col $align ${compact ? 'gap-2' : 'gap-3'}',
           children: [
             if (beside && heading != null) heading,
-            WText(
-              controller.userCode!,
-              className:
-                  theme.codeClassName ??
-                  '${compact ? 'text-3xl' : 'text-4xl'} font-mono '
-                      'font-bold tracking-widest $_fg',
+            // Typed by hand, so it is never cut or broken across lines: a
+            // column too narrow for it draws it smaller.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: WText(
+                controller.userCode!,
+                className:
+                    theme.codeClassName ??
+                    '${compact ? 'text-3xl' : 'text-4xl'} font-mono '
+                        'font-bold tracking-widest $_fg',
+              ),
             ),
             WDiv(
               className: 'flex flex-col $align gap-1',

@@ -230,6 +230,7 @@ class _MagicStarterForgotPasswordViewState
             WFormInput(
               label: trans('attributes.email'),
               controller: form['email'],
+              onSubmitted: (_) => _submit(),
               placeholder: trans('fields.email_placeholder'),
               type: InputType.email,
               autofillHints: const [AutofillHints.email],

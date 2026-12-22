@@ -113,6 +113,7 @@ class _MagicStarterTwoFactorChallengeViewState
           // MSInput
           WFormInput(
             controller: _codeController,
+            onSubmitted: (_) => _submit(),
             label: _useRecoveryCode
                 ? trans('auth.recovery_code')
                 : trans('auth.authentication_code'),

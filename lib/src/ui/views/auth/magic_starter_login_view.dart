@@ -143,6 +143,7 @@ class _MagicStarterLoginViewState
               WFormInput(
                 label: trans('attributes.password'),
                 controller: form['password'],
+                onSubmitted: (_) => _submit(),
                 placeholder: trans('fields.password_placeholder'),
                 type: _obscurePassword ? InputType.password : InputType.text,
                 autofillHints: const [AutofillHints.password],

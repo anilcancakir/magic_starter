@@ -124,6 +124,7 @@ class _MagicStarterOtpVerifyViewState
             WFormInput(
               label: trans('attributes.phone'),
               controller: _phoneForm['phone'],
+              onSubmitted: (_) => _submitPhone(),
               placeholder: trans('fields.phone_placeholder'),
               type: InputType.text,
               validator: rules([Required()], field: 'phone'),
@@ -200,6 +201,7 @@ class _MagicStarterOtpVerifyViewState
             WFormInput(
               label: trans('magic_starter.otp.code_label'),
               controller: _codeForm['code'],
+              onSubmitted: (_) => _submitCode(),
               placeholder: trans('fields.otp_placeholder'),
               type: InputType.number,
               inputFormatters: [LengthLimitingTextInputFormatter(6)],

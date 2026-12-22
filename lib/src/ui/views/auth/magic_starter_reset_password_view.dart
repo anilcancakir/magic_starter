@@ -199,6 +199,7 @@ class _MagicStarterResetPasswordViewState
               WFormInput(
                 label: trans('attributes.password_confirmation'),
                 controller: form['password_confirmation'],
+                onSubmitted: (_) => _submit(),
                 placeholder: trans('fields.password_confirmation_placeholder'),
                 type: _obscureConfirmation
                     ? InputType.password
