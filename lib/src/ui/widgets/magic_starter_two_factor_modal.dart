@@ -80,6 +80,7 @@ class MagicStarterTwoFactorModal extends StatefulWidget {
 class _MagicStarterTwoFactorModalState
     extends State<MagicStarterTwoFactorModal> {
   final TextEditingController _otpController = TextEditingController();
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
 
   int _currentStep = 0; // 0 = setup, 1 = recovery codes
   bool _isLoading = false;
@@ -93,14 +94,21 @@ class _MagicStarterTwoFactorModalState
     super.dispose();
   }
 
-  /// 1. Submits the entered OTP to the caller via [onConfirm].
-  /// 2. If successful, advances to the recovery codes step.
-  /// 3. If unsuccessful, displays an error message.
+  /// 1. Shows the required error under an empty field and stops there.
+  /// 2. Submits the entered OTP to the caller via [onConfirm].
+  /// 3. If successful, advances to the recovery codes step.
+  /// 4. If unsuccessful, displays an error message.
   Future<void> _handleConfirm() async {
     if (_isLoading) return;
 
+    // Through the form, which also announces the error; the field alone does not.
+    if (!_form.currentState!.validate()) {
+      // The refusal of an earlier code says nothing about an empty field.
+      setState(() => _errorMessage = null);
+      return;
+    }
+
     final code = _otpController.text.trim();
-    if (code.isEmpty) return;
 
     setState(() {
       _isLoading = true;
@@ -176,13 +184,20 @@ class _MagicStarterTwoFactorModalState
             ),
           ),
         ],
-        WFormInput(
-          controller: _otpController,
-          label: trans('profile.two_factor_code_label'),
-          placeholder: trans('profile.two_factor_code_placeholder'),
-          type: InputType.number,
-          labelClassName: 'text-sm font-medium text-fg mb-1',
-          className: theme.inputClassName,
+        Form(
+          key: _form,
+          child: WFormInput(
+            controller: _otpController,
+            onSubmitted: (_) => _handleConfirm(),
+            label: trans('profile.two_factor_code_label'),
+            placeholder: trans('profile.two_factor_code_placeholder'),
+            type: InputType.number,
+            validator: FormValidator.rules([const Required()], field: 'code'),
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+            labelClassName: 'text-sm font-medium text-fg mb-1',
+            className: '${theme.inputClassName} error:border-red-500',
+            errorClassName: theme.errorClassName,
+          ),
         ),
         if (_errorMessage != null)
           WText(_errorMessage!, className: theme.errorClassName),

@@ -741,7 +741,7 @@ final confirmed = await MagicStarterPasswordConfirmDialog.show(
 );
 ```
 
-`MagicStarterTwoFactorModal` is the two-factor setup wizard: the QR code and a code input, then the recovery codes. It resolves `true` once `onConfirm` accepts a code:
+`MagicStarterTwoFactorModal` is the two-factor setup wizard: the QR code and a code input, then the recovery codes. An empty code shows the `validation.required` error and never reaches `onConfirm`. It resolves `true` once `onConfirm` accepts a code:
 
 ```dart
 final enabled = await MagicStarterTwoFactorModal.show(

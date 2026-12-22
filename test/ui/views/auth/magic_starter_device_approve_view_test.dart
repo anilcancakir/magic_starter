@@ -551,6 +551,67 @@ void main() {
     });
   });
 
+  group('Enter in the code field', () {
+    Future<void> enter(WidgetTester tester, String code) async {
+      await tester.enterText(find.byType(EditableText), code);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('looks the typed code up, as the button does', (tester) async {
+      arrange();
+      await visit(tester);
+
+      await enter(tester, 'bcdf-ghjk');
+
+      expect(server.recorded.single.$1.url, '/auth/device/$_code');
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('does nothing on an empty field', (tester) async {
+      arrange();
+      await visit(tester);
+
+      await enter(tester, ' ');
+
+      expect(server.recorded, isEmpty);
+      expect(text('magic_starter.device_approve.invalid'), findsNothing);
+    });
+
+    testWidgets('never approves the code whose facts are on screen', (
+      tester,
+    ) async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+      final int lookups = server.recorded.length;
+
+      await enter(tester, '');
+      await enter(tester, 'bcdf');
+      await enter(tester, 'bcdf-ghjk');
+
+      expect(server.recorded, hasLength(lookups));
+      expect(posts(), isEmpty);
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('looks up another code typed over the facts', (tester) async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await visit(tester, {'code': _code});
+
+      await enter(tester, 'npqr-stvw');
+
+      expect(server.recorded.last.$1.url, '/auth/device/NPQRSTVW');
+      expect(posts(), isEmpty);
+      expect(find.text('NPQR-STVW'), findsOneWidget);
+    });
+  });
+
   group('approving and denying', () {
     testWidgets('a same-network link approves as entry link', (tester) async {
       arrange();
