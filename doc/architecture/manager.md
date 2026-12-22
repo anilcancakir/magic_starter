@@ -262,7 +262,10 @@ All fields are optional; an omitted field keeps its default.
 
 | Field | Default | Controls |
 |:------|:--------|:--------|
-| `containerClassName` | Default dialog container | Outer dialog container background, border-radius, border |
+| `containerClassName` | Default dialog container | Background, border-radius and border of the dialog and the bottom sheet, unless one of the next two fields is set |
+| `sheetContainerClassName` | `null` | The bottom sheet's box in place of `containerClassName`, its top corners included; `null` draws `containerClassName` with `rounded-t-2xl rounded-b-none` |
+| `dialogContainerClassName` | `null` | The dialog's box in place of `containerClassName`; `null` draws `containerClassName` |
+| `handleClassName` | `'w-9 h-1 bg-surface-container-high rounded-full mt-3 mb-1'` | The bottom sheet's drag handle |
 | `headerClassName` | Default header | Dialog header section (sticky top) |
 | `bodyClassName` | Default body | Scrollable body section |
 | `footerClassName` | Default footer | Dialog footer section (sticky bottom) |
@@ -278,6 +281,27 @@ All fields are optional; an omitted field keeps its default.
 | `presentation` | `MagicStarterModalPresentation.dialog` | Whether the starter's modals open as a dialog, as a bottom sheet, or as a sheet below `dialogBreakpoint` and a dialog from it (`adaptive`) |
 | `dialogBreakpoint` | `'lg'` | The `wind_kit` breakpoint `adaptive` swaps to a dialog from; read by `adaptive` only |
 | `headlessBodyClassName` | `'pt-6'` | Top padding of the body of an `MSBottomSheet` drawn as a dialog with no title and no description (an overlay route under `adaptive`), where the sheet had its drag handle |
+
+### Sheet and dialog drawn apart
+
+`containerClassName` draws both forms. When the design gives them different corners, borders or shadows, set each box on its own:
+
+```dart
+MagicStarter.useModalTheme(
+  MagicStarter.modalTheme.copyWith(
+    sheetContainerClassName:
+        'bg-white dark:bg-gray-900 rounded-t-3xl border border-transparent shadow-lg dark:shadow-none',
+    handleClassName: 'w-9 h-1 rounded-full mt-3 mb-1 bg-[#6A655E] dark:bg-[#6E7177]',
+    dialogContainerClassName:
+        'bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700',
+  ),
+);
+```
+
+- Each string replaces `containerClassName` whole for its form; the widget adds only `w-full overflow-hidden`.
+- Keep a border in a box with a shadow (`border border-transparent` at the least): Wind clips a borderless `overflow-hidden` box from the outside, which cuts the shadow off.
+- Wind has no arbitrary radius (`rounded-t-[18px]` is dropped), and `rounded-t-*` takes only the built-in step names. For 18 px corners change a step in the Wind theme (`WindThemeData(borderRadius: {'3xl': 18})`) and write `rounded-t-3xl` for the sheet and `rounded-3xl` for the dialog.
+- A shadow of your own is a step in the theme's `shadows` (`shadows: {'sheet': [BoxShadow(...)]}`, then `shadow-sheet`).
 
 ### Presentation
 

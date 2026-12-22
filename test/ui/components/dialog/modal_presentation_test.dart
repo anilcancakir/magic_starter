@@ -1412,6 +1412,146 @@ void main() {
     });
   });
 
+  group('sheet and dialog drawn apart', () {
+    const String container = 'bg-white rounded-lg';
+    const String sheetBox =
+        'bg-white rounded-t-3xl border border-transparent shadow-lg';
+    const String dialogBox = 'bg-white rounded-xl border border-gray-200';
+    const String handleBar = 'w-9 h-1 rounded-full mt-3 mb-1 bg-[#6A655E]';
+
+    /// The painted box of the modal: the outermost one with corners.
+    Finder painted(Type shell) => find
+        .descendant(
+          of: find.byType(shell),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is DecoratedBox &&
+                (widget.decoration as BoxDecoration).borderRadius != null,
+          ),
+        )
+        .first;
+
+    BoxDecoration decoration(WidgetTester tester, Type shell) =>
+        tester.widget<DecoratedBox>(painted(shell)).decoration as BoxDecoration;
+
+    List<String?> classNames(WidgetTester tester) => tester
+        .widgetList<WDiv>(find.byType(WDiv))
+        .map((div) => div.className)
+        .toList();
+
+    Future<void> open(
+      WidgetTester tester,
+      MagicStarterModalPresentation presentation,
+      MagicStarterModalTheme theme,
+    ) async {
+      setSize(tester, const Size(400, 900));
+      MagicStarter.useModalTheme(theme.copyWith(presentation: presentation));
+      await pumpOpener(
+        tester,
+        (context) => MSDialog.show<void>(
+          context,
+          title: 'Title',
+          body: const WText('Body'),
+        ),
+        (_) {},
+      );
+    }
+
+    testWidgets('a sheet takes its own corners, shadow and handle', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        MagicStarterModalPresentation.sheet,
+        const MagicStarterModalTheme(
+          containerClassName: container,
+          sheetContainerClassName: sheetBox,
+          dialogContainerClassName: dialogBox,
+          handleClassName: handleBar,
+        ),
+      );
+
+      final BoxDecoration box = decoration(tester, BottomSheet);
+      expect(
+        box.borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(24)),
+      );
+      expect(box.boxShadow, isNotEmpty);
+      // A clip around the box, not in it, would cut the shadow off.
+      expect(
+        find.ancestor(
+          of: painted(BottomSheet),
+          matching: find.byType(ClipRRect),
+        ),
+        findsNothing,
+      );
+      expect(classNames(tester), contains(handleBar));
+    });
+
+    testWidgets('a dialog takes its own border and not the sheet shadow', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        MagicStarterModalPresentation.dialog,
+        const MagicStarterModalTheme(
+          containerClassName: container,
+          sheetContainerClassName: sheetBox,
+          dialogContainerClassName: dialogBox,
+        ),
+      );
+
+      final BoxDecoration box = decoration(tester, Dialog);
+      expect(box.borderRadius, BorderRadius.circular(12));
+      expect(box.border, isNotNull);
+      expect(box.boxShadow ?? const [], isEmpty);
+    });
+
+    testWidgets('a sheet without the new fields draws what it always drew', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        MagicStarterModalPresentation.sheet,
+        const MagicStarterModalTheme(containerClassName: container),
+      );
+
+      expect(
+        classNames(tester),
+        containsAll([
+          '$container w-full overflow-hidden rounded-t-2xl rounded-b-none',
+          'w-9 h-1 bg-surface-container-high rounded-full mt-3 mb-1',
+        ]),
+      );
+    });
+
+    testWidgets('a dialog without the new fields draws what it always drew', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        MagicStarterModalPresentation.dialog,
+        const MagicStarterModalTheme(containerClassName: container),
+      );
+
+      expect(classNames(tester), contains('$container w-full overflow-hidden'));
+    });
+
+    test('the slot recipes follow the same fields', () {
+      const theme = MagicStarterModalTheme(
+        containerClassName: container,
+        sheetContainerClassName: sheetBox,
+        dialogContainerClassName: dialogBox,
+      );
+
+      expect(
+        buildBottomSheetSlotRecipe(theme)()[kBottomSheetSlotPanel],
+        startsWith(sheetBox),
+      );
+      expect(buildDialogSlotRecipe(theme)()[kDialogSlotContainer], dialogBox);
+    });
+  });
+
   group('sheet drag handle', () {
     final Finder handle = find.byWidgetPredicate(
       (widget) =>

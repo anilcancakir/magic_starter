@@ -1154,6 +1154,9 @@ MagicStarterNavigationTheme _mergeNavigation(
 MagicStarterModalTheme _mergeModal(_WindMerge<MagicStarterModalTheme> m) {
   return MagicStarterModalTheme(
     containerClassName: m.pick((t) => t.containerClassName),
+    sheetContainerClassName: m.pick((t) => t.sheetContainerClassName),
+    dialogContainerClassName: m.pick((t) => t.dialogContainerClassName),
+    handleClassName: m.pick((t) => t.handleClassName),
     headerClassName: m.pick((t) => t.headerClassName),
     bodyClassName: m.pick((t) => t.bodyClassName),
     headlessBodyClassName: m.pick((t) => t.headlessBodyClassName),

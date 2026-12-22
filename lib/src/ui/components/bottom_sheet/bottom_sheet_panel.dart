@@ -132,17 +132,17 @@ class MSBottomSheetPanel extends StatelessWidget {
     double maxHeight,
     double bottomSafeArea,
   ) {
-    // Semantic alias so the handle re-skins with the theme instead of
-    // hardcoded gray palette utilities.
-    const Widget bar = WDiv(
-      className: 'w-9 h-1 bg-surface-container-high rounded-full mt-3 mb-1',
-    );
+    final Widget bar = WDiv(className: theme.handleClassName);
+    // A host's own sheet box names its corners itself; the shared container is
+    // a dialog's too, so there the sheet squares off the bottom.
+    final String? sheet = theme.sheetContainerClassName;
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: WDiv(
-        className:
-            '${theme.containerClassName} w-full overflow-hidden rounded-t-2xl rounded-b-none',
+        className: sheet != null
+            ? '$sheet w-full overflow-hidden'
+            : '${theme.containerClassName} w-full overflow-hidden rounded-t-2xl rounded-b-none',
         child: ModalSections(
           scrollable: scrollable,
           fill: fill,
