@@ -1346,33 +1346,36 @@ void main() {
       );
     });
 
-    testWidgets('scales a code wider than its column down to it', (
-      tester,
-    ) async {
-      MagicStarter.useDeviceTheme(
-        const MagicStarterDeviceTheme(
-          codeClassName: 'text-4xl whitespace-nowrap',
-          codeColumnClassName: 'w-[200px]',
-        ),
-      );
-      arrange();
+    for (final double textScale in <double>[1, 2]) {
+      testWidgets('scales a code wider than its column down to it, at text '
+          'size x$textScale', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        MagicStarter.useDeviceTheme(
+          const MagicStarterDeviceTheme(
+            codeClassName: 'text-4xl whitespace-nowrap',
+            codeColumnClassName: 'w-[200px]',
+          ),
+        );
+        arrange();
 
-      await mount(tester);
+        await mount(tester);
 
-      final Finder code = find.descendant(
-        of: find.byWidgetPredicate(
-          (Widget widget) => widget is WText && widget.data == _userCode,
-        ),
-        matching: find.byType(RichText),
-      );
-      final RenderParagraph paragraph = tester.renderObject(code);
-      expect(
-        paragraph.size.width,
-        greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
-        reason: 'the whole code is laid out on one line',
-      );
-      expect(tester.getRect(code).width, lessThanOrEqualTo(200.1));
-    });
+        final Finder code = find.descendant(
+          of: find.byWidgetPredicate(
+            (Widget widget) => widget is WText && widget.data == _userCode,
+          ),
+          matching: find.byType(RichText),
+        );
+        final RenderParagraph paragraph = tester.renderObject(code);
+        expect(
+          paragraph.size.width,
+          greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
+          reason: 'the whole code is laid out on one line',
+        );
+        expect(tester.getRect(code).width, lessThanOrEqualTo(200.1));
+      });
+    }
 
     testWidgets('keeps the heading across the top of the card by default', (
       tester,
