@@ -33,6 +33,7 @@ class MagicStarterConfig {
   static const bool _defaultNotifications = false;
   static const bool _defaultGuestAuth = false;
   static const bool _defaultPhoneOtp = false;
+  static const bool _defaultEmailOtp = false;
   static const bool _defaultNewsletter = false;
   static const bool _defaultAnalytics = false;
   static const bool _defaultEmailVerification = false;
@@ -213,6 +214,15 @@ class MagicStarterConfig {
           _defaultPhoneOtp,
         ) ??
         _defaultPhoneOtp;
+  }
+
+  /// Returns whether email one-time code starter features are enabled.
+  static bool hasEmailOtpFeatures() {
+    return Config.get<bool>(
+          'magic_starter.features.email_otp',
+          _defaultEmailOtp,
+        ) ??
+        _defaultEmailOtp;
   }
 
   /// Returns whether newsletter starter features are enabled.

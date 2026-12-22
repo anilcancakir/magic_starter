@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -51,8 +52,14 @@ class _RecordingOtp extends MagicStarterOtpController {
   final List<String> submitted = [];
 
   @override
-  Future<void> sendOtp({required String phone}) async =>
-      submitted.add('otp $phone');
+  Future<void> sendOtp({String? phone, String? email}) async =>
+      submitted.add('otp ${phone ?? email}');
+}
+
+/// A one-time code flow that already sent its code.
+class _CodeStepOtp extends MagicStarterOtpController {
+  @override
+  OtpStep get step => OtpStep.codeInput;
 }
 
 /// What the auth forms share: they stay on screen while a request runs, Enter
@@ -176,12 +183,70 @@ void main() {
         for (int i = 0; i < typed.length; i++) {
           await tester.enterText(fields.at(i), typed[i]);
         }
+        // A remote selects the field to open the keyboard, and only the
+        // keyboard's own action submits.
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pump();
+        expect([...auth.submitted, ...otp.submitted], isEmpty);
+
         await tester.testTextInput.receiveAction(TextInputAction.done);
         await tester.pump();
 
         expect([...auth.submitted, ...otp.submitted], [sent]);
       });
     }
+  });
+
+  group('a link that changes the form waits for the request', () {
+    // The one with the tap: a text with a `hover:` class has its own.
+    Finder anchorOf(String key) => find
+        .ancestor(
+          of: find.text(trans(key)),
+          matching: find.byWidgetPredicate(
+            (Widget widget) => widget is WAnchor && widget.onTap != null,
+          ),
+        )
+        .first;
+
+    Future<void> expectClosedWhileLoading(
+      WidgetTester tester,
+      MagicStateMixin controller,
+      List<String> links,
+    ) async {
+      for (final String link in links) {
+        expect(tester.widget<WAnchor>(anchorOf(link)).isDisabled, isFalse);
+      }
+
+      controller.setLoading();
+      await tester.pump();
+
+      for (final String link in links) {
+        expect(
+          tester.widget<WAnchor>(anchorOf(link)).isDisabled,
+          isTrue,
+          reason: link,
+        );
+      }
+    }
+
+    testWidgets('the resend and back links of the code step', (tester) async {
+      final _CodeStepOtp otp = _CodeStepOtp();
+      Magic.put<MagicStarterOtpController>(otp);
+      await mount(tester, const MagicStarterOtpVerifyView());
+
+      await expectClosedWhileLoading(tester, otp, [
+        'magic_starter.otp.resend_link',
+        'magic_starter.otp.back_button',
+      ]);
+    });
+
+    testWidgets('the recovery code toggle', (tester) async {
+      final MagicStarterAuthController auth = MagicStarterAuthController();
+      Magic.put(auth);
+      await mount(tester, const MagicStarterTwoFactorChallengeView());
+
+      await expectClosedWhileLoading(tester, auth, ['auth.use_recovery_code']);
+    });
   });
 
   group('a link under a form is at least 44 high', () {
@@ -198,9 +263,15 @@ void main() {
             const MagicStarterForgotPasswordView(),
             ['auth.back_to_login'],
           ),
+          (
+            'one-time code',
+            const MagicStarterOtpVerifyView(),
+            ['auth.back_to_login'],
+          ),
         ]) {
       testWidgets(name, (tester) async {
         Magic.put(MagicStarterAuthController());
+        Magic.put(MagicStarterOtpController());
         await mount(tester, view);
 
         for (final String link in links) {

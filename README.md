@@ -108,6 +108,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle th
 | `email_verification` | The verify-email page and resend. |
 | `two_factor` | Two-factor setup, the challenge screen and recovery codes. |
 | `phone_otp` | The phone one-time code sign-in. |
+| `email_otp` | The email one-time code sign-in. |
 | `guest_auth` | "Continue as guest" on login, and claiming the guest's data at the next sign-in. |
 | `social_login` | Provider buttons, the Connected accounts page and provider confirmation. Needs a bridge from `MagicStarter.useSocialAuth(...)`; `magic_social_auth` publishes one. |
 | `handoff` | `/auth/handoff?code=&next=`: a one-time code from another surface becomes a session after a "Sign in as ...?" question. |

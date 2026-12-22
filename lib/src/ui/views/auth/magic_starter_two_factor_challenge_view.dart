@@ -139,6 +139,8 @@ class _MagicStarterTwoFactorChallengeViewState
                   _useRecoveryCode = !_useRecoveryCode;
                   _codeController.clear();
                 }),
+                // The answer under way belongs to the code still in the field.
+                isDisabled: isLoading,
                 child: WDiv(
                   className: MagicStarter.formTheme.focusRingClassName,
                   child: WText(

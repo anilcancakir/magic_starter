@@ -39,6 +39,7 @@ void _setupConfigFile(
   bool twoFactor = false,
   bool sessions = false,
   bool phoneOtp = false,
+  bool emailOtp = false,
   bool newsletter = false,
   bool notifications = false,
   bool emailVerification = false,
@@ -54,6 +55,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'two_factor': $twoFactor,
       'sessions': $sessions,
       'phone_otp': $phoneOtp,
+      'email_otp': $emailOtp,
       'newsletter': $newsletter,
       'notifications': $notifications,
       'email_verification': $emailVerification,
@@ -328,6 +330,35 @@ void main() {
       final content = File('${tempDir.path}/lib/config/magic_starter.dart')
           .readAsStringSync();
       expect(content, contains("'phone_otp': true"));
+    });
+
+    test('--email-otp turns email_otp on and off again', () async {
+      final File config = File('${tempDir.path}/lib/config/magic_starter.dart');
+
+      await _runConfigure(command, {'email-otp': true});
+      expect(config.readAsStringSync(), contains("'email_otp': true"));
+      expect(config.readAsStringSync(), contains("'phone_otp': false"));
+
+      await _runConfigure(command, {'email-otp': false});
+      expect(config.readAsStringSync(), contains("'email_otp': false"));
+    });
+
+    test('--email-otp adds the flag to a config written before it', () async {
+      final File config = File('${tempDir.path}/lib/config/magic_starter.dart');
+      config.writeAsStringSync("""
+Map<String, dynamic> get magicStarterConfig => {
+  'magic_starter': {
+    'features': {
+      'phone_otp': true,
+    },
+  },
+};
+""");
+
+      await _runConfigure(command, {'email-otp': true});
+
+      expect(config.readAsStringSync(), contains("'email_otp': true"));
+      expect(config.readAsStringSync(), contains("'phone_otp': true"));
     });
 
     test('--no-notifications disables notifications feature', () async {

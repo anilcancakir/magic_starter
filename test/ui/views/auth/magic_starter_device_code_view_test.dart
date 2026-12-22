@@ -1601,7 +1601,82 @@ void main() {
     });
   });
 
+  testWidgets('a Continue that fails offers a new code, which works', (
+    tester,
+  ) async {
+    Config.set('magic_starter.features.device_code_signed_in', true);
+    MagicStarter.useUserModel(
+      (Map<String, dynamic> data) => throw const FormatException('bad user'),
+    );
+    arrange(
+      poll: Http.response({
+        'data': {
+          'token': 'session-token',
+          'user': {'id': 'user-ada', 'name': 'Ada'},
+        },
+      }),
+    );
+
+    await mount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.tap(
+      find.text(trans('magic_starter.device_code.continue_button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(Auth.check(), isFalse);
+    expect(
+      find.text(trans('magic_starter.device_code.continue_button')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.text(trans('magic_starter.device_code.new_code_button')),
+    );
+    await tester.pump();
+
+    expect(find.text(_userCode), findsOneWidget);
+    expect(count(MagicStarterDeviceCodeController.issuePath), 2);
+  });
+
   group('leaving the screen', () {
+    testWidgets('signs nobody in when the approval lands afterwards, and '
+        'revokes its token', (tester) async {
+      arrange();
+      final Completer<MagicResponse> held = Completer<MagicResponse>();
+      int polls = 0;
+      server = Http.fake((MagicRequest request) async {
+        if (request.url == MagicStarterDeviceCodeController.issuePath) {
+          return _issued();
+        }
+        polls++;
+
+        return held.future;
+      });
+
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 5));
+      expect(polls, 1);
+
+      await tester.pumpWidget(const SizedBox());
+      held.complete(
+        Http.response({
+          'data': {
+            'token': 'late-token',
+            'user': {'id': 'user-ada', 'name': 'Ada'},
+          },
+        }),
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(Auth.check(), isFalse);
+      expect(
+        revoker.recorded.single.$1.headers['Authorization'],
+        'Bearer late-token',
+      );
+    });
+
     testWidgets('stops polling when the view is disposed', (tester) async {
       arrange();
 
