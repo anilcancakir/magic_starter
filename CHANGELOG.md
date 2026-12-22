@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-22
+
 ### Added
 
 - **`MagicStarterButtonTheme.focusRingClassName` sets the focus ring of every button.** It replaces the width, offset and colour on every intent; `null` (the default) keeps the shipped ring and `''` draws none. `lib/src/configuration/magic_starter_theme.dart` (#369)
