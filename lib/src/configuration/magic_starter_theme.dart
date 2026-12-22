@@ -38,8 +38,8 @@ class MagicStarterNavigationTheme {
   /// Active sidebar/drawer nav item className tokens.
   ///
   /// Applied to the `WDiv` that has `states: {if (isActive) 'active'}`. Each
-  /// token must include the `active:` prefix so the Wind CSS state system
-  /// activates it only when the item is selected.
+  /// token must include the `active:` prefix, which applies it while the item
+  /// is selected and, since wind_kit 1.19.0, while a finger or button holds it.
   ///
   /// Defaults to `'active:text-primary active:bg-primary/10 dark:active:bg-primary/10'`.
   final String activeItemClassName;

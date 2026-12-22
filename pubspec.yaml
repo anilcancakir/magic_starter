@@ -1,6 +1,6 @@
 name: magic_starter
 description: "Ready-made Magic screens for sign-in, profile, teams, notifications, billing and support chat, each one overridable from your app through a view registry."
-version: 1.11.6
+version: 1.12.0
 homepage: https://anilcancakir.com/magic/starter
 repository: https://github.com/anilcancakir/magic_starter
 issue_tracker: https://github.com/anilcancakir/magic_starter/issues
@@ -33,8 +33,9 @@ dependencies:
   # `MagicMiddleware.redirectTargetFor`, through which `EnsureAuthenticated`
   # records the intended url with its query. 1.9.0 is the first release with
   # `MagicRoute.group(clipBehavior:)`, through which the guest shell stops
-  # clipping the focus rings on the card's edge.
-  magic: ^1.9.0
+  # clipping the focus rings on the card's edge. 1.10.0 is what this release is
+  # tested on.
+  magic: ^1.10.0
   # Two majors: 2.0.0 changes only `Pick.directory()`, and this package calls
   # `Pick.files` and `Pick.image`.
   magic_picker: ">=1.0.0 <3.0.0"
@@ -61,7 +62,9 @@ dependencies:
   # label under `items-center` (the button theme's `min-h-*` relies on it) and
   # makes a labelled `WFormCheckbox` one focus stop that lights the box's
   # `focus:` ring, which the auth screens' remember-me and newsletter rows need.
-  wind_kit: ^1.18.0
+  # 1.19.0 is the first release where `place-items-center` centres in a grid,
+  # which the settings row's leading icon is written with.
+  wind_kit: ^1.19.0
   # `MaterialApp`, `ThemeData` and `Colors`: `wind_kit` builds on `material_ui`,
   # so `lib/` imports it rather than `flutter/material.dart`.
   material_ui: ^1.11.0

@@ -1876,9 +1876,6 @@ class _MagicStarterBillingViewState
               'h-9 w-12 shrink-0 overflow-hidden '
               'rounded-md border border-color-border '
               'bg-surface-container-high',
-          // Centred in Flutter, not in Wind: `place-items-*` is inert in Wind,
-          // so a `grid place-items-center` tile sat its brand against the
-          // top-left edge.
           child: Center(
             child: WText(
               // Reachable only on a PARTIAL answer (last four digits with no
