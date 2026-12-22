@@ -501,7 +501,7 @@ MSPageScaffold(
 )
 ```
 
-A list beside its selected item goes in `MSMasterDetail`. Inside the scaffold's scroll the list and the item scroll together; to let each scroll on its own, turn the page scroll off where the two sit side by side. The header stays put, the master-detail fills the height below it, and on a phone the page keeps its one scroll:
+A list beside its selected item goes in `MSMasterDetail`. Inside the scaffold's scroll the list and the item scroll together; to let each scroll on its own, turn the page scroll off where the two sit side by side and pass `scrollPanes: true`. The header stays put, the master-detail fills the height below it, and on a phone the page keeps its one scroll:
 
 ```dart
 MSPageScaffold(
@@ -509,6 +509,7 @@ MSPageScaffold(
   scrollable: !MSMasterDetail.isSplit(context),
   children: [
     MSMasterDetail(
+      scrollPanes: true,
       master: StockList(selectedId: productId),
       detail: productId == null
           ? null
@@ -517,6 +518,8 @@ MSPageScaffold(
   ],
 )
 ```
+
+With `scrollPanes: true` a pane must not be a scroll view itself: a `ListView` inside the pane's scroll has no bounded height and throws. Leave the flag at `false`, its default, for panes that bring their own scroll; the widget then adds none.
 
 Key the detail per item, as above: side by side, the list keeps its scroll offset when the selection changes, and the detail column opens at its top whenever the detail's `key` changes, as Mail does. A detail with no key counts as one item and keeps its offset while it rebuilds.
 

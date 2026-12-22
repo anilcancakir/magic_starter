@@ -492,13 +492,16 @@ class _MagicStarterDeviceCodeViewState
     ];
 
     // In a row each filling button gets an equal share: their `w-full` then
-    // fills that share instead of an unbounded row. A button at its own width
-    // takes no share, and a stacked column lines them up at its start.
+    // fills that share instead of an unbounded row. Buttons at their own width
+    // take no share, so their row wraps when the card cannot hold them all,
+    // and a stacked column lines them up at its start.
     return WDiv(
-      className: row
-          ? 'w-full flex flex-row items-center gap-3'
-          : 'w-full flex flex-col ${fill ? 'items-stretch' : 'items-start'} '
-                'gap-3',
+      className: switch ((row, fill)) {
+        (true, true) => 'w-full flex flex-row items-center gap-3',
+        (true, false) => 'w-full wrap items-center gap-3',
+        (false, true) => 'w-full flex flex-col items-stretch gap-3',
+        (false, false) => 'w-full flex flex-col items-start gap-3',
+      },
       children: row && fill
           ? [
               for (final Widget action in actions)

@@ -30,7 +30,7 @@ import 'page_scaffold.recipe.dart';
 ///
 /// With [scrollable] false there is no scroll view at all: the header stays
 /// put and the last section fills the height below it, for a body that
-/// scrolls its own parts (a split `MSMasterDetail`).
+/// scrolls its own parts (a split `MSMasterDetail` with `scrollPanes`).
 ///
 /// ### Docked footer
 ///
@@ -152,9 +152,10 @@ class MSPageScaffold extends StatelessWidget {
   /// False builds no scroll view: the header stays put, the sections column
   /// takes the height below it, and the last section takes what the others
   /// leave, a bounded height it scrolls within itself. That is the shape an
-  /// `MSMasterDetail` needs to scroll its list and its detail independently;
-  /// below its breakpoint pass true (`scrollable: !MSMasterDetail.isSplit(
-  /// context)`) to keep one page scroll on a phone. Needs a bounded height, as
+  /// `MSMasterDetail(scrollPanes: true)` needs to scroll its list and its
+  /// detail independently; below its breakpoint pass true
+  /// (`scrollable: !MSMasterDetail.isSplit(context)`) to keep one page scroll
+  /// on a phone. Needs a bounded height, as
   /// the app shell provides. [scrollController] has no scroll view to drive
   /// here, and a [largeTitle] stays large, since nothing scrolls it away.
   final bool scrollable;

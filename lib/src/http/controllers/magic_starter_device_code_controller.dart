@@ -7,6 +7,7 @@ import 'package:magic/magic.dart';
 
 import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
+import 'concerns/revokes_dropped_sessions.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
 
@@ -64,7 +65,8 @@ enum MagicStarterDeviceCodeStatus {
 ///
 /// One ticker drives the countdown and the poll, so [cancel] (the screen
 /// closing, or [dispose]) is the only thing that has to stop. A request that
-/// answers after that is dropped.
+/// answers after that is dropped, and a session it carries is revoked: the
+/// server minted the token as it answered.
 ///
 /// The `device_code`, the `user_code` and the token never reach a log line.
 class MagicStarterDeviceCodeController extends MagicController
@@ -75,7 +77,7 @@ class MagicStarterDeviceCodeController extends MagicController
   /// Creates the controller. [driver] defaults to the bare driver a dropped
   /// session is revoked on; a test injects a fake to observe the revoke.
   MagicStarterDeviceCodeController({NetworkDriver Function()? driver})
-    : _driver = driver ?? _bareDriver;
+    : _driver = driver ?? bareNetworkDriver;
 
   /// The endpoint that issues a code pair on the `magic-starter-laravel` API.
   static const String issuePath = '/auth/device/code';
@@ -84,7 +86,7 @@ class MagicStarterDeviceCodeController extends MagicController
   static const String tokenPath = '/auth/device/token';
 
   /// The endpoint that revokes the token presenting it.
-  static const String revokePath = '/auth/logout';
+  static const String revokePath = sessionRevokePath;
 
   /// What a `slow_down` adds to the wait between polls, in seconds (RFC 8628,
   /// section 3.5).
@@ -227,7 +229,9 @@ class MagicStarterDeviceCodeController extends MagicController
 
   /// Concludes the session held in `signedIn` through [completeSignIn], which
   /// navigates exactly as an approval does without the signed-in state. One
-  /// that does not conclude ends in `failed`, with "Get a new code".
+  /// that does not conclude ends in `failed`, with "Get a new code", and its
+  /// token is revoked, on screen or after a [cancel], which cannot reach a
+  /// token this call already took.
   ///
   /// The session is concluded once: a second call finds nothing held.
   ///
@@ -235,9 +239,7 @@ class MagicStarterDeviceCodeController extends MagicController
   /// while the login runs (the guest redirect closes the screen as soon as the
   /// session exists) does not undo it: the account stays signed in with the
   /// token, a deletion notice still shows, and only the navigation is skipped,
-  /// because the redirect has already moved the viewer. A login that fails
-  /// after that [cancel] revokes
-  /// the token, which [cancel] cannot reach because this call already took it.
+  /// because the redirect has already moved the viewer.
   Future<void> continueSignIn() async {
     final Map<String, dynamic>? session = _held;
     if (session == null) return;
@@ -248,15 +250,7 @@ class MagicStarterDeviceCodeController extends MagicController
       session,
       stillWanted: () => epoch == _epoch,
     );
-    if (signedIn) return;
-
-    // A login that failed after the screen left never became a session, and
-    // [cancel] cannot reach the token this call took.
-    if (epoch != _epoch) {
-      _revoke(session);
-
-      return;
-    }
+    if (signedIn || epoch != _epoch) return;
 
     _heldUser = null;
     _end(MagicStarterDeviceCodeStatus.failed);
@@ -347,7 +341,13 @@ class MagicStarterDeviceCodeController extends MagicController
         tokenPath,
         data: {'device_code': _deviceCode},
       );
-      if (epoch != _epoch) return;
+      if (epoch != _epoch) {
+        // The answer spent the code, so nobody else can take its session.
+        final Object? body = response.data;
+        if (response.successful && body is Map<String, dynamic>) _revoke(body);
+
+        return;
+      }
 
       await _answer(response, epoch);
     } catch (error) {
@@ -416,7 +416,8 @@ class MagicStarterDeviceCodeController extends MagicController
   /// session. The ticker is already stopped, so anything the shared sign-in
   /// path throws (a `data` that is not a map, a host user factory or
   /// `Auth.login` failing) has to end the flow here as failed, with "Get a new
-  /// code", or the screen would wait with nothing left to drive it.
+  /// code", or the screen would wait with nothing left to drive it. The token
+  /// of a body that did not conclude is revoked.
   Future<bool> _completeSession(
     Object? body, {
     bool Function()? stillWanted,
@@ -424,14 +425,39 @@ class MagicStarterDeviceCodeController extends MagicController
     if (body is! Map<String, dynamic>) return false;
 
     try {
-      return await completeSignIn(body, stillWanted: stillWanted);
+      if (await completeSignIn(body, stillWanted: stillWanted)) return true;
     } catch (error) {
       Log.warning(
         '[MagicStarterDeviceCodeController] the session answer did not '
         'conclude (${error.runtimeType}).',
       );
+    }
 
-      return false;
+    if (!await _isOpenSession(body)) _revoke(body);
+
+    return false;
+  }
+
+  /// Whether the token of [body] is the open session's: what throws after
+  /// `Auth.login` (the navigation, a toast) leaves the viewer signed in on it,
+  /// and revoking it would end that session.
+  Future<bool> _isOpenSession(Map<String, dynamic> body) async {
+    if (!Auth.check()) return false;
+
+    try {
+      final Object? data = body['data'];
+
+      return data is Map<String, dynamic> &&
+          data['token'] == await Auth.getToken();
+    } catch (error) {
+      Log.warning(
+        '[MagicStarterDeviceCodeController] the open session token could not '
+        'be read (${error.runtimeType}).',
+      );
+
+      // Unknown with somebody signed in: a token left alive costs less than
+      // ending their session.
+      return true;
     }
   }
 
@@ -447,69 +473,12 @@ class MagicStarterDeviceCodeController extends MagicController
     };
   }
 
-  /// Revokes the token a dropped session [body] carries with `POST auth/logout`
-  /// presenting it, without waiting. Best effort: a refusal or a transport
-  /// failure is logged by status or type only, never with the token. The
-  /// request goes out on a bare driver, so no open session is involved.
-  void _revoke(Map<String, dynamic> body) {
-    final Object? data = body['data'];
-    final Object? token = data is Map<String, dynamic> ? data['token'] : null;
-    if (token is! String) return;
-
-    unawaited(_revokeToken(token));
-  }
-
-  Future<void> _revokeToken(String token) async {
-    try {
-      final String header = Config.get<String>(
-        'auth.token.header',
-        'Authorization',
-      )!;
-      final String prefix = Config.get<String>('auth.token.prefix', 'Bearer')!;
-
-      final MagicResponse response = await _driver().post(
-        revokePath,
-        headers: {header: '$prefix $token'},
-      );
-      if (!response.successful) {
-        Log.info(
-          '[MagicStarterDeviceCodeController] a dropped session token was '
-          'not revoked (${response.statusCode}).',
-        );
-      }
-    } catch (error) {
-      Log.info(
-        '[MagicStarterDeviceCodeController] a dropped session token was '
-        'not revoked (${error.runtimeType}).',
-      );
-    }
-  }
-
-  /// A driver on the facade driver's origin, timeout and default headers,
-  /// with none of its interceptors; from `network.drivers.api` when the facade
-  /// driver is not a [DioNetworkDriver]. The handoff controller keeps the same
-  /// twenty lines: sharing them would take a public symbol or a new file.
-  static NetworkDriver _bareDriver() {
-    final NetworkDriver facade = Magic.make<NetworkDriver>('network');
-    if (facade is DioNetworkDriver) {
-      return DioNetworkDriver(
-        baseUrl: facade.baseUrl,
-        timeout: facade.timeout,
-        defaultHeaders: facade.defaultHeaders,
-      );
-    }
-
-    final Map<String, dynamic> config =
-        Config.get<Map<String, dynamic>>('network.drivers.api') ?? {};
-
-    return DioNetworkDriver(
-      baseUrl: config['base_url'] as String? ?? '',
-      timeout: config['timeout'] as int? ?? 10000,
-      defaultHeaders: Map<String, String>.from(
-        config['headers'] as Map? ?? const <String, String>{},
-      ),
-    );
-  }
+  /// Revokes the token a dropped session [body] carries, without waiting.
+  void _revoke(Map<String, dynamic> body) => revokeDroppedSession(
+    body,
+    driver: _driver,
+    owner: 'MagicStarterDeviceCodeController',
+  );
 
   /// A string field of the held session's user, or `null`.
   String? _heldUserField(String key) {

@@ -80,9 +80,6 @@ class _CountLogout extends MagicListener<AuthLogout> {
   Future<void> handle(AuthLogout event) async => onLogout();
 }
 
-/// Every className the screen hands to Wind, in tree order: boxes, texts,
-/// glyphs, and each button's intent and className (not the button's own
-/// insides, which the button component owns).
 /// How far the painted glyphs of the one [WText] showing [data] sit from the
 /// centre of the nearest flex column around it, in logical pixels: the box of
 /// a stretched text spans the column whatever its alignment, so only the
@@ -116,6 +113,9 @@ double _offCentre(WidgetTester tester, String data) {
   return painted - column.center.dx;
 }
 
+/// Every className the screen hands to Wind, in tree order: boxes, texts,
+/// glyphs, and each button's intent and className (not the button's own
+/// insides, which the button component owns).
 List<String> _drawnClassNames(WidgetTester tester) {
   return [
     for (final Element element
@@ -485,6 +485,88 @@ void main() {
         await tester.pump();
         expectOnScreen(tester, finder);
       }
+    });
+
+    Finder action(String key) => find.ancestor(
+      of: find.text(trans(key)),
+      matching: find.byType(MSButton),
+    );
+
+    /// The test font draws every glyph as wide as it is high, so the shipped
+    /// labels are wider here than on a device: these are short enough for two
+    /// buttons, and not for three, to fit the 416 px of the stock card.
+    Future<void> shortLabels() async {
+      Translator.instance.setLoader(
+        const _ShippedCatalogueLoader({
+          'magic_starter.device_code.email_button': 'Email',
+          'magic_starter.device_code.new_code_button': 'New code',
+          'magic_starter.auth.continue_as_guest': 'Guest mode',
+        }),
+      );
+      await Translator.instance.setLocale(const Locale('en'));
+    }
+
+    testWidgets('a row of actions at their own width wraps in the shipped '
+        'card instead of overflowing', (tester) async {
+      await shortLabels();
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          actionLayout: MagicStarterDeviceActionLayout.row,
+          actionButtonFill: false,
+          showNewCodeWhileWaiting: true,
+        ),
+      );
+      arrange();
+
+      await mountOnTelevision(
+        tester,
+        (Widget child) =>
+            MagicStarter.view.makeLayout('layout.guest', child: child),
+      );
+
+      expect(tester.takeException(), isNull);
+      final Rect email = tester.getRect(
+        action('magic_starter.device_code.email_button'),
+      );
+      final Rect newCode = tester.getRect(
+        action('magic_starter.device_code.new_code_button'),
+      );
+      final Rect guest = tester.getRect(
+        action('magic_starter.auth.continue_as_guest'),
+      );
+      // The two that fit share the first line; the third starts the next one,
+      // the same 12 px gap away in both directions.
+      expect(newCode.center.dy, moreOrLessEquals(email.center.dy));
+      expect(newCode.left - email.right, moreOrLessEquals(12));
+      expect(guest.left, moreOrLessEquals(email.left));
+      expect(guest.top - email.bottom, moreOrLessEquals(12));
+    });
+
+    testWidgets('two actions that fit stay on one line at their own width', (
+      tester,
+    ) async {
+      await shortLabels();
+      MagicStarter.useDeviceTheme(
+        const MagicStarterDeviceTheme(
+          actionLayout: MagicStarterDeviceActionLayout.row,
+          actionButtonFill: false,
+        ),
+      );
+      arrange();
+
+      await mountOnTelevision(
+        tester,
+        (Widget child) =>
+            MagicStarter.view.makeLayout('layout.guest', child: child),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getCenter(action('magic_starter.auth.continue_as_guest')).dy,
+        moreOrLessEquals(
+          tester.getCenter(action('magic_starter.device_code.email_button')).dy,
+        ),
+      );
     });
   });
 
@@ -1113,7 +1195,7 @@ void main() {
         '',
       );
       expect(find.ancestor(of: email, matching: box('flex-1')), findsNothing);
-      const String row = 'w-full flex flex-row items-center gap-3';
+      const String row = 'w-full wrap items-center gap-3';
       for (final String key in [
         'magic_starter.device_code.email_button',
         'magic_starter.auth.continue_as_guest',
