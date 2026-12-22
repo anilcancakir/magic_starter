@@ -79,6 +79,8 @@ A `_isSubmitting` guard prevents double-submit: concurrent calls to `doLogin()` 
 
 A host that overrides the `auth.login` view reads why a sign-in failed from `MagicStarterAuthController.lastLoginFailure`, a `MagicStarterLoginFailure?`. It is `null` until an attempt fails and is cleared when the next attempt starts, so a successful sign-in leaves it `null`; it is set before the error state notifies, so a listener that sees the error sees its kind. A call dropped by the double-submit guard changes nothing.
 
+For a throttled attempt, `lastLoginRetryAfter` is a `Duration?` read from the 429's `Retry-After` header, so a view can say how long to wait. It accepts whole seconds or an HTTP date (measured against the clock when the answer arrives, never negative), and is `null` when the header is missing or unreadable, or the number is negative. It is set and cleared with `lastLoginFailure` and does not count down, so a view that shows a countdown runs its own timer. The default sign-in view shows no countdown. A web client reads the header only when the API lists `Retry-After` in the CORS `exposed_headers`; otherwise the value is `null`.
+
 | Value | When |
 |:------|:-----|
 | `credentials` | The server answered 401: the email or password did not match |
@@ -547,7 +549,7 @@ Authentication features are controlled by these configuration toggles. All defau
 
 | Controller | Singleton | Key Methods |
 |-----------|----------|-------------|
-| `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
+| `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`, `lastLoginRetryAfter`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
 | `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |
