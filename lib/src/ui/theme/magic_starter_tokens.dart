@@ -205,10 +205,11 @@ final class MagicStarterTokens {
   /// read. So the answer is, in order: the host's `ring-<role>` alias
   /// (`ring-primary`) when the theme has one; [WindThemeData.ringColor], for
   /// every role, when it is not Wind's default; the colour [fill] paints in the
-  /// current brightness (the first stop of a gradient), as a hex and without its
-  /// alpha; [primaryFocusRing] or [destructiveFocusRing] when there is no theme
-  /// or it gives the fill no colour. The hex holds for one brightness at a time:
-  /// the context depends on the theme, so a brightness change rebuilds it.
+  /// current brightness (the first visible stop of a gradient), as a hex and
+  /// without its alpha; [primaryFocusRing] or [destructiveFocusRing] when there
+  /// is no theme or it gives the fill no colour. The hex holds for one
+  /// brightness at a time: the context depends on the theme, so a brightness
+  /// change rebuilds it.
   static String focusRing(BuildContext context, {required String fill}) {
     final Color? hostRing = WindTheme.maybeDataOf(context)?.ringColor;
 
@@ -280,7 +281,11 @@ final class MagicStarterTokens {
     }
 
     final BoxDecoration? painted = WindParser.parse(fill, context).decoration;
-    final Color? colour = painted?.gradient?.colors.first ?? painted?.color;
+    // Wind paints a stop it cannot read as transparent, which says no colour.
+    final Color? stop = painted?.gradient?.colors
+        .where((Color colour) => colour.a > 0)
+        .firstOrNull;
+    final Color? colour = stop ?? painted?.color;
 
     return colour == null ? null : '$state$family-[${hexOf(colour)}]';
   }

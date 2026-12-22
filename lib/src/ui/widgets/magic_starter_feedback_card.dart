@@ -22,10 +22,11 @@ const String _scoreFocus = 'focus:border-2 focus:ring-2 focus:ring-offset-2';
 ///
 /// A score is a 44 x 44 tap target. When the keyboard reaches it the border
 /// thickens to the primary colour and an offset ring follows. Wind paints the
-/// ring as an outline around the chip, so it never moves the row; the thicker
-/// border stays alongside it as a second cue that does not rely on the ring
-/// colour. The chosen one is filled with the primary colour, so it reads as
-/// chosen at a glance rather than as a faint ring.
+/// ring as an outline around the chip, so it never moves the row; on an idle
+/// score the thicker border stays alongside it as a second cue that does not
+/// rely on the ring colour. The chosen one is filled with the primary colour, so
+/// it reads as chosen at a glance rather than as a faint ring, and the offset
+/// ring alone shows its focus.
 ///
 /// ```
 /// root     - the column inside the card

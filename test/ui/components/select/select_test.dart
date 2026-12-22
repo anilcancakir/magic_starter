@@ -346,13 +346,12 @@ void main() {
   group('select recipe from a theme', () {
     // The trigger before its size became a theme field, copied verbatim and not
     // derived from the recipe: a refactor that moved a token cannot move this
-    // with it. The ring colour moved to the front, so a ring in a theme's size
-    // wins.
+    // with it. The ring moved to the front, so one in a theme's size wins.
     const legacyTrigger =
-        'focus:ring-primary-500 dark:focus:ring-primary-400 '
+        'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
         'w-full px-3 py-[9px] min-h-11 lg:min-h-0 rounded-lg '
         'bg-surface-container-high border border-color-border text-fg flex '
-        'items-center justify-between gap-2 focus:ring-2';
+        'items-center justify-between gap-2';
 
     test('the default theme emits the previous trigger byte for byte', () {
       expect(selectRecipe()['trigger'], legacyTrigger);
@@ -376,7 +375,7 @@ void main() {
       expect(
         trigger,
         startsWith(
-          'focus:ring-primary-500 dark:focus:ring-primary-400 '
+          'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
           'w-full px-3 py-2.5 text-[17px] leading-[22px] rounded-lg ',
         ),
       );

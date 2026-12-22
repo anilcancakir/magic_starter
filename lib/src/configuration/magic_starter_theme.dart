@@ -139,9 +139,9 @@ class MagicStarterNavigationTheme {
   /// makes a div a focus stop.
   ///
   /// Defaults to an inset 2 px ring in the colour of `bg-primary` (a
-  /// `ring-primary` alias overrides it), which takes a context to resolve: a row
-  /// draws [settingsRowFocusOf], and this getter answers the default as a
-  /// `primary-500` ring (`primary-400` dark).
+  /// `ring-primary` alias, or the theme's own `ringColor`, overrides it), which
+  /// takes a context to resolve: a row draws [settingsRowFocusOf], and this
+  /// getter answers the default as a `primary-500` ring (`primary-400` dark).
   String get settingsRowFocusClassName =>
       hostSettingsRowFocusClassName ??
       _settingsRowFocus(MagicStarterTokens.primaryFocusRing);
@@ -579,10 +579,10 @@ class MagicStarterFormTheme {
   /// box keeps its own corner radius over a `focus:rounded-*` given here.
   ///
   /// Defaults to a 2 px ring with `rounded-lg` corners in the colour of
-  /// `bg-primary` (a `ring-primary` alias overrides it), which takes a context to
-  /// resolve: a control draws [focusRingOf], and this getter answers the default
-  /// as a `primary-500` ring (`primary-400` dark). `''` leaves the controls with
-  /// no ring.
+  /// `bg-primary` (a `ring-primary` alias, or the theme's own `ringColor`,
+  /// overrides it), which takes a context to resolve: a control draws
+  /// [focusRingOf], and this getter answers the default as a `primary-500` ring
+  /// (`primary-400` dark). `''` leaves the controls with no ring.
   String get focusRingClassName =>
       hostFocusRingClassName ?? _focusRing(MagicStarterTokens.primaryFocusRing);
 

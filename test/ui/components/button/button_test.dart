@@ -728,10 +728,10 @@ void main() {
     // colours: two intents named a class Wind cannot read, two named none. They
     // open the string, so a ring in a theme's own classes wins.
     const legacyBase =
+        'focus:ring-2 focus:ring-offset-1 '
         'focus:ring-primary-500 dark:focus:ring-primary-400 '
         'inline-flex items-center font-medium rounded-lg transition-colors '
-        'disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none '
-        'focus:ring-2 focus:ring-offset-1';
+        'disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none';
     const legacyIntent = {
       'primary': 'bg-primary text-on-primary hover:opacity-90',
       'secondary':

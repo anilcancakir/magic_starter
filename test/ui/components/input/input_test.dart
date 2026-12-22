@@ -218,12 +218,11 @@ void main() {
   // The recipe before the size became a theme field, not derived from the
   // builder: a refactor that moved a token cannot move this with it. Copied
   // verbatim but for the ring colours and the error border, which named classes
-  // Wind cannot read. The ring colour opens the string, so a ring in a theme's
-  // size wins.
+  // Wind cannot read. The ring opens the string, so one in a theme's size wins.
   const legacyBase =
-      'focus:ring-primary-500 dark:focus:ring-primary-400 '
+      'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
       'rounded-lg border px-3 py-3 lg:py-2.5 text-fg text-sm leading-5 '
-      'focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed';
+      'disabled:opacity-50 disabled:cursor-not-allowed';
   const legacyState = {
     'normal':
         'bg-surface-container-high border-color-border '
@@ -237,9 +236,9 @@ void main() {
   // one run of tokens a theme can replace: `text-fg` sat between the padding
   // and the type, and a host's string has no business restating the colour.
   const defaultBase =
-      'focus:ring-primary-500 dark:focus:ring-primary-400 '
+      'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
       'rounded-lg border px-3 text-fg py-3 lg:py-2.5 text-sm leading-5 '
-      'focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed';
+      'disabled:opacity-50 disabled:cursor-not-allowed';
 
   group('input recipe from a theme', () {
     for (final state in InputState.values) {
@@ -299,9 +298,9 @@ void main() {
       expect(
         cls,
         startsWith(
-          'focus:ring-primary-500 dark:focus:ring-primary-400 '
+          'focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 '
           'rounded-lg border px-3 text-fg py-[11px] text-[17px] '
-          'leading-[22px] focus:ring-2 disabled:opacity-50',
+          'leading-[22px] disabled:opacity-50',
         ),
       );
       for (final gone in ['py-3', 'lg:py-2.5', 'text-sm', 'leading-5']) {

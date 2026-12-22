@@ -85,8 +85,10 @@ enum ButtonSize {
 ///
 /// [ringClassName] is the ring colour of the button being built, which takes a
 /// context to resolve ([MagicStarterTokens.focusRing]). Without it each intent
-/// names the shipped pair of its own colour. It opens the recipe, so a ring in
-/// any class string of the theme comes later and wins.
+/// names the shipped pair of its own colour, and the destructive one then comes
+/// after the theme's shape classes: pass it wherever there is a context. The
+/// ring opens the recipe, width and offset included, so a ring in any class
+/// string of the theme comes later and wins.
 /// [MagicStarterButtonTheme.focusRingClassName] replaces it, width and offset
 /// included.
 ///
@@ -113,12 +115,13 @@ WindRecipe buildButtonRecipe(
   return WindRecipe(
     base: join([
       if (hostRing == null)
-        ringClassName ?? MagicStarterTokens.primaryFocusRing,
+        'focus:ring-2 focus:ring-offset-1 '
+            '${ringClassName ?? MagicStarterTokens.primaryFocusRing}',
       'inline-flex items-center font-medium',
       theme.shapeClassName,
       'transition-colors disabled:opacity-50 disabled:cursor-not-allowed '
           'focus:outline-none',
-      hostRing ?? 'focus:ring-2 focus:ring-offset-1',
+      ?hostRing,
     ]),
     variants: {
       kButtonIntentAxis: {

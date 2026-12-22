@@ -45,9 +45,10 @@ enum InputState {
 ///
 /// [ringClassName] is the focus ring colour of the state being built, which
 /// takes a context to resolve ([MagicStarterTokens.focusRing]). Without it each
-/// state names the shipped pair of its own colour. It opens the recipe, so a
-/// ring in the theme's size string wins. [errorBorderClassName] is the
-/// border of the error state, resolved the same way
+/// state names the shipped pair of its own colour, and the error one then comes
+/// after the theme's size string: pass it wherever there is a context. The ring
+/// opens the recipe, width included, so a ring in the theme's size string wins.
+/// [errorBorderClassName] is the border of the error state, resolved the same way
 /// ([MagicStarterTokens.stateBorder]).
 WindRecipe buildInputRecipe(
   MagicStarterFieldTheme theme, {
@@ -56,9 +57,8 @@ WindRecipe buildInputRecipe(
 }) {
   return WindRecipe(
     base:
-        '${ringClassName ?? MagicStarterTokens.primaryFocusRing} '
+        'focus:ring-2 ${ringClassName ?? MagicStarterTokens.primaryFocusRing} '
         'rounded-lg border px-3 text-fg ${theme.inputSizeClassName} '
-        'focus:ring-2 '
         'disabled:opacity-50 disabled:cursor-not-allowed',
     variants: {
       kInputStateAxis: {

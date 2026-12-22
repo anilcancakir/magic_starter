@@ -222,6 +222,18 @@ void main() {
     expect(side?.color, _primary[Brightness.light]);
   });
 
+  testWidgets('a gradient whose first stop has no colour rings in the next', (
+    tester,
+  ) async {
+    final BorderSide? side = await focusedRing(
+      tester,
+      button(ButtonIntent.primary),
+      aliases: {'bg-primary': 'bg-gradient-to-r from-nobrand-600 to-[#C2381B]'},
+    );
+
+    expect(side?.color, _primary[Brightness.light]);
+  });
+
   testWidgets('no WindTheme answers the shipped classes', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(
@@ -328,6 +340,41 @@ void main() {
         expect(side?.color, hostColour);
       });
     }
+
+    testWidgets('with its width too, in the shape classes of a button', (
+      tester,
+    ) async {
+      MagicStarter.useButtonTheme(
+        const MagicStarterButtonTheme(
+          shapeClassName: 'rounded-full focus:ring-4 focus:ring-[#123456]',
+        ),
+      );
+
+      final BorderSide? side = await focusedRing(
+        tester,
+        button(ButtonIntent.primary),
+      );
+
+      expect((side?.width, side?.color), (4, hostColour));
+    });
+
+    testWidgets('with its width too, in the size classes of a field', (
+      tester,
+    ) async {
+      MagicStarter.useFieldTheme(
+        const MagicStarterFieldTheme(
+          inputSizeClassName: 'py-3 focus:ring-4 focus:ring-[#123456]',
+          selectSizeClassName: 'py-3 focus:ring-4 focus:ring-[#123456]',
+          segmentedMdClassName: 'py-3 focus:ring-4 focus:ring-[#123456]',
+        ),
+      );
+
+      for (final Widget control in [const MSInput(), select(), segments()]) {
+        await tester.pumpWidget(const SizedBox());
+        final BorderSide? side = await focusedRing(tester, control);
+        expect((side?.width, side?.color), (4, hostColour), reason: '$control');
+      }
+    });
 
     testWidgets('in the size classes of every field', (tester) async {
       MagicStarter.useFieldTheme(

@@ -419,15 +419,17 @@ void main() {
       final Finder score = find.byKey(
         const ValueKey<String>('feedback-score-0'),
       );
-      List<Color> bordersOf(DecorationPosition position) => tester
+      List<BorderSide> sidesOf(DecorationPosition position) => tester
           .widgetList<DecoratedBox>(
             find.descendant(of: score, matching: find.byType(DecoratedBox)),
           )
           .where((DecoratedBox box) => box.position == position)
           .map((DecoratedBox box) => (box.decoration as BoxDecoration).border)
           .nonNulls
-          .map((BoxBorder border) => border.top.color)
+          .map((BoxBorder border) => border.top)
           .toList();
+      List<Color> bordersOf(DecorationPosition position) =>
+          sidesOf(position).map((BorderSide side) => side.color).toList();
 
       final FocusNode node = tester
           .widget<Focus>(
@@ -444,6 +446,12 @@ void main() {
       await tester.tap(score);
       await tester.pumpAndSettle();
 
+      expect(bordersOf(DecorationPosition.background), <Color>[colour]);
+
+      node.requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(sidesOf(DecorationPosition.background).single.width, 2);
       expect(bordersOf(DecorationPosition.background), <Color>[colour]);
     });
   }
