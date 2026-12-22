@@ -427,10 +427,22 @@ class _MagicStarterDeviceApproveViewState
     );
   }
 
+  /// Enter in the code field: the lookup the button on screen would run, if it
+  /// is on, and nothing otherwise. It never approves: that takes a press on
+  /// Approve, with the facts read.
+  void _onCodeSubmitted(String code) {
+    final bool canLookUp =
+        controller.status == MagicStarterDeviceApproveStatus.entering
+        ? code.trim().isNotEmpty
+        : controller.needsLookup;
+    if (canLookUp) controller.lookup();
+  }
+
   Widget _buildCodeField() {
     return WFormInput(
       label: trans('magic_starter.device_approve.code_label'),
       controller: controller.codeController,
+      onSubmitted: _onCodeSubmitted,
       placeholder: trans('magic_starter.device_approve.code_placeholder'),
       type: InputType.text,
       className:

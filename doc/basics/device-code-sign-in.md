@@ -65,7 +65,7 @@ The `device_code`, the `user_code` and the token never reach a log line.
 
 `MagicStarterDeviceApproveView` opens at `MagicStarterConfig.deviceApproveRoute()` with an optional `?code=` and calls `MagicStarterDeviceApproveController.open(code:)`:
 
-- **With no code** it shows a field for the code on the TV.
+- **With no code** it shows a field for the code on the TV. Enter in the field looks the code up, as the button does; it never approves.
 - **With a code** it looks it up (`GET auth/device/{code}`) and shows two groups. Under one "Reported by the device, not checked" marker: the client that asked (parsed from the code request's user agent, named as the sessions screen names a device) and the name the device gave itself; both come from the device and either can be made up. Then the server's own facts: the country the code was requested from, the country the approval comes from, and how many minutes ago the code was issued.
 
 Opening the page only ever looks the code up: it never approves. Approve and Deny share one intent and one size, under the sentence "Approve only if this code is on your TV". Approve sends `POST auth/device/{code}/approve`, Deny sends `POST auth/device/{code}/deny`, and either one ends the screen with a message and a Close button that goes home.

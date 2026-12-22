@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **An empty code in the two-factor setup shows the required error.** `MagicStarterTwoFactorModal` ignored Confirm on an empty field without a word. It now shows the `validation.required` sentence under the field, as the other auth forms do, sends nothing, and drops the error on typing. Enter in the field confirms. `lib/src/ui/widgets/magic_starter_two_factor_modal.dart` (#370)
+- **Enter in the code field of the device approval screen looks the code up.** It runs the lookup button and does nothing on an empty field. Beside the facts of a code it looks up another whole code typed there, and never approves. `lib/src/ui/views/auth/magic_starter_device_approve_view.dart` (#370)
+
 ## [1.13.0] - 2026-12-22
 
 ### Added

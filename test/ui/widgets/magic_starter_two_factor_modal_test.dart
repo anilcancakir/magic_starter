@@ -209,6 +209,94 @@ void main() {
     expect(find.text('code-1'), findsNothing);
   });
 
+  group('an empty code', () {
+    // No translations are loaded, so the rule shows its own key.
+    final Finder requiredError = find.text('validation.required');
+
+    testWidgets('shows the required error and sends nothing', (
+      WidgetTester tester,
+    ) async {
+      final List<String> sent = [];
+      await pumpModal(
+        tester,
+        onConfirm: (code) async {
+          sent.add(code);
+          return true;
+        },
+      );
+      expect(requiredError, findsNothing);
+
+      await tester.tap(find.text('common.confirm'));
+      await tester.pumpAndSettle();
+
+      expect(requiredError, findsOneWidget);
+      expect(sent, isEmpty);
+      expect(find.byType(WSvg), findsOneWidget);
+
+      await tester.enterText(otpInput, '   ');
+      await tester.tap(find.text('common.confirm'));
+      await tester.pumpAndSettle();
+
+      expect(requiredError, findsOneWidget);
+      expect(sent, isEmpty);
+    });
+
+    testWidgets('clears the error on typing, and the code then confirms', (
+      WidgetTester tester,
+    ) async {
+      await pumpModal(tester);
+      await tester.tap(find.text('common.confirm'));
+      await tester.pumpAndSettle();
+      expect(requiredError, findsOneWidget);
+
+      await tester.enterText(otpInput, '1');
+      await tester.pumpAndSettle();
+      expect(requiredError, findsNothing);
+
+      await tester.enterText(otpInput, '123456');
+      await tester.tap(find.text('common.confirm'));
+      await tester.pumpAndSettle();
+
+      expect(requiredError, findsNothing);
+      expect(find.text('code-1'), findsOneWidget);
+    });
+
+    testWidgets('replaces the refusal of the code before it', (
+      WidgetTester tester,
+    ) async {
+      await pumpModal(tester, onConfirm: (_) async => false);
+      await tester.enterText(otpInput, '000000');
+      await tester.tap(find.text('common.confirm'));
+      await tester.pumpAndSettle();
+      expect(find.text('profile.two_factor.invalid_code'), findsOneWidget);
+
+      await tester.enterText(otpInput, '');
+      await tester.tap(find.text('common.confirm'));
+      await tester.pumpAndSettle();
+
+      expect(requiredError, findsOneWidget);
+      expect(find.text('profile.two_factor.invalid_code'), findsNothing);
+    });
+  });
+
+  testWidgets('Enter in the code field confirms', (WidgetTester tester) async {
+    final List<String> sent = [];
+    await pumpModal(
+      tester,
+      onConfirm: (code) async {
+        sent.add(code);
+        return true;
+      },
+    );
+
+    await tester.enterText(otpInput, '123456');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(sent, ['123456']);
+    expect(find.text('code-1'), findsOneWidget);
+  });
+
   // -------------------------------------------------------------------------
   // Test 6: QR code wrapper has white background class (dark-mode safe)
   // -------------------------------------------------------------------------
