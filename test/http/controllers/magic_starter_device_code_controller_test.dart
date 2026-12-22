@@ -64,6 +64,12 @@ class _HoldLogin extends MagicListener<AuthLogin> {
   Future<void> handle(AuthLogin event) => gate.future;
 }
 
+/// An auth service whose guard cannot answer at all.
+class _BrokenAuth extends FakeAuthManager {
+  @override
+  Guard guard([String? name]) => throw StateError('no guard');
+}
+
 /// A signed-in guest whose stored token never comes back from the store.
 class _HangingTokenAuth extends FakeAuthManager {
   @override
@@ -556,6 +562,24 @@ void main() {
       unawaited(controller.continueSignIn());
       await tester.pump();
 
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(revokes(), isEmpty);
+    });
+
+    testWidgets('a login that fails with a broken auth service lets no error '
+        'escape the cleanup', (tester) async {
+      MagicStarter.useUserModel(
+        (Map<String, dynamic> data) => throw const FormatException('bad user'),
+      );
+      arrange(polls: [_session()]);
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      Magic.singleton('auth', _BrokenAuth.new);
+      await controller.continueSignIn();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
       expect(controller.status, MagicStarterDeviceCodeStatus.failed);
       expect(revokes(), isEmpty);
     });

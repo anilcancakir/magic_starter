@@ -448,9 +448,10 @@ class MagicStarterDeviceCodeController extends MagicController
   /// `Auth.login` (the navigation, a toast) leaves the viewer signed in on it,
   /// and revoking it would end that session.
   Future<bool> _isOpenSession(Map<String, dynamic> body) async {
-    if (!Auth.check()) return false;
-
+    // Nobody awaits the cleanup, so nothing may escape it.
     try {
+      if (!Auth.check()) return false;
+
       final Object? data = body['data'];
 
       return data is Map<String, dynamic> &&
@@ -461,8 +462,8 @@ class MagicStarterDeviceCodeController extends MagicController
         'be read (${error.runtimeType}).',
       );
 
-      // Unknown with somebody signed in: a token left alive costs less than
-      // ending their session.
+      // Unknown whose token it is: one left alive costs less than ending an
+      // open session.
       return true;
     }
   }
