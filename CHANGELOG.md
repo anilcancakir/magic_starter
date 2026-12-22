@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MagicStarterAuthController.lastLoginRetryAfter` says how long a throttled `doLogin` has to wait, so a custom `auth.login` view can show the seconds (#373).** It is a `Duration?` read from the 429's `Retry-After` header, whole seconds or an HTTP date turned into the time left (never negative), and `null` when the header is missing or unreadable, or negative. It is cleared and set with `lastLoginFailure`, so a listener that sees the error state sees the wait; it does not count down, and the default sign-in view is unchanged. A web client reads the header only when the API lists `Retry-After` in the CORS `exposed_headers`; otherwise the value is `null`. `lib/src/http/controllers/magic_starter_auth_controller.dart`, `test/http/controllers/magic_starter_auth_controller_test.dart`, `doc/basics/authentication.md`, `skills/magic-starter/references/controllers-and-routes.md`
+
 ## [1.13.0] - 2026-12-22
 
 ### Added
