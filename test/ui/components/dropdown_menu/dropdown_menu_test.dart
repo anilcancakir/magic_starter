@@ -211,7 +211,8 @@ void main() {
     }) async {
       await tester.pumpWidget(
         MediaQuery(
-          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+          data: MediaQueryData.fromView(tester.view)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: wrap(
             MSDropdownMenu(
               className: className,
@@ -267,20 +268,68 @@ void main() {
       );
     });
 
-    testWidgets('an unpinned panel still sizes to a short label', (
+    /// The width of the panel the row of [label] sits in.
+    double panelWidth(WidgetTester tester, String label) => tester
+        .getSize(
+          find
+              .ancestor(
+                of: find.text(label),
+                matching: find.byWidgetPredicate(
+                  (w) =>
+                      w is WDiv &&
+                      (w.className?.contains('shadow-lg') ?? false),
+                ),
+              )
+              .first,
+        )
+        .width;
+
+    testWidgets('an unpinned panel holds 160 px inside its border', (
       tester,
     ) async {
       await openMenu(tester, items: const [MSDropdownMenuItem(label: 'Edit')]);
 
-      final panel = tester.getSize(
-        find
-            .ancestor(
-              of: find.text('Edit'),
-              matching: find.byType(ConstrainedBox),
-            )
-            .first,
+      expect(panelWidth(tester, 'Edit'), 160 + 2);
+    });
+
+    testWidgets('an unpinned panel is as wide as its longest label, and every '
+        'row fills it', (tester) async {
+      await openMenu(
+        tester,
+        items: [
+          MSDropdownMenuItem(label: 'Edit', onTap: () {}),
+          const MSDropdownMenuItem(label: 'Gone', disabled: true),
+          MSDropdownMenuItem(label: longLabel, onTap: () {}),
+        ],
       );
-      expect(panel.width, lessThan(400));
+
+      final label = tester.getSize(find.text(longLabel)).width;
+      final panel = panelWidth(tester, longLabel);
+      expect(panel, moreOrLessEquals(label + 2 * 16 + 2, epsilon: 1));
+
+      // The hover fill and the tap area reach both edges on a short row too.
+      for (final String short in ['Edit', 'Gone']) {
+        final row = find
+            .ancestor(of: find.text(short), matching: find.byType(WDiv))
+            .first;
+        expect(tester.getSize(row).width, panel - 2, reason: short);
+      }
+    });
+
+    testWidgets('an unpinned panel is never wider than the window', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await openMenu(
+        tester,
+        items: [MSDropdownMenuItem(label: longLabel, onTap: () {})],
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(panelWidth(tester, longLabel), lessThanOrEqualTo(320));
     });
   });
 }

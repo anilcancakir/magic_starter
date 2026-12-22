@@ -16,9 +16,15 @@ class MSDropdownMenuItem {
   final bool disabled;
 
   /// Optional leading icon or widget rendered before the label.
+  ///
+  /// A panel without a `w-*` or `max-w-*` class measures its rows, and a
+  /// [LayoutBuilder] cannot be measured: a leading built on one, or on a Wind
+  /// `grid`, needs a fixed width and height around it.
   final Widget? leading;
 
   /// Optional caller className appended after the item recipe output.
+  ///
+  /// A percentage padding (`p-[5%]`) needs a panel with a `w-*` class.
   final String? className;
 
   /// Creates a [MSDropdownMenuItem].
@@ -63,6 +69,9 @@ class MSDropdownMenu extends StatelessWidget {
   final List<MSDropdownMenuItem> items;
 
   /// Optional caller className appended after the panel recipe output.
+  ///
+  /// Set a width with `w-*`: Wind drops `min-w-*` on a box that clips its
+  /// overflow, as the panel does.
   final String? className;
 
   /// Popover alignment relative to the trigger.
@@ -95,9 +104,15 @@ class MSDropdownMenu extends StatelessWidget {
   }
 
   Widget _buildItems(VoidCallback close) {
-    return WDiv(
-      className: 'flex flex-col',
-      children: [for (final item in items) _buildItem(item, close)],
+    // A column stretches its rows to the width it is offered, which in an
+    // unpinned panel is the whole window. Wind has no shrink-to-fit class, so
+    // the native widget offers the widest row instead. The minimum sits here
+    // because Wind drops `min-w-*` on the panel, which clips its overflow.
+    return IntrinsicWidth(
+      child: WDiv(
+        className: 'flex flex-col min-w-40',
+        children: [for (final item in items) _buildItem(item, close)],
+      ),
     );
   }
 
