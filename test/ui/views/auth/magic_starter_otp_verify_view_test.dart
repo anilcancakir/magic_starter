@@ -402,6 +402,27 @@ void _channelTests() {
       expect(requests('/auth/otp/send'), hasLength(1));
     });
 
+    testWidgets('a resend left behind keeps the next code', (tester) async {
+      enable(email: true);
+      await mount(tester);
+      await send(tester, _emailLabel, _address);
+      final Completer<void> resending = Completer<void>();
+      sendGate = resending.future;
+      await tester.enterText(editable('Verification Code'), '111');
+      await tester.tap(find.text('Resend code'));
+      await tester.pump();
+
+      sendGate = null;
+      await tap(tester, 'Back');
+      await send(tester, _emailLabel, 'zeynep@example.com');
+      expect(typed(tester, 'Verification Code'), isEmpty);
+      await tester.enterText(editable('Verification Code'), '222');
+      resending.complete();
+      await tester.pumpAndSettle();
+
+      expect(typed(tester, 'Verification Code'), '222');
+    });
+
     testWidgets('leaving the screen forgets the address', (tester) async {
       enable(email: true);
       await mount(tester);

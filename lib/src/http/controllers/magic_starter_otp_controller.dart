@@ -3,6 +3,7 @@ import 'package:magic/magic.dart';
 
 import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
+import 'concerns/revokes_dropped_sessions.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
 
@@ -35,6 +36,13 @@ class MagicStarterOtpController extends MagicController
   /// Singleton accessor via IoC container.
   static MagicStarterOtpController get instance =>
       Magic.findOrPut(MagicStarterOtpController.new);
+
+  /// Creates the controller. [driver] defaults to the bare driver a dropped
+  /// session is revoked on; a test injects a fake to observe the revoke.
+  MagicStarterOtpController({NetworkDriver Function()? driver})
+    : _driver = driver ?? bareNetworkDriver;
+
+  final NetworkDriver Function() _driver;
 
   /// Submit-guard prevents concurrent requests.
   bool _isSubmitting = false;
@@ -125,8 +133,9 @@ class MagicStarterOtpController extends MagicController
   /// and the cancelled-deletion toast, or the two-factor challenge for an
   /// account that has it on).
   /// On failure: sets error state; step remains [OtpStep.codeInput].
-  /// An answer after [resetToPhoneInput] or [forgetRecipient] is dropped, a
-  /// session included: whoever left the step no longer waits for it.
+  /// An answer after [resetToPhoneInput] or [forgetRecipient] is dropped, and
+  /// a session it carries is revoked: whoever left the step no longer waits
+  /// for it.
   Future<void> verifyOtp({
     String? phone,
     String? email,
@@ -153,7 +162,17 @@ class MagicStarterOtpController extends MagicController
           'name': ?name,
         },
       );
-      if (epoch != _flowEpoch) return;
+      if (epoch != _flowEpoch) {
+        final Object? late = response.data;
+        if (response.successful && late is Map<String, dynamic>) {
+          revokeDroppedSession(
+            late,
+            driver: _driver,
+            owner: 'MagicStarterOtpController',
+          );
+        }
+        return;
+      }
 
       if (!response.successful) {
         handleApiError(

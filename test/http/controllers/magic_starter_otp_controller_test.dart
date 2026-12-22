@@ -13,6 +13,7 @@ class MockNetworkDriver implements NetworkDriver {
   String? lastMethod;
   String? lastUrl;
   dynamic lastData;
+  Map<String, String>? lastHeaders;
 
   void mockResponse({required int statusCode, dynamic data}) {
     nextResponse = MagicResponse(data: data ?? {}, statusCode: statusCode);
@@ -40,7 +41,11 @@ class MockNetworkDriver implements NetworkDriver {
     String url, {
     dynamic data,
     Map<String, String>? headers,
-  }) async => _respond('POST', url, data: data);
+  }) async {
+    lastHeaders = headers;
+
+    return _respond('POST', url, data: data);
+  }
 
   @override
   Future<MagicResponse> put(
@@ -164,6 +169,9 @@ void main() {
 
   group('MagicStarterOtpController', () {
     late MockNetworkDriver mockDriver;
+
+    /// Receives the revoke of a dropped session.
+    late MockNetworkDriver revoker;
     late MockGuard mockGuard;
     late MagicStarterOtpController controller;
 
@@ -193,7 +201,8 @@ void main() {
       Magic.singleton('magic_starter', () => MagicStarterManager());
 
       // 6. Create controller.
-      controller = MagicStarterOtpController();
+      revoker = MockNetworkDriver()..mockResponse(statusCode: 200);
+      controller = MagicStarterOtpController(driver: () => revoker);
     });
 
     tearDown(() {
@@ -487,6 +496,8 @@ void main() {
 
       expect(mockGuard.check(), isFalse);
       expect(controller.email, 'ayse@example.com');
+      expect(revoker.lastUrl, '/auth/logout');
+      expect(revoker.lastHeaders, {'Authorization': 'Bearer late'});
     });
 
     test('forgetRecipient: the next person starts on step one', () async {
