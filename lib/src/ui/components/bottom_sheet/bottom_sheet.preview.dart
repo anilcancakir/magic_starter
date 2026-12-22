@@ -1,13 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../button/index.dart';
 import 'bottom_sheet.dart';
 
 /// Static preview for the [MSBottomSheet] component.
 ///
 /// Renders the sheet panel inline (not via showModalBottomSheet) so the
-/// preview catalog can display it in light and dark. One preview class per
-/// file is the canonical Wave 4 contract.
+/// preview catalog can display it in light and dark. The expandable sheet
+/// exists only on a route, so a button opens it. One preview class per file is
+/// the canonical Wave 4 contract.
 class BottomSheetPreview extends StatelessWidget {
   /// Creates the bottom sheet preview.
   const BottomSheetPreview({super.key});
@@ -45,6 +47,22 @@ class BottomSheetPreview extends StatelessWidget {
             'A minimal bottom sheet with no title or footer.',
             className: 'text-sm',
           ),
+        ),
+        // Sheet that opens at half height and drags to full.
+        MSButton(
+          onPressed: () => MSBottomSheet.show<void>(
+            context,
+            title: 'Filters',
+            expandable: true,
+            body: WDiv(
+              className: 'flex flex-col gap-3',
+              children: [
+                for (int i = 1; i <= 30; i++)
+                  WText('Filter $i', className: 'text-sm'),
+              ],
+            ),
+          ),
+          child: const WText('Open an expandable sheet'),
         ),
       ],
     );

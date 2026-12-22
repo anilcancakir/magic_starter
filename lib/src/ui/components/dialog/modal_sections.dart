@@ -43,6 +43,13 @@ class ModalSections extends StatelessWidget {
   /// Whether the body is scrolled for it; see `MSDialog.scrollable`.
   final bool scrollable;
 
+  /// Whether the column takes the whole bounded height it is given, the body
+  /// getting what the other sections leave, rather than its content's.
+  final bool fill;
+
+  /// Drives the scroll view a [scrollable] body sits in.
+  final ScrollController? scrollController;
+
   /// Creates a [ModalSections].
   const ModalSections({
     super.key,
@@ -52,6 +59,8 @@ class ModalSections extends StatelessWidget {
     this.footer,
     this.bottom,
     required this.scrollable,
+    this.fill = false,
+    this.scrollController,
   });
 
   @override
@@ -65,12 +74,14 @@ class ModalSections extends StatelessWidget {
         ?top,
         if (!scrollable) ?header,
         Flexible(
+          fit: fill ? FlexFit.tight : FlexFit.loose,
           child: scrollable
               ? CustomScrollView(
                   // Not primary, so it is not always scrollable: a body that
                   // fits leaves a drag to the sheet around it.
                   primary: false,
-                  shrinkWrap: true,
+                  controller: scrollController,
+                  shrinkWrap: !fill,
                   slivers: [
                     if (header != null) _ModalHeaderSliver(child: header),
                     _ModalBodySliver(child: body),

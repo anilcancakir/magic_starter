@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
+import '../../../support/reduce_motion.dart';
 import '../page_container/page_container.dart';
 import '../page_header/page_header.dart';
 import 'page_scaffold.recipe.dart';
@@ -340,10 +341,7 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
 
   final GlobalKey _headerKey = GlobalKey();
 
-  late final AnimationController _fade = AnimationController(
-    vsync: this,
-    duration: _fadeDuration,
-  );
+  late final AnimationController _fade = AnimationController(vsync: this);
 
   late final Animation<double> _opacity = CurvedAnimation(
     parent: _fade,
@@ -351,16 +349,6 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
   );
 
   bool _collapsed = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    // Reduce Motion: the bar swaps instead of fading.
-    _fade.duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : _fadeDuration;
-  }
 
   @override
   void dispose() {
@@ -398,6 +386,10 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
     final bool collapsed = headerBottom <= barBottom;
     if (collapsed != _collapsed) {
       setState(() => _collapsed = collapsed);
+      // Reduce Motion: the bar swaps instead of fading.
+      _fade.duration = magicStarterReducesMotion(context)
+          ? Duration.zero
+          : _fadeDuration;
       collapsed ? _fade.forward() : _fade.reverse();
     }
 

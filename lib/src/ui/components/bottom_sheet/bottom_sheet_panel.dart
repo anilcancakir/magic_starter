@@ -39,6 +39,18 @@ class MSBottomSheetPanel extends StatelessWidget {
   /// dragged, so it does not offer a gesture it refuses.
   final bool showHandle;
 
+  /// Whether the panel takes the height it is given (a tight one, keyboard
+  /// inset included) instead of its content's up to 85% of the room, with the
+  /// footer at the bottom edge and the body in what is left.
+  final bool fill;
+
+  /// Drives the scroll view around a [scrollable] body; null leaves it one of
+  /// its own.
+  final ScrollController? scrollController;
+
+  /// Wraps the drag handle's bar, for a sheet whose handle is a control.
+  final Widget Function(Widget bar)? handleBuilder;
+
   /// Creates a [MSBottomSheetPanel].
   const MSBottomSheetPanel({
     super.key,
@@ -49,6 +61,9 @@ class MSBottomSheetPanel extends StatelessWidget {
     this.scrollable = true,
     required this.footerKey,
     this.showHandle = true,
+    this.fill = false,
+    this.scrollController,
+    this.handleBuilder,
   });
 
   @override
@@ -100,7 +115,7 @@ class MSBottomSheetPanel extends StatelessWidget {
         removeBottom: true,
         child: _buildPanel(
           theme,
-          maxHeight,
+          fill ? double.infinity : maxHeight,
           math.max(0.0, viewPadding.bottom - keyboardInset),
         ),
       ),
@@ -117,6 +132,12 @@ class MSBottomSheetPanel extends StatelessWidget {
     double maxHeight,
     double bottomSafeArea,
   ) {
+    // Semantic alias so the handle re-skins with the theme instead of
+    // hardcoded gray palette utilities.
+    const Widget bar = WDiv(
+      className: 'w-9 h-1 bg-surface-container-high rounded-full mt-3 mb-1',
+    );
+
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: WDiv(
@@ -124,15 +145,11 @@ class MSBottomSheetPanel extends StatelessWidget {
             '${theme.containerClassName} w-full overflow-hidden rounded-t-2xl rounded-b-none',
         child: ModalSections(
           scrollable: scrollable,
+          fill: fill,
+          scrollController: scrollController,
           // 3. Drag handle indicator, only on a sheet that drags.
           top: showHandle
-              ? Center(
-                  child: WDiv(
-                    // Semantic alias so the handle re-skins with the theme
-                    // instead of hardcoded gray palette utilities.
-                    className: 'w-9 h-1 bg-surface-container-high rounded-full mt-3 mb-1',
-                  ),
-                )
+              ? Center(child: handleBuilder?.call(bar) ?? bar)
               : null,
           // 4. Header section: title + description.
           header: title != null || description != null
