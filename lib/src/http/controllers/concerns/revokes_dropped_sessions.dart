@@ -20,7 +20,7 @@ void revokeDroppedSession(
 }) {
   final Object? data = body['data'];
   final Object? token = data is Map<String, dynamic> ? data['token'] : null;
-  if (token is! String) return;
+  if (token is! String || token.isEmpty) return;
 
   unawaited(_revokeToken(token, driver: driver, owner: owner));
 }

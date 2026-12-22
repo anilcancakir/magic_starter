@@ -835,6 +835,28 @@ void main() {
       expect(revokes().single.headers['Authorization'], 'Bearer $_token');
     });
 
+    testWidgets('an approval with an empty token has nothing to revoke', (
+      tester,
+    ) async {
+      arrange(
+        polls: [
+          Http.response({
+            'data': {
+              'token': '',
+              'user': {'id': 'user-ada'},
+            },
+          }),
+        ],
+      );
+
+      controller.start();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(controller.status, MagicStarterDeviceCodeStatus.failed);
+      expect(revokes(), isEmpty);
+    });
+
     testWidgets('an approval that lands after a new code was asked for revokes '
         'its token and leaves the new code waiting', (tester) async {
       final Completer<MagicResponse> held = holdPolls();
