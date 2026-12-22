@@ -1554,6 +1554,7 @@ void main() {
             mockDriver.lastData,
             equals({'_method': 'DELETE', 'password': 'mysecretpass'}),
           );
+          expect(mockGuard.restoreCalled, isTrue);
         });
 
         test('failure (422 confirm password) — returns false', () async {

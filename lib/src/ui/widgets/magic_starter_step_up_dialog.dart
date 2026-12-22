@@ -13,15 +13,18 @@ import '../components/dialog/modal_presenter.dart';
 /// Asks an account with no password to prove who is calling.
 ///
 /// The backend takes a TOTP `code` when two-factor is confirmed, or a
-/// `confirmation_token` minted by re-authenticating with a linked provider.
-/// This dialog offers what the signed-in user can send: a code field for a
-/// 2FA account, and one "Confirm with `<provider>`" row per active linked
-/// account (one with no `revoked_at`) that the social login bridge offers.
-/// With neither it shows only the `social.step_up_required` sentence.
+/// `confirmation_token` minted by re-authenticating with a linked provider or
+/// by a one-time code sent to the account's own address. This dialog offers
+/// what the signed-in user can send: a code field for a 2FA account, or a
+/// "Send Code" button when the user resource names an
+/// `identity_code_channel`, and one "Confirm with `<provider>`" row per active
+/// linked account (one with no `revoked_at`) that the social login bridge
+/// offers. With none of them it shows only the `social.step_up_required`
+/// sentence.
 ///
 /// A proof is minted per attempt and never kept: [onProof] receives each one,
-/// and a provider row asks the bridge again on every tap, since a
-/// confirmation token is single use.
+/// a provider row asks the bridge again on every tap, and a refused token
+/// needs a new one-time code, since a confirmation token is single use.
 ///
 /// Returns the proof (`{code}` or `{confirmation_token}`) or `null` when the
 /// user cancels.
@@ -95,6 +98,9 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
   /// available then: on the web a closed popup only fails after a long
   /// timeout, and a dialog that cannot be dismissed meanwhile is stuck.
   bool _awaitingProvider = false;
+
+  /// Whether a one-time code is on its way and unspent, so its field shows.
+  bool _identityCodeSent = false;
   String? _errorMessage;
 
   @override
@@ -109,6 +115,22 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
     if (accepts != null) return accepts.contains(_codeProof);
 
     return Auth.user()?.get<bool>('two_factor_enabled') ?? false;
+  }
+
+  /// The account's own address a one-time code can go to, as the request
+  /// field and its value, or `null` when the backend names no channel. The
+  /// authenticator's code stands in for it on a two-factor account.
+  MapEntry<String, String>? _identityCodeRecipient(List<String>? accepts) {
+    if (_offersCode(accepts)) return null;
+    if (accepts != null && !accepts.contains(_tokenProof)) return null;
+
+    final user = Auth.user();
+    final channel = user?.get<String>('identity_code_channel');
+    if (channel != 'email' && channel != 'phone') return null;
+
+    final address = user?.get<String>(channel!) ?? '';
+
+    return address.isEmpty ? null : MapEntry(channel!, address);
   }
 
   /// The linked providers the user can re-authenticate with here: active
@@ -141,6 +163,86 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
     });
 
     await _conclude({_codeProof: code});
+  }
+
+  /// Sends a one-time code to [recipient]; a resend empties the field, since
+  /// the new code replaces the one before it.
+  Future<void> _sendIdentityCode(MapEntry<String, String> recipient) async {
+    final response = await _post('/auth/otp/send', {
+      recipient.key: recipient.value,
+    }, fallback: 'magic_starter.otp.send_error');
+    if (response == null || !mounted) return;
+
+    _codeController.clear();
+    setState(() {
+      _isLoading = false;
+      _identityCodeSent = true;
+    });
+  }
+
+  /// Trades the typed one-time code for a confirmation token and submits it.
+  Future<void> _submitIdentityCode() async {
+    final code = _codeController.text.trim();
+    if (code.isEmpty) return;
+
+    final response = await _post('/user/confirm-identity', {
+      'code': code,
+    }, fallback: 'magic_starter.otp.verify_error');
+    if (response == null || !mounted) return;
+
+    // A captive portal answers 200 with a page of its own.
+    final data = response['data'];
+    final token = data is Map ? data[_tokenProof] : null;
+    if (token is! String) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = trans('magic_starter.otp.verify_error');
+      });
+      return;
+    }
+
+    final accepted = await _conclude({_tokenProof: token});
+    if (accepted || !mounted) return;
+
+    // The refused token spent the code, so the next attempt needs a new one.
+    _codeController.clear();
+    setState(() => _identityCodeSent = false);
+  }
+
+  /// Posts [data] with the dialog busy. Answers the response with the dialog
+  /// still busy, or shows the failure inline and answers `null`; [fallback]
+  /// is the key of the sentence for a refusal that carries none.
+  Future<MagicResponse?> _post(
+    String path,
+    Map<String, String> data, {
+    required String fallback,
+  }) async {
+    if (_isLoading) return null;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    String error;
+    try {
+      final response = await Http.post(path, data: data);
+      if (response.successful) return response;
+
+      error = response.firstError ?? trans(fallback);
+    } catch (e, stackTrace) {
+      Log.error('[MagicStarterStepUpDialog._post] $path $e\n$stackTrace');
+      error = trans('errors.unexpected');
+    }
+
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = error;
+      });
+    }
+
+    return null;
   }
 
   /// Re-authenticates with [provider] and submits the token it yields.
@@ -187,21 +289,24 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
   }
 
   /// Hands [proof] to [MagicStarterStepUpDialog.onProof] and closes on
-  /// success, or shows the refusal and stays open for a fresh proof.
-  Future<void> _conclude(Map<String, String> proof) async {
+  /// success, or shows the refusal and stays open for a fresh proof. Answers
+  /// whether the proof was taken.
+  Future<bool> _conclude(Map<String, String> proof) async {
     final error = await widget.onProof?.call(proof);
 
-    if (!mounted) return;
+    if (!mounted) return error == null;
 
     if (error != null) {
       setState(() {
         _isLoading = false;
         _errorMessage = error;
       });
-      return;
+      return false;
     }
 
     Navigator.of(context).pop(proof);
+
+    return true;
   }
 
   /// Whether Cancel works: not while a request is in flight, but yes while
@@ -238,7 +343,9 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
     final theme = MagicStarter.manager.modalTheme;
     final offersCode = _offersCode(accepts);
     final providers = _offeredProviders(accepts);
-    final offersNothing = !offersCode && providers.isEmpty;
+    final recipient = _identityCodeRecipient(accepts);
+    final entersIdentityCode = recipient != null && _identityCodeSent;
+    final offersNothing = !offersCode && recipient == null && providers.isEmpty;
 
     final Widget dialog = MSDialog(
       title: widget.title ?? trans('social.confirm_identity'),
@@ -254,14 +361,11 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
               className: theme.descriptionClassName,
             ),
           if (offersCode)
-            WFormInput(
-              controller: _codeController,
+            _buildCodeField(
               label: trans('profile.two_factor_code_label'),
               placeholder: trans('profile.two_factor_code_placeholder'),
-              type: InputType.number,
-              labelClassName: 'text-sm font-medium text-fg mb-1',
-              className: '${theme.inputClassName} error:border-red-500',
             ),
+          if (recipient != null) ..._buildIdentityCode(recipient),
           if (providers.isNotEmpty)
             WDiv(
               className: 'flex flex-col items-stretch gap-3',
@@ -283,9 +387,11 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
               child: WText(trans('common.cancel')),
             ),
           ),
-          if (offersCode)
+          if (offersCode || entersIdentityCode)
             WButton(
-              onTap: _isLoading ? null : _submitCode,
+              onTap: _isLoading
+                  ? null
+                  : (offersCode ? _submitCode : _submitIdentityCode),
               isLoading: _isLoading,
               className: _resolveConfirmClassName(),
               child: WText(trans('common.confirm')),
@@ -296,6 +402,60 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
 
     // Back follows Cancel: off while a proof is being checked.
     return PopScope(canPop: _canCancel, child: dialog);
+  }
+
+  Widget _buildCodeField({required String label, required String placeholder}) {
+    return WFormInput(
+      controller: _codeController,
+      label: label,
+      placeholder: placeholder,
+      type: InputType.number,
+      labelClassName: 'text-sm font-medium text-fg mb-1',
+      className:
+          '${MagicStarter.manager.modalTheme.inputClassName} '
+          'error:border-red-500',
+    );
+  }
+
+  /// The send button, then the field for the code it sent and a resend.
+  List<Widget> _buildIdentityCode(MapEntry<String, String> recipient) {
+    if (!_identityCodeSent) {
+      return [
+        MSButton(
+          onPressed: _isLoading ? null : () => _sendIdentityCode(recipient),
+          intent: ButtonIntent.secondary,
+          size: ButtonSize.md,
+          className: MagicStarter.formTheme.secondaryButtonClassName,
+          child: WText(trans('magic_starter.otp.send_code_button')),
+        ),
+      ];
+    }
+
+    return [
+      WText(
+        recipient.key == 'email'
+            ? trans('magic_starter.otp.email_code_subtitle', {
+                'email': recipient.value,
+              })
+            : trans('magic_starter.otp.code_subtitle'),
+        className: MagicStarter.manager.modalTheme.descriptionClassName,
+      ),
+      _buildCodeField(
+        label: trans('magic_starter.otp.code_label'),
+        placeholder: trans('fields.otp_placeholder'),
+      ),
+      WAnchor(
+        onTap: () => _sendIdentityCode(recipient),
+        isDisabled: _isLoading,
+        child: WDiv(
+          className: MagicStarter.formTheme.focusRingClassName,
+          child: WText(
+            trans('magic_starter.otp.resend_link'),
+            className: MagicStarter.formTheme.linkClassName,
+          ),
+        ),
+      ),
+    ];
   }
 
   Widget _buildProviderRow(String provider) {

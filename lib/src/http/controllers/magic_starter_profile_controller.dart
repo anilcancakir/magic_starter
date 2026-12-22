@@ -775,6 +775,8 @@ class MagicStarterProfileController extends MagicController
         return false;
       }
 
+      // The next confirmation offers what the user resource says.
+      await Auth.restore();
       setSuccess(true);
       return true;
     } catch (e, stackTrace) {

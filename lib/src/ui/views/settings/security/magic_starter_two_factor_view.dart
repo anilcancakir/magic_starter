@@ -103,10 +103,14 @@ class _MagicStarterTwoFactorViewState
       setupData: setupData!,
       onConfirm: (code) => controller.doConfirmTwoFactor(code: code),
     );
+    if (!confirmed) return;
 
-    if (confirmed) {
-      setState(() => _twoFactorState = 'enabled');
-    }
+    if (mounted) setState(() => _twoFactorState = 'enabled');
+
+    // The next confirmation offers what the user resource says, and it still
+    // says two-factor is off. Only now: a changed user remounts the app, which
+    // would take the recovery codes off the screen.
+    await Auth.restore();
   }
 
   /// Disable 2FA --- requires identity confirmation.

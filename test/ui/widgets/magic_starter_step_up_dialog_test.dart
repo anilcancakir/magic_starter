@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 
-/// The package's shipped social copy, so the asserted copy is the copy a host
+/// The package's shipped social and one-time-code copy, so the asserted copy is the copy a host
 /// installs.
 class _ShippedCatalogueLoader implements TranslationLoader {
   const _ShippedCatalogueLoader();
@@ -20,9 +20,14 @@ class _ShippedCatalogueLoader implements TranslationLoader {
       File('assets/stubs/install/en.stub').readAsStringSync(),
     ) as Map<String, dynamic>;
     final social = stub['social'] as Map<String, dynamic>;
+    final otp =
+        (stub['magic_starter'] as Map<String, dynamic>)['otp']
+            as Map<String, dynamic>;
 
     return {
       for (final entry in social.entries) 'social.${entry.key}': entry.value,
+      for (final entry in otp.entries)
+        'magic_starter.otp.${entry.key}': entry.value,
     };
   }
 }
@@ -94,12 +99,17 @@ class _FakeSocialAuth implements MagicStarterSocialAuth {
 MagicStarterAuthUser _user({
   bool twoFactor = false,
   List<Map<String, dynamic>> accounts = const [],
+  String? codeChannel,
 }) {
   return MagicStarterAuthUser.fromMap({
     'id': 1,
     'has_password': false,
     'two_factor_enabled': twoFactor,
     'social_accounts': accounts,
+    'name': 'Ada',
+    'email': 'a@example.com',
+    'phone': '+905301234567',
+    'identity_code_channel': codeChannel,
   });
 }
 
@@ -420,6 +430,266 @@ void main() {
 
       expect(proofs, 0);
       expect(tester.takeException(), isNull);
+    });
+
+    group('one-time code', () {
+      final sendButton = find.text('Send Code');
+      final resend = find.text('Resend code');
+      final confirm = find.text('common.confirm');
+
+      /// Answers the send, and every confirmation with a numbered token.
+      FakeNetworkDriver fakeBackend({
+        MagicResponse? send,
+        MagicResponse? verify,
+      }) {
+        var tokens = 0;
+
+        return Http.fake((MagicRequest request) {
+          if (request.url.endsWith('/auth/otp/send')) {
+            return send ?? Http.response({'message': 'sent'});
+          }
+
+          return verify ??
+              Http.response({
+                'data': {'confirmation_token': 'otp-${++tokens}'},
+              });
+        });
+      }
+
+      List<List<Object?>> sentTo(FakeNetworkDriver network) => [
+        for (final (request, _) in network.recorded)
+          [request.url, request.data],
+      ];
+
+      testWidgets('sends a code to the account email and trades it for a '
+          'token', (tester) async {
+        signInAs(_user(codeChannel: 'email'));
+        final network = fakeBackend();
+
+        await open(tester);
+        expect(find.byType(WFormInput), findsNothing);
+        expect(confirm, findsNothing);
+
+        await tester.tap(sendButton);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Enter the verification code sent to a@example.com.'),
+          findsOneWidget,
+        );
+
+        await tester.enterText(find.byType(EditableText), '123456');
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+
+        expect(sentTo(network), [
+          [
+            '/auth/otp/send',
+            {'email': 'a@example.com'},
+          ],
+          [
+            '/user/confirm-identity',
+            {'code': '123456'},
+          ],
+        ]);
+        expect(closed, isTrue);
+        expect(result, equals({'confirmation_token': 'otp-1'}));
+      });
+
+      testWidgets('sends to the phone when that is the channel', (
+        tester,
+      ) async {
+        signInAs(_user(codeChannel: 'phone'));
+        final network = fakeBackend();
+
+        await open(tester);
+        await tester.tap(sendButton);
+        await tester.pumpAndSettle();
+
+        expect(sentTo(network), [
+          [
+            '/auth/otp/send',
+            {'phone': '+905301234567'},
+          ],
+        ]);
+        expect(
+          find.text('Enter the verification code sent to your phone number.'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('a refused send shows why and keeps the button', (
+        tester,
+      ) async {
+        signInAs(_user(codeChannel: 'email'));
+        fakeBackend(
+          send: Http.response({'message': 'Too many attempts.'}, 429),
+        );
+
+        await open(tester);
+        await tester.tap(sendButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Too many attempts.'), findsOneWidget);
+        expect(sendButton, findsOneWidget);
+        expect(find.byType(WFormInput), findsNothing);
+      });
+
+      testWidgets('a wrong code shows inline, keeps the field and never '
+          'reaches the action', (tester) async {
+        signInAs(_user(codeChannel: 'email'));
+        fakeBackend(
+          verify: Http.response({
+            'message': 'Wrong code.',
+            'errors': {
+              'code': ['Wrong code.'],
+            },
+          }, 422),
+        );
+        var proofs = 0;
+
+        await open(
+          tester,
+          onProof: (_) async {
+            proofs++;
+
+            return null;
+          },
+        );
+        await tester.tap(sendButton);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText), '000000');
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Wrong code.'), findsOneWidget);
+        expect(find.byType(WFormInput), findsOneWidget);
+        expect(proofs, 0);
+        expect(closed, isFalse);
+      });
+
+      testWidgets('a token the action refuses asks for a new code', (
+        tester,
+      ) async {
+        signInAs(_user(codeChannel: 'email'));
+        fakeBackend();
+
+        await open(tester, onProof: (_) async => 'refused by the server');
+        await tester.tap(sendButton);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText), '123456');
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+
+        // The code is spent, so the field it was typed in is gone.
+        expect(find.text('refused by the server'), findsOneWidget);
+        expect(find.byType(WFormInput), findsNothing);
+        expect(sendButton, findsOneWidget);
+      });
+
+      for (final (String name, Object? body) in <(String, Object?)>[
+        ('a page instead of JSON', '<html></html>'),
+        ('no token', {'data': <String, dynamic>{}}),
+      ]) {
+        testWidgets('a success with $name shows an error and leaves Cancel '
+            'working', (tester) async {
+          signInAs(_user(codeChannel: 'email'));
+          fakeBackend(verify: Http.response(body));
+
+          await open(tester);
+          await tester.tap(sendButton);
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(EditableText), '123456');
+          await tester.tap(confirm);
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text('Failed to verify code. Please try again.'),
+            findsOneWidget,
+          );
+
+          await tester.tap(find.text('common.cancel'));
+          await tester.pumpAndSettle();
+          expect(closed, isTrue);
+          expect(result, isNull);
+        });
+      }
+
+      testWidgets('is not offered for a channel this version does not know', (
+        tester,
+      ) async {
+        signInAs(_user(codeChannel: 'name'));
+
+        await open(tester);
+
+        expect(sendButton, findsNothing);
+      });
+
+      testWidgets('the field stays while the action runs', (tester) async {
+        signInAs(_user(codeChannel: 'email'));
+        fakeBackend();
+        final answer = Completer<String?>();
+
+        await open(tester, onProof: (_) => answer.future);
+        await tester.tap(sendButton);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText), '123456');
+        await tester.tap(confirm);
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byType(WFormInput), findsOneWidget);
+        expect(sendButton, findsNothing);
+
+        answer.complete(null);
+        await tester.pumpAndSettle();
+        expect(closed, isTrue);
+      });
+
+      testWidgets('resend asks for another code and empties the field', (
+        tester,
+      ) async {
+        signInAs(_user(codeChannel: 'email'));
+        final network = fakeBackend();
+
+        await open(tester);
+        await tester.tap(sendButton);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText), '123');
+        await tester.tap(resend);
+        await tester.pumpAndSettle();
+
+        expect(sentTo(network), hasLength(2));
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          isEmpty,
+        );
+      });
+
+      testWidgets('stands beside a linked provider', (tester) async {
+        signInAs(_user(codeChannel: 'email', accounts: [_google()]));
+
+        await open(tester);
+
+        expect(sendButton, findsOneWidget);
+        expect(find.text('Confirm with Google'), findsOneWidget);
+      });
+
+      testWidgets('is not offered when the server takes no token', (
+        tester,
+      ) async {
+        signInAs(_user(codeChannel: 'email'));
+        final accepts = ValueNotifier<List<String>?>(['code']);
+        addTearDown(accepts.dispose);
+
+        await open(tester, accepts: accepts);
+
+        expect(sendButton, findsNothing);
+        expect(find.byType(WFormInput), findsOneWidget);
+      });
     });
 
     testWidgets('cancel closes with no proof', (tester) async {
