@@ -21,10 +21,11 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// (`data.token` and `data.user`) is logged in, announced with a toast when
   /// `data.deletion_cancelled` is true, and sent home. With [saveCredentials]
   /// true, which only the email and password sign-in passes, the platform is
-  /// told before that the typed credentials worked, so a password manager or
-  /// the OS keychain offers to save them. A provider or a one-time code leaves
-  /// it false: the login form's group may still hold a half-typed password that
-  /// never signed anyone in.
+  /// told before the login starts that the typed credentials worked, so a
+  /// password manager or the OS keychain offers to save them; a login that then
+  /// throws does not withdraw the offer, because the server accepted them. A
+  /// provider or a one-time code leaves it false: the login form's group may
+  /// still hold a half-typed password that never signed anyone in.
   ///
   /// With [navigate] false a session is logged in and the viewer stays where
   /// they are, so a host can open one in the background; the intended url is
@@ -66,11 +67,17 @@ mixin CompletesSignIn on NavigatesRoutes {
         return true;
 
       // 2. The session, then the one thing it did the user did not ask for.
+      //    Credentials the server accepted are offered for saving first: the
+      //    guest redirect can take the form off the screen while the login is
+      //    still writing the session, and that cancels its autofill group.
       case _Session(
         :final String token,
         :final Map<String, dynamic> user,
         :final Map<String, dynamic> data,
       ):
+        if (navigate && saveCredentials) {
+          TextInput.finishAutofillContext(shouldSave: true);
+        }
         await Auth.login({'token': token}, MagicStarter.createUser(user));
         if (data['deletion_cancelled'] == true) {
           Magic.toast(trans('social.deletion_cancelled'));
@@ -78,15 +85,8 @@ mixin CompletesSignIn on NavigatesRoutes {
         if (stillWanted != null && !stillWanted()) return true;
     }
 
-    // 3. Credentials that just worked are worth saving. This has to run
-    //    before the route swaps, because the form's autofill group is cancelled
-    //    when it leaves the tree.
-    if (navigate) {
-      if (saveCredentials) TextInput.finishAutofillContext(shouldSave: true);
-
-      // 4. Home, or wherever the user was headed before login.
-      navigateHome();
-    }
+    // 3. Home, or wherever the user was headed before login.
+    if (navigate) navigateHome();
 
     return true;
   }
