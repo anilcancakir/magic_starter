@@ -27,7 +27,8 @@ const String kDialogSlotFooter = 'footer';
 WindSlotRecipe buildDialogSlotRecipe(MagicStarterModalTheme theme) {
   return WindSlotRecipe(
     slots: {
-      kDialogSlotContainer: theme.containerClassName,
+      kDialogSlotContainer:
+          theme.dialogContainerClassName ?? theme.containerClassName,
       kDialogSlotHeader: theme.headerClassName,
       kDialogSlotTitle: theme.titleClassName,
       kDialogSlotDescription: theme.descriptionClassName,

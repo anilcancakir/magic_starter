@@ -16,10 +16,13 @@ const String kBottomSheetSlotFooter = 'footer';
 /// recipe is theme-driven (not a top-level const) so theme overrides work
 /// in tests and runtime customisation.
 WindSlotRecipe buildBottomSheetSlotRecipe(MagicStarterModalTheme theme) {
+  final String? sheet = theme.sheetContainerClassName;
+
   return WindSlotRecipe(
     slots: {
-      kBottomSheetSlotPanel:
-          '${theme.containerClassName} w-full rounded-t-2xl rounded-b-none overflow-hidden',
+      kBottomSheetSlotPanel: sheet != null
+          ? '$sheet w-full overflow-hidden'
+          : '${theme.containerClassName} w-full rounded-t-2xl rounded-b-none overflow-hidden',
       kBottomSheetSlotHeader: theme.headerClassName,
       kBottomSheetSlotTitle: theme.titleClassName,
       kBottomSheetSlotDescription: theme.descriptionClassName,

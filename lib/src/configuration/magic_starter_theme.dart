@@ -262,8 +262,35 @@ enum MagicStarterModalPresentation {
 class MagicStarterModalTheme {
   /// Container/dialog background and border-radius className.
   ///
+  /// Shared by the dialog and the bottom sheet until
+  /// [dialogContainerClassName] or [sheetContainerClassName] sets one apart.
   /// Defaults to `'bg-white dark:bg-gray-800 rounded-2xl'`.
   final String containerClassName;
+
+  /// The bottom sheet's box in place of [containerClassName]: background,
+  /// corners, border and shadow.
+  ///
+  /// The panel adds only `w-full overflow-hidden`, so name the top corners here
+  /// (`rounded-t-3xl`). A `shadow-*` needs a border and a rounded corner beside
+  /// it (`border border-transparent` at the least): without either, Wind clips
+  /// an `overflow-hidden` box from the outside, which cuts the shadow off.
+  ///
+  /// Null, the default, draws [containerClassName] with
+  /// `rounded-t-2xl rounded-b-none`.
+  final String? sheetContainerClassName;
+
+  /// The dialog's box in place of [containerClassName]: background, corners,
+  /// border and shadow.
+  ///
+  /// The dialog adds only `w-full overflow-hidden`; a `shadow-*` needs a border
+  /// and a rounded corner beside it, as on [sheetContainerClassName]. Null, the
+  /// default, draws [containerClassName].
+  final String? dialogContainerClassName;
+
+  /// The bottom sheet's drag handle: size, colour, corners and margins.
+  ///
+  /// Defaults to `'w-9 h-1 bg-surface-container-high rounded-full mt-3 mb-1'`.
+  final String handleClassName;
 
   /// Header section className (wraps title + description).
   ///
@@ -358,6 +385,10 @@ class MagicStarterModalTheme {
 
   const MagicStarterModalTheme({
     this.containerClassName = 'bg-white dark:bg-gray-800 rounded-2xl',
+    this.sheetContainerClassName,
+    this.dialogContainerClassName,
+    this.handleClassName =
+        'w-9 h-1 bg-surface-container-high rounded-full mt-3 mb-1',
     this.headerClassName = 'px-6 pt-6 pb-4',
     this.bodyClassName = 'px-6 pb-4',
     this.headlessBodyClassName = 'pt-6',
@@ -390,6 +421,9 @@ class MagicStarterModalTheme {
   /// ```
   MagicStarterModalTheme copyWith({
     String? containerClassName,
+    String? sheetContainerClassName,
+    String? dialogContainerClassName,
+    String? handleClassName,
     String? headerClassName,
     String? bodyClassName,
     String? headlessBodyClassName,
@@ -408,6 +442,11 @@ class MagicStarterModalTheme {
   }) {
     return MagicStarterModalTheme(
       containerClassName: containerClassName ?? this.containerClassName,
+      sheetContainerClassName:
+          sheetContainerClassName ?? this.sheetContainerClassName,
+      dialogContainerClassName:
+          dialogContainerClassName ?? this.dialogContainerClassName,
+      handleClassName: handleClassName ?? this.handleClassName,
       headerClassName: headerClassName ?? this.headerClassName,
       bodyClassName: bodyClassName ?? this.bodyClassName,
       headlessBodyClassName:

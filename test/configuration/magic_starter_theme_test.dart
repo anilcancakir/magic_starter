@@ -1215,6 +1215,21 @@ void main() {
         (t) => t.copyWith(containerClassName: 'changed'),
       ),
       field<MagicStarterModalTheme>(
+        'sheetContainerClassName',
+        (t) => t.sheetContainerClassName,
+        (t) => t.copyWith(sheetContainerClassName: 'changed'),
+      ),
+      field<MagicStarterModalTheme>(
+        'dialogContainerClassName',
+        (t) => t.dialogContainerClassName,
+        (t) => t.copyWith(dialogContainerClassName: 'changed'),
+      ),
+      field<MagicStarterModalTheme>(
+        'handleClassName',
+        (t) => t.handleClassName,
+        (t) => t.copyWith(handleClassName: 'changed'),
+      ),
+      field<MagicStarterModalTheme>(
         'headerClassName',
         (t) => t.headerClassName,
         (t) => t.copyWith(headerClassName: 'changed'),
@@ -1293,6 +1308,9 @@ void main() {
 
     const distinctModal = MagicStarterModalTheme(
       containerClassName: 'modal-container',
+      sheetContainerClassName: 'modal-sheet-container',
+      dialogContainerClassName: 'modal-dialog-container',
+      handleClassName: 'modal-handle',
       headerClassName: 'modal-header',
       bodyClassName: 'modal-body',
       headlessBodyClassName: 'modal-headless',

@@ -264,6 +264,35 @@ void main() {
       );
     });
 
+    test('keeps the sheet, dialog and handle strings a host set before it', () {
+      MagicStarter.useModalTheme(
+        const MagicStarterModalTheme(
+          sheetContainerClassName: 'sheet',
+          dialogContainerClassName: 'dialog',
+          handleClassName: 'handle',
+        ),
+      );
+
+      MagicStarter.useWindTheme(windTheme);
+      final themed = MagicStarter.modalTheme;
+
+      expect(themed.sheetContainerClassName, 'sheet');
+      expect(themed.dialogContainerClassName, 'dialog');
+      expect(themed.handleClassName, 'handle');
+    });
+
+    test('leaves the sheet and the dialog on the derived container', () {
+      MagicStarter.useWindTheme(windTheme);
+      final themed = MagicStarter.modalTheme;
+
+      expect(themed.sheetContainerClassName, isNull);
+      expect(themed.dialogContainerClassName, isNull);
+      expect(
+        themed.handleClassName,
+        const MagicStarterModalTheme().handleClassName,
+      );
+    });
+
     test('derives every dropdown role from the semantic palette', () {
       MagicStarter.useWindTheme(windTheme);
 

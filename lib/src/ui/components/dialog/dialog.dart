@@ -138,7 +138,8 @@ class MSDialog extends StatelessWidget {
           maxHeight: safeHeight * 0.85,
         ),
         child: WDiv(
-          className: '${theme.containerClassName} w-full overflow-hidden',
+          className:
+              '${theme.dialogContainerClassName ?? theme.containerClassName} w-full overflow-hidden',
           child: ModalSections(
             scrollable: scrollable,
             // 4. Header section: title + description.
