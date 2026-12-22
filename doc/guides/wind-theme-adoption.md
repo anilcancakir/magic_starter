@@ -96,7 +96,7 @@ The role tokens match the `MagicStarterTokens.defaultAliases` contract. Generate
 | `bg-destructive-container` | Tinted danger surface (error banners) |
 | `text-destructive` | Inline error text (falls back to red when undefined) |
 | `bg-warning` | Warning action surface |
-| `ring-primary` / `ring-destructive` | Focus ring of every starter control that draws one and whose own ring string the host has not set (when undefined, a `ringColor` of your own on the `WindThemeData`, else the colour of `bg-primary` / `bg-destructive`; the second is a destructive button, or an `MSInput` or `MSTextarea` in error) |
+| `ring-primary` / `ring-destructive` | Focus ring of every starter control that draws one and whose own ring string the host has not set, except the action of a toned `MSToast`, whose ring takes its label colour (when undefined, a `ringColor` of your own on the `WindThemeData`, else the colour of `bg-primary` / `bg-destructive`; the second is a destructive button, or an `MSInput` or `MSTextarea` in error) |
 | `border-primary` / `border-destructive` | Border of a checked checkbox, a hovered radio and a chosen or focused feedback score / of an `MSInput` or `MSTextarea` in error (when undefined, the colour of `bg-primary` / `bg-destructive`) |
 | `text-on-success` / `text-on-warning` | Text and icons on `bg-success` / `bg-warning` (when undefined, `MSToast` picks white or near-black by measured contrast against the fill) |
 
