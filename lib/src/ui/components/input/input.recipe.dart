@@ -1,6 +1,7 @@
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_theme.dart';
+import '../../theme/magic_starter_tokens.dart';
 
 /// The state axis key for the input recipe.
 const String kInputStateAxis = 'state';
@@ -41,7 +42,14 @@ enum InputState {
 /// paints its border inside the padding (so a border adds no height) and, with
 /// the padding and a fixed line height, centres the text in the box without
 /// being told to.
-WindRecipe buildInputRecipe(MagicStarterFieldTheme theme) {
+///
+/// [ringClassName] is the focus ring colour of the state being built, which
+/// takes a context to resolve ([MagicStarterTokens.focusRing]). Without it each
+/// state names the shipped pair of its own colour.
+WindRecipe buildInputRecipe(
+  MagicStarterFieldTheme theme, {
+  String? ringClassName,
+}) {
   return WindRecipe(
     base:
         'rounded-lg border px-3 text-fg ${theme.inputSizeClassName} '
@@ -51,10 +59,11 @@ WindRecipe buildInputRecipe(MagicStarterFieldTheme theme) {
       kInputStateAxis: {
         'normal':
             'bg-surface-container-high border-color-border '
-            'focus:border-color-border focus:ring-bg-primary',
+            'focus:border-color-border '
+            '${ringClassName ?? MagicStarterTokens.primaryFocusRing}',
         'error':
             'bg-surface-container-high border-bg-destructive '
-            'focus:ring-bg-destructive',
+            '${ringClassName ?? MagicStarterTokens.destructiveFocusRing}',
       },
     },
     defaultVariants: {kInputStateAxis: 'normal'},

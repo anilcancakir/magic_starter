@@ -115,6 +115,7 @@ void main() {
     WidgetTester tester,
     Widget part, {
     Size size = const Size(400, 700),
+    WindThemeData? theme,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -123,7 +124,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) =>
-            WindTheme(data: WindThemeData(), child: child!),
+            WindTheme(data: theme ?? WindThemeData(), child: child!),
         home: Scaffold(body: part),
       ),
     );
@@ -137,6 +138,39 @@ void main() {
   }
 
   group('the thread body', () {
+    testWidgets('rings the focused reply field in the primary fill', (
+      tester,
+    ) async {
+      await mountPart(
+        tester,
+        MagicStarterSupportThreadBody(conversation: _conversation()),
+        theme: WindThemeData(
+          brightness: Brightness.light,
+          syncWithSystem: false,
+          aliases: {'bg-primary': 'bg-[#C2381B]'},
+        ),
+      );
+      await tester.showKeyboard(find.byType(EditableText));
+      await tester.pumpAndSettle();
+
+      final BoxDecoration outline =
+          tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: find.byType(WInput),
+                      matching: find.byWidgetPredicate(
+                        (Widget widget) =>
+                            widget is DecoratedBox &&
+                            widget.position == DecorationPosition.foreground,
+                      ),
+                    ),
+                  )
+                  .decoration
+              as BoxDecoration;
+
+      expect(outline.border?.top.color, const Color(0xFFC2381B));
+    });
+
     testWidgets(
       'draws the given conversation and replies on its own surface without '
       'reading a thread',

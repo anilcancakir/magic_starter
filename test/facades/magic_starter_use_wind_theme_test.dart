@@ -823,6 +823,7 @@ void main() {
           intentSizeClassNames: {
             ButtonIntent.ghost: {ButtonSize.md: 'px-4 py-3 min-h-11'},
           },
+          focusRingClassName: 'focus:ring-2 focus:ring-primary',
         );
         const field = MagicStarterFieldTheme(inputSizeClassName: 'py-[11px]');
         MagicStarter.useButtonTheme(button);
@@ -830,6 +831,10 @@ void main() {
         MagicStarter.useWindTheme(windTheme);
 
         expect(MagicStarter.buttonTheme.shapeClassName, 'rounded-full');
+        expect(
+          MagicStarter.buttonTheme.focusRingClassName,
+          'focus:ring-2 focus:ring-primary',
+        );
         expect(
           MagicStarter.buttonTheme.ghostClassName,
           'bg-glass text-fg border border-color-glass-border',

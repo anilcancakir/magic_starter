@@ -2106,6 +2106,19 @@ class MagicStarterButtonTheme {
   /// Defaults to an empty map: every intent takes its size as it is.
   final Map<ButtonIntent, Map<ButtonSize, String>> intentSizeClassNames;
 
+  /// The focus ring of every intent: width, offset and colour.
+  ///
+  /// Each token carries the `focus:` prefix, and a colour needs a width beside
+  /// it (`'focus:ring-2 focus:ring-primary'`). It replaces the whole ring, so an
+  /// offset it does not name is gone; `''` draws no ring. A ring class in
+  /// [ghostClassName], in a size class or in a caller `className` comes later
+  /// and still wins.
+  ///
+  /// Defaults to `null`: a 2 px ring, 1 px off the button, in the colour of
+  /// `bg-primary`, or of `bg-destructive` on a destructive button (a
+  /// `ring-primary` or `ring-destructive` alias overrides it).
+  final String? focusRingClassName;
+
   const MagicStarterButtonTheme({
     this.shapeClassName = 'rounded-lg',
     this.smClassName = 'px-3 py-1.5 text-sm',
@@ -2115,6 +2128,7 @@ class MagicStarterButtonTheme {
     this.ghostClassName =
         'bg-transparent text-fg hover:bg-surface-container-high',
     this.intentSizeClassNames = const {},
+    this.focusRingClassName,
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2129,6 +2143,7 @@ class MagicStarterButtonTheme {
     String? secondaryBorderClassName,
     String? ghostClassName,
     Map<ButtonIntent, Map<ButtonSize, String>>? intentSizeClassNames,
+    String? focusRingClassName,
   }) {
     return MagicStarterButtonTheme(
       shapeClassName: shapeClassName ?? this.shapeClassName,
@@ -2139,6 +2154,7 @@ class MagicStarterButtonTheme {
           secondaryBorderClassName ?? this.secondaryBorderClassName,
       ghostClassName: ghostClassName ?? this.ghostClassName,
       intentSizeClassNames: intentSizeClassNames ?? this.intentSizeClassNames,
+      focusRingClassName: focusRingClassName ?? this.focusRingClassName,
     );
   }
 }

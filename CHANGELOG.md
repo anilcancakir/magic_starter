@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MagicStarterButtonTheme.focusRingClassName` sets the focus ring of every button.** It replaces the width, offset and colour on every intent; `null` (the default) keeps the shipped ring and `''` draws none. `lib/src/configuration/magic_starter_theme.dart` (#369)
+
+### Fixed
+
+- **Buttons, fields, checkboxes and switches ring in the theme's colours when focused.** The recipes named ring classes Wind cannot read (`focus:ring-bg-primary`) and the secondary and ghost buttons named none, so the ring was Wind's default blue. The new `MagicStarterTokens.focusRing` answers the host's `ring-primary` or `ring-destructive` alias, else the colour of `bg-primary` or `bg-destructive`; a destructive button and a field in error take the second. The support reply field and the handle of an expandable sheet follow it too. A ring class in a size class or a `className` still wins. `lib/src/ui/theme/magic_starter_tokens.dart` (#369)
+
 ## [1.13.0] - 2026-12-22
 
 ### Added

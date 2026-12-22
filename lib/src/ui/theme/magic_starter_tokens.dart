@@ -186,6 +186,47 @@ final class MagicStarterTokens {
         : 'text-gray-950';
   }
 
+  /// The focus ring colour of a control with no theme to measure: a recipe
+  /// called without a build context, or a theme that gives the fill no colour.
+  static const String primaryFocusRing =
+      'focus:ring-primary-500 dark:focus:ring-primary-400';
+
+  /// [primaryFocusRing] for a destructive control or a field in error.
+  static const String destructiveFocusRing =
+      'focus:ring-red-500 dark:focus:ring-red-400';
+
+  /// The `focus:` ring colour class of a control in the role of [fill]
+  /// (`bg-primary`, `bg-destructive`). Colour only: pair it with a width
+  /// (`focus:ring-2`).
+  ///
+  /// Wind reads a ring colour from a palette name, a hex or an alias of its own,
+  /// never from a `bg-*` alias, and paints its default blue for a class it cannot
+  /// read. So the answer is, in order: the host's `ring-<role>` alias
+  /// (`ring-primary`) when the theme has one; the colour [fill] paints in the
+  /// current brightness, as a hex and without its alpha; [primaryFocusRing] or
+  /// [destructiveFocusRing] when the theme gives the fill no colour. The hex holds
+  /// for one brightness at a time: the context depends on the theme, so a
+  /// brightness change rebuilds it.
+  static String focusRing(BuildContext context, {required String fill}) {
+    final String ringRole = 'ring-${_backingColorKey(fill)}';
+    final WindThemeData? theme = WindTheme.maybeDataOf(context);
+    if (theme != null && theme.aliases.containsKey(ringRole)) {
+      return 'focus:$ringRole';
+    }
+
+    final Color? colour = WindParser.parse(fill, context).decoration?.color;
+    if (colour != null) {
+      return 'focus:ring-[${hexOf(colour)}]';
+    }
+
+    return fill == 'bg-destructive' ? destructiveFocusRing : primaryFocusRing;
+  }
+
+  /// [colour] as the `#rrggbb` an arbitrary Wind class takes (`ring-[#rrggbb]`),
+  /// its alpha dropped.
+  static String hexOf(Color colour) =>
+      '#${(colour.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
   /// The colour [fill] paints, laid over `bg-surface` when it is translucent, or
   /// null when the theme resolves it (or the surface it needs) to nothing.
   static Color? _opaqueFill(String fill, BuildContext context) {

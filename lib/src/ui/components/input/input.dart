@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
+import '../../theme/magic_starter_tokens.dart';
 import 'input.recipe.dart';
 
 /// A reusable text input component for Magic Starter forms.
@@ -145,10 +146,13 @@ class MSInput extends StatelessWidget {
       value: value,
       onChanged: onChanged,
       type: type,
-      className: buildInputRecipe(MagicStarter.fieldTheme)(
-        variants: {kInputStateAxis: state.name},
-        className: className,
-      ),
+      className: buildInputRecipe(
+        MagicStarter.fieldTheme,
+        ringClassName: MagicStarterTokens.focusRing(
+          context,
+          fill: state == InputState.error ? 'bg-destructive' : 'bg-primary',
+        ),
+      )(variants: {kInputStateAxis: state.name}, className: className),
       placeholder: placeholder,
       enabled: enabled,
       readOnly: readOnly,

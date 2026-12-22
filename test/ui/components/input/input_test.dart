@@ -215,19 +215,20 @@ void main() {
   // Field theme
   // ---------------------------------------------------------------------------
 
-  // The recipe before the size became a theme field, copied verbatim and not
-  // derived from the builder: a refactor that moved a token cannot move this
-  // with it.
+  // The recipe before the size became a theme field, not derived from the
+  // builder: a refactor that moved a token cannot move this with it. Copied
+  // verbatim but for the ring colours, which named classes Wind cannot read.
   const legacyBase =
       'rounded-lg border px-3 py-3 lg:py-2.5 text-fg text-sm leading-5 '
       'focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed';
   const legacyState = {
     'normal':
         'bg-surface-container-high border-color-border '
-        'focus:border-color-border focus:ring-bg-primary',
+        'focus:border-color-border '
+        'focus:ring-primary-500 dark:focus:ring-primary-400',
     'error':
         'bg-surface-container-high border-bg-destructive '
-        'focus:ring-bg-destructive',
+        'focus:ring-red-500 dark:focus:ring-red-400',
   };
 
   // The previous recipe with `text-fg` moved ahead of the size, so the size is

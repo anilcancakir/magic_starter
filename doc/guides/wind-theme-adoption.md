@@ -96,6 +96,7 @@ The role tokens match the `MagicStarterTokens.defaultAliases` contract. Generate
 | `bg-destructive-container` | Tinted danger surface (error banners) |
 | `text-destructive` | Inline error text (falls back to red when undefined) |
 | `bg-warning` | Warning action surface |
+| `ring-primary` / `ring-destructive` | Focus ring of a button, field, checkbox or switch (when undefined, the colour of `bg-primary` / `bg-destructive`) |
 | `text-on-success` / `text-on-warning` | Text and icons on `bg-success` / `bg-warning` (when undefined, `MSToast` picks white or near-black by measured contrast against the fill) |
 
 A host that defines `text-destructive` (as an alias, or through a `destructive` colour) re-skins the outlined danger buttons, the destructive `MSSettingsRow` title and the inline error text; without it they fall back to the red pair. `MagicStarterTokens.role(theme, token)` is the lookup they share.
@@ -228,8 +229,8 @@ Nothing is derived. `MSButton`'s recipe already writes the semantic aliases
 map re-skins every button, and `MagicStarterButtonTheme` carries only what an
 alias cannot: the corner radius, the padding, minimum height and label type of
 each size, the secondary border, the whole ghost intent, for a design whose
-low-emphasis button is a tinted surface rather than bare text, and the classes of
-one intent at one size. `useWindTheme()`
+low-emphasis button is a tinted surface rather than bare text, the classes of
+one intent at one size, and the focus ring. `useWindTheme()`
 keeps a button theme you
 set on either side of it; `useTheme()` resets it to its defaults, so set it
 after that.
@@ -243,6 +244,7 @@ after that.
 | `secondaryBorderClassName` | `border border-color-border` |
 | `ghostClassName` | `bg-transparent text-fg hover:bg-surface-container-high` |
 | `intentSizeClassNames` | `{}` |
+| `focusRingClassName` | `null`: `focus:ring-2 focus:ring-offset-1` in the colour of `bg-primary`, or of `bg-destructive` on a destructive button. A string replaces the ring of every intent, width and offset included; `''` draws none |
 
 One 44 px capsule for every intent and size:
 

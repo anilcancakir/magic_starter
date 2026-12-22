@@ -113,7 +113,7 @@ Map<String, String> toastActionRecipe({String? onRole, Color? onColour}) {
   final bool toned = onRole != null;
   final String? hex = onColour == null
       ? null
-      : '#${(onColour.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+      : MagicStarterTokens.hexOf(onColour);
 
   final recipe = WindSlotRecipe(
     slots: const {

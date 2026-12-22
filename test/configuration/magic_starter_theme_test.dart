@@ -2223,6 +2223,11 @@ void main() {
             (t) => t.intentSizeClassNames,
             (t) => t.copyWith(intentSizeClassNames: _changedIntentSizes),
           ),
+          field(
+            'focusRingClassName',
+            (t) => t.focusRingClassName,
+            (t) => t.copyWith(focusRingClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterButtonTheme(
           shapeClassName: 'button-shape',
@@ -2234,6 +2239,7 @@ void main() {
           intentSizeClassNames: {
             ButtonIntent.ghost: {ButtonSize.md: 'button-ghost-md'},
           },
+          focusRingClassName: 'button-ring',
         ),
         defaults: const MagicStarterButtonTheme(),
         copy: (t) => t.copyWith(),

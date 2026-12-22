@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
+import '../../theme/magic_starter_tokens.dart';
 import 'button.recipe.dart';
 
 /// A reusable button component for Magic Starter views.
@@ -35,6 +36,13 @@ import 'button.recipe.dart';
 /// auth and form screens pass strings without a shape, padding or label size, so
 /// they follow the theme. See [MagicStarterButtonTheme] for a host's own strings
 /// and for the dialogs, which do not use this widget.
+///
+/// ### Focus ring
+///
+/// Keyboard focus rings the button in the colour of `bg-primary`, or of
+/// `bg-destructive` for [ButtonIntent.destructive], as
+/// [MagicStarterTokens.focusRing] resolves it. A host replaces the whole ring with
+/// [MagicStarterButtonTheme.focusRingClassName].
 ///
 /// ### Tap target
 ///
@@ -144,26 +152,38 @@ class MSButton extends StatelessWidget {
       onTap: onPressed,
       isLoading: isLoading,
       disabled: disabled,
-      className: buildButtonRecipe(MagicStarter.buttonTheme)(
-        variants: {kButtonIntentAxis: intent.name, kButtonSizeAxis: size.name},
-        // `justify-center` ONLY when stretched, which is the one case the
-        // recipe's base deliberately cannot cover. Its comment explains why the
-        // base omits it: in Wind that token maps to the Container's alignment
-        // and forces the button to fill its constraints, which would make every
-        // default button full-width. A shrink-wrapped button needs no centering
-        // because the padding box already centres its single child.
-        //
-        // A STRETCHED one does. `SizedBox(width: infinity)` widens the box and
-        // leaves the label where it started, so every full-width button in this
-        // package rendered its text hard against the left edge: "Upgrade" and
-        // "Contact sales" sat in the corner of a centred card while a
-        // hand-built marker beside them was centred, and the row read as
-        // broken. Here the expansion is exactly what is wanted, so the token
-        // composes with the intent instead of fighting it.
-        className: fullWidth
-            ? 'justify-center ${className ?? ''}'.trim()
-            : className,
-      ),
+      className:
+          buildButtonRecipe(
+            MagicStarter.buttonTheme,
+            ringClassName: MagicStarterTokens.focusRing(
+              context,
+              fill: intent == ButtonIntent.destructive
+                  ? 'bg-destructive'
+                  : 'bg-primary',
+            ),
+          )(
+            variants: {
+              kButtonIntentAxis: intent.name,
+              kButtonSizeAxis: size.name,
+            },
+            // `justify-center` ONLY when stretched, which is the one case the
+            // recipe's base deliberately cannot cover. Its comment explains why the
+            // base omits it: in Wind that token maps to the Container's alignment
+            // and forces the button to fill its constraints, which would make every
+            // default button full-width. A shrink-wrapped button needs no centering
+            // because the padding box already centres its single child.
+            //
+            // A STRETCHED one does. `SizedBox(width: infinity)` widens the box and
+            // leaves the label where it started, so every full-width button in this
+            // package rendered its text hard against the left edge: "Upgrade" and
+            // "Contact sales" sat in the corner of a centred card while a
+            // hand-built marker beside them was centred, and the row read as
+            // broken. Here the expansion is exactly what is wanted, so the token
+            // composes with the intent instead of fighting it.
+            className: fullWidth
+                ? 'justify-center ${className ?? ''}'.trim()
+                : className,
+          ),
       semanticLabel: semanticLabel,
       focusNode: focusNode,
       autofocus: autofocus,
