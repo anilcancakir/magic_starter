@@ -13,6 +13,7 @@ import '../../../http/controllers/magic_starter_support_controller.dart';
 import '../../../models/magic_starter_campaign.dart';
 import '../../../models/magic_starter_plan.dart';
 import '../../../support/plan_upgrade.dart';
+import '../../../support/reduce_motion.dart';
 import '../../components/badge/index.dart';
 import '../../components/button/index.dart';
 import '../../components/card/index.dart';
@@ -3137,7 +3138,7 @@ class _TrialGlowState extends State<_TrialGlow>
     super.didChangeDependencies();
 
     // Reduced motion can be switched on while the pulse runs.
-    if (MediaQuery.disableAnimationsOf(context) && _pulse.isAnimating) {
+    if (magicStarterReducesMotion(context) && _pulse.isAnimating) {
       _pulse
         ..stop()
         ..value = 0;
@@ -3159,7 +3160,7 @@ class _TrialGlowState extends State<_TrialGlow>
     if (_started || !widget.enabled) return;
     _started = true;
 
-    if (MediaQuery.disableAnimationsOf(context)) return;
+    if (magicStarterReducesMotion(context)) return;
 
     unawaited(_pulse.repeat(reverse: true, count: _runs));
   }

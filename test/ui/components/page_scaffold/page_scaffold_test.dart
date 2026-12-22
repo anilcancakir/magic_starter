@@ -897,6 +897,36 @@ void main() {
       expect(find.text('Stock'), findsOneWidget);
     });
 
+    testWidgets('iOS Reduce Motion, switched on while the page is open, swaps '
+        'the bar in without a fade', (tester) async {
+      await tester.pumpWidget(
+        page(
+          const MSPageScaffold(
+            title: 'Stock',
+            largeTitle: true,
+            children: tallBody,
+          ),
+        ),
+      );
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -400),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final FadeTransition fade = tester.widget<FadeTransition>(
+        find.ancestor(of: bar(), matching: find.byType(FadeTransition)).first,
+      );
+      expect(fade.opacity.value, 1.0);
+    });
+
     testWidgets('Reduce Motion swaps the bar in without a fade', (
       tester,
     ) async {

@@ -6132,6 +6132,25 @@ void main() {
       expect(glowShadows(tester).single.blurRadius, resting);
     });
 
+    testWidgets('iOS Reduce Motion drops the pulse too', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await mount(
+        tester,
+        _FreeTierTrialWebBillingService(trialDaysByKey: businessTrials),
+        isOwner: true,
+      );
+
+      expect(trialGlow(), findsOneWidget);
+      final double resting = glowShadows(tester).single.blurRadius;
+
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(glowShadows(tester).single.blurRadius, resting);
+    });
+
     testWidgets('only the filled trial button glows', (tester) async {
       // Both paid tiers offer a trial: `pro` is the first, so it takes the
       // fill, and a glow on `business` too would point at two offers at once.

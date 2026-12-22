@@ -13,6 +13,7 @@ The `MS`-prefixed Wind components the starter's screens are built from, and the 
   - [Display and Feedback](#display-and-feedback)
   - [Selection and Navigation](#selection-and-navigation)
   - [Overlay](#overlay)
+    - [Expandable sheet](#expandable-sheet)
   - [Composition and App Chrome](#composition-and-app-chrome)
 - [Import Collisions](#import-collisions)
 - [design.md.stub](#designmdstub)
@@ -187,6 +188,31 @@ The `.recipe.dart` file holds the recipe: a top-level `WindRecipe` or slot recip
 |-----------|-------|
 | `MSDialog` | Modal dialog shell; reads `MagicStarterModalTheme` tokens. `scrollable: false` hands a body that scrolls itself the bounded height, as on `MSBottomSheet`. With the modal theme's `presentation: MagicStarterModalPresentation.sheet`, `MSDialog.show` opens the same content as a bottom sheet, and the widget draws the sheet panel inside a bottom sheet route |
 | `MSBottomSheet` | Slide-up sheet; reads `MagicStarterModalTheme` tokens. `MSBottomSheet.show(..., dialogBreakpoint: 'lg')` presents an `MSDialog` from that Wind breakpoint up, with the same title, description, body, footer and `scrollable`, so one call serves a phone and a desktop; the width is read when the call is made. Null (the default) always presents a sheet, and so does the `sheet` presentation, which ignores the breakpoint; the `adaptive` presentation ignores it too and swaps at `MagicStarterModalTheme.dialogBreakpoint` for every call. Built in a dialog route (an overlay route under `adaptive`), the widget draws the dialog shell. `canDismiss` (a `ValueListenable<bool>`, read at the gesture) holds a sheet with unsaved input open: while false a drag down is off (the handle stays drawn), and a scrim tap or its semantics dismiss, Back and Escape leave it open and call `onDismissBlocked(sheetContext)`, where the app asks the person and, on a confirmed discard, closes it with `Navigator.of(sheetContext).pop()` (a `pop` skips the guard; the opener's context would pop the wrong navigator, since the sheet sits on the root one); the dialog from `dialogBreakpoint` is held the same way |
+
+<a name="expandable-sheet"></a>
+#### Expandable sheet
+
+`MSBottomSheet.show(..., expandable: true)` opens the sheet at half of the usable height, whatever its content's height, and lets a drag take it to all of it. The usable height is the screen less the top safe area, less the larger of the keyboard and the bottom safe area. The default is `false`: a sheet as tall as its content, up to 85% of the room.
+
+```dart
+await MSBottomSheet.show<void>(
+  context,
+  title: 'Filters',
+  expandable: true,
+  body: const FilterList(),
+  footerBuilder: (sheetContext) => MSButton(
+    onPressed: () => Navigator.of(sheetContext).pop(),
+    child: const Text('Apply'),
+  ),
+);
+```
+
+- **Two resting heights.** A release settles on the nearer one and a fling goes the way it was thrown. A drag down from full stops at half; from half it closes the sheet. While `canDismiss` is false a drag still moves the sheet between the two and never closes it.
+- **One gesture with the body.** The handle, the header and the body all drag. With `scrollable: true`, dragging the body up grows the sheet before it scrolls, and pulling down at its top shrinks the sheet. With `scrollable: false` the body keeps its own drags and is laid out in the sheet's current height, so it has to fit in half of a small phone's screen.
+- **Footer and keyboard.** The footer stays visible at both heights. When the keyboard opens for a field inside the sheet, the sheet grows to full and scrolls the field into view; it stays at full when the keyboard closes, and a drag can still bring it back to half.
+- **Without dragging.** The handle is a button that toggles the two heights, by a tap, a screen reader or the keyboard, and reports whether the sheet is expanded. Its name is the `magic_starter.sheet.handle` key, with the English "Sheet handle" where the app's catalogue lacks it.
+- **Reduced motion.** The sheet moves to its height at once when the platform asks for less motion (Reduce Motion on iOS, Remove animations on Android).
+- **As a dialog.** `expandable` has no effect on a call that `dialogBreakpoint` or the modal theme presents as a dialog.
 
 <a name="composition-and-app-chrome"></a>
 ### Composition and App Chrome
