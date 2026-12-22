@@ -126,11 +126,11 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
 
     final user = Auth.user();
     final channel = user?.get<String>('identity_code_channel');
-    if (channel == null) return null;
+    if (channel != 'email' && channel != 'phone') return null;
 
-    final address = user?.get<String>(channel);
+    final address = user?.get<String>(channel!) ?? '';
 
-    return address == null ? null : MapEntry(channel, address);
+    return address.isEmpty ? null : MapEntry(channel!, address);
   }
 
   /// The linked providers the user can re-authenticate with here: active
@@ -190,10 +190,18 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
     }, fallback: 'magic_starter.otp.verify_error');
     if (response == null || !mounted) return;
 
-    final data = response['data'] as Map<String, dynamic>;
-    final accepted = await _conclude({
-      _tokenProof: data[_tokenProof] as String,
-    });
+    // A captive portal answers 200 with a page of its own.
+    final data = response['data'];
+    final token = data is Map ? data[_tokenProof] : null;
+    if (token is! String) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = trans('magic_starter.otp.verify_error');
+      });
+      return;
+    }
+
+    final accepted = await _conclude({_tokenProof: token});
     if (accepted || !mounted) return;
 
     // The refused token spent the code, so the next attempt needs a new one.

@@ -106,6 +106,7 @@ MagicStarterAuthUser _user({
     'has_password': false,
     'two_factor_enabled': twoFactor,
     'social_accounts': accounts,
+    'name': 'Ada',
     'email': 'a@example.com',
     'phone': '+905301234567',
     'identity_code_channel': codeChannel,
@@ -584,6 +585,44 @@ void main() {
         expect(find.text('refused by the server'), findsOneWidget);
         expect(find.byType(WFormInput), findsNothing);
         expect(sendButton, findsOneWidget);
+      });
+
+      for (final (String name, Object? body) in <(String, Object?)>[
+        ('a page instead of JSON', '<html></html>'),
+        ('no token', {'data': <String, dynamic>{}}),
+      ]) {
+        testWidgets('a success with $name shows an error and leaves Cancel '
+            'working', (tester) async {
+          signInAs(_user(codeChannel: 'email'));
+          fakeBackend(verify: Http.response(body));
+
+          await open(tester);
+          await tester.tap(sendButton);
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(EditableText), '123456');
+          await tester.tap(confirm);
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text('Failed to verify code. Please try again.'),
+            findsOneWidget,
+          );
+
+          await tester.tap(find.text('common.cancel'));
+          await tester.pumpAndSettle();
+          expect(closed, isTrue);
+          expect(result, isNull);
+        });
+      }
+
+      testWidgets('is not offered for a channel this version does not know', (
+        tester,
+      ) async {
+        signInAs(_user(codeChannel: 'name'));
+
+        await open(tester);
+
+        expect(sendButton, findsNothing);
       });
 
       testWidgets('the field stays while the action runs', (tester) async {
