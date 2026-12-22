@@ -17,11 +17,14 @@ class MSDropdownMenuItem {
 
   /// Optional leading icon or widget rendered before the label.
   ///
-  /// The panel measures its rows, so a leading built on a [LayoutBuilder]
-  /// needs a fixed size around it.
+  /// A panel without a `w-*` or `max-w-*` class measures its rows, and a
+  /// [LayoutBuilder] cannot be measured: a leading built on one, or on a Wind
+  /// `grid`, needs a fixed width and height around it.
   final Widget? leading;
 
   /// Optional caller className appended after the item recipe output.
+  ///
+  /// A percentage padding (`p-[5%]`) needs a panel with a `w-*` class.
   final String? className;
 
   /// Creates a [MSDropdownMenuItem].
@@ -66,6 +69,9 @@ class MSDropdownMenu extends StatelessWidget {
   final List<MSDropdownMenuItem> items;
 
   /// Optional caller className appended after the panel recipe output.
+  ///
+  /// Set a width with `w-*`: Wind drops `min-w-*` on a box that clips its
+  /// overflow, as the panel does.
   final String? className;
 
   /// Popover alignment relative to the trigger.

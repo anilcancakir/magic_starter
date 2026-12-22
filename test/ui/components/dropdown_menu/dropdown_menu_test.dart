@@ -316,7 +316,7 @@ void main() {
       }
     });
 
-    testWidgets('an unpinned panel stays inside a phone-wide window', (
+    testWidgets('an unpinned panel is never wider than the window', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(320, 640);
