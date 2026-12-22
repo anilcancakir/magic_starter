@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-23
+
 ### Fixed
 
 - **A custom `auth.login` view no longer words a provider's refusal as a wrong password.** `doSocialSignIn` ends in the same error state as `doLogin` but left `lastLoginFailure` and `lastLoginRetryAfter` as the last password attempt set them. It now clears both before its first notification, and again, with the field errors, when a flow that a `doLogin` overtook ends in an error or a session; a cancelled flow keeps that newer failure, and a tap dropped while another submission is in flight changes nothing. `lib/src/http/controllers/magic_starter_auth_controller.dart` (#376)
