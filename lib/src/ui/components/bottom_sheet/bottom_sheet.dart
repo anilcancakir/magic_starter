@@ -8,6 +8,7 @@ import '../../theme/magic_starter_breakpoints.dart';
 import '../dialog/dialog.dart';
 import '../dialog/modal_presenter.dart';
 import 'bottom_sheet_panel.dart';
+import 'expandable_sheet.dart';
 
 /// A reusable bottom-sheet component with Wind UI chrome driven by
 /// `MagicStarter.manager.modalTheme` tokens.
@@ -65,6 +66,14 @@ class MSBottomSheet extends StatelessWidget {
   /// [BuildContext].
   final Widget Function(BuildContext sheetContext)? footerBuilder;
 
+  /// Whether [show] presents this sheet at two heights. Private: the frame
+  /// needs the route [show] pushes, so an inline sheet or an overlay route's
+  /// cannot ask for it.
+  final bool _expandable;
+
+  /// The guard an expandable sheet reads for its own drag.
+  final ValueListenable<bool>? _canDismiss;
+
   /// Creates a [MSBottomSheet].
   const MSBottomSheet({
     super.key,
@@ -73,6 +82,17 @@ class MSBottomSheet extends StatelessWidget {
     required this.body,
     this.footerBuilder,
     this.scrollable = true,
+  }) : _expandable = false,
+       _canDismiss = null;
+
+  const MSBottomSheet._presented({
+    required this.title,
+    required this.description,
+    required this.body,
+    required this.footerBuilder,
+    required this.scrollable,
+    required this._expandable,
+    required this._canDismiss,
   });
 
   /// Opens the bottom sheet and resolves when it is dismissed.
@@ -104,6 +124,23 @@ class MSBottomSheet extends StatelessWidget {
   /// [footerBuilder] closes either too. Null [canDismiss] (the default) lets
   /// every gesture close it.
   ///
+  /// [expandable] opens the sheet at half of the usable height (the screen
+  /// less the top safe area, less the larger of the keyboard and the bottom
+  /// safe area) whatever its content's height, and lets a drag up on the
+  /// handle, the header or the body take it to all of it. It rests at those
+  /// two heights only: a release settles on the nearer one and a fling goes
+  /// the way it was thrown. A drag down from full stops at half; from half it
+  /// closes the sheet as on any other, unless [canDismiss] refuses, which
+  /// still lets a drag move it between the two. A [scrollable] body grows the
+  /// sheet before it scrolls and shrinks it when pulled down at its top; a
+  /// body that owns its scrolling keeps its own drags and is laid out in the
+  /// current height, so it has to fit half of a small phone. The handle is a
+  /// button that toggles the heights, named by `magic_starter.sheet.handle`.
+  /// When the keyboard opens for a field in the sheet, the sheet grows to full
+  /// so the field stays in view, and stays there. The snap is immediate under
+  /// the platform's reduced motion setting. A call presented as a dialog
+  /// ignores [expandable].
+  ///
   /// Throws a [StateError] when [dialogBreakpoint] names a breakpoint the Wind
   /// theme does not carry, rather than silently never presenting a dialog.
   static Future<T?> show<T>(
@@ -113,6 +150,7 @@ class MSBottomSheet extends StatelessWidget {
     required Widget body,
     Widget Function(BuildContext sheetContext)? footerBuilder,
     bool scrollable = true,
+    bool expandable = false,
     String? dialogBreakpoint,
     ValueListenable<bool>? canDismiss,
     void Function(BuildContext sheetContext)? onDismissBlocked,
@@ -150,14 +188,17 @@ class MSBottomSheet extends StatelessWidget {
 
     return ModalPresenter.showSheet<T>(
       context,
+      expandable: expandable,
       canDismiss: canDismiss,
       onDismissBlocked: onDismissBlocked,
-      builder: (_) => MSBottomSheet(
+      builder: (_) => MSBottomSheet._presented(
         title: title,
         description: description,
         body: body,
         footerBuilder: footerBuilder,
         scrollable: scrollable,
+        expandable: expandable,
+        canDismiss: canDismiss,
       ),
     );
   }
@@ -189,13 +230,27 @@ class MSBottomSheet extends StatelessWidget {
       );
     }
 
+    const Key footerKey = Key('bottom_sheet_footer');
+
+    if (_expandable) {
+      return ExpandableSheet(
+        title: title,
+        description: description,
+        body: body,
+        footerBuilder: footerBuilder,
+        scrollable: scrollable,
+        footerKey: footerKey,
+        canDismiss: _canDismiss,
+      );
+    }
+
     return MSBottomSheetPanel(
       title: title,
       description: description,
       body: body,
       footerBuilder: footerBuilder,
       scrollable: scrollable,
-      footerKey: const Key('bottom_sheet_footer'),
+      footerKey: footerKey,
     );
   }
 }

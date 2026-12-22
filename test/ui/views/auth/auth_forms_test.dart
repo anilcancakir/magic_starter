@@ -229,15 +229,21 @@ void main() {
       }
     }
 
-    testWidgets('the resend and back links of the code step', (tester) async {
+    testWidgets('the resend link of the code step; Back stays open, so a '
+        'request that hangs can be left', (tester) async {
       final _CodeStepOtp otp = _CodeStepOtp();
       Magic.put<MagicStarterOtpController>(otp);
       await mount(tester, const MagicStarterOtpVerifyView());
 
       await expectClosedWhileLoading(tester, otp, [
         'magic_starter.otp.resend_link',
-        'magic_starter.otp.back_button',
       ]);
+      expect(
+        tester
+            .widget<WAnchor>(anchorOf('magic_starter.otp.back_button'))
+            .isDisabled,
+        isFalse,
+      );
     });
 
     testWidgets('the recovery code toggle', (tester) async {

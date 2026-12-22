@@ -57,6 +57,10 @@ class _MagicStarterOtpVerifyViewState
   /// Whether the viewer switched to the email field while both channels are on.
   bool _useEmail = false;
 
+  /// Moves with [_goBack], so a resend that answers after it leaves the code
+  /// typed for the next recipient alone.
+  int _attempt = 0;
+
   bool get _hasBothChannels =>
       MagicStarterConfig.hasPhoneOtpFeatures() &&
       MagicStarterConfig.hasEmailOtpFeatures();
@@ -329,10 +333,7 @@ class _MagicStarterOtpVerifyViewState
             ),
             const WSpacer(className: 'h-2'),
             WAnchor(
-              onTap: controller.resetToPhoneInput,
-              // The request goes on: its answer would sign in, or show its
-              // error, on the first step.
-              isDisabled: isLoading,
+              onTap: _goBack,
               child: WDiv(
                 className: 'flex flex-row justify-center',
                 child: WDiv(
@@ -388,15 +389,23 @@ class _MagicStarterOtpVerifyViewState
     setState(() => _useEmail = !_useEmail);
   }
 
+  /// Returns to step 1, leaving no code of the recipient that was given up.
+  void _goBack() {
+    _attempt++;
+    _codeForm.set('code', '');
+    controller.resetToPhoneInput();
+  }
+
   /// Sends a new code to the recipient of the last one, from the code step: a
   /// refusal (a resend within the server's cooldown) leaves the code field and
   /// the code that still works in it.
   Future<void> _resendCode() async {
+    final int attempt = _attempt;
     await controller.sendOtp(
       phone: controller.phoneNumber,
       email: controller.email,
     );
-    if (!mounted || controller.isError) return;
+    if (!mounted || attempt != _attempt || controller.isError) return;
     _codeForm.set('code', '');
   }
 }

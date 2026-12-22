@@ -3,6 +3,7 @@ import 'package:magic/magic.dart';
 
 import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
+import 'concerns/revokes_dropped_sessions.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
 
@@ -36,6 +37,13 @@ class MagicStarterOtpController extends MagicController
   static MagicStarterOtpController get instance =>
       Magic.findOrPut(MagicStarterOtpController.new);
 
+  /// Creates the controller. [driver] defaults to the bare driver a dropped
+  /// session is revoked on; a test injects a fake to observe the revoke.
+  MagicStarterOtpController({NetworkDriver Function()? driver})
+    : _driver = driver ?? bareNetworkDriver;
+
+  final NetworkDriver Function() _driver;
+
   /// Submit-guard prevents concurrent requests.
   bool _isSubmitting = false;
 
@@ -48,8 +56,8 @@ class MagicStarterOtpController extends MagicController
   /// The email address supplied in step 1, retained for the step 2 payload.
   String? _email;
 
-  /// Moves whenever the flow is left, so a send that answers after that does
-  /// not put the code step, or its error, in front of somebody else.
+  /// Moves whenever the flow is left ([_leaveFlow]), so a request that answers
+  /// after that does not put its step or its error in front of somebody else.
   int _flowEpoch = 0;
 
   /// Returns the current OTP flow step.
@@ -111,7 +119,7 @@ class MagicStarterOtpController extends MagicController
       if (epoch != _flowEpoch) return;
       setError(trans('errors.unexpected'));
     } finally {
-      _isSubmitting = false;
+      if (epoch == _flowEpoch) _isSubmitting = false;
     }
   }
 
@@ -125,6 +133,9 @@ class MagicStarterOtpController extends MagicController
   /// and the cancelled-deletion toast, or the two-factor challenge for an
   /// account that has it on).
   /// On failure: sets error state; step remains [OtpStep.codeInput].
+  /// An answer after [resetToPhoneInput] or [forgetRecipient] is dropped, and
+  /// a session it carries is revoked: whoever left the step no longer waits
+  /// for it.
   Future<void> verifyOtp({
     String? phone,
     String? email,
@@ -137,6 +148,7 @@ class MagicStarterOtpController extends MagicController
     );
     if (_isSubmitting) return;
     _isSubmitting = true;
+    final int epoch = _flowEpoch;
     setLoading();
     clearErrors();
 
@@ -150,6 +162,17 @@ class MagicStarterOtpController extends MagicController
           'name': ?name,
         },
       );
+      if (epoch != _flowEpoch) {
+        final Object? late = response.data;
+        if (response.successful && late is Map<String, dynamic>) {
+          revokeDroppedSession(
+            late,
+            driver: _driver,
+            owner: 'MagicStarterOtpController',
+          );
+        }
+        return;
+      }
 
       if (!response.successful) {
         handleApiError(
@@ -161,7 +184,12 @@ class MagicStarterOtpController extends MagicController
 
       // 2. Conclude the sign-in through the path every token takes.
       final body = response.data as Map<String, dynamic>?;
-      if (!await completeSignIn(body)) {
+      final bool concluded = await completeSignIn(
+        body,
+        stillWanted: () => epoch == _flowEpoch,
+      );
+      if (epoch != _flowEpoch) return;
+      if (!concluded) {
         setError(trans('magic_starter.otp.verify_error'));
         return;
       }
@@ -172,9 +200,10 @@ class MagicStarterOtpController extends MagicController
       setSuccess(body);
     } catch (e, stackTrace) {
       Log.error('[MagicStarterOtpController.verifyOtp] $e\n$stackTrace');
+      if (epoch != _flowEpoch) return;
       setError(trans('errors.unexpected'));
     } finally {
-      _isSubmitting = false;
+      if (epoch == _flowEpoch) _isSubmitting = false;
     }
   }
 
@@ -182,7 +211,7 @@ class MagicStarterOtpController extends MagicController
   ///
   /// Clears any error state so the recipient step renders cleanly.
   void resetToPhoneInput() {
-    _flowEpoch++;
+    _leaveFlow();
     _step = OtpStep.phoneInput;
     setSuccess(null);
   }
@@ -191,7 +220,7 @@ class MagicStarterOtpController extends MagicController
   /// notifying: the screen calls it as it leaves, so the next person on this
   /// device never sees the address. A send still out is dropped on its answer.
   void forgetRecipient() {
-    _flowEpoch++;
+    _leaveFlow();
     _step = OtpStep.phoneInput;
     _phoneNumber = null;
     _email = null;
@@ -206,6 +235,12 @@ class MagicStarterOtpController extends MagicController
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
+
+  /// Drops the answer of a request still out and lets the next one start.
+  void _leaveFlow() {
+    _flowEpoch++;
+    _isSubmitting = false;
+  }
 
   /// The one recipient field of a verify payload.
   Map<String, String> _recipient({String? phone, String? email}) {
