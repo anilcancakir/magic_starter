@@ -39,7 +39,7 @@ final success = await MagicStarterProfileController.instance.doSetPassword(
 
 It sends `POST /user/password/set` with `password`, `password_confirmation` and the spread `proof`. The backend applies the same rules as a password change (at least 8 characters with letters, numbers and mixed case, confirmed). On success the controller calls `Auth.restore()`, shows the `profile.password_set` toast and sets success state; on a refusal it shows the refusal's own sentence or the `profile.password_set_failed` fallback.
 
-`magic-starter-laravel` registers `POST /user/password/set` only with its `socialLogin` feature on. With it off the route does not exist and the call fails as any other 404.
+`magic-starter-laravel` up to 1.1.3 registers `POST /user/password/set` only with its `socialLogin` feature on; with it off the call fails as any other 404. Later releases always register it.
 
 <a name="refusals"></a>
 ## Refusals
@@ -60,7 +60,7 @@ The mirror case: `PUT /user/password` on a password-less account answers 422 `pa
 |:--------|:----|
 | Calling `doSetPassword` without a `proof` | `proof` is required. Produce it with `confirmIdentity`, or let the page do it through `confirmAndRun`. |
 | Showing the change form to a password-less account | Read `has_password` from `Auth.user()` (absent means `true`); the controller restores the user on `password_not_set` so the page can correct itself. |
-| Switching on the set flow with the backend's social login off | The set route is registered only with the backend's `socialLogin` feature; enable both sides. |
+| Switching on the set flow with the social login of a 1.1.3 or older backend off | That backend registers the set route only with its `socialLogin` feature; enable it or update the backend. |
 | Matching a refusal by its message | Read the `code` (`password_already_set`, `step_up_required`); the sentence is translated. |
 
 <a name="related-documentation"></a>

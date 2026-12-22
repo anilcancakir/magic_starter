@@ -122,70 +122,70 @@ class DashboardView extends StatelessWidget {
                         ),
                     ],
                 ),
-            );
-        }
+            ),
+        );
+    }
 
-        /// Builds a single quick-link card with icon, title, description, and link.
-        Widget _buildLinkCard({
-            required IconData icon,
-            required String title,
-            required String description,
-            required String url,
-        }) {
-            return WDiv(
-                className: '''
-                    flex flex-col p-4 rounded-xl
-                    bg-gray-50 dark:bg-gray-700/30
-                    border border-gray-100 dark:border-gray-700
-                ''',
-                children: [
-                    WDiv(
-                        className: 'flex flex-row items-center gap-3 mb-2',
-                        children: [
-                            WDiv(
-                                className: '''
-                                    p-2 rounded-lg
-                                    bg-primary/10 dark:bg-primary-900/30
-                                ''',
-                                child: WIcon(
-                                    icon,
-                                    className: 'text-lg text-primary dark:text-primary-400',
-                                ),
+    /// Builds a single quick-link card with icon, title, description, and link.
+    Widget _buildLinkCard({
+        required IconData icon,
+        required String title,
+        required String description,
+        required String url,
+    }) {
+        return WDiv(
+            className: '''
+                flex flex-col p-4 rounded-xl
+                bg-gray-50 dark:bg-gray-700/30
+                border border-gray-100 dark:border-gray-700
+            ''',
+            children: [
+                WDiv(
+                    className: 'flex flex-row items-center gap-3 mb-2',
+                    children: [
+                        WDiv(
+                            className: '''
+                                p-2 rounded-lg
+                                bg-primary/10 dark:bg-primary-900/30
+                            ''',
+                            child: WIcon(
+                                icon,
+                                className: 'text-lg text-primary dark:text-primary-400',
                             ),
+                        ),
+                        WText(
+                            title,
+                            className: '''
+                                text-base font-semibold
+                                text-gray-900 dark:text-white
+                            ''',
+                        ),
+                    ],
+                ),
+                WText(
+                    description,
+                    className: 'text-sm text-gray-500 dark:text-gray-400 mb-3',
+                ),
+                WAnchor(
+                    onTap: () => Launch.url(url),
+                    child: WDiv(
+                        className: 'flex flex-row items-center gap-1',
+                        children: [
                             WText(
-                                title,
+                                'Learn more',
                                 className: '''
-                                    text-base font-semibold
-                                    text-gray-900 dark:text-white
+                                    text-sm font-medium
+                                    text-primary dark:text-primary-400
                                 ''',
+                            ),
+                            WIcon(
+                                Icons.arrow_forward_outlined,
+                                className: 'text-sm text-primary dark:text-primary-400',
                             ),
                         ],
                     ),
-                    WText(
-                        description,
-                        className: 'text-sm text-gray-500 dark:text-gray-400 mb-3',
-                    ),
-                    WAnchor(
-                        onTap: () => Launch.url(url),
-                        child: WDiv(
-                            className: 'flex flex-row items-center gap-1',
-                            children: [
-                                WText(
-                                    'Learn more',
-                                    className: '''
-                                        text-sm font-medium
-                                        text-primary dark:text-primary-400
-                                    ''',
-                                ),
-                                WIcon(
-                                    Icons.arrow_forward_outlined,
-                                    className: 'text-sm text-primary dark:text-primary-400',
-                                ),
-                            ],
-                        ),
-                    ),
-                ],
-            ),
+                ),
+            ],
         );
     }
 }

@@ -44,7 +44,7 @@ Build a link with the matching `MagicStarterConfig.*Route()` (`settingsHubRoute(
 
 - `EnsureAuthenticated` (`auth`): a signed-out visitor, or a guest account opening the device approval page while `device_code` is on, goes to `routes.login`, and the link, query included, is recorded with `MagicRouter.setIntendedUrl` (not for the guest-only auth routes themselves). The redirect runs before the page builds.
 - `RedirectIfAuthenticated` (`guest`): a signed-in account goes to `routes.home`; a guest session (`is_guest`) is let through, since the auth pages are where it becomes an account.
-- Both describe the package classes. `starter:install` registers its own `handle`-based copies from `lib/app/middleware/`, which redirect after the build, record no intended URL and do not let a guest through.
+- `starter:install` registers a subclass of each from `lib/app/middleware/`. An app installed with 1.11.6 or earlier has `handle`-based copies there, which redirect after the build, record no intended URL and do not let a guest through.
 
 ## What the provider wires
 

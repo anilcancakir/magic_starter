@@ -1,23 +1,14 @@
-import 'package:magic/magic.dart';
-import 'package:magic_starter/magic_starter.dart';
+import 'package:magic_starter/magic_starter.dart' as starter;
 
-/// Middleware that redirects unauthenticated users to the login page.
+/// Sends a signed-out visitor to the login page, and back to the link afterwards.
 ///
-/// Use this in auth-only route groups:
+/// Extends the starter's middleware, so it follows the package. To change where
+/// it sends a visitor, override `redirectTargetFor` and call `super`.
 ///
 /// ```dart
 /// MagicRoute.group(
-///   middleware: [EnsureAuthenticated()],
+///   middleware: ['auth'],
 ///   routes: () { /* protected routes */ },
 /// );
 /// ```
-class EnsureAuthenticated extends MagicMiddleware {
-  @override
-  Future<void> handle(void Function() next) async {
-    if (!Auth.check()) {
-      MagicRoute.to(MagicStarterConfig.loginRoute());
-      return;
-    }
-    next();
-  }
-}
+class EnsureAuthenticated extends starter.EnsureAuthenticated {}

@@ -32,7 +32,7 @@ void registerMiddleware() {
 }
 ```
 
-Call `registerMiddleware()` once from your bootstrap, before the router builds its routes. `starter:install` does this for you in `lib/app/kernel.dart`, with copies of the two classes it scaffolds into `lib/app/middleware/` (see [Gotchas](#gotchas)).
+Call `registerMiddleware()` once from your bootstrap, before the router builds its routes. `starter:install` does this for you in `lib/app/kernel.dart`, with a subclass of each that it scaffolds into `lib/app/middleware/` for you to customise (see [Gotchas](#gotchas)).
 
 <a name="ensureauthenticated"></a>
 ## EnsureAuthenticated
@@ -92,7 +92,7 @@ If a route names an alias that was never registered, the router throws a `StateE
 | Mistake | Fix |
 |:--------|:----|
 | Forgetting to register `auth` or `guest` | The router refuses to build with a `StateError` that names each route and the missing alias. Register both before the router builds. |
-| Assuming the installed Kernel uses the package classes | `starter:install` writes `lib/app/middleware/ensure_authenticated.dart` and `redirect_if_authenticated.dart` and registers those. They are plain `handle`-based copies: they redirect after the build, do not record an intended url and do not exempt a guest session. Delete them and register the package classes to get the behaviour on this page. |
+| Keeping the middleware files an earlier `starter:install` wrote | Up to 1.11.6 the installer wrote `handle`-based copies into `lib/app/middleware/`: they redirect after the build, record no intended url and do not exempt a guest session. `dart run magic:dowel starter:publish --tag=middleware --force` replaces them with subclasses of the package classes. |
 | Using a different alias name | The starter's route groups look up `auth` and `guest` literally; any other name leaves them unregistered. |
 | Overriding `redirectTarget` in a subclass of `EnsureAuthenticated` | The class overrides `redirectTargetFor`, which the router calls; a `redirectTarget` override there is never reached. Override `redirectTargetFor` and call `super`. |
 | Putting the guest guard on the verify-email or handoff route | Those routes are deliberately outside `guest`: a signed-in reader would be sent home before the link was replayed. |
