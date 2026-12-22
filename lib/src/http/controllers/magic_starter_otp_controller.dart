@@ -208,8 +208,10 @@ class MagicStarterOtpController extends MagicController
       if (epoch != _flowEpoch) return;
       setError(trans('errors.unexpected'));
     } finally {
-      _isConcluding = false;
-      if (epoch == _flowEpoch) _isSubmitting = false;
+      if (epoch == _flowEpoch) {
+        _isSubmitting = false;
+        _isConcluding = false;
+      }
     }
   }
 
@@ -248,6 +250,7 @@ class MagicStarterOtpController extends MagicController
   void _leaveFlow() {
     _flowEpoch++;
     _isSubmitting = false;
+    _isConcluding = false;
   }
 
   /// The one recipient field of a verify payload.
