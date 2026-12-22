@@ -52,7 +52,7 @@ class MagicStarterGuestAuthController extends MagicController
   /// `EnsureAuthenticated` would return it to the login page.
   Future<void> doGuestLogin() async {
     if (!await openGuestSession()) return;
-    if (MagicStarter.isGuest()) {
+    if (MagicStarterConfig.hasDeviceCodeFeatures() && MagicStarter.isGuest()) {
       forgetIntendedPath(MagicStarterConfig.deviceApproveRoute());
     }
 

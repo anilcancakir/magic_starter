@@ -164,7 +164,7 @@ void registerStarter() {
 | `registerMagicStarterAuthRoutes()` | Login, forgot and reset password always; register, two-factor challenge, OTP, device code, verify email, device approval and handoff behind their toggles. Under `routes.auth_prefix`. |
 | `registerMagicStarterProfileRoutes()` | The settings hub and its sub-pages under `routes.profile_prefix`. |
 | `registerMagicStarterTeamRoutes()`, `registerMagicStarterNotificationRoutes()`, `registerMagicStarterSupportRoutes()` | No-ops while `teams`, `notifications` or `support` is off. |
-| `EnsureAuthenticated` | Sends a signed-out visitor, or a guest account opening the device approval page, to `routes.login` and remembers where they were going. |
+| `EnsureAuthenticated` | Sends a signed-out visitor, or a guest account opening the device approval page while `device_code` is on, to `routes.login` and remembers where they were going. |
 | `RedirectIfAuthenticated` | Sends a signed-in visitor to `routes.home`; a guest session is let through. |
 
 Failure mode: an `auth` or `guest` alias nobody registered is unresolvable, and magic's `Kernel.resolveAll` throws `StateError` for it. `starter:install` writes both into `lib/app/kernel.dart`.

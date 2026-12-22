@@ -283,10 +283,20 @@ void main() {
         );
         addTearDown(Auth.unfake);
 
-        for (final (String intended, String? left) in <(String, String?)>[
-          ('${MagicStarterConfig.deviceApproveRoute()}?code=ABCD-EFGH', null),
-          ('/teams?tab=1', '/teams?tab=1'),
-        ]) {
+        final String approve =
+            '${MagicStarterConfig.deviceApproveRoute()}?code=ABCD-EFGH';
+        addTearDown(
+          () => Config.set('magic_starter.features.device_code', false),
+        );
+
+        for (final (bool deviceCode, String intended, String? left)
+            in <(bool, String, String?)>[
+              (true, approve, null),
+              (true, '/teams?tab=1', '/teams?tab=1'),
+              // With the feature off the path is the host's own page.
+              (false, approve, approve),
+            ]) {
+          Config.set('magic_starter.features.device_code', deviceCode);
           MagicRouter.instance.setIntendedUrl(intended);
 
           await controller.doGuestLogin();
