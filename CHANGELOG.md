@@ -8,6 +8,11 @@ All notable changes to this project will be documented in this file.
 
 - **`MagicStarterAuthController.lastLoginRetryAfter` says how long a throttled `doLogin` has to wait, so a custom `auth.login` view can show the seconds (#373).** It is a `Duration?` read from the 429's `Retry-After` header, whole seconds or an HTTP date turned into the time left (never negative), and `null` when the header is missing or unreadable, or negative. It is cleared and set with `lastLoginFailure`, so a listener that sees the error state sees the wait; it does not count down, and the default sign-in view is unchanged. A web client reads the header only when the API lists `Retry-After` in the CORS `exposed_headers`; otherwise the value is `null`. `lib/src/http/controllers/magic_starter_auth_controller.dart`, `test/http/controllers/magic_starter_auth_controller_test.dart`, `doc/basics/authentication.md`, `skills/magic-starter/references/controllers-and-routes.md`
 
+### Fixed
+
+- **An empty code in the two-factor setup shows the required error.** `MagicStarterTwoFactorModal` ignored Confirm on an empty field without a word. It now shows the `validation.required` sentence under the field, as the other auth forms do, sends nothing, and drops the error on typing. Enter in the field confirms. `lib/src/ui/widgets/magic_starter_two_factor_modal.dart` (#370)
+- **Enter in the code field of the device approval screen looks the code up.** It runs the lookup button and does nothing on an empty field. Beside the facts of a code it looks up another whole code typed there, and never approves. `lib/src/ui/views/auth/magic_starter_device_approve_view.dart` (#370)
+
 ## [1.13.0] - 2026-12-22
 
 ### Added
