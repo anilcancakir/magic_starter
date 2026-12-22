@@ -64,6 +64,7 @@ class MagicStarterAuthController extends MagicController
   int _socialAttempt = 0;
   String? _pendingSocialProvider;
   MagicStarterLoginFailure? _lastLoginFailure;
+  Duration? _lastLoginRetryAfter;
   String? _resetLinkEmail;
   final ValueNotifier<int> _resendCountdown = ValueNotifier<int>(0);
   Timer? _resendTicker;
@@ -84,6 +85,15 @@ class MagicStarterAuthController extends MagicController
   /// so a listener that sees the error sees its kind. A call dropped by the
   /// double-submit guard changes nothing.
   MagicStarterLoginFailure? get lastLoginFailure => _lastLoginFailure;
+
+  /// How long a throttled [doLogin] has to wait, from the `Retry-After` header
+  /// of its 429, or `null` without a readable one.
+  ///
+  /// Set and cleared alongside [lastLoginFailure]. An HTTP date is measured
+  /// against the clock when the answer arrives and is never negative; the value
+  /// does not count down afterwards. A web client reads the header only when
+  /// the API lists it in the CORS `exposed_headers`.
+  Duration? get lastLoginRetryAfter => _lastLoginRetryAfter;
 
   /// Render login view via registry key.
   Widget login() => MagicStarter.view.make('auth.login');
@@ -123,6 +133,7 @@ class MagicStarterAuthController extends MagicController
     if (_isSubmitting) return;
 
     _lastLoginFailure = null;
+    _lastLoginRetryAfter = null;
 
     // Input validation
     if (password.isEmpty) {
@@ -157,6 +168,9 @@ class MagicStarterAuthController extends MagicController
 
       if (!response.successful) {
         _lastLoginFailure = _loginFailureForStatus(response.statusCode);
+        if (_lastLoginFailure == MagicStarterLoginFailure.throttled) {
+          _lastLoginRetryAfter = _retryAfter(response.headers);
+        }
         handleApiError(response, fallback: trans('auth.login_failed'));
         return;
       }
@@ -205,6 +219,31 @@ class MagicStarterAuthController extends MagicController
         429 => MagicStarterLoginFailure.throttled,
         _ => MagicStarterLoginFailure.server,
       };
+
+  /// Reads `Retry-After` as whole seconds or an HTTP date. Header names ignore
+  /// case, and a stub or another adapter may not lower them or join a list.
+  static Duration? _retryAfter(Map<String, dynamic> headers) {
+    for (final MapEntry(:key, :value) in headers.entries) {
+      if (key.toLowerCase() != 'retry-after') continue;
+
+      final Object? raw = value is List ? value.firstOrNull : value;
+      final int? seconds = int.tryParse('$raw');
+      if (seconds != null) {
+        return seconds < 0 ? null : Duration(seconds: seconds);
+      }
+
+      try {
+        final Duration left = HttpDate.parse('$raw')
+            .difference(Carbon.now().toDateTime);
+
+        return left.isNegative ? Duration.zero : left;
+      } on HttpException {
+        return null;
+      }
+    }
+
+    return null;
+  }
 
   /// Signs in with [provider] through the registered social login bridge.
   ///

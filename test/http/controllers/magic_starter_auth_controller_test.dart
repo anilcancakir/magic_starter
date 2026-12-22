@@ -20,8 +20,16 @@ class MockNetworkDriver implements NetworkDriver {
   dynamic lastData;
   Map<String, dynamic>? lastQuery;
 
-  void mockResponse({required int statusCode, dynamic data}) {
-    nextResponse = MagicResponse(data: data ?? {}, statusCode: statusCode);
+  void mockResponse({
+    required int statusCode,
+    dynamic data,
+    Map<String, dynamic> headers = const {},
+  }) {
+    nextResponse = MagicResponse(
+      data: data ?? {},
+      statusCode: statusCode,
+      headers: headers,
+    );
   }
 
   /// Thrown by the next request instead of answering, when set.
@@ -598,6 +606,139 @@ void main() {
 
           expect(controller.isSuccess, isTrue);
           expect(controller.lastLoginFailure, isNull);
+        });
+      });
+
+      group('lastLoginRetryAfter', () {
+        setUp(
+          () => Carbon.setTestNow(
+            Carbon.fromDateTime(DateTime.utc(2026, 1, 1, 12)),
+          ),
+        );
+        tearDown(() => Carbon.setTestNow());
+
+        Future<void> attempt({
+          int statusCode = 429,
+          Map<String, dynamic> headers = const {},
+        }) async {
+          mockDriver.mockResponse(
+            statusCode: statusCode,
+            data: {'message': 'Too many attempts'},
+            headers: headers,
+          );
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+        }
+
+        test('is null before any attempt', () {
+          expect(controller.lastLoginRetryAfter, isNull);
+        });
+
+        test('429 reads the whole seconds of Retry-After', () async {
+          await attempt(headers: {'retry-after': '42'});
+
+          expect(
+            controller.lastLoginFailure,
+            MagicStarterLoginFailure.throttled,
+          );
+          expect(controller.lastLoginRetryAfter, const Duration(seconds: 42));
+        });
+
+        test('the header name ignores case', () async {
+          await attempt(headers: {'RETRY-After': '42'});
+
+          expect(controller.lastLoginRetryAfter, const Duration(seconds: 42));
+        });
+
+        test('a value that arrives as a list is read', () async {
+          await attempt(
+            headers: {
+              'retry-after': ['42'],
+            },
+          );
+
+          expect(controller.lastLoginRetryAfter, const Duration(seconds: 42));
+        });
+
+        test('an HTTP date gives the time left', () async {
+          await attempt(
+            headers: {'retry-after': 'Thu, 01 Jan 2026 12:01:30 GMT'},
+          );
+
+          expect(controller.lastLoginRetryAfter, const Duration(seconds: 90));
+        });
+
+        test('a past HTTP date gives zero', () async {
+          await attempt(
+            headers: {'retry-after': 'Thu, 01 Jan 2026 11:59:00 GMT'},
+          );
+
+          expect(controller.lastLoginRetryAfter, Duration.zero);
+        });
+
+        for (final (String shape, Map<String, dynamic> headers)
+            in <(String, Map<String, dynamic>)>[
+              ('no header', {}),
+              ('an unreadable value', {'retry-after': 'soon'}),
+              ('a negative number', {'retry-after': '-5'}),
+              ('an empty list', {'retry-after': <String>[]}),
+            ]) {
+          test('429 with $shape is throttled with no wait', () async {
+            await attempt(headers: headers);
+
+            expect(controller.isError, isTrue);
+            expect(
+              controller.lastLoginFailure,
+              MagicStarterLoginFailure.throttled,
+            );
+            expect(controller.lastLoginRetryAfter, isNull);
+          });
+        }
+
+        test('a 401 that carries the header leaves it null', () async {
+          await attempt(statusCode: 401, headers: {'retry-after': '42'});
+
+          expect(controller.lastLoginRetryAfter, isNull);
+        });
+
+        test('a later successful login clears the failure and wait', () async {
+          await attempt(headers: {'retry-after': '42'});
+          mockDriver.mockResponse(
+            statusCode: 200,
+            data: {
+              'data': {
+                'token': 'tok',
+                'user': {'id': 1},
+              },
+            },
+          );
+
+          await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+          expect(controller.isSuccess, isTrue);
+          expect(controller.lastLoginFailure, isNull);
+          expect(controller.lastLoginRetryAfter, isNull);
+        });
+
+        test('an attempt refused before any request drops the wait', () async {
+          await attempt(headers: {'retry-after': '42'});
+
+          await controller.doLogin(email: 'a@b.com', password: '');
+
+          expect(controller.lastLoginRetryAfter, isNull);
+        });
+
+        test('a listener that sees the error sees the wait', () async {
+          Duration? seenByListener;
+          controller.addListener(() {
+            if (controller.isError) {
+              seenByListener = controller.lastLoginRetryAfter;
+            }
+          });
+
+          await attempt(headers: {'retry-after': '42'});
+
+          expect(seenByListener, const Duration(seconds: 42));
         });
       });
     });
