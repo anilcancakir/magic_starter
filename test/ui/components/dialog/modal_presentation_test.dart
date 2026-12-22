@@ -1550,6 +1550,18 @@ void main() {
       );
       expect(buildDialogSlotRecipe(theme)()[kDialogSlotContainer], dialogBox);
     });
+
+    test('the slot recipes share the container when no box is set', () {
+      const MagicStarterModalTheme theme = MagicStarterModalTheme(
+        containerClassName: container,
+      );
+
+      expect(
+        buildBottomSheetSlotRecipe(theme)()[kBottomSheetSlotPanel],
+        '$container w-full rounded-t-2xl rounded-b-none overflow-hidden',
+      );
+      expect(buildDialogSlotRecipe(theme)()[kDialogSlotContainer], container);
+    });
   });
 
   group('sheet drag handle', () {
