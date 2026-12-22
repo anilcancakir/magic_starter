@@ -83,7 +83,7 @@ class AppServiceProvider extends ServiceProvider {
 
 - [Installation](https://anilcancakir.com/magic/docs/starter/getting-started/installation.md): add the package, register its dowel commands and let `starter:install` scaffold the features you choose.
 - [Configuration](https://anilcancakir.com/magic/docs/starter/getting-started/configuration.md): the config file, feature toggles, route prefixes, and the billing, push, handoff, device-code and legal keys.
-- [Authentication](https://anilcancakir.com/magic/docs/starter/basics/authentication.md): login, registration, password reset, email verification, two-factor, social, phone OTP, guest, handoff and device-code sign-in.
+- [Authentication](https://anilcancakir.com/magic/docs/starter/basics/authentication.md): login, registration, password reset, email verification, two-factor, social, one-time code by phone or email, guest, handoff and device-code sign-in.
 - [Profile](https://anilcancakir.com/magic/docs/starter/basics/profile.md): the settings hub and its sub-pages through `MagicStarterProfileController`.
 - [Confirming Identity](https://anilcancakir.com/magic/docs/starter/basics/identity-confirmation.md): the proof each kind of account gives before a sensitive action.
 - [Set a Password](https://anilcancakir.com/magic/docs/starter/basics/set-password.md): a first password for an account created through a provider.

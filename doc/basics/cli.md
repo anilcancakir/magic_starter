@@ -155,6 +155,7 @@ dart run magic:dowel starter:configure --teams --notifications
 | `--two-factor` | `two_factor` |
 | `--sessions` | `sessions` |
 | `--phone-otp` | `phone_otp` |
+| `--email-otp` | `email_otp` |
 | `--newsletter` | `newsletter` |
 | `--analytics` | `analytics` |
 | `--notifications` | `notifications` |

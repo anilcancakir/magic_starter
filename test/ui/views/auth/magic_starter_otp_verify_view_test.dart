@@ -1,9 +1,381 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 
+/// The package's shipped English catalogue, flattened to the dotted keys
+/// `trans()` reads, so a key the screen uses that the stub lacks renders raw
+/// and fails here.
+class _ShippedCatalogueLoader implements TranslationLoader {
+  const _ShippedCatalogueLoader();
+
+  @override
+  Future<Map<String, dynamic>> load(Locale _) async {
+    final Map<String, dynamic> stub = jsonDecode(
+      File('assets/stubs/install/en.stub').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final Map<String, dynamic> flat = {};
+
+    void walk(String prefix, Map<String, dynamic> node) {
+      for (final MapEntry<String, dynamic> entry in node.entries) {
+        final String key = prefix.isEmpty ? entry.key : '$prefix.${entry.key}';
+        final Object? value = entry.value;
+        if (value is Map<String, dynamic>) {
+          walk(key, value);
+        } else {
+          flat[key] = value;
+        }
+      }
+    }
+
+    walk('', stub);
+
+    return flat;
+  }
+}
+
+const String _address = 'ayse@example.com';
+const String _number = '+905301234567';
+
+const String _emailLabel = 'Email Address';
+const String _phoneLabel = 'Phone Number';
+const String _useEmail = 'Use email instead';
+const String _usePhone = 'Use phone number instead';
+
+void _channelTests() {
+  group('MagicStarterOtpVerifyView channels', () {
+    late FakeNetworkDriver server;
+
+    /// The status and body of the next verify (or send) answer.
+    late int sendStatus;
+    late int verifyStatus;
+    late Map<String, dynamic> verifyBody;
+    late Map<String, dynamic> sendBody;
+
+    setUp(() async {
+      MagicApp.reset();
+      Magic.flush();
+      MagicRouter.reset();
+      Magic.singleton('log', () => LogManager());
+      Magic.singleton('magic_starter', () => MagicStarterManager());
+      Translator.reset();
+      Translator.instance.setLoader(const _ShippedCatalogueLoader());
+      await Translator.instance.setLocale(const Locale('en'));
+      Config.set('magic_starter.features.phone_otp', false);
+      Config.set('magic_starter.features.email_otp', false);
+      Auth.fake();
+
+      sendStatus = 200;
+      sendBody = {'message': 'Sent.'};
+      verifyStatus = 401;
+      verifyBody = {'message': 'The code is invalid.'};
+      server = Http.fake(
+        (MagicRequest request) => request.url == '/auth/otp/send'
+            ? Http.response(sendBody, sendStatus)
+            : Http.response(verifyBody, verifyStatus),
+      );
+      Magic.put(MagicStarterOtpController());
+    });
+
+    tearDown(() {
+      Auth.unfake();
+      Translator.reset();
+      Config.set('magic_starter.features.phone_otp', false);
+      Config.set('magic_starter.features.email_otp', false);
+      Magic.delete<MagicStarterOtpController>();
+    });
+
+    void enable({bool phone = false, bool email = false}) {
+      Config.set('magic_starter.features.phone_otp', phone);
+      Config.set('magic_starter.features.email_otp', email);
+    }
+
+    List<Object?> requests(String path) => server.recorded
+        .where((entry) => entry.$1.url == path)
+        .map((entry) => entry.$1.data)
+        .toList();
+
+    void usePhoneViewport(WidgetTester tester) {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    Future<void> mount(WidgetTester tester) async {
+      usePhoneViewport(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WindTheme(
+            data: WindThemeData(),
+            child: const Scaffold(
+              body: SingleChildScrollView(child: MagicStarterOtpVerifyView()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder field(String label) => find.widgetWithText(WFormInput, label);
+
+    Finder editable(String label) =>
+        find.descendant(of: field(label), matching: find.byType(EditableText));
+
+    String typed(WidgetTester tester, String label) =>
+        tester.widget<EditableText>(editable(label)).controller.text;
+
+    Future<void> tap(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> send(WidgetTester tester, String label, String value) async {
+      await tester.enterText(editable(label), value);
+      await tap(tester, 'Send Code');
+    }
+
+    Future<void> verify(WidgetTester tester) async {
+      await tester.enterText(editable('Verification Code'), '123456');
+      await tap(tester, 'Verify Code');
+    }
+
+    testWidgets('email only: asks for an email address', (tester) async {
+      enable(email: true);
+      await mount(tester);
+
+      expect(field(_emailLabel), findsOneWidget);
+      expect(field(_phoneLabel), findsNothing);
+      expect(find.text(_useEmail), findsNothing);
+      expect(find.text(_usePhone), findsNothing);
+      expect(
+        find.text('Enter your email address to receive a verification code.'),
+        findsOneWidget,
+      );
+
+      final EditableText input = tester.widget<EditableText>(
+        editable(_emailLabel),
+      );
+      expect(input.keyboardType, TextInputType.emailAddress);
+      expect(input.autofillHints, contains(AutofillHints.email));
+    });
+
+    testWidgets('email only: a bad address never leaves the device', (
+      tester,
+    ) async {
+      enable(email: true);
+      await mount(tester);
+
+      await send(tester, _emailLabel, 'not-an-address');
+
+      expect(requests('/auth/otp/send'), isEmpty);
+      expect(find.textContaining('valid email address'), findsOneWidget);
+    });
+
+    testWidgets('email only: sends the address and names it on the code step', (
+      tester,
+    ) async {
+      enable(email: true);
+      await mount(tester);
+
+      await send(tester, _emailLabel, _address);
+
+      expect(requests('/auth/otp/send'), [
+        {'email': _address},
+      ]);
+      expect(
+        find.text('Enter the verification code sent to $_address.'),
+        findsOneWidget,
+      );
+
+      await verify(tester);
+
+      expect(requests('/auth/otp/verify'), [
+        {'email': _address, 'code': '123456'},
+      ]);
+    });
+
+    testWidgets('phone only: the screen is the phone one', (tester) async {
+      enable(phone: true);
+      await mount(tester);
+
+      expect(field(_phoneLabel), findsOneWidget);
+      expect(field(_emailLabel), findsNothing);
+      expect(find.text(_useEmail), findsNothing);
+      expect(find.text(_usePhone), findsNothing);
+
+      await send(tester, _phoneLabel, _number);
+
+      expect(requests('/auth/otp/send'), [
+        {'phone': _number},
+      ]);
+      expect(
+        find.text('Enter the verification code sent to your phone number.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('both: starts on the phone and switches there and back', (
+      tester,
+    ) async {
+      enable(phone: true, email: true);
+      await mount(tester);
+
+      expect(field(_phoneLabel), findsOneWidget);
+      expect(field(_emailLabel), findsNothing);
+
+      await tap(tester, _useEmail);
+
+      expect(field(_emailLabel), findsOneWidget);
+      expect(field(_phoneLabel), findsNothing);
+
+      await tap(tester, _usePhone);
+
+      expect(field(_phoneLabel), findsOneWidget);
+      expect(field(_emailLabel), findsNothing);
+    });
+
+    testWidgets('both: switching drops the server error and the typed value', (
+      tester,
+    ) async {
+      enable(phone: true, email: true);
+      sendStatus = 422;
+      sendBody = {
+        'message': 'That number is not valid.',
+        'errors': {
+          'phone': ['The phone field is not valid.'],
+        },
+      };
+      await mount(tester);
+      await send(tester, _phoneLabel, '123');
+
+      expect(find.text('That number is not valid.'), findsOneWidget);
+      expect(find.text('The phone field is not valid.'), findsOneWidget);
+
+      await tap(tester, _useEmail);
+
+      expect(find.text('That number is not valid.'), findsNothing);
+      expect(find.text('The phone field is not valid.'), findsNothing);
+      expect(typed(tester, _emailLabel), isEmpty);
+
+      await tap(tester, _usePhone);
+
+      expect(find.text('The phone field is not valid.'), findsNothing);
+      expect(typed(tester, _phoneLabel), isEmpty);
+    });
+
+    testWidgets('both: switching drops the device-side error', (tester) async {
+      enable(phone: true, email: true);
+      await mount(tester);
+      await tap(tester, _useEmail);
+      await send(tester, _emailLabel, 'not-an-address');
+
+      expect(find.textContaining('valid email address'), findsOneWidget);
+
+      await tap(tester, _usePhone);
+
+      expect(find.textContaining('valid email address'), findsNothing);
+      expect(typed(tester, _phoneLabel), isEmpty);
+
+      await tap(tester, _useEmail);
+
+      expect(find.textContaining('valid email address'), findsNothing);
+      expect(typed(tester, _emailLabel), isEmpty);
+    });
+
+    testWidgets('both: a screen opened again stays on the channel used', (
+      tester,
+    ) async {
+      enable(phone: true, email: true);
+      await MagicStarterOtpController.instance.sendOtp(email: _address);
+      await mount(tester);
+
+      await tap(tester, 'Back');
+
+      expect(field(_emailLabel), findsOneWidget);
+      expect(typed(tester, _emailLabel), isEmpty);
+    });
+
+    for (final (int status, String message) in [
+      (401, 'The code is invalid.'),
+      (404, 'No account holds this address.'),
+      (409, 'Confirm this address first.'),
+      (429, 'Too many attempts.'),
+    ]) {
+      testWidgets('a $status shows the server message on the code step', (
+        tester,
+      ) async {
+        enable(email: true);
+        verifyStatus = status;
+        verifyBody = {'message': message};
+        await mount(tester);
+        await send(tester, _emailLabel, _address);
+
+        await verify(tester);
+
+        expect(find.text(message), findsOneWidget);
+        expect(field('Verification Code'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a 429 on send shows the server message on step one', (
+      tester,
+    ) async {
+      enable(email: true);
+      sendStatus = 429;
+      sendBody = {'message': 'Wait before asking again.'};
+      await mount(tester);
+
+      await send(tester, _emailLabel, _address);
+
+      expect(find.text('Wait before asking again.'), findsOneWidget);
+      expect(field(_emailLabel), findsOneWidget);
+    });
+
+    testWidgets('a two-factor answer opens the challenge', (tester) async {
+      enable(email: true);
+      verifyStatus = 200;
+      verifyBody = {'two_factor': true, 'two_factor_token': 'challenge'};
+      usePhoneViewport(tester);
+      MagicRoute.page('/auth/otp', () => const MagicStarterOtpVerifyView());
+      MagicRoute.page(
+        MagicStarterConfig.twoFactorChallengeRoute(),
+        () => const Text('challenge page'),
+      );
+      MagicRouter.instance.setInitialLocation('/auth/otp');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) => WindTheme(
+            data: WindThemeData(),
+            child: Scaffold(body: SingleChildScrollView(child: child)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await send(tester, _emailLabel, _address);
+
+      await verify(tester);
+
+      expect(
+        MagicRouter.instance.currentPath,
+        MagicStarterConfig.twoFactorChallengeRoute(),
+      );
+      expect(
+        MagicRouter.instance.queryParameter('two_factor_token'),
+        'challenge',
+      );
+      expect(Auth.check(), isFalse);
+    });
+  });
+}
+
 void main() {
+  _channelTests();
+
   Widget wrap(Widget widget) {
     return MaterialApp(
       home: WindTheme(

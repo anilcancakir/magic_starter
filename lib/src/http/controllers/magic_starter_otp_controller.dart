@@ -6,27 +6,30 @@ import 'concerns/navigates_routes.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
 
-/// Represents the two steps in the phone OTP authentication flow.
+/// Represents the two steps in the one-time code authentication flow.
 ///
-/// [phoneInput] — the user enters their phone number and requests an OTP.
-/// [codeInput]  — the user enters the 6-digit code received via SMS.
+/// [phoneInput]: the user enters a phone number or an email address and
+///               requests a code. The name predates the email channel.
+/// [codeInput] : the user enters the 6-digit code sent to it.
 enum OtpStep {
-  /// Step 1: collect the phone number and send the OTP.
+  /// Step 1: collect the recipient (phone or email) and send the code.
   phoneInput,
 
   /// Step 2: collect the 6-digit code and verify it.
   codeInput,
 }
 
-/// Controller managing the phone OTP authentication flow.
+/// Controller managing the one-time code authentication flow, by phone or
+/// email.
 ///
 /// The flow has two steps:
-///   1. [sendOtp] — POSTs the phone number to `/auth/otp/send`. On success,
-///      advances to [OtpStep.codeInput] and stores the phone for step 2.
-///   2. [verifyOtp] — POSTs phone + code to `/auth/otp/verify`. On success,
+///   1. [sendOtp]: POSTs the recipient to `/auth/otp/send`. On success,
+///      advances to [OtpStep.codeInput] and remembers it for step 2.
+///   2. [verifyOtp]: POSTs recipient + code to `/auth/otp/verify`. On success,
 ///      concludes the sign-in through [CompletesSignIn.completeSignIn].
 ///
-/// Gated by [MagicStarterConfig.hasPhoneOtpFeatures].
+/// Gated by [MagicStarterConfig.hasPhoneOtpFeatures] or
+/// [MagicStarterConfig.hasEmailOtpFeatures].
 class MagicStarterOtpController extends MagicController
     with MagicStateMixin, ValidatesRequests, NavigatesRoutes, CompletesSignIn {
   /// Singleton accessor via IoC container.
@@ -39,39 +42,50 @@ class MagicStarterOtpController extends MagicController
   /// Current step in the OTP flow.
   OtpStep _step = OtpStep.phoneInput;
 
-  /// The phone number supplied in step 1 — retained for the step 2 payload.
+  /// The phone number supplied in step 1, retained for the step 2 payload.
   String? _phoneNumber;
+
+  /// The email address supplied in step 1, retained for the step 2 payload.
+  String? _email;
 
   /// Returns the current OTP flow step.
   OtpStep get step => _step;
 
   /// Returns the phone number captured during [sendOtp], or `null` if step 1
-  /// has not been completed yet.
+  /// has not been completed with one.
   String? get phoneNumber => _phoneNumber;
+
+  /// Returns the email address captured during [sendOtp], or `null` if step 1
+  /// has not been completed with one.
+  String? get email => _email;
 
   /// Render OTP verify view via registry key.
   Widget otpVerify() => MagicStarter.view.make('auth.otp_verify');
 
-  /// Sends an OTP code to [phone] via `POST /auth/otp/send`.
+  /// Sends a code to [phone] (E.164, e.g. `+905301234567`) or [email] via
+  /// `POST /auth/otp/send`. Exactly one of them is given.
   ///
-  /// On success: stores [phone] internally and transitions to
-  /// [OtpStep.codeInput].
+  /// On success: stores the recipient and transitions to [OtpStep.codeInput].
   /// On failure: sets error state; step remains [OtpStep.phoneInput].
-  ///
-  /// @param phone  E.164-formatted phone number (e.g. `+905301234567`).
-  Future<void> sendOtp({required String phone}) async {
+  Future<void> sendOtp({String? phone, String? email}) async {
+    assert(
+      (phone == null) != (email == null),
+      'Exactly one of phone or email must be provided.',
+    );
     if (_isSubmitting) return;
     _isSubmitting = true;
     setLoading();
     clearErrors();
 
     try {
-      // 1. Capture phone early — needed in step 2 even if user navigates away.
-      _phoneNumber = phone;
+      // 1. Capture the recipient early: needed in step 2 even if the user
+      //    navigates away. The other channel's is forgotten.
+      _phoneNumber = email == null ? phone : null;
+      _email = email;
 
       final response = await Http.post(
         '/auth/otp/send',
-        data: {'phone': phone},
+        data: email != null ? {'email': email} : {'phone': phone},
       );
 
       if (!response.successful) {
@@ -93,28 +107,40 @@ class MagicStarterOtpController extends MagicController
     }
   }
 
-  /// Verifies the OTP [code] for [phone] via `POST /auth/otp/verify`.
+  /// Verifies [code] via `POST /auth/otp/verify`.
+  ///
+  /// The recipient is [phone] or [email], at most one of them; when neither is
+  /// given (or it is empty) the one stored by [sendOtp] is sent. [name] is
+  /// used by the backend only when the code creates an account.
   ///
   /// On success: concludes the sign-in like every other one (session, home,
-  /// and the cancelled-deletion toast).
+  /// and the cancelled-deletion toast, or the two-factor challenge for an
+  /// account that has it on).
   /// On failure: sets error state; step remains [OtpStep.codeInput].
-  ///
-  /// @param phone  E.164-formatted phone number — may be omitted to fall back
-  ///               to the value stored by [sendOtp].
-  /// @param code   The 6-digit OTP code received via SMS.
-  Future<void> verifyOtp({required String phone, required String code}) async {
+  Future<void> verifyOtp({
+    String? phone,
+    String? email,
+    required String code,
+    String? name,
+  }) async {
+    assert(
+      phone == null || email == null,
+      'At most one of phone or email may be provided.',
+    );
     if (_isSubmitting) return;
     _isSubmitting = true;
     setLoading();
     clearErrors();
 
     try {
-      // 1. Prefer the caller-supplied phone; fall back to the stored value.
-      final resolvedPhone = phone.isNotEmpty ? phone : (_phoneNumber ?? '');
-
+      // 1. Prefer the caller-supplied recipient; fall back to the stored one.
       final response = await Http.post(
         '/auth/otp/verify',
-        data: {'phone': resolvedPhone, 'code': code},
+        data: {
+          ..._recipient(phone: phone, email: email),
+          'code': code,
+          'name': ?name,
+        },
       );
 
       if (!response.successful) {
@@ -132,6 +158,11 @@ class MagicStarterOtpController extends MagicController
         return;
       }
 
+      // 3. This controller outlives the screen: the next person to sign in on
+      //    this device starts at step 1, without the address used here.
+      _step = OtpStep.phoneInput;
+      _phoneNumber = null;
+      _email = null;
       setSuccess(body);
     } catch (e, stackTrace) {
       Log.error('[MagicStarterOtpController.verifyOtp] $e\n$stackTrace');
@@ -143,7 +174,7 @@ class MagicStarterOtpController extends MagicController
 
   /// Resets the flow back to [OtpStep.phoneInput].
   ///
-  /// Clears any error state so the phone input step renders cleanly.
+  /// Clears any error state so the recipient step renders cleanly.
   void resetToPhoneInput() {
     _step = OtpStep.phoneInput;
     setSuccess(null);
@@ -152,4 +183,16 @@ class MagicStarterOtpController extends MagicController
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
+
+  /// The one recipient field of a verify payload.
+  Map<String, String> _recipient({String? phone, String? email}) {
+    if (email != null && email.isNotEmpty) return {'email': email};
+    if (phone != null && phone.isNotEmpty) return {'phone': phone};
+
+    final String? storedEmail = _email;
+
+    return storedEmail != null
+        ? {'email': storedEmail}
+        : {'phone': _phoneNumber ?? ''};
+  }
 }

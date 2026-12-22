@@ -817,8 +817,9 @@ class MagicStarterManager {
       );
     }
 
-    // Phone OTP — conditional on feature flag.
-    if (MagicStarterConfig.hasPhoneOtpFeatures()) {
+    // One-time code, by phone or email: conditional on either flag.
+    if (MagicStarterConfig.hasPhoneOtpFeatures() ||
+        MagicStarterConfig.hasEmailOtpFeatures()) {
       _registerDefault(
         'auth.otp_verify',
         () => const MagicStarterOtpVerifyView(),

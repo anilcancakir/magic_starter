@@ -34,6 +34,27 @@ void main() {
     registerMagicStarterAuthRoutes();
   }
 
+  group('the one-time code route', () {
+    for (final (bool phone, bool email) in [
+      (false, false),
+      (true, false),
+      (false, true),
+      (true, true),
+    ]) {
+      final bool expected = phone || email;
+
+      test('with phone_otp $phone and email_otp $email the page and its view '
+          '${expected ? 'exist' : 'are absent'}', () {
+        Config.set('magic_starter.features.phone_otp', phone);
+        Config.set('magic_starter.features.email_otp', email);
+        register();
+
+        expect(authRouteAt('/auth/otp') != null, expected);
+        expect(MagicStarterManager().view.has('auth.otp_verify'), expected);
+      });
+    }
+  });
+
   group('the handoff route', () {
     test('is not registered while the feature is off', () {
       register();

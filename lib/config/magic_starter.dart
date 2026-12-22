@@ -15,6 +15,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'sessions': false,
       'guest_auth': false,
       'phone_otp': false,
+      'email_otp': false,
       'newsletter': false,
       'analytics': false,
       'email_verification': false,

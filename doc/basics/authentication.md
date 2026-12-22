@@ -1,6 +1,6 @@
 # Authentication
 
-The feature-gated sign-in surface of the starter: login, registration, password reset, email verification, two-factor, social, phone OTP, guest and handoff, and the controllers behind them.
+The feature-gated sign-in surface of the starter: login, registration, password reset, email verification, two-factor, social, one-time code, guest and handoff, and the controllers behind them.
 
 - [Introduction](#introduction)
 - [Login Flow](#login-flow)
@@ -35,7 +35,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
 <a name="introduction"></a>
 ## Introduction
 
-The authentication module is built on the Magic framework and driven by opt-in configuration flags. It covers login, registration, password reset, email verification, two-factor authentication, social login, phone OTP, guest authentication and sign-in handoff.
+The authentication module is built on the Magic framework and driven by opt-in configuration flags. It covers login, registration, password reset, email verification, two-factor authentication, social login, one-time codes by phone or email, guest authentication and sign-in handoff.
 
 These controllers split the responsibilities (the handoff controller is covered under [Sign-In Handoff](#handoff)):
 
@@ -43,7 +43,7 @@ These controllers split the responsibilities (the handoff controller is covered 
 |-----------|-------|
 | `MagicStarterAuthController` | Login, register, forgot/reset password, email verification, social sign-in, two-factor challenge, logout |
 | `MagicStarterGuestAuthController` | Device-ID-based guest login |
-| `MagicStarterOtpController` | Phone OTP send and verify |
+| `MagicStarterOtpController` | One-time code send and verify, by phone or email |
 
 Every controller follows the Magic singleton pattern (`static T get instance => Magic.findOrPut(T.new)`) and mixes in `NavigatesRoutes` and `CompletesSignIn`; the auth, guest and OTP controllers add `MagicStateMixin` and `ValidatesRequests`.
 
@@ -359,20 +359,24 @@ The screens read a `social.*` group (`continue_with`, `connect`, `disconnect`, `
 <a name="otp-flow"></a>
 ## OTP Flow
 
-The phone OTP flow is a two-step process managed by `MagicStarterOtpController`. It is gated by the `phone_otp` feature flag alone: the route and the registry key exist only while `magic_starter.features.phone_otp` is on.
+The one-time code flow is a two-step process managed by `MagicStarterOtpController`: a code goes to a phone number or an email address, and the code signs the person in. Each channel has its own flag, `magic_starter.features.phone_otp` and `magic_starter.features.email_otp`, matching the backend features of the same names. The `/auth/otp` route and the `auth.otp_verify` registry key exist while either is on.
+
+`MagicStarterOtpVerifyView` asks for the channel that is on. With both on it starts on the phone field and offers a text action that switches to the email field and back; switching drops what was typed and any error. The code step names the email address the code went to.
 
 <a name="sending-an-otp"></a>
 ### Sending an OTP
 
-Step 1 collects the phone number and sends the OTP via `POST /auth/otp/send`:
+Step 1 sends the code via `POST /auth/otp/send` to exactly one recipient:
 
 ```dart
 await MagicStarterOtpController.instance.sendOtp(
   phone: '+905301234567', // E.164 format
 );
+
+await MagicStarterOtpController.instance.sendOtp(email: 'ayse@example.com');
 ```
 
-On success, the controller transitions from `OtpStep.phoneInput` to `OtpStep.codeInput` and stores the phone number internally for step 2.
+On success, the controller transitions from `OtpStep.phoneInput` to `OtpStep.codeInput` and remembers the recipient for step 2, readable as `phoneNumber` or `email`. `OtpStep.phoneInput` is the first step on both channels. The backend answers the same for a known and an unknown recipient.
 
 <a name="verifying-an-otp"></a>
 ### Verifying an OTP
@@ -381,15 +385,17 @@ Step 2 verifies the 6-digit code via `POST /auth/otp/verify`:
 
 ```dart
 await MagicStarterOtpController.instance.verifyOtp(
-  phone: controller.phoneNumber ?? '',
-  code: form['code'],
+  code: form.get('code'),
+  name: 'Ayse', // optional, used only when the code creates an account
 );
 ```
 
-On success, the controller calls `Auth.login()` with the returned token and navigates home. Call `controller.resetToPhoneInput()` to restart the flow.
+`phone:` or `email:` may be passed to name the recipient; without one, the remembered recipient is sent.
+
+A session answer is logged in and navigates home. A `two_factor` answer opens the two-factor challenge, as after a password sign-in, so keep `two_factor` on when the backend has it. A refusal (401 wrong or expired code, 404 nobody holds the recipient and registration by code is off, 409 `email_unconfirmed`, 429 throttled) shows the server's message on the step it belongs to. Call `controller.resetToPhoneInput()` to restart the flow.
 
 > [!NOTE]
-> The `OtpStep` enum drives the view state. Check `controller.step` to determine which input (phone or code) to display.
+> The `OtpStep` enum drives the view state. Check `controller.step` to determine which input (recipient or code) to display.
 
 <a name="guest-sessions"></a>
 ## Guest Sessions
@@ -522,7 +528,8 @@ Authentication features are controlled by these configuration toggles. All defau
 | `magic_starter.features.social_login` | `hasSocialLoginFeatures()` | Social login buttons on login/register, the Connected accounts page and its settings row (all need a bridge from `MagicStarter.useSocialAuth`), and the "Confirm with a provider" option of the identity-confirmation dialog |
 | `magic_starter.features.two_factor` | `hasTwoFactorFeatures()` | 2FA enable/disable in profile, challenge route |
 | `magic_starter.features.guest_auth` | `hasGuestAuthFeatures()` | Guest login flow |
-| `magic_starter.features.phone_otp` | `hasPhoneOtpFeatures()` | Phone OTP send/verify |
+| `magic_starter.features.phone_otp` | `hasPhoneOtpFeatures()` | One-time code sign-in by phone |
+| `magic_starter.features.email_otp` | `hasEmailOtpFeatures()` | One-time code sign-in by email |
 | `magic_starter.features.newsletter` | `hasNewsletterFeatures()` | Newsletter checkbox on registration |
 | `magic_starter.features.analytics` | `hasAnalyticsFeatures()` | The account's analytics opt-out applied on boot, sign-in and sign-out |
 | `magic_starter.features.email_verification` | `hasEmailVerificationFeatures()` | Email verification flow |
@@ -542,7 +549,7 @@ Authentication features are controlled by these configuration toggles. All defau
 |-----------|----------|-------------|
 | `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
-| `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `step`, `phoneNumber` |
+| `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `step`, `phoneNumber`, `email` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |
 | `MagicStarterDeviceCodeController` | `.instance` | `start()`, `cancel()`, `useEmail()`, `status`, `userCode`, `verificationUri`, `verificationUriComplete`, `secondsRemaining` |
 | `MagicStarterDeviceApproveController` | `.instance` | `open()`, `lookup()`, `approve()`, `deny()`, `forget()`, `status`, `facts`, `mustType`, `canApprove` |

@@ -369,5 +369,176 @@ void main() {
         expect(controller.step, OtpStep.phoneInput);
       },
     );
+
+    // -----------------------------------------------------------------------
+    // Email channel
+    // -----------------------------------------------------------------------
+
+    test('sendOtp: an email address is the only recipient sent', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+
+      await controller.sendOtp(email: 'ayse@example.com');
+
+      expect(mockDriver.lastUrl, '/auth/otp/send');
+      expect(mockDriver.lastData, {'email': 'ayse@example.com'});
+      expect(controller.step, OtpStep.codeInput);
+      expect(controller.email, 'ayse@example.com');
+      expect(controller.phoneNumber, isNull);
+    });
+
+    test('sendOtp: a phone number is sent as before, alone', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+
+      await controller.sendOtp(phone: '+905301234567');
+
+      expect(mockDriver.lastData, {'phone': '+905301234567'});
+      expect(controller.email, isNull);
+    });
+
+    test('sendOtp: the next recipient replaces the other channel', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+
+      await controller.sendOtp(phone: '+905301234567');
+      await controller.sendOtp(email: 'ayse@example.com');
+
+      expect(controller.phoneNumber, isNull);
+      expect(controller.email, 'ayse@example.com');
+
+      await controller.sendOtp(phone: '+905301234567');
+
+      expect(controller.phoneNumber, '+905301234567');
+      expect(controller.email, isNull);
+    });
+
+    test('sendOtp: both recipients or neither is refused', () async {
+      await expectLater(
+        controller.sendOtp(phone: '+905301234567', email: 'ayse@example.com'),
+        throwsA(isA<AssertionError>()),
+      );
+      await expectLater(controller.sendOtp(), throwsA(isA<AssertionError>()));
+
+      expect(mockDriver.lastUrl, isNull);
+    });
+
+    test('verifyOtp: the remembered email goes with the code', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(email: 'ayse@example.com');
+
+      await controller.verifyOtp(code: '123456');
+
+      expect(mockDriver.lastUrl, '/auth/otp/verify');
+      expect(mockDriver.lastData, {
+        'email': 'ayse@example.com',
+        'code': '123456',
+      });
+
+      // An empty phone falls back to the remembered recipient, as it always did.
+      await controller.verifyOtp(phone: '', code: '123456');
+
+      expect(mockDriver.lastData, {
+        'email': 'ayse@example.com',
+        'code': '123456',
+      });
+    });
+
+    test('verifyOtp: a supplied email and name are sent', () async {
+      await controller.verifyOtp(
+        email: 'mehmet@example.com',
+        code: '123456',
+        name: 'Mehmet',
+      );
+
+      expect(mockDriver.lastData, {
+        'email': 'mehmet@example.com',
+        'code': '123456',
+        'name': 'Mehmet',
+      });
+    });
+
+    test('verifyOtp: a phone call sends the same payload as before', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(phone: '+905301234567');
+
+      await controller.verifyOtp(phone: '+905301234567', code: '123456');
+
+      expect(mockDriver.lastData, {'phone': '+905301234567', 'code': '123456'});
+    });
+
+    test(
+      'verifyOtp: a sign-in leaves no address for the next person',
+      () async {
+        mockDriver.mockResponse(statusCode: 200, data: {});
+        await controller.sendOtp(email: 'ayse@example.com');
+        mockDriver.mockResponse(
+          statusCode: 200,
+          data: {'two_factor': true, 'two_factor_token': 'challenge'},
+        );
+
+        await controller.verifyOtp(code: '123456');
+
+        expect(controller.step, OtpStep.phoneInput);
+        expect(controller.email, isNull);
+        expect(controller.phoneNumber, isNull);
+      },
+    );
+
+    test('verifyOtp: both recipients are refused', () async {
+      await expectLater(
+        controller.verifyOtp(
+          phone: '+905301234567',
+          email: 'ayse@example.com',
+          code: '123456',
+        ),
+        throwsA(isA<AssertionError>()),
+      );
+
+      expect(mockDriver.lastUrl, isNull);
+    });
+
+    for (final (int status, String message) in [
+      (401, 'The code is invalid.'),
+      (404, 'No account holds this address.'),
+      (409, 'Confirm this address first.'),
+      (429, 'Too many attempts.'),
+    ]) {
+      test('verifyOtp: a $status shows the server message on the code '
+          'step', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {});
+        await controller.sendOtp(email: 'ayse@example.com');
+
+        mockDriver.mockResponse(statusCode: status, data: {'message': message});
+        await controller.verifyOtp(code: '123456');
+
+        expect(controller.rxStatus.message, message);
+        expect(controller.step, OtpStep.codeInput);
+        expect(mockGuard.check(), isFalse);
+      });
+    }
+
+    test('sendOtp: a 429 shows the server message on step one', () async {
+      mockDriver.mockResponse(
+        statusCode: 429,
+        data: {'message': 'Wait before asking again.'},
+      );
+
+      await controller.sendOtp(email: 'ayse@example.com');
+
+      expect(controller.rxStatus.message, 'Wait before asking again.');
+      expect(controller.step, OtpStep.phoneInput);
+    });
+
+    test('verifyOtp: a two-factor answer signs nobody in yet', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(email: 'ayse@example.com');
+
+      mockDriver.mockResponse(
+        statusCode: 200,
+        data: {'two_factor': true, 'two_factor_token': 'challenge'},
+      );
+      await controller.verifyOtp(code: '123456');
+
+      expect(controller.isError, isFalse);
+      expect(mockGuard.check(), isFalse);
+    });
   });
 }

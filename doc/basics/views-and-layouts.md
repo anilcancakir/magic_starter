@@ -51,7 +51,7 @@ MagicStarter.view.registerLayout('layout.app', (child) => MyAppShell(child: chil
 | `auth.login`, `auth.register`, `auth.forgot_password`, `auth.reset_password` | Always |
 | `auth.verify_email` | `email_verification` |
 | `auth.two_factor_challenge` | `two_factor` |
-| `auth.otp_verify` | `phone_otp` |
+| `auth.otp_verify` | `phone_otp` or `email_otp` |
 | `auth.handoff` | `handoff` |
 | `auth.device_code`, `auth.device_approve` | `device_code` |
 | `settings.hub`, `profile.profile`, `settings.appearance`, `settings.security.password` | Always |
