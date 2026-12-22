@@ -48,6 +48,10 @@ class MagicStarterOtpController extends MagicController
   /// The email address supplied in step 1, retained for the step 2 payload.
   String? _email;
 
+  /// Moves whenever the flow is left, so a send that answers after that does
+  /// not put the code step, or its error, in front of somebody else.
+  int _flowEpoch = 0;
+
   /// Returns the current OTP flow step.
   OtpStep get step => _step;
 
@@ -66,7 +70,9 @@ class MagicStarterOtpController extends MagicController
   /// `POST /auth/otp/send`. Exactly one of them is given.
   ///
   /// On success: stores the recipient and transitions to [OtpStep.codeInput].
-  /// On failure: sets error state; step remains [OtpStep.phoneInput].
+  /// On failure: sets error state; the step and the recipient stay as they
+  /// were, so a refused resend leaves the code field in place.
+  /// An answer after [resetToPhoneInput] or [forgetRecipient] is dropped.
   Future<void> sendOtp({String? phone, String? email}) async {
     assert(
       (phone == null) != (email == null),
@@ -74,19 +80,17 @@ class MagicStarterOtpController extends MagicController
     );
     if (_isSubmitting) return;
     _isSubmitting = true;
+    final int epoch = _flowEpoch;
     setLoading();
     clearErrors();
 
     try {
-      // 1. Capture the recipient early: needed in step 2 even if the user
-      //    navigates away. The other channel's is forgotten.
-      _phoneNumber = email == null ? phone : null;
-      _email = email;
-
+      // 1. Ask for the code.
       final response = await Http.post(
         '/auth/otp/send',
         data: email != null ? {'email': email} : {'phone': phone},
       );
+      if (epoch != _flowEpoch) return;
 
       if (!response.successful) {
         handleApiError(
@@ -96,11 +100,15 @@ class MagicStarterOtpController extends MagicController
         return;
       }
 
-      // 2. Advance to code input step on success.
+      // 2. Remember who the code went to, for step 2, and advance. The other
+      //    channel's recipient is forgotten.
+      _phoneNumber = email == null ? phone : null;
+      _email = email;
       _step = OtpStep.codeInput;
       setSuccess(null);
     } catch (e, stackTrace) {
       Log.error('[MagicStarterOtpController.sendOtp] $e\n$stackTrace');
+      if (epoch != _flowEpoch) return;
       setError(trans('errors.unexpected'));
     } finally {
       _isSubmitting = false;
@@ -160,9 +168,7 @@ class MagicStarterOtpController extends MagicController
 
       // 3. This controller outlives the screen: the next person to sign in on
       //    this device starts at step 1, without the address used here.
-      _step = OtpStep.phoneInput;
-      _phoneNumber = null;
-      _email = null;
+      forgetRecipient();
       setSuccess(body);
     } catch (e, stackTrace) {
       Log.error('[MagicStarterOtpController.verifyOtp] $e\n$stackTrace');
@@ -176,8 +182,25 @@ class MagicStarterOtpController extends MagicController
   ///
   /// Clears any error state so the recipient step renders cleanly.
   void resetToPhoneInput() {
+    _flowEpoch++;
     _step = OtpStep.phoneInput;
     setSuccess(null);
+  }
+
+  /// Drops the recipient and returns to [OtpStep.phoneInput], without
+  /// notifying: the screen calls it as it leaves, so the next person on this
+  /// device never sees the address. A send still out is dropped on its answer.
+  void forgetRecipient() {
+    _flowEpoch++;
+    _step = OtpStep.phoneInput;
+    _phoneNumber = null;
+    _email = null;
+  }
+
+  @override
+  void onClose() {
+    _flowEpoch++;
+    super.onClose();
   }
 
   // ---------------------------------------------------------------------------

@@ -74,12 +74,14 @@ class _MagicStarterOtpVerifyViewState
   void onInit() {
     controller.clearErrors();
     controller.setEmpty();
-    // The controller outlives the screen: "Back" returns to the channel used.
+    // A host may have sent the code before it opened this screen: "Back" then
+    // returns to the channel it used.
     _useEmail = controller.email != null;
   }
 
   @override
   void onClose() {
+    controller.forgetRecipient();
     _recipientForm.dispose();
     _codeForm.dispose();
   }
@@ -94,6 +96,9 @@ class _MagicStarterOtpVerifyViewState
     return controller.renderState(
       (_) => _buildCurrentStep(context),
       onEmpty: _buildCurrentStep(context),
+      // The step stays while a request runs, its button showing it: a spinner
+      // in its place would drop the field the user is in.
+      onLoading: _buildCurrentStep(context),
       onError: (message) => _buildCurrentStep(context, errorMessage: message),
     );
   }
@@ -168,6 +173,7 @@ class _MagicStarterOtpVerifyViewState
               const WSpacer(className: 'h-4'),
               WAnchor(
                 onTap: _switchChannel,
+                isDisabled: isLoading,
                 child: WDiv(
                   className: 'flex flex-row justify-center',
                   child: WDiv(
@@ -375,8 +381,15 @@ class _MagicStarterOtpVerifyViewState
     setState(() => _useEmail = !_useEmail);
   }
 
-  /// Resets to phone input step so the user can request a new code.
+  /// Sends a new code to the recipient of the last one, from the code step: a
+  /// refusal (a resend within the server's cooldown) leaves the code field and
+  /// the code that still works in it.
   Future<void> _resendCode() async {
-    controller.resetToPhoneInput();
+    await controller.sendOtp(
+      phone: controller.phoneNumber,
+      email: controller.email,
+    );
+    if (!mounted || controller.isError) return;
+    _codeForm.set('code', '');
   }
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -51,6 +52,9 @@ void _channelTests() {
 
     /// The status and body of the next verify (or send) answer.
     late int sendStatus;
+
+    /// Holds the send answers back until it completes.
+    Future<void>? sendGate;
     late int verifyStatus;
     late Map<String, dynamic> verifyBody;
     late Map<String, dynamic> sendBody;
@@ -69,14 +73,18 @@ void _channelTests() {
       Auth.fake();
 
       sendStatus = 200;
+      sendGate = null;
       sendBody = {'message': 'Sent.'};
       verifyStatus = 401;
       verifyBody = {'message': 'The code is invalid.'};
-      server = Http.fake(
-        (MagicRequest request) => request.url == '/auth/otp/send'
-            ? Http.response(sendBody, sendStatus)
-            : Http.response(verifyBody, verifyStatus),
-      );
+      server = Http.fake((MagicRequest request) async {
+        if (request.url != '/auth/otp/send') {
+          return Http.response(verifyBody, verifyStatus);
+        }
+        await sendGate;
+
+        return Http.response(sendBody, sendStatus);
+      });
       Magic.put(MagicStarterOtpController());
     });
 
@@ -286,7 +294,7 @@ void _channelTests() {
       expect(typed(tester, _emailLabel), isEmpty);
     });
 
-    testWidgets('both: a screen opened again stays on the channel used', (
+    testWidgets('both: Back returns to the channel a host already sent to', (
       tester,
     ) async {
       enable(phone: true, email: true);
@@ -333,6 +341,73 @@ void _channelTests() {
 
       expect(find.text('Wait before asking again.'), findsOneWidget);
       expect(field(_emailLabel), findsOneWidget);
+    });
+
+    testWidgets('resend asks for a new code and stays on the code step', (
+      tester,
+    ) async {
+      enable(email: true);
+      await mount(tester);
+      await send(tester, _emailLabel, _address);
+      await tester.enterText(editable('Verification Code'), '123');
+
+      await tap(tester, 'Resend code');
+
+      expect(requests('/auth/otp/send'), [
+        {'email': _address},
+        {'email': _address},
+      ]);
+      expect(typed(tester, 'Verification Code'), isEmpty);
+    });
+
+    testWidgets('an early resend keeps the code field and what is in it', (
+      tester,
+    ) async {
+      enable(phone: true);
+      await mount(tester);
+      await send(tester, _phoneLabel, _number);
+      await tester.enterText(editable('Verification Code'), '123');
+      sendStatus = 429;
+      sendBody = {'message': 'Wait before asking again.'};
+
+      await tap(tester, 'Resend code');
+
+      expect(requests('/auth/otp/send').last, {'phone': _number});
+      expect(find.text('Wait before asking again.'), findsOneWidget);
+      expect(typed(tester, 'Verification Code'), '123');
+    });
+
+    testWidgets('leaving the screen forgets the address', (tester) async {
+      enable(email: true);
+      await mount(tester);
+      await send(tester, _emailLabel, _address);
+
+      await tester.pumpWidget(const SizedBox());
+      expect(MagicStarterOtpController.instance.email, isNull);
+
+      await mount(tester);
+      expect(field(_emailLabel), findsOneWidget);
+      expect(find.textContaining(_address), findsNothing);
+    });
+
+    testWidgets('both: the channel does not switch while a code is sent', (
+      tester,
+    ) async {
+      enable(phone: true, email: true);
+      await mount(tester);
+      await tester.enterText(editable(_phoneLabel), _number);
+      final Completer<void> sending = Completer<void>();
+      sendGate = sending.future;
+      await tester.tap(find.text('Send Code'));
+      await tester.pump();
+
+      await tester.tap(find.text(_useEmail));
+      await tester.pump();
+      expect(field(_phoneLabel), findsOneWidget);
+
+      sending.complete();
+      await tester.pumpAndSettle();
+      expect(field('Verification Code'), findsOneWidget);
     });
 
     testWidgets('a two-factor answer opens the challenge', (tester) async {

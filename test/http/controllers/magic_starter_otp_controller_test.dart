@@ -410,6 +410,48 @@ void main() {
       expect(controller.email, isNull);
     });
 
+    test('sendOtp: a refused send keeps the recipient before it', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(phone: '+905301234567');
+
+      mockDriver.mockResponse(statusCode: 429, data: {'message': 'Wait.'});
+      await controller.sendOtp(email: 'ayse@example.com');
+
+      expect(controller.phoneNumber, '+905301234567');
+      expect(controller.email, isNull);
+      expect(controller.step, OtpStep.codeInput);
+    });
+
+    for (final (String name, void Function() leave) in [
+      ('forgetRecipient', () => controller.forgetRecipient()),
+      ('resetToPhoneInput', () => controller.resetToPhoneInput()),
+      ('dispose', () => controller.dispose()),
+    ]) {
+      test('sendOtp: an answer after $name is dropped', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {});
+
+        final Future<void> request = controller.sendOtp(
+          email: 'ayse@example.com',
+        );
+        leave();
+        await expectLater(request, completes);
+
+        expect(controller.step, OtpStep.phoneInput);
+        expect(controller.email, isNull);
+      });
+    }
+
+    test('forgetRecipient: the next person starts on step one', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(email: 'ayse@example.com');
+
+      controller.forgetRecipient();
+
+      expect(controller.step, OtpStep.phoneInput);
+      expect(controller.email, isNull);
+      expect(controller.phoneNumber, isNull);
+    });
+
     test('sendOtp: both recipients or neither is refused', () async {
       await expectLater(
         controller.sendOtp(phone: '+905301234567', email: 'ayse@example.com'),
