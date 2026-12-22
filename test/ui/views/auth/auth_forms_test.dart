@@ -56,10 +56,20 @@ class _RecordingOtp extends MagicStarterOtpController {
       submitted.add('otp ${phone ?? email}');
 }
 
-/// A one-time code flow that already sent its code.
+/// A one-time code flow that already sent its code, recording the code typed.
 class _CodeStepOtp extends MagicStarterOtpController {
+  final List<String> submitted = [];
+
   @override
   OtpStep get step => OtpStep.codeInput;
+
+  @override
+  Future<void> verifyOtp({
+    String? phone,
+    String? email,
+    required String code,
+    String? name,
+  }) async => submitted.add('verify $code');
 }
 
 /// What the auth forms share: they stay on screen while a request runs, Enter
@@ -195,6 +205,34 @@ void main() {
         expect([...auth.submitted, ...otp.submitted], [sent]);
       });
     }
+
+    testWidgets('one-time code by email', (tester) async {
+      Config.set('magic_starter.features.phone_otp', false);
+      Config.set('magic_starter.features.email_otp', true);
+      addTearDown(() => Config.set('magic_starter.features.email_otp', false));
+      final _RecordingOtp otp = _RecordingOtp();
+      Magic.put<MagicStarterOtpController>(otp);
+      await mount(tester, const MagicStarterOtpVerifyView());
+
+      expect(find.byKey(const ValueKey<String>('otp-email')), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'a@example.test');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(otp.submitted, ['otp a@example.test']);
+    });
+
+    testWidgets('the code step of the one-time code', (tester) async {
+      final _CodeStepOtp otp = _CodeStepOtp();
+      Magic.put<MagicStarterOtpController>(otp);
+      await mount(tester, const MagicStarterOtpVerifyView());
+
+      await tester.enterText(find.byType(EditableText), '123456');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(otp.submitted, ['verify 123456']);
+    });
   });
 
   group('a link that changes the form waits for the request', () {
