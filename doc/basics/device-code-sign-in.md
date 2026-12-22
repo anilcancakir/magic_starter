@@ -155,7 +155,7 @@ The TV screen:
 | `hideGuestButton` | Leaves **Continue as guest** off this screen while `guest_auth` is on; the other guest screens keep it. |
 | `signedInNameClassName`, `signedInEmailClassName` | The name and the email of the signed-in state below, and of the approver's identity block on the approval screen. |
 | `qrCenterIcon`, `qrCenterClassName`, `qrCenterIconClassName` | A glyph over the centre of the QR code, as a brand mark, on a light box (`'p-2 rounded-lg bg-white dark:bg-white'`). Setting it raises the error correction from M to H so a phone still reads the covered modules; keep the mark under a fifth of the code's width. Null by default: the code alone at level M. |
-| `statusLayout` | `MagicStarterDeviceStatusLayout.stacked` (default) puts the countdown under the waiting line; `row` puts both on one row, the countdown taking what the line leaves. |
+| `statusLayout` | `MagicStarterDeviceStatusLayout.stacked` (default) puts the countdown under the waiting line; `row` puts both on one row, the countdown dropping under the line where the column is too narrow for both. |
 | `actionButtonIntent` | The intent of the email, new code and guest actions, `ButtonIntent.secondary` by default. Continue stays the primary action. The guest button appends `MagicStarterAuthTheme.guestButtonClassName` after the intent, so the colours that string names win; set them there. |
 | `actionButtonFill` | `true` (default) gives each action, and Continue, the whole column or an equal share of the row. `false` draws each at its own width, sized by `actionButtonClassName`, and lines a stacked column up at its start: a bare `w-full` token is dropped from the Continue (`primaryButtonClassName`) and guest (`guestButtonClassName`) base strings, while a prefixed one (`md:w-full`) or another width (`max-w-full`) stays. |
 | `codeRowGapClassName` | The gap between the QR code and the text column; null draws `gap-6` (`gap-4` on a short window). |
@@ -210,7 +210,7 @@ A breakpoint name the Wind theme does not carry throws a `StateError` naming the
 | Route | Helper | Group | View key | Layout |
 |:------|:-------|:------|:---------|:-------|
 | `/auth/device` | `MagicStarterConfig.deviceCodeRoute()` | `guest` middleware | `auth.device_code` | `layout.guest` |
-| `/auth/device/approve?code=` | `MagicStarterConfig.deviceApproveRoute()` | `auth` middleware | `auth.device_approve` | `layout.guest` |
+| `/auth/device/approve?code=` | `MagicStarterConfig.deviceApproveRoute()` | `auth` middleware (a guest account signs in first) | `auth.device_approve` | `layout.guest` |
 
 The approval route sits behind `auth`, so a signed-out visit is sent to sign in first. Where it lands afterwards depends on the `auth` middleware the host registers. The installer-generated copy (`lib/app/middleware/ensure_authenticated.dart`) records no intended url, so sign-in goes home and the approval page is not reopened. The package's `EnsureAuthenticated` records the link with its query, so sign-in returns to the approval page with its `code`, which is looked up as a link code like any other (see [Middleware](./middleware.md)). Both keys are registered only while `device_code` is on, and `MagicStarter.view.make` throws `StateError` for either one otherwise. The page titles are `magic_starter.titles.device_code` and `magic_starter.titles.device_approve`; the copy lives under `magic_starter.device_code.*` and `magic_starter.device_approve.*` in the English stub.
 

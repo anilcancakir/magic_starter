@@ -2282,7 +2282,8 @@ enum MagicStarterDeviceStatusLayout {
   /// The countdown under the waiting line. The default.
   stacked,
 
-  /// The waiting line and the countdown on one row.
+  /// The waiting line and the countdown on one row, the countdown dropping
+  /// under the line where the column is too narrow for both.
   row,
 }
 

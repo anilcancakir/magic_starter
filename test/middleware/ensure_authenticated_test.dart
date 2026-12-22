@@ -73,6 +73,36 @@ void main() {
       expect(redirect(middleware, '/monitors'), isNull);
     });
 
+    test(
+      'sends a guest account to sign in from the device approval page alone, '
+      'and back to it after',
+      () {
+        Config.set('magic_starter.features.device_code', true);
+        Auth.fake(user: _fakeUser()..set('is_guest', true));
+        final middleware = EnsureAuthenticated();
+        final String approve =
+            '${MagicStarterConfig.deviceApproveRoute()}?code=ABCD-EFGH';
+
+        expect(redirect(middleware, approve), MagicStarterConfig.loginRoute());
+        expect(MagicRouter.instance.pullIntendedUrl(), approve);
+        expect(redirect(middleware, '/monitors'), isNull);
+        expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+      },
+    );
+
+    test('lets an account through to the device approval page', () {
+      Config.set('magic_starter.features.device_code', true);
+      Auth.fake(user: _fakeUser()..set('is_guest', false));
+
+      expect(
+        redirect(
+          EnsureAuthenticated(),
+          MagicStarterConfig.deviceApproveRoute(),
+        ),
+        isNull,
+      );
+    });
+
     test('records the requested location as the intended URL before bouncing '
         'to login', () {
       Auth.fake();

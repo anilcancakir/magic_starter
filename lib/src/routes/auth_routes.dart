@@ -111,8 +111,8 @@ void registerMagicStarterAuthRoutes() {
   }
 
   // Approving is what a signed-in person does, so this page is behind `auth`
-  // (a signed-out visit signs in first and comes back) although it sits under
-  // the auth prefix with the sign-in screens.
+  // (a signed-out visit, or a guest account's, signs in first and comes back)
+  // although it sits under the auth prefix with the sign-in screens.
   if (MagicStarterConfig.hasDeviceCodeFeatures()) {
     MagicRoute.group(
       prefix: MagicStarterConfig.authPrefix(),
