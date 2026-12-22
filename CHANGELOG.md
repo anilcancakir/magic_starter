@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-22
+
 ### Added
 
 - **An account a one-time code created can confirm its identity with another code.** It has no password, two-factor or linked provider, so the step-up dialog had nothing to offer and the person could not delete the account, turn on two-factor or set a password. `MagicStarterStepUpDialog` now shows "Send Code", then the code field and "Resend code", when the user resource names an `identity_code_channel` (`MagicStarterAuthUser.identityCodeChannel`), which magic-starter-laravel does from 1.2.0 on (anilcancakir/magic-starter-laravel#223). It reads the `magic_starter.otp` strings of the one-time code screen; an app that adds none of the new ones by hand misses `magic_starter.otp.email_code_subtitle` here too. `lib/src/ui/widgets/magic_starter_step_up_dialog.dart`, `lib/src/models/magic_starter_auth_user.dart`, `doc/basics/identity-confirmation.md`, `doc/basics/connected-accounts.md`, `skills/magic-starter/references/backend-contract.md`
@@ -28,6 +30,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **`magic` 1.10.0 and `wind_kit` 1.19.0 or newer are required.** A rebuild costs less than half of what it did on wind_kit 1.18.0; its changelog lists the classes that changed meaning (`self-*` in a flex, `active:`). An app that reads `WindStyle.alignment` no longer compiles: use `alignSelf` and `justifySelf`. `pubspec.yaml`, `doc/getting-started/installation.md`
 - **`MagicStarterDeviceCodeStatus` has a sixth value, `signedIn`, so a host's exhaustive `switch` over it no longer compiles.** Add a `signedIn` case (or a default) even with `device_code_signed_in` off: the value is part of the enum either way. `lib/src/http/controllers/magic_starter_device_code_controller.dart`
 - **`CompletesSignIn.completeSignIn` takes `Object? body` and a new optional `stillWanted`, so a host controller that overrides it no longer compiles.** In the override, change the type of the `body` parameter to `Object?`, add the named parameter `bool Function()? stillWanted`, and pass it on to `super.completeSignIn`. A host that only calls the method changes nothing. `lib/src/http/controllers/concerns/completes_sign_in.dart`
 - **`magic_picker` 2.x is accepted next to 1.x (`>=1.0.0 <3.0.0`).** The starter calls only `Pick.files` and `Pick.image`, which 2.0.0 leaves as they are. `pubspec.yaml`, `doc/getting-started/installation.md`
