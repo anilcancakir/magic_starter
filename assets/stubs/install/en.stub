@@ -407,6 +407,9 @@
       "preferences_section": "Preferences",
       "security_section": "Security"
     },
+    "sheet": {
+      "handle": "Sheet handle"
+    },
     "support": {
       "article_open_error": "We could not open this article.",
       "articles_label": "These may help",

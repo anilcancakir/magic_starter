@@ -98,10 +98,16 @@ abstract final class ModalPresenter {
   }
 
   /// Presents [builder] as a bottom sheet whatever the theme says.
+  ///
+  /// [expandable] is for a [builder] that draws an `ExpandableSheet`, which
+  /// takes every drag itself: the route's own drag is off, and the route keeps
+  /// the sheet below the top safe area, which it otherwise hides from the
+  /// sheet's `MediaQuery` without reserving it.
   static Future<T?> showSheet<T>(
     BuildContext context, {
     required WidgetBuilder builder,
     bool dismissible = true,
+    bool expandable = false,
     ValueListenable<bool>? canDismiss,
     void Function(BuildContext modalContext)? onDismissBlocked,
   }) {
@@ -135,7 +141,8 @@ abstract final class ModalPresenter {
             .bottomSheetTheme
             .modalBarrierColor,
         isDismissible: dismissible,
-        enableDrag: dismissible,
+        enableDrag: dismissible && !expandable,
+        useSafeArea: expandable,
         canDismiss: canDismiss,
       ),
     );

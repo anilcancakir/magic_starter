@@ -29,6 +29,7 @@ class GuardedSheetRoute<T> extends m.ModalBottomSheetRoute<T> {
     super.modalBarrierColor,
     super.isDismissible,
     super.enableDrag,
+    super.useSafeArea,
     this.canDismiss,
   });
 
