@@ -220,12 +220,12 @@ All fields are optional; an omitted field keeps its default.
 
 | Field | Default | Controls |
 |:------|:--------|:--------|
-| `activeItemClassName` | `active:text-primary active:bg-primary/10 dark:active:bg-primary/10` | Sidebar/drawer active nav item |
+| `activeItemClassName` | `active:text-primary active:bg-primary/10 dark:active:bg-primary/10` | Sidebar/drawer nav item while it is selected or held |
 | `hoverItemClassName` | `hover:bg-gray-100 dark:hover:bg-gray-800` | Sidebar/drawer hover state |
 | `brandClassName` | `text-lg font-bold text-primary` | Brand/logo text style (supports gradient tokens) |
 | `brandBuilder` | `null` | Custom brand widget builder (image, SVG, etc.); overrides `brandClassName` when set |
 | `compactBrandBuilder` | `null` | Brand builder for the compact, icon-only sidebar; falls back to `brandBuilder` when unset |
-| `bottomNavActiveClassName` | `active:text-primary` | Bottom nav active icon and label |
+| `bottomNavActiveClassName` | `active:text-primary` | Bottom nav icon and label while the item is selected or held |
 | `avatarClassName` | `bg-primary/10 dark:bg-primary/10` | Sidebar user menu avatar background |
 | `avatarTextClassName` | `text-sm font-bold text-primary` | Sidebar user menu avatar initial and placeholder glyph colour |
 | `dropdownAvatarClassName` | `bg-gradient-to-tr from-primary to-gray-200` | Profile dropdown trigger avatar gradient |
