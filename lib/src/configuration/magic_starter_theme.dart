@@ -271,9 +271,9 @@ class MagicStarterModalTheme {
   /// corners, border and shadow.
   ///
   /// The panel adds only `w-full overflow-hidden`, so name the top corners here
-  /// (`rounded-t-3xl`). A `shadow-*` needs a border beside it
-  /// (`border border-transparent` at the least): Wind clips a borderless
-  /// `overflow-hidden` box from the outside, which cuts the shadow off.
+  /// (`rounded-t-3xl`). A `shadow-*` needs a border and a rounded corner beside
+  /// it (`border border-transparent` at the least): without either, Wind clips
+  /// an `overflow-hidden` box from the outside, which cuts the shadow off.
   ///
   /// Null, the default, draws [containerClassName] with
   /// `rounded-t-2xl rounded-b-none`.
@@ -283,8 +283,8 @@ class MagicStarterModalTheme {
   /// border and shadow.
   ///
   /// The dialog adds only `w-full overflow-hidden`; a `shadow-*` needs a border
-  /// beside it, as on [sheetContainerClassName]. Null, the default, draws
-  /// [containerClassName].
+  /// and a rounded corner beside it, as on [sheetContainerClassName]. Null, the
+  /// default, draws [containerClassName].
   final String? dialogContainerClassName;
 
   /// The bottom sheet's drag handle: size, colour, corners and margins.

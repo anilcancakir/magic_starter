@@ -299,8 +299,8 @@ MagicStarter.useModalTheme(
 ```
 
 - Each string replaces `containerClassName` whole for its form; the widget adds only `w-full overflow-hidden`.
-- Keep a border in a box with a shadow (`border border-transparent` at the least): Wind clips a borderless `overflow-hidden` box from the outside, which cuts the shadow off.
-- Wind has no arbitrary radius (`rounded-t-[18px]` is dropped), and `rounded-t-*` takes only the built-in step names. For 18 px corners change a step in the Wind theme (`WindThemeData(borderRadius: {'3xl': 18})`) and write `rounded-t-3xl` for the sheet and `rounded-3xl` for the dialog.
+- Keep a border and a rounded corner in a box with a shadow (`border border-transparent` at the least): without either, Wind clips an `overflow-hidden` box from the outside, which cuts the shadow off.
+- Wind has no arbitrary radius (`rounded-t-[18px]` is dropped), and `rounded-t-*` takes only the built-in step names. For 18 px corners change a step in the Wind theme (`WindThemeData(borderRadius: {'3xl': 18})`) and write `rounded-t-3xl` for the sheet and `rounded-3xl` for the dialog. The step changes for the whole app, the support composer included.
 - A shadow of your own is a step in the theme's `shadows` (`shadows: {'sheet': [BoxShadow(...)]}`, then `shadow-sheet`).
 
 ### Presentation
