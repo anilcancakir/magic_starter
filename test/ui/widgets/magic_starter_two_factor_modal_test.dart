@@ -241,6 +241,20 @@ void main() {
       expect(sent, isEmpty);
     });
 
+    testWidgets('announces the required error to a screen reader', (
+      WidgetTester tester,
+    ) async {
+      await pumpModal(tester);
+
+      await tester.tap(find.text('common.confirm'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.takeAnnouncements().map((announcement) => announcement.message),
+        ['validation.required'],
+      );
+    });
+
     testWidgets('clears the error on typing, and the code then confirms', (
       WidgetTester tester,
     ) async {

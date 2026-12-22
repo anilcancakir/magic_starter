@@ -80,7 +80,7 @@ class MagicStarterTwoFactorModal extends StatefulWidget {
 class _MagicStarterTwoFactorModalState
     extends State<MagicStarterTwoFactorModal> {
   final TextEditingController _otpController = TextEditingController();
-  final GlobalKey<FormFieldState<String>> _otpField = GlobalKey();
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
 
   int _currentStep = 0; // 0 = setup, 1 = recovery codes
   bool _isLoading = false;
@@ -101,7 +101,8 @@ class _MagicStarterTwoFactorModalState
   Future<void> _handleConfirm() async {
     if (_isLoading) return;
 
-    if (!_otpField.currentState!.validate()) {
+    // Through the form, which also announces the error; the field alone does not.
+    if (!_form.currentState!.validate()) {
       // The refusal of an earlier code says nothing about an empty field.
       setState(() => _errorMessage = null);
       return;
@@ -183,18 +184,20 @@ class _MagicStarterTwoFactorModalState
             ),
           ),
         ],
-        WFormInput(
-          key: _otpField,
-          controller: _otpController,
-          onSubmitted: (_) => _handleConfirm(),
-          label: trans('profile.two_factor_code_label'),
-          placeholder: trans('profile.two_factor_code_placeholder'),
-          type: InputType.number,
-          validator: FormValidator.rules([const Required()], field: 'code'),
-          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
-          labelClassName: 'text-sm font-medium text-fg mb-1',
-          className: '${theme.inputClassName} error:border-red-500',
-          errorClassName: theme.errorClassName,
+        Form(
+          key: _form,
+          child: WFormInput(
+            controller: _otpController,
+            onSubmitted: (_) => _handleConfirm(),
+            label: trans('profile.two_factor_code_label'),
+            placeholder: trans('profile.two_factor_code_placeholder'),
+            type: InputType.number,
+            validator: FormValidator.rules([const Required()], field: 'code'),
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+            labelClassName: 'text-sm font-medium text-fg mb-1',
+            className: '${theme.inputClassName} error:border-red-500',
+            errorClassName: theme.errorClassName,
+          ),
         ),
         if (_errorMessage != null)
           WText(_errorMessage!, className: theme.errorClassName),
