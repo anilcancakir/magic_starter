@@ -8,6 +8,12 @@ All notable changes to this project will be documented in this file.
 
 - **The bottom sheet and the dialog can be themed apart.** `MagicStarterModalTheme.containerClassName` drew both, so a shadow meant for the sheet landed on the dialog and a border meant for the dialog on the sheet; the panel put `rounded-t-2xl` after the host's class, so the sheet's corners could not change, and the handle's colour was a literal. `sheetContainerClassName` replaces the sheet's box, its top corners included, `dialogContainerClassName` the dialog's box, and `handleClassName` the drag handle. All three are optional and default to what was drawn before; `copyWith` and `useWindTheme()` carry them. A box with a `shadow-*` needs a border and a rounded corner beside it (`border border-transparent` at the least), or Wind clips the shadow. (`lib/src/configuration/magic_starter_theme.dart`, `lib/src/ui/components/bottom_sheet/`, `lib/src/ui/components/dialog/`) (#362)
 
+## [1.12.1] - 2026-12-22
+
+### Fixed
+
+- **A sign-in or a sign-up with a password offers to save it even when the session takes a moment to store.** The guest redirect can leave the form while `Auth.login` is still writing to the keychain, which cancelled the autofill context before the save was asked for, so the password manager offered nothing. The save is now asked for once the server has answered with a session and before `Auth.login` runs. A login that then fails on the device keeps the offer, since the server accepted the password; a refused sign-in and a two-factor challenge still offer nothing. `lib/src/http/controllers/concerns/completes_sign_in.dart`, `lib/src/http/controllers/magic_starter_auth_controller.dart`, `test/integration/autofill_save_test.dart`, `doc/basics/authentication.md`
+
 ## [1.12.0] - 2026-12-22
 
 ### Added
