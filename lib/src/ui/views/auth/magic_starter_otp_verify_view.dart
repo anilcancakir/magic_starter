@@ -391,9 +391,11 @@ class _MagicStarterOtpVerifyViewState
 
   /// Returns to step 1, leaving no code of the recipient that was given up.
   void _goBack() {
+    controller.resetToPhoneInput();
+    if (controller.step == OtpStep.codeInput) return;
+
     _attempt++;
     _codeForm.set('code', '');
-    controller.resetToPhoneInput();
   }
 
   /// Sends a new code to the recipient of the last one, from the code step: a

@@ -171,7 +171,7 @@ To enable features, set their values to `true`:
 ```
 
 > [!TIP]
-> A disabled feature registers no route and no view, so asking the view registry for its key (`MagicStarter.view.make('teams.create')`) throws a `StateError`. Check `MagicStarterConfig.hasTeamFeatures()` and its siblings before building a link to a gated page. The one shared page is Email & privacy: its route and `settings.newsletter` key register while either `newsletter` or `analytics` is on, so turning `newsletter` off alone does not remove it.
+> A disabled feature registers no route and no view, so asking the view registry for its key (`MagicStarter.view.make('teams.create')`) throws a `StateError`. Check `MagicStarterConfig.hasTeamFeatures()` and its siblings before building a link to a gated page. Two pages are shared. Email & privacy: its route and `settings.newsletter` key register while either `newsletter` or `analytics` is on. The one-time code page: its route and `auth.otp_verify` key register while either `phone_otp` or `email_otp` is on. Turning one of the two off alone does not remove the page.
 
 <a name="route-customization"></a>
 ## Route Customisation

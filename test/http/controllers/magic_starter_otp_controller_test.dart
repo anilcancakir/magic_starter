@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -111,8 +113,12 @@ class MockGuard implements Guard {
   Map<String, dynamic>? lastLoginData;
   String? mockToken = 'mock-token';
 
+  /// Holds a login back until it completes, as storing the token does.
+  Future<void>? loginGate;
+
   @override
   Future<void> login(Map<String, dynamic> data, Authenticatable user) async {
+    await loginGate;
     lastLoginData = data;
     mockToken = data['token'] as String?;
     _user = user;
@@ -498,6 +504,74 @@ void main() {
       expect(controller.email, 'ayse@example.com');
       expect(revoker.lastUrl, '/auth/logout');
       expect(revoker.lastHeaders, {'Authorization': 'Bearer late'});
+    });
+
+    test('resetToPhoneInput: Back waits for a sign-in under way', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(email: 'ayse@example.com');
+      mockDriver.mockResponse(
+        statusCode: 200,
+        data: {
+          'data': {
+            'token': 'accepted',
+            'user': {'id': 1, 'name': 'Ayse'},
+          },
+        },
+      );
+      final Completer<void> storing = Completer<void>();
+      mockGuard.loginGate = storing.future;
+
+      final Future<void> request = controller.verifyOtp(code: '123456');
+      await pumpEventQueue();
+      controller.resetToPhoneInput();
+      expect(controller.step, OtpStep.codeInput);
+      expect(controller.isLoading, isTrue);
+
+      storing.complete();
+      await request;
+      expect(mockGuard.check(), isTrue);
+      expect(controller.isSuccess, isTrue);
+      expect(revoker.lastUrl, isNull);
+
+      // The next attempt is free again.
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(email: 'zeynep@example.com');
+      controller.resetToPhoneInput();
+      expect(controller.step, OtpStep.phoneInput);
+    });
+
+    test('resetToPhoneInput: an older sign-in does not free Back', () async {
+      const Map<String, dynamic> session = {
+        'data': {
+          'token': 'accepted',
+          'user': {'id': 1, 'name': 'Ayse'},
+        },
+      };
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(email: 'ayse@example.com');
+      final Completer<void> storingFirst = Completer<void>();
+      mockGuard.loginGate = storingFirst.future;
+      mockDriver.mockResponse(statusCode: 200, data: session);
+      final Future<void> first = controller.verifyOtp(code: '123456');
+      await pumpEventQueue();
+      controller.forgetRecipient();
+
+      mockDriver.mockResponse(statusCode: 200, data: {});
+      await controller.sendOtp(email: 'zeynep@example.com');
+      final Completer<void> storingSecond = Completer<void>();
+      mockGuard.loginGate = storingSecond.future;
+      mockDriver.mockResponse(statusCode: 200, data: session);
+      final Future<void> second = controller.verifyOtp(code: '654321');
+      await pumpEventQueue();
+
+      storingFirst.complete();
+      await first;
+      controller.resetToPhoneInput();
+      expect(controller.step, OtpStep.codeInput);
+
+      storingSecond.complete();
+      await second;
+      expect(controller.isSuccess, isTrue);
     });
 
     test('forgetRecipient: the next person starts on step one', () async {
