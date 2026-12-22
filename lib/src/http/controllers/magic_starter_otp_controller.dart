@@ -47,6 +47,10 @@ class MagicStarterOtpController extends MagicController
   /// Submit-guard prevents concurrent requests.
   bool _isSubmitting = false;
 
+  /// Whether a right code's session is being stored: too late for Back, which
+  /// would show step 1 to a person who is signed in a moment later.
+  bool _isConcluding = false;
+
   /// Current step in the OTP flow.
   OtpStep _step = OtpStep.phoneInput;
 
@@ -184,6 +188,7 @@ class MagicStarterOtpController extends MagicController
 
       // 2. Conclude the sign-in through the path every token takes.
       final body = response.data as Map<String, dynamic>?;
+      _isConcluding = true;
       final bool concluded = await completeSignIn(
         body,
         stillWanted: () => epoch == _flowEpoch,
@@ -203,14 +208,17 @@ class MagicStarterOtpController extends MagicController
       if (epoch != _flowEpoch) return;
       setError(trans('errors.unexpected'));
     } finally {
+      _isConcluding = false;
       if (epoch == _flowEpoch) _isSubmitting = false;
     }
   }
 
   /// Resets the flow back to [OtpStep.phoneInput].
   ///
-  /// Clears any error state so the recipient step renders cleanly.
+  /// Clears any error state so the recipient step renders cleanly. Does nothing
+  /// while an accepted code is signing the person in.
   void resetToPhoneInput() {
+    if (_isConcluding) return;
     _leaveFlow();
     _step = OtpStep.phoneInput;
     setSuccess(null);

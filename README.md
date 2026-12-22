@@ -100,7 +100,7 @@ Failure modes:
 
 ## Features
 
-Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle that is off registers no route and no view key and shows no UI; the one shared page is Email & privacy, whose route and `settings.newsletter` key register while either `newsletter` or `analytics` is on.
+Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle that is off registers no route and no view key and shows no UI; two pages are shared: Email & privacy, whose route and `settings.newsletter` key register while either `newsletter` or `analytics` is on, and the one-time code page, whose route and `auth.otp_verify` key register while either `phone_otp` or `email_otp` is on.
 
 | Toggle | Turns on |
 |--------|----------|
