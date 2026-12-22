@@ -271,29 +271,32 @@ class _MagicStarterRegisterViewState
               ?_buildSocialBlock(aboveFields: false),
 
               // Login link
-              const WSpacer(className: 'h-6'),
               WAnchor(
                 onTap: () => MagicRoute.to('/auth/login'),
+                // The gap above is part of the link, for a thumb.
                 child: WDiv(
-                  className: MagicStarter.authTheme.linkRowClassName,
-                  // The ring hugs the line rather than the full-width row.
+                  className: 'pt-6',
                   child: WDiv(
-                    className:
-                        '${MagicStarter.authTheme.linkRowContentClassName} '
-                        '${MagicStarter.formTheme.focusRingClassName}',
-                    children: [
-                      WText(
-                        trans('auth.already_have_account'),
-                        className:
-                            MagicStarter.authTheme.registrationLinkClassName,
-                      ),
-                      WText(
-                        trans('auth.sign_in'),
-                        className: MagicStarter
-                            .authTheme
-                            .registrationLinkTextClassName,
-                      ),
-                    ],
+                    className: MagicStarter.authTheme.linkRowClassName,
+                    // The ring hugs the line rather than the full-width row.
+                    child: WDiv(
+                      className:
+                          '${MagicStarter.authTheme.linkRowContentClassName} '
+                          '${MagicStarter.formTheme.focusRingClassName}',
+                      children: [
+                        WText(
+                          trans('auth.already_have_account'),
+                          className:
+                              MagicStarter.authTheme.registrationLinkClassName,
+                        ),
+                        WText(
+                          trans('auth.sign_in'),
+                          className: MagicStarter
+                              .authTheme
+                              .registrationLinkTextClassName,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

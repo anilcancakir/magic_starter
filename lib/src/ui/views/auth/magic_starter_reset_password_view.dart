@@ -79,6 +79,8 @@ class _MagicStarterResetPasswordViewState
     return controller.renderState(
       (_) => _buildSuccess(context),
       onEmpty: _buildForm(context),
+      // The form stays while the request runs, its button busy.
+      onLoading: _buildForm(context),
       onError: (message) => _buildForm(context, errorMessage: message),
     );
   }

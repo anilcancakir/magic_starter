@@ -70,6 +70,8 @@ class _MagicStarterOtpVerifyViewState
     return controller.renderState(
       (_) => _buildCurrentStep(context),
       onEmpty: _buildCurrentStep(context),
+      // The step stays while the request runs, its button busy.
+      onLoading: _buildCurrentStep(context),
       onError: (message) => _buildCurrentStep(context, errorMessage: message),
     );
   }
@@ -140,11 +142,11 @@ class _MagicStarterOtpVerifyViewState
                 className: 'text-center',
               ),
             ),
-            const WSpacer(className: 'h-6'),
             WAnchor(
               onTap: () => MagicRoute.to('/auth/login'),
+              // The gap above is part of the link, for a thumb.
               child: WDiv(
-                className: 'flex flex-row justify-center',
+                className: 'flex flex-row justify-center pt-6',
                 child: WDiv(
                   className: MagicStarter.formTheme.focusRingClassName,
                   child: WText(

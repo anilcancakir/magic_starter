@@ -152,10 +152,13 @@ class MSMasterDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool split = isSplit(context, breakpoint: breakpoint);
+    // The app's own policy (a television's, say) stays in charge of each group.
+    final FocusTraversalPolicy policy =
+        FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
 
     // 1. No scroll asked for: no LayoutBuilder either, which would throw under
     //    a parent that measures intrinsic sizes.
-    if (!scrollPanes) return split ? _split(false) : _stacked(false);
+    if (!scrollPanes) return split ? _split(false, policy) : _stacked(false);
 
     // 2. The height decides who scrolls: unbounded means a page scroll above
     //    holds both columns, bounded means nothing above scrolls and each
@@ -164,7 +167,7 @@ class MSMasterDetail extends StatelessWidget {
       builder: (BuildContext context, BoxConstraints constraints) {
         final bool panesScroll = constraints.hasBoundedHeight;
 
-        return split ? _split(panesScroll) : _stacked(panesScroll);
+        return split ? _split(panesScroll, policy) : _stacked(panesScroll);
       },
     );
   }
@@ -193,7 +196,11 @@ class MSMasterDetail extends StatelessWidget {
   /// [scrollPanes] a keyed [detail] sits in a [_DetailPane] keyed by that key,
   /// so a new item gets a new scroll owner, cut off from any outer page
   /// storage, and opens at its top.
-  Widget _split(bool panesScroll) {
+  ///
+  /// Each column is a traversal group under [policy], so Tab walks the whole
+  /// list and then the detail; in one group it would jump between the rows
+  /// that share a height.
+  Widget _split(bool panesScroll, FocusTraversalPolicy policy) {
     final Key? detailKey = scrollPanes ? detail?.key : null;
 
     final Widget detailColumn = WDiv(
@@ -201,7 +208,10 @@ class MSMasterDetail extends StatelessWidget {
         panesScroll: panesScroll,
         className: detailClassName,
       ),
-      child: detail ?? placeholder ?? const SizedBox.shrink(),
+      child: FocusTraversalGroup(
+        policy: policy,
+        child: detail ?? placeholder ?? const SizedBox.shrink(),
+      ),
     );
 
     return WDiv(
@@ -215,7 +225,7 @@ class MSMasterDetail extends StatelessWidget {
             panesScroll: panesScroll,
             className: masterClassName,
           ),
-          child: master,
+          child: FocusTraversalGroup(policy: policy, child: master),
         ),
         // Wrapped in a `ValueKey`, so a `GlobalKey` on the detail is not
         // claimed twice.

@@ -157,7 +157,8 @@ class _MagicStarterLoginViewState
                     MagicStarter.formTheme.placeholderClassName,
                 labelClassName: MagicStarter.formTheme.labelClassName,
               ),
-              const WSpacer(className: 'h-5'),
+              // Both controls carry 12 of the gap above and below, for a thumb.
+              const WSpacer(className: 'h-2'),
               WDiv(
                 className: 'flex flex-row items-center justify-between',
                 children: [
@@ -174,23 +175,26 @@ class _MagicStarterLoginViewState
                     label: WText(
                       trans('auth.remember_me'),
                       className:
-                          'flex-initial ${MagicStarter.formTheme.checkboxLabelClassName}',
+                          'flex-initial py-3 ${MagicStarter.formTheme.checkboxLabelClassName}',
                     ),
                   ),
                   WAnchor(
                     onTap: () => MagicRoute.to('/auth/forgot-password'),
                     // A WText paints no ring, so the div around it does.
                     child: WDiv(
-                      className: MagicStarter.formTheme.focusRingClassName,
-                      child: WText(
-                        trans('auth.forgot_password'),
-                        className: MagicStarter.formTheme.linkClassName,
+                      className: 'py-3',
+                      child: WDiv(
+                        className: MagicStarter.formTheme.focusRingClassName,
+                        child: WText(
+                          trans('auth.forgot_password'),
+                          className: MagicStarter.formTheme.linkClassName,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-              const WSpacer(className: 'h-6'),
+              const WSpacer(className: 'h-3'),
               // Submit. The container's `items-*` sets the button's width:
               // Wind stretches only a Wind child, so the button sits in a
               // bare WDiv.
@@ -233,11 +237,11 @@ class _MagicStarterLoginViewState
               // Social login under the submit.
               ?_buildSocialBlock(aboveFields: false),
               if (MagicStarterConfig.hasRegistrationFeatures()) ...[
-                const WSpacer(className: 'h-6'),
                 WAnchor(
                   onTap: () => MagicRoute.to('/auth/register'),
+                  // The gap above is part of the link, for a thumb.
                   child: WDiv(
-                    className: 'flex flex-row justify-center',
+                    className: 'flex flex-row justify-center pt-6',
                     // The ring hugs the line rather than the full-width row.
                     child: WDiv(
                       className:

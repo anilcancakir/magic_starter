@@ -69,6 +69,8 @@ class _MagicStarterForgotPasswordViewState
       // A success always leaves an address, taken above.
       (_) => _buildForm(context),
       onEmpty: _buildForm(context),
+      // The form stays while the request runs, its button busy.
+      onLoading: _buildForm(context),
       onError: (message) => _buildForm(context, errorMessage: message),
     );
   }
@@ -258,16 +260,19 @@ class _MagicStarterForgotPasswordViewState
                 ),
               ],
             ),
-            const WSpacer(className: 'h-6'),
             WAnchor(
               onTap: () => MagicRoute.to('/auth/login'),
+              // The gap above is part of the link, for a thumb.
               child: WDiv(
-                className: MagicStarter.authTheme.linkRowClassName,
+                className: 'pt-6',
                 child: WDiv(
-                  className: MagicStarter.formTheme.focusRingClassName,
-                  child: WText(
-                    trans('auth.back_to_login'),
-                    className: MagicStarter.formTheme.linkClassName,
+                  className: MagicStarter.authTheme.linkRowClassName,
+                  child: WDiv(
+                    className: MagicStarter.formTheme.focusRingClassName,
+                    child: WText(
+                      trans('auth.back_to_login'),
+                      className: MagicStarter.formTheme.linkClassName,
+                    ),
                   ),
                 ),
               ),

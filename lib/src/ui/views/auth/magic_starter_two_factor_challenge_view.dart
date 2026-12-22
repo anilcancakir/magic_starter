@@ -81,6 +81,8 @@ class _MagicStarterTwoFactorChallengeViewState
     return controller.renderState(
       (_) => _buildContent(context),
       onEmpty: _buildContent(context),
+      // The form stays while the request runs, its button busy.
+      onLoading: _buildContent(context),
       onError: (message) => _buildContent(context, errorMessage: message),
     );
   }
