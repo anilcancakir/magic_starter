@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-22
+
 ### Fixed
 
 - **A sign-in or a sign-up with a password offers to save it even when the session takes a moment to store.** The guest redirect can leave the form while `Auth.login` is still writing to the keychain, which cancelled the autofill context before the save was asked for, so the password manager offered nothing. The save is now asked for once the server has answered with a session and before `Auth.login` runs. A login that then fails on the device keeps the offer, since the server accepted the password; a refused sign-in and a two-factor challenge still offer nothing. `lib/src/http/controllers/concerns/completes_sign_in.dart`, `lib/src/http/controllers/magic_starter_auth_controller.dart`, `test/integration/autofill_save_test.dart`, `doc/basics/authentication.md`
