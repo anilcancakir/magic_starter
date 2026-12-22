@@ -275,6 +275,26 @@ void main() {
     // -----------------------------------------------------------------------
 
     group('doGuestLogin', () {
+      test('drops the device approval page a guest cannot open, and keeps any '
+          'other place the visitor was headed', () async {
+        addTearDown(MagicRouter.instance.pullIntendedUrl);
+        Auth.fake(
+          user: MagicStarterAuthUser()..setRawAttributes({'is_guest': true}),
+        );
+        addTearDown(Auth.unfake);
+
+        for (final (String intended, String? left) in <(String, String?)>[
+          ('${MagicStarterConfig.deviceApproveRoute()}?code=ABCD-EFGH', null),
+          ('/teams?tab=1', '/teams?tab=1'),
+        ]) {
+          MagicRouter.instance.setIntendedUrl(intended);
+
+          await controller.doGuestLogin();
+
+          expect(MagicRouter.instance.pullIntendedUrl(), left);
+        }
+      });
+
       test('a signed-in guest continues without a second request', () async {
         // A guest can reach the login page now, and "Continue as guest" is its
         // only way back. A second POST /auth/guest revokes every token of a

@@ -90,6 +90,20 @@ void main() {
       },
     );
 
+    test('lets a guest account through while device_code is off, when the path '
+        'is the host\'s own', () {
+      Config.set('magic_starter.features.device_code', false);
+      Auth.fake(user: _fakeUser()..set('is_guest', true));
+
+      expect(
+        redirect(
+          EnsureAuthenticated(),
+          MagicStarterConfig.deviceApproveRoute(),
+        ),
+        isNull,
+      );
+    });
+
     test('lets an account through to the device approval page', () {
       Config.set('magic_starter.features.device_code', true);
       Auth.fake(user: _fakeUser()..set('is_guest', false));
