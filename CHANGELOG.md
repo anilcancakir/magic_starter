@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-23
+
 ### BREAKING
 
 - **`magic_payments` 2.0.0 is required.** It adds `BillingCycle.quarterly`, an enum this package's barrel exports too, so an app with its own exhaustive `switch` over `BillingCycle` has to add the case even when it never names `magic_payments`. An app that does name it in its pubspec raises that to `^2.0.0`. (`pubspec.yaml`, `doc/getting-started/installation.md`)
