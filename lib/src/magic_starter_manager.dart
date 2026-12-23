@@ -1376,6 +1376,7 @@ MagicStarterSettingsTheme _mergeSettings(
   return MagicStarterSettingsTheme(
     sectionRadiusClassName: m.pick((t) => t.sectionRadiusClassName),
     sectionCaptionClassName: m.pick((t) => t.sectionCaptionClassName),
+    sectionFooterClassName: m.pick((t) => t.sectionFooterClassName),
     rowSizeClassName: m.pick((t) => t.rowSizeClassName),
     rowTitleClassName: m.pick((t) => t.rowTitleClassName),
     rowSubtitleClassName: m.pick((t) => t.rowSubtitleClassName),

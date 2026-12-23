@@ -3106,12 +3106,17 @@ class MagicStarterSettingsTheme {
   /// Defaults to `'rounded-lg'`.
   final String sectionRadiusClassName;
 
-  /// The header and footer captions of [MSSettingsSection]: type, case, colour
-  /// and inset.
+  /// The header caption of [MSSettingsSection]: type, case, colour and inset.
   ///
   /// Defaults to `'text-xs font-medium uppercase tracking-wide text-fg-muted
   /// px-1'`.
   final String sectionCaptionClassName;
+
+  /// The footer of [MSSettingsSection], a sentence about the rows above it:
+  /// type, colour and inset.
+  ///
+  /// Defaults to `'text-xs text-fg-muted px-1'`.
+  final String sectionFooterClassName;
 
   /// The minimum height and padding of a row: the root of [MSSettingsRow] and
   /// [MSSettingsNavRow].
@@ -3148,6 +3153,7 @@ class MagicStarterSettingsTheme {
     this.sectionRadiusClassName = 'rounded-lg',
     this.sectionCaptionClassName =
         'text-xs font-medium uppercase tracking-wide text-fg-muted px-1',
+    this.sectionFooterClassName = 'text-xs text-fg-muted px-1',
     this.rowSizeClassName = 'min-h-12 px-5 py-4',
     this.rowTitleClassName = 'text-base font-medium',
     this.rowSubtitleClassName = kSettingsNavRowSubtitleClassName,
@@ -3162,6 +3168,7 @@ class MagicStarterSettingsTheme {
   MagicStarterSettingsTheme copyWith({
     String? sectionRadiusClassName,
     String? sectionCaptionClassName,
+    String? sectionFooterClassName,
     String? rowSizeClassName,
     String? rowTitleClassName,
     String? rowSubtitleClassName,
@@ -3173,6 +3180,8 @@ class MagicStarterSettingsTheme {
           sectionRadiusClassName ?? this.sectionRadiusClassName,
       sectionCaptionClassName:
           sectionCaptionClassName ?? this.sectionCaptionClassName,
+      sectionFooterClassName:
+          sectionFooterClassName ?? this.sectionFooterClassName,
       rowSizeClassName: rowSizeClassName ?? this.rowSizeClassName,
       rowTitleClassName: rowTitleClassName ?? this.rowTitleClassName,
       rowSubtitleClassName: rowSubtitleClassName ?? this.rowSubtitleClassName,

@@ -2734,6 +2734,11 @@ void main() {
             (t) => t.copyWith(sectionCaptionClassName: 'changed'),
           ),
           field(
+            'sectionFooterClassName',
+            (t) => t.sectionFooterClassName,
+            (t) => t.copyWith(sectionFooterClassName: 'changed'),
+          ),
+          field(
             'rowSizeClassName',
             (t) => t.rowSizeClassName,
             (t) => t.copyWith(rowSizeClassName: 'changed'),
@@ -2762,6 +2767,7 @@ void main() {
         original: const MagicStarterSettingsTheme(
           sectionRadiusClassName: 'settings-section-radius',
           sectionCaptionClassName: 'settings-section-caption',
+          sectionFooterClassName: 'settings-section-footer',
           rowSizeClassName: 'settings-row-size',
           rowTitleClassName: 'settings-row-title',
           rowSubtitleClassName: 'settings-row-subtitle',
