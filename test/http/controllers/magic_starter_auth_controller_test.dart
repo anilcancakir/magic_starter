@@ -8,8 +8,6 @@ import 'package:magic/magic.dart';
 import 'package:magic_notifications/magic_notifications.dart';
 import 'package:magic_starter/magic_starter.dart';
 
-import '../../support/stub_push_driver.dart';
-
 // ---------------------------------------------------------------------------
 // Mock NetworkDriver — intercepts all Http facade calls
 // ---------------------------------------------------------------------------
@@ -1502,20 +1500,25 @@ void main() {
         expect(mockGuard.logoutCalled, isTrue);
       });
 
-      test('completes logout when the push driver throws', () async {
+      test('completes logout when the push driver cannot be built', () async {
+        final FakeLogManager log = Log.fake();
+        addTearDown(Log.unfake);
         Config.set('magic_starter.features.notifications', true);
-        final StubPushDriver driver = StubPushDriver(
-          () async => throw StateError('push SDK failed'),
-        );
-        Notify.manager.setPushDriver(driver);
-        await Notify.initializePush('user_1');
+        // The manager builds a registered driver on first use, outside the
+        // catch around its SDK calls, so this is what reaches the sign-out.
+        Notify.manager.forgetDrivers();
+        addTearDown(Notify.manager.forgetDrivers);
+        Notify.manager.extend('broken', () => throw StateError('no SDK here'));
         Notify.startPolling();
 
         await controller.logout();
 
-        expect(driver.releases, 1);
         expect(Notify.manager.isPolling, isFalse);
         expect(mockGuard.logoutCalled, isTrue);
+        expect(
+          log.entries.map((entry) => entry.message),
+          contains(contains('the push release failed (StateError)')),
+        );
       });
 
       test('revokes the token server-side before clearing it', () async {

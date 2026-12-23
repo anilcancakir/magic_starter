@@ -1,8 +1,8 @@
 import 'package:magic_notifications/magic_notifications.dart';
 
 /// A push driver that keeps the external id it was logged in as, and releases
-/// it only when [onLogout] completes: a future that never does is a stuck SDK,
-/// one that throws is a failing one.
+/// it only when [onLogout] completes, so a test can hold the release the way a
+/// stuck SDK does.
 class StubPushDriver extends PushDriver {
   StubPushDriver(this.onLogout);
 

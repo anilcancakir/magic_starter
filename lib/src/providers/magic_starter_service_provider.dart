@@ -600,8 +600,8 @@ class MagicStarterServiceProvider extends ServiceProvider {
   /// Logged rather than rethrown, for the reason the declaring branch gives:
   /// this runs unawaited off a `ValueNotifier` callback, where a throw becomes
   /// an unhandled async error. `Auth.hasToken()` reaches `Vault.get(tokenKey)`
-  /// and fails when secure storage does; [stopNotificationServices] guards its
-  /// own two calls.
+  /// and fails when secure storage does; [stopNotificationServices] never
+  /// throws.
   static Future<void> _releaseIfTheSessionIsOver() async {
     try {
       if (await Auth.hasToken()) return;

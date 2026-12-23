@@ -2543,6 +2543,30 @@ void main() {
       Notify.stopPolling();
     });
 
+    testWidgets('a push release that throws behind the answered call is '
+        'logged', (tester) async {
+      final FakeLogManager log = Log.fake();
+      addTearDown(Log.unfake);
+      Config.set('magic_starter.features.notifications', true);
+      addTearDown(
+        () => Config.set('magic_starter.features.notifications', false),
+      );
+      Notify.manager.forgetDrivers();
+      addTearDown(Notify.manager.forgetDrivers);
+      Notify.manager.extend('broken', () => throw StateError('no SDK here'));
+      answer({'message': sentence}, 202);
+      await pumpApp(tester);
+
+      expect(await delete(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isFalse);
+      expectOnlyThePage();
+      expect(loggedFailures(log), [
+        contains('the push release failed (StateError)'),
+      ]);
+    });
+
     for (final (String kind, Object body, int status) in [
       ('a refusal', {'code': 'subscription_active'}, 422),
       ('a transport failure', <String, dynamic>{}, 0),

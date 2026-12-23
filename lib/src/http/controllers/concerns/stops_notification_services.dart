@@ -7,20 +7,17 @@ import '../../../configuration/magic_starter_config.dart';
 /// ending, when the notifications feature is on.
 ///
 /// The poller goes first, before anything is awaited: a release that lands late
-/// must not stop the poller the next session started. Never throws: each of
-/// the two runs whatever the other did, and a failure is logged under [owner]
+/// must not stop the poller the next session started.
+///
+/// Never throws, so a caller may leave it unawaited. Stopping the poller only
+/// cancels a timer. The release can throw: `magic_notifications` catches its
+/// own vault and SDK failures, but builds a driver registered with
+/// `Notify.extend` outside that catch. Such a failure is logged under [owner]
 /// by type only.
 Future<void> stopNotificationServices(String owner) async {
   if (!MagicStarterConfig.hasNotificationFeatures()) return;
 
-  try {
-    Notify.stopPolling();
-  } catch (error, stackTrace) {
-    Log.error(
-      '[$owner] stopping the poller failed (${error.runtimeType}).\n'
-      '$stackTrace',
-    );
-  }
+  Notify.stopPolling();
 
   try {
     await Notify.logoutPush();
