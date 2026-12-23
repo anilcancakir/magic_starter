@@ -8,6 +8,7 @@ import '../../../../support/confirms_identity.dart';
 import '../../../components/button/index.dart';
 import '../../../components/page_scaffold/page_scaffold.dart';
 import '../../../components/settings_section/settings_section.dart';
+import '../../../theme/magic_starter_tokens.dart';
 import '../../../widgets/magic_starter_password_toggle.dart';
 
 /// Password update settings sub-page.
@@ -148,6 +149,10 @@ class _MagicStarterPasswordViewState
   Widget build(BuildContext context) {
     final formTheme = MagicStarter.formTheme;
     final hasPassword = _hasPassword;
+    final destructiveText = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-destructive',
+    );
 
     return MSPageScaffold(
       title: trans(
@@ -227,7 +232,7 @@ class _MagicStarterPasswordViewState
                 ],
               ),
               if (_error != null)
-                WText(_error!, className: 'text-sm text-destructive'),
+                WText(_error!, className: 'text-sm $destructiveText px-1'),
               // Save action sits BELOW the card (outside the grouped section).
               WDiv(
                 className: 'flex justify-end',

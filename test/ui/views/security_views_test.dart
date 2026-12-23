@@ -588,7 +588,11 @@ void main() {
         await tester.tap(submit);
         await tester.pumpAndSettle();
 
-        expect(find.text(sentence), findsOneWidget);
+        // Without a host alias `text-destructive` draws nothing.
+        expect(
+          tester.widget<WText>(find.widgetWithText(WText, sentence)).className,
+          contains('text-red-'),
+        );
 
         mockDriver.mockResponse(
           statusCode: 422,
