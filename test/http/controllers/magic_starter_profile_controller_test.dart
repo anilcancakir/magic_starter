@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart' show MaterialApp;
 
 import 'package:flutter_test/flutter_test.dart' hide EventDispatcher;
 import 'package:magic/magic.dart';
+import 'package:magic_notifications/magic_notifications.dart';
 import 'package:magic_payments/magic_payments.dart';
 import 'package:magic_starter/magic_starter.dart';
 
@@ -2301,39 +2302,222 @@ void main() {
       addTearDown(Auth.manager.forgetGuards);
     }
 
-    testWidgets('opens the page when the logout throws after the session '
-        'ended', (tester) async {
-      Log.fake();
+    /// Signs in on a real guard whose storage refuses to delete [failing].
+    Future<_RefusingVault> useStorage(Set<String> failing) async {
+      final _RefusingVault vault = _RefusingVault();
+      Magic.singleton('vault', () => vault);
+      final BearerTokenGuard guard = BearerTokenGuard(
+        refreshTokenKey: 'refresh_token',
+        userFactory: MagicStarterAuthUser.fromMap,
+      );
+      useGuard(guard);
+      await guard.storeToken('account-token', 'account-refresh');
+      await guard.cacheUser(Auth.user()!);
+      vault.failing.addAll(failing);
+
+      return vault;
+    }
+
+    /// The logged errors of a clean-up step, which name the exception type and
+    /// nothing the exception carries.
+    Iterable<String> loggedFailures(FakeLogManager log) => log.entries
+        .where((entry) => entry.level == 'error')
+        .map((entry) => entry.message)
+        .where((message) => message.contains('doDeleteAccount'));
+
+    for (final (String kind, int status, bool immediate) in [
+      ('scheduled', 202, false),
+      ('immediate', 202, true),
+    ]) {
+      testWidgets('an accepted $kind deletion counts when the token delete '
+          'throws', (tester) async {
+        final FakeLogManager log = Log.fake();
+        addTearDown(Log.unfake);
+        final _RefusingVault vault = await useStorage({'auth_token'});
+        answer({
+          'data': {
+            'deletion_scheduled_at': scheduledAt,
+            if (immediate) 'immediate': true,
+          },
+          'message': sentence,
+        }, status);
+        await pumpApp(tester);
+
+        final bool deleted = await controller.doDeleteAccount(
+          proof: {'password': 'mysecretpass'},
+          immediately: immediate,
+        );
+        await tester.pumpAndSettle();
+
+        expect(deleted, isTrue);
+        expect(controller.isError, isFalse);
+        expect(Auth.check(), isFalse);
+        expect(await vault.get('refresh_token'), isNull);
+        expect(await vault.get('auth_user'), isNull);
+        expectOnlyThePage();
+        expect(landedQuery(), {
+          'scheduled_at': scheduledAt,
+          if (immediate) 'immediate': 'true',
+          'message': sentence,
+        });
+        expect(loggedFailures(log), [contains('MagicVaultException')]);
+        expect(loggedFailures(log).single, isNot(contains('keychain')));
+      });
+    }
+
+    testWidgets('the token leaves the device when a later delete of the '
+        'sign-out throws', (tester) async {
+      final FakeLogManager log = Log.fake();
       addTearDown(Log.unfake);
-      useGuard(_ThrowingLogoutGuard(endsSession: true));
-      answer({'message': sentence}, 200);
+      final _RefusingVault vault = await useStorage({'auth_user'});
+      answer({'message': sentence}, 202);
       await pumpApp(tester);
 
-      final bool deleted = await delete();
+      expect(await delete(), isTrue);
       await tester.pumpAndSettle();
 
+      expect(await vault.get('auth_token'), isNull);
+      expect(await vault.get('refresh_token'), isNull);
+      expect(Auth.check(), isFalse);
       expectOnlyThePage();
-      expect(landedQuery(), {'message': sentence});
-      // The failure still reaches the caller.
-      expect(deleted, isFalse);
-      expect(controller.isError, isTrue);
+      expect(loggedFailures(log), [contains('MagicVaultException')]);
     });
 
-    testWidgets('stays when the logout throws with the session still open', (
+    testWidgets('without the route a throwing sign-out still toasts and goes '
+        'to login', (tester) async {
+      Log.fake();
+      addTearDown(Log.unfake);
+      Config.set('magic_starter.routes.account_deleted', null);
+      await useStorage({'auth_token'});
+      answer({'message': sentence}, 202);
+      await pumpApp(tester);
+
+      expect(await delete(), isTrue);
+      await tester.pump();
+
+      expect(find.text(sentence), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(MagicRouter.instance.currentPath, MagicStarterConfig.loginRoute());
+    });
+
+    testWidgets('a toast that throws does not stop the trip to login', (
+      tester,
+    ) async {
+      final FakeLogManager log = Log.fake();
+      addTearDown(Log.unfake);
+      Config.set('magic_starter.routes.account_deleted', null);
+      MagicViewRegistry.instance.setToastBuilder(
+        (message) => throw StateError('broken toast builder'),
+      );
+      addTearDown(MagicViewRegistry.instance.reset);
+      answer({'message': sentence}, 202);
+      await pumpApp(tester);
+
+      expect(await delete(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isFalse);
+      expect(MagicRouter.instance.currentPath, MagicStarterConfig.loginRoute());
+      expect(loggedFailures(log), [contains('StateError')]);
+    });
+
+    testWidgets('a navigation that throws still counts and signs out', (
+      tester,
+    ) async {
+      final FakeLogManager log = Log.fake();
+      addTearDown(Log.unfake);
+      controller.dispose();
+      controller = _UnnavigableController();
+      answer({'message': sentence}, 202);
+      await pumpApp(tester);
+
+      expect(await delete(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isFalse);
+      expect(controller.isError, isFalse);
+      expect(loggedFailures(log), [contains('StateError')]);
+    });
+
+    testWidgets('releases push and the poller when the token delete throws', (
       tester,
     ) async {
       Log.fake();
+      addTearDown(Log.unfake);
+      Config.set('magic_starter.features.notifications', true);
+      addTearDown(
+        () => Config.set('magic_starter.features.notifications', false),
+      );
+      await Notify.logoutPush();
+      addTearDown(Notify.stopPolling);
+      await useStorage({'auth_token'});
+      final provider = MagicStarterServiceProvider(MagicApp.instance);
+      provider.register();
+      await provider.boot();
+      answer({'message': sentence}, 202);
+      await pumpApp(tester);
+      Notify.startPolling();
+      expect(Notify.manager.pushIntent, isNotNull);
+
+      expect(await delete(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(Notify.manager.pushIntent, isNull);
+      expect(Notify.manager.isPolling, isFalse);
+    });
+
+    testWidgets('lands on the page when a guard throws with its session still '
+        'open', (tester) async {
+      final FakeLogManager log = Log.fake();
       addTearDown(Log.unfake);
       useGuard(_ThrowingLogoutGuard(endsSession: false));
       answer({'message': sentence}, 200);
       await pumpApp(tester);
 
-      expect(await delete(), isFalse);
+      expect(await delete(), isTrue);
       await tester.pumpAndSettle();
 
-      expect(MagicRouter.instance.currentPath, gated);
-      expect(controller.isError, isTrue);
+      expectOnlyThePage();
+      expect(controller.isError, isFalse);
+      expect(loggedFailures(log), [contains('StateError')]);
     });
+
+    testWidgets('counts an accepted deletion whose answer has no JSON body', (
+      tester,
+    ) async {
+      Http.fake((request) => Http.response('', 202));
+      await pumpApp(tester);
+
+      expect(await delete(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isFalse);
+      expectOnlyThePage();
+      expect(landedQuery(), isEmpty);
+    });
+
+    for (final (String kind, int status) in [
+      ('a refusal', 422),
+      ('a transport failure', 0),
+    ]) {
+      testWidgets('$kind keeps the session and the token', (tester) async {
+        final _RefusingVault vault = await useStorage({'auth_token'});
+        answer({
+          'message': 'Cancel your subscription first.',
+          'code': 'subscription_active',
+        }, status);
+        await pumpApp(tester);
+
+        expect(await delete(), isFalse);
+        await tester.pumpAndSettle();
+
+        expect(controller.isError, isTrue);
+        expect(Auth.check(), isTrue);
+        expect(await vault.get('auth_token'), 'account-token');
+        expect(MagicRouter.instance.currentPath, gated);
+      });
+    }
 
     testWidgets('a message with reserved and non-ASCII characters arrives '
         'whole', (tester) async {
@@ -2380,8 +2564,31 @@ void main() {
   });
 }
 
-/// A guard whose logout throws, as `BaseGuard` does when the vault refuses a
-/// delete: with [endsSession] the session is already gone by then.
+/// Storage that refuses to delete the keys in [failing], as a locked keychain
+/// does.
+class _RefusingVault extends FakeVaultService {
+  final Set<String> failing = {};
+
+  @override
+  Future<void> remove(String key) async {
+    if (failing.contains(key)) {
+      throw MagicVaultException('the keychain is locked');
+    }
+
+    return super.remove(key);
+  }
+}
+
+/// A navigation that fails after the server accepted the deletion.
+class _UnnavigableController extends MagicStarterProfileController {
+  @override
+  void navigateTo(String path, {Map<String, String>? query}) {
+    throw StateError('no navigator');
+  }
+}
+
+/// A guard whose logout throws: with [endsSession] the session is already gone
+/// by then.
 class _ThrowingLogoutGuard extends MockGuard {
   _ThrowingLogoutGuard({required this.endsSession});
 

@@ -30,6 +30,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **An accepted account deletion no longer reads as failed when the sign-out after it throws** ([#410](https://github.com/anilcancakir/magic_starter/issues/410)). `doDeleteAccount` answers `true` once the server accepted, scheduled or immediate, and goes to the deleted page or the login route. A sign-out, toast, navigation or push release that throws is logged by exception type and the next one still runs; an accepted answer with no JSON body counts too. `MagicStarterAuthController.logout` stops the poller even when releasing push throws. (`lib/src/http/controllers/magic_starter_profile_controller.dart`, `lib/src/http/controllers/concerns/stops_notification_services.dart`)
 - **A sheet the starter opens comes and goes without its slide when the platform asks for less motion** (Reduce Motion on iOS, Remove animations on Android). Only the snap of an expandable sheet followed the setting. (`lib/src/ui/components/dialog/modal_presenter.dart`)
 - **A refused account deletion is not shown again when the next attempt is cancelled.** Cancelling the identity dialog brought back the previous refusal, although nothing had been sent, even after leaving the screen. (`lib/src/ui/views/settings/security/magic_starter_sessions_view.dart`)
 - **The toast after a web checkout names the cycle that was bought.** It read the toggle once the request had answered, so a press in between changed the word. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)

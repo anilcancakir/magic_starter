@@ -189,7 +189,9 @@ final success = await MagicStarterProfileController.instance.doDeleteAccount(
 );
 ```
 
-The controller sends `POST /user` with `{'_method': 'DELETE', ...proof}` and, for the second choice, `'immediately': true`. The backend answers `202`: by default it schedules the deletion, revokes every token and purges after a grace period, and a sign-in within it cancels the deletion (the next sign-in shows an "Account deletion cancelled" toast; the user carries `deletion_scheduled_at`). With `immediately` it purges at once. Either way the controller toasts the server's sentence, calls `Auth.logout()` and navigates to the login page.
+The controller sends `POST /user` with `{'_method': 'DELETE', ...proof}` and, for the second choice, `'immediately': true`. The backend answers `202`: by default it schedules the deletion, revokes every token and purges after a grace period, and a sign-in within it cancels the deletion (the next sign-in shows an "Account deletion cancelled" toast; the user carries `deletion_scheduled_at`). With `immediately` it purges at once. Either way the controller calls `Auth.logout()`, toasts the server's sentence and navigates to the login page.
+
+Once the server has accepted, `doDeleteAccount` answers `true` whatever the clean-up on the device does: a sign-out, toast, navigation or push release that throws is logged by exception type and the next step still runs. `false` means the deletion was refused or no answer came back.
 
 A toast is gone in a few seconds, so an app can show its own page instead by setting `magic_starter.routes.account_deleted` to its path. The controller then shows no toast, calls `Auth.logout()` and navigates there, with what the server answered in the query:
 
