@@ -602,9 +602,10 @@ class MagicStarterBillingController extends MagicController
   /// authority, so between the two a second tap would be a second charge;
   /// [canPurchaseViaStore] refuses for as long as this is set.
   ///
-  /// Bounded, so it can never hold the gate shut for the session. A purchase
-  /// the store has not reported ([awaitedPurchaseReported]) is its sheet's to
-  /// end, and no read or poll clears it. A reported one clears on the first
+  /// A purchase the store has not reported ([awaitedPurchaseReported]) is its
+  /// sheet's to end, and no read or poll clears it: a sheet the store's plugin
+  /// never answers holds the gate until the session ends. A reported one is
+  /// bounded: it clears on the first
   /// entitlement read that names the product OR differs from the pre-sheet
   /// snapshot (a Play purchase the producer names only by its bare store id
   /// decodes with no product key at all) and when [_waitWindow] runs out. A
