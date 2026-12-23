@@ -2667,10 +2667,14 @@ class MagicStarterDeviceTheme {
   /// [qrCenterClassName] box, wins over [qrCenterIcon], and raises the code's
   /// error correction from M to H as the glyph does.
   ///
-  /// It is held to 24 by 24 logical pixels, the size of the default glyph, so
-  /// the box covers no more of the code than with [qrCenterIcon]; a larger
-  /// widget has to shrink to fit, as an image with a `fit` does. It is
-  /// decoration: a screen reader does not reach it.
+  /// It takes at most 24/128 of the code's drawn width (24 logical pixels at
+  /// 128, 33 at 176, 54 at 288), and less in a smaller box. A larger widget is
+  /// scaled down to that. A widget that expands to fill (a `double.infinity`
+  /// size, an `Expanded`) has no size to scale from and fails to lay out, so
+  /// give it its own size.
+  ///
+  /// The box is white in dark mode too, while the builder's context says dark:
+  /// draw the mark dark. It is decoration: a screen reader does not reach it.
   ///
   /// Null, the default, draws [qrCenterIcon].
   final Widget Function(BuildContext context)? qrCenterBuilder;

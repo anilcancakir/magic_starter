@@ -1208,23 +1208,118 @@ void main() {
       );
     });
 
-    testWidgets('holds a large centre widget to the glyph\'s box, so it covers '
-        'no more of the code', (tester) async {
+    // Through the transforms above it, unlike `getSize`.
+    Rect painted(WidgetTester tester, Finder finder) => Rect.fromPoints(
+      tester.getTopLeft(finder),
+      tester.getBottomRight(finder),
+    );
+
+    const Widget largeLogo = SizedBox(key: logo, width: 200, height: 200);
+
+    for (final (double window, double code, double cap)
+        in <(double, double, double)>[(600, 128, 24), (900, 176, 33)]) {
+      testWidgets('holds a large centre widget to $cap of a $code code', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(800, window);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        MagicStarter.useDeviceTheme(
+          MagicStarterDeviceTheme(qrCenterBuilder: (context) => largeLogo),
+        );
+        arrange();
+
+        await mount(tester);
+
+        expect(tester.getSize(find.byType(PrettyQrView)), Size.square(code));
+        expect(painted(tester, find.byKey(logo)).size, Size.square(cap));
+      });
+    }
+
+    for (final String boxClassName in <String>[
+      'w-14 h-14 bg-white',
+      'w-14 h-14 flex items-center justify-center bg-white',
+    ]) {
+      testWidgets('caps the centre widget at its share of a 288 code in a '
+          '"$boxClassName" box', (tester) async {
+        MagicStarter.useDeviceTheme(
+          MagicStarterDeviceTheme(
+            qrSizeClassName: 'w-72 h-72',
+            qrCenterClassName: boxClassName,
+            qrCenterBuilder: (context) => largeLogo,
+          ),
+        );
+        arrange();
+
+        await mount(tester);
+
+        expect(tester.getSize(find.byType(PrettyQrView)), const Size(288, 288));
+        final Rect mark = painted(tester, find.byKey(logo));
+        expect(mark.size, const Size(54, 54));
+        expect(
+          mark.center,
+          offsetMoreOrLessEquals(tester.getCenter(find.byType(PrettyQrView))),
+        );
+      });
+
+      testWidgets('leaves a small centre widget its own size in a '
+          '"$boxClassName" box', (tester) async {
+        MagicStarter.useDeviceTheme(
+          MagicStarterDeviceTheme(
+            qrSizeClassName: 'w-72 h-72',
+            qrCenterClassName: boxClassName,
+            qrCenterBuilder: (context) =>
+                const SizedBox(key: logo, width: 16, height: 16),
+          ),
+        );
+        arrange();
+
+        await mount(tester);
+
+        expect(painted(tester, find.byKey(logo)).size, const Size(16, 16));
+      });
+    }
+
+    testWidgets('paints an oversized glyph widget inside the cap', (
+      tester,
+    ) async {
       MagicStarter.useDeviceTheme(
         MagicStarterDeviceTheme(
           qrCenterBuilder: (context) =>
-              const SizedBox(key: logo, width: 200, height: 200),
+              const Icon(Icons.play_arrow, key: logo, size: 64),
         ),
       );
       arrange();
 
       await mount(tester);
 
-      expect(tester.getSize(find.byKey(logo)), const Size(24, 24));
-      expect(
-        tester.getSize(box('p-2 rounded-lg bg-white dark:bg-white')),
-        const Size(40, 40),
+      // An `Icon` paints its glyph at `size` however small its box is, so it
+      // is laid out whole and scaled, not squeezed.
+      expect(tester.getSize(find.byKey(logo)), const Size(64, 64));
+      expect(painted(tester, find.byKey(logo)).size, const Size(24, 24));
+    });
+
+    testWidgets('scales a tall column down into the cap instead of letting it '
+        'overflow', (tester) async {
+      MagicStarter.useDeviceTheme(
+        MagicStarterDeviceTheme(
+          qrCenterBuilder: (context) => const Column(
+            key: logo,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(width: 50, height: 100),
+              SizedBox(width: 50, height: 100),
+            ],
+          ),
+        ),
       );
+      arrange();
+
+      await mount(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(painted(tester, find.byKey(logo)).size, const Size(6, 24));
     });
 
     testWidgets('keeps the centre mark out of the screen reader\'s tree', (

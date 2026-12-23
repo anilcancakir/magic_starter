@@ -60,6 +60,9 @@ class _MagicStarterDeviceCodeViewState
   /// The card width from which the QR fits beside a code-wide text column.
   static const double _besideMinWidth = 400;
 
+  /// The most of the QR code's width a `qrCenterBuilder` widget takes.
+  static const double _qrMarkShare = 24 / 128;
+
   // The first request notifies the controller's listeners, which cannot happen
   // inside this frame: it starts after it.
   @override
@@ -291,12 +294,11 @@ class _MagicStarterDeviceCodeViewState
   // A centre mark hides modules, so the code carries level H, which reads
   // with up to 30 percent of it covered, instead of M.
   Widget _buildQr(MagicStarterDeviceTheme theme, bool compact) {
-    final Widget? mark = _buildQrMark(theme);
+    final bool marked =
+        theme.qrCenterBuilder != null || theme.qrCenterIcon != null;
     final Widget code = PrettyQrView.data(
       data: controller.verificationUriComplete!,
-      errorCorrectLevel: mark == null
-          ? QrErrorCorrectLevel.M
-          : QrErrorCorrectLevel.H,
+      errorCorrectLevel: marked ? QrErrorCorrectLevel.H : QrErrorCorrectLevel.M,
     );
 
     return WDiv(
@@ -307,38 +309,56 @@ class _MagicStarterDeviceCodeViewState
       child: WDiv(
         className:
             theme.qrSizeClassName ?? (compact ? 'w-32 h-32' : 'w-44 h-44'),
-        child: mark == null
+        child: !marked
             ? code
             : Stack(
                 fit: StackFit.expand,
                 children: [
                   code,
-                  Center(child: mark),
+                  LayoutBuilder(
+                    builder: (context, constraints) => Center(
+                      child: _buildQrMark(
+                        theme,
+                        constraints.biggest.shortestSide,
+                      ),
+                    ),
+                  ),
                 ],
               ),
       ),
     );
   }
 
-  /// The brand mark over the QR code in its box, or null when the theme sets
-  /// none. A builder's widget is held to the default glyph's size, so it can
-  /// never cover more of the code than the glyph does.
-  Widget? _buildQrMark(MagicStarterDeviceTheme theme) {
+  /// The brand mark over a QR code drawn [codeSide] wide, in its box.
+  ///
+  /// A builder's widget is held to 24/128 of the code, the default glyph's
+  /// share of a short window's code, and scaled down into it, since a widget
+  /// can paint past the size it is given. The `Center` loosens whatever the
+  /// box hands down first: a sized box without `flex` would otherwise force
+  /// its own size on the widget.
+  Widget _buildQrMark(MagicStarterDeviceTheme theme, double codeSide) {
     final WidgetBuilder? builder = theme.qrCenterBuilder;
-    final IconData? icon = theme.qrCenterIcon;
-    if (builder == null && icon == null) return null;
 
     return ExcludeSemantics(
       child: WDiv(
         className:
             theme.qrCenterClassName ?? 'p-2 rounded-lg bg-white dark:bg-white',
         child: builder != null
-            ? WDiv(
-                className: 'max-w-[24px] max-h-[24px]',
-                child: Builder(builder: builder),
+            ? Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints.loose(
+                    Size.square(codeSide * _qrMarkShare),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Builder(builder: builder),
+                  ),
+                ),
               )
             : WIcon(
-                icon!,
+                theme.qrCenterIcon!,
                 className:
                     theme.qrCenterIconClassName ??
                     'text-2xl text-gray-900 dark:text-gray-900',
