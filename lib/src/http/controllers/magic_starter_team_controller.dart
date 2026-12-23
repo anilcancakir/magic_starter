@@ -204,7 +204,13 @@ class MagicStarterTeamController extends MagicController
       );
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('teams.cancel_invite_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('teams.cancel_invite_failed'),
+          ),
+        );
         return false;
       }
 
@@ -236,7 +242,13 @@ class MagicStarterTeamController extends MagicController
       final response = await Http.post('/teams', data: {'name': name});
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('teams.create_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('teams.create_failed'),
+          ),
+        );
         return false;
       }
 
@@ -302,7 +314,13 @@ class MagicStarterTeamController extends MagicController
       final response = await Http.put('/teams/$teamId', data: {'name': name});
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('teams.update_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('teams.update_failed'),
+          ),
+        );
         return false;
       }
 
@@ -345,7 +363,13 @@ class MagicStarterTeamController extends MagicController
       final response = await Http.delete('/teams/$teamId');
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('teams.delete_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('teams.delete_failed'),
+          ),
+        );
         return false;
       }
 
@@ -511,7 +535,13 @@ class MagicStarterTeamController extends MagicController
       );
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('teams.invite_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('teams.invite_failed'),
+          ),
+        );
         return false;
       }
 
@@ -549,7 +579,13 @@ class MagicStarterTeamController extends MagicController
       final response = await Http.delete('/teams/$teamId/members/$memberId');
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('teams.member_remove_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('teams.member_remove_failed'),
+          ),
+        );
         return false;
       }
 
@@ -582,7 +618,13 @@ class MagicStarterTeamController extends MagicController
       );
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('teams.switch_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('teams.switch_failed'),
+          ),
+        );
         return false;
       }
 

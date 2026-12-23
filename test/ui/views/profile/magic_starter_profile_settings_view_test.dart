@@ -355,6 +355,69 @@ void main() {
     // Slot injection tests
     // -----------------------------------------------------------------------
 
+    for (final (String name, MagicResponse answer, String sentence)
+        in <(String, MagicResponse, String)>[
+          (
+            'no connection',
+            Http.failure(MagicNetworkFailure.connection),
+            'errors.network_error',
+          ),
+          (
+            'a 500',
+            Http.response({'message': 'Server Error'}, 500),
+            'errors.unexpected',
+          ),
+          (
+            "the framework's 429",
+            Http.response({'message': 'Too Many Attempts.'}, 429),
+            'Too many attempts. Please wait a moment and try again.',
+          ),
+        ]) {
+      testWidgets('a password change refused by $name says why until the next '
+          'try', (tester) async {
+        tester.view.physicalSize = const Size(1200, 4000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(wrap(const MagicStarterProfileSettingsView()));
+        mockDriver.nextResponse = answer;
+
+        for (final String field in <String>[
+          'attributes.current_password',
+          'attributes.new_password',
+          'attributes.password_confirmation',
+        ]) {
+          await tester.enterText(
+            find.widgetWithText(WFormInput, field),
+            'new-secret-123',
+          );
+        }
+        final submit = find.widgetWithText(MSButton, 'profile.update_password');
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+
+        // Without a host alias `text-destructive` draws nothing.
+        expect(
+          tester.widget<WText>(find.widgetWithText(WText, sentence)).className,
+          contains('text-red-'),
+        );
+
+        mockDriver.mockResponse(
+          statusCode: 422,
+          data: {
+            'message': 'Wrong password.',
+            'errors': {
+              'current_password': ['Wrong password.'],
+            },
+          },
+        );
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+
+        expect(find.text(sentence), findsNothing);
+        expect(find.text('Wrong password.'), findsOneWidget);
+      });
+    }
+
     group('password eye names', () {
       // A tall surface keeps every form on screen, so the taps land.
       void useTallView(WidgetTester tester) {

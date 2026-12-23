@@ -32,6 +32,32 @@ void main() {
     }
   });
 
+  test('a blank field error falls through to the next text', () {
+    const Map<String, dynamic> errors = {
+      'code': [' '],
+      'name': ['Too long.'],
+    };
+
+    expect(read({'errors': errors}, 422), 'Too long.');
+    expect(
+      read({
+        'message': 'It is closed.',
+        'errors': {
+          'code': [''],
+        },
+      }, 409),
+      'It is closed.',
+    );
+    expect(
+      read({
+        'errors': {
+          'code': [''],
+        },
+      }, 422),
+      'Try again.',
+    );
+  });
+
   test("the framework's 429 says to wait", () {
     expect(
       read({'message': 'Too Many Attempts.'}, 429),

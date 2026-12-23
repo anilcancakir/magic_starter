@@ -14,6 +14,7 @@ import '../../components/button/index.dart';
 import '../../components/switch/switch.dart';
 import '../../components/card/card.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
+import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_confirm_dialog.dart';
 import '../../../support/confirms_identity.dart';
 import '../../widgets/magic_starter_two_factor_modal.dart';
@@ -65,6 +66,9 @@ class _MagicStarterProfileSettingsViewState
     'password': '',
     'password_confirmation': '',
   }, controller: controller);
+
+  /// Why the last password change failed, when no field says it.
+  String? _passwordError;
 
   late final upgradeForm = MagicFormData({
     'email': '',
@@ -199,6 +203,7 @@ class _MagicStarterProfileSettingsViewState
 
   Future<void> _submitPassword() async {
     if (!passwordForm.validate()) return;
+    setState(() => _passwordError = null);
     final success = await passwordForm.process(
       () => controller.withoutNotifying(
         () => controller.doUpdatePassword(
@@ -208,7 +213,14 @@ class _MagicStarterProfileSettingsViewState
         ),
       ),
     );
+    if (!mounted) return;
+
     _rebuildIfValidationErrors(passwordForm);
+    setState(() {
+      _passwordError = success || controller.hasErrors
+          ? null
+          : controller.rxStatus.message;
+    });
     if (success) {
       passwordForm.set('current_password', '');
       passwordForm.set('password', '');
@@ -600,6 +612,10 @@ class _MagicStarterProfileSettingsViewState
 
   Widget _buildPasswordSection() {
     final formTheme = MagicStarter.formTheme;
+    final destructiveText = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-destructive',
+    );
     return MagicForm(
       formData: passwordForm,
       child: MSCard(
@@ -646,6 +662,8 @@ class _MagicStarterProfileSettingsViewState
               labelClassName: formTheme.labelClassName,
               className: formTheme.inputClassName,
             ),
+            if (_passwordError != null)
+              WText(_passwordError!, className: 'text-sm $destructiveText'),
             WDiv(
               className: 'flex justify-end',
               children: [

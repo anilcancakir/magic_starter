@@ -1,5 +1,7 @@
 import 'package:magic/magic.dart';
 
+import '../../support/refusal_message.dart';
+
 /// Controller for newsletter subscription management.
 class MagicStarterNewsletterController extends MagicController
     with MagicStateMixin, ValidatesRequests {
@@ -20,7 +22,10 @@ class MagicStarterNewsletterController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('magic_starter.newsletter.fetch_error'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('magic_starter.newsletter.fetch_error'),
+          ),
         );
         return;
       }
@@ -51,7 +56,10 @@ class MagicStarterNewsletterController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('magic_starter.newsletter.update_error'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('magic_starter.newsletter.update_error'),
+          ),
         );
         return;
       }

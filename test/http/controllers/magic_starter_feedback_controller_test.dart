@@ -228,6 +228,14 @@ void main() {
           'errors': {'comment': <String>[]},
         }, 422),
       ),
+      (
+        'a 422 whose field error is blank',
+        Http.response({
+          'errors': {
+            'comment': [''],
+          },
+        }, 422),
+      ),
     ]) {
       test("$name shows the card's own sentence, never the raw one", () async {
         Http.fake((_) => answer);

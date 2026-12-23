@@ -43,7 +43,7 @@ Future<Map<String, String>?> confirmIdentity(
     final error = await attempt?.call(const <String, String>{});
     if (error == null) return const <String, String>{};
 
-    Magic.toast(error);
+    _toastRefusal(error);
     return null;
   }
 
@@ -79,6 +79,13 @@ Future<Map<String, String>?> confirmIdentity(
 
   return confirmed ? proof : null;
 }
+
+/// Shows [message] for 60 ms per character, between 2 and 15 seconds: a reason
+/// staff wrote may run to 500 characters, and a toast cannot be opened again.
+void _toastRefusal(String message) => Magic.toast(
+  message,
+  duration: Duration(milliseconds: (message.length * 60).clamp(2000, 15000)),
+);
 
 /// Confirms identity, then runs a gated [action] with the proof, inside the
 /// confirmation dialog.
@@ -130,7 +137,7 @@ Future<bool> confirmAndRun(
           // error, so a refusal without field errors would pass unseen.
           final message = controller.rxStatus.message;
           if (message != null && controller.validationErrors.isEmpty) {
-            Magic.toast(message);
+            _toastRefusal(message);
           }
 
           return null;

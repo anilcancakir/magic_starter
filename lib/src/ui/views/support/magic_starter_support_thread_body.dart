@@ -417,6 +417,12 @@ class _MagicStarterSupportComposerState
     return KeyEventResult.handled;
   }
 
+  /// Why the last reply was refused, or null.
+  String? get _error =>
+      supportController.getError('body') ??
+      magicStarterSupportAttachmentError(supportController) ??
+      (widget.ratingError?.value == null ? supportController.writeError : null);
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -433,15 +439,14 @@ class _MagicStarterSupportComposerState
             files: pickedAttachments,
             onRemove: removeAttachment,
           ),
-          MSFormField(
-            error:
-                supportController.getError('body') ??
-                magicStarterSupportAttachmentError(supportController) ??
-                (widget.ratingError?.value == null
-                    ? supportController.writeError
-                    : null),
-            child: Focus(onKeyEvent: _onKey, child: _buildField()),
-          ),
+          Focus(onKeyEvent: _onKey, child: _buildField()),
+          // The composer is pinned above the keyboard, so a long reason
+          // scrolls in its own box instead of pushing Send off the screen.
+          if (_error case final String error)
+            WDiv(
+              className: 'w-full max-h-16 overflow-y-auto',
+              child: WText(error, className: formFieldErrorClassName()),
+            ),
           if (_enterSends)
             WText(
               trans('magic_starter.support.composer_hint'),

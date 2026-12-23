@@ -2,6 +2,12 @@ import 'package:magic/magic.dart';
 
 import 'control_name.dart';
 
+/// The first field error of [response] that says something: a blank one shows
+/// as nothing under its field.
+String? firstFieldSentence(MagicResponse response) => response.errorsList
+    .where((sentence) => sentence.trim().isNotEmpty)
+    .firstOrNull;
+
 /// The sentence to show for a refused [response], [fallback] when the server
 /// wrote none for the person.
 ///
@@ -16,7 +22,7 @@ import 'control_name.dart';
 String refusalMessage(MagicResponse response, {required String fallback}) {
   if (response.clientError) {
     final String? sentence =
-        response.errorsList.firstOrNull ?? response.userMessage;
+        firstFieldSentence(response) ?? response.userMessage;
     if (sentence != null) return sentence;
   }
 

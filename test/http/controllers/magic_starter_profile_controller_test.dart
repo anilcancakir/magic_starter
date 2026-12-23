@@ -252,6 +252,56 @@ void main() {
       Auth.manager.forgetGuards();
     });
 
+    test('every refused call says why, or its own sentence', () async {
+      Config.set('magic_starter.features.sessions', true);
+
+      for (final (int status, Map<String, dynamic> body, String? sentence)
+          in <(int, Map<String, dynamic>, String?)>[
+            (
+              429,
+              {'message': 'Too Many Attempts.'},
+              'Too many attempts. Please wait a moment and try again.',
+            ),
+            (
+              503,
+              {'code': 'feature_switched_off', 'message': 'Back at noon.'},
+              'Back at noon.',
+            ),
+            (500, {'message': 'Server Error'}, null),
+            (409, {'message': 'It is locked.'}, 'It is locked.'),
+          ]) {
+        mockDriver.mockResponse(statusCode: status, data: body);
+
+        for (final (String own, Future<Object?> Function() call)
+            in <(String, Future<Object?> Function())>[
+              (
+                'profile.update_failed',
+                () => controller.doUpdateProfile(name: 'A', email: 'a@b.com'),
+              ),
+              (
+                'profile.photo_update_failed',
+                () => controller.doUpdateProfilePhoto(
+                  file: MagicFile(name: 'a.png', bytes: Uint8List(1)),
+                ),
+              ),
+              ('profile.photo_delete_failed', controller.doDeleteProfilePhoto),
+              (
+                'profile.two_factor_confirm_failed',
+                () => controller.doConfirmTwoFactor(code: '123456'),
+              ),
+              ('profile.sessions_fetch_error', controller.getSessions),
+            ]) {
+          await call();
+
+          expect(
+            controller.rxStatus.message,
+            sentence ?? own,
+            reason: '$own $status',
+          );
+        }
+      }
+    });
+
     // -----------------------------------------------------------------------
     // doUpdateProfile
     // -----------------------------------------------------------------------

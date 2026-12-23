@@ -296,7 +296,13 @@ class MagicStarterProfileController extends MagicController
       final response = await Http.put('/user/profile', data: data);
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('profile.update_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.update_failed'),
+          ),
+        );
         return false;
       }
 
@@ -724,7 +730,10 @@ class MagicStarterProfileController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('profile.photo_update_failed'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.photo_update_failed'),
+          ),
         );
         return false;
       }
@@ -757,7 +766,10 @@ class MagicStarterProfileController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('profile.photo_delete_failed'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.photo_delete_failed'),
+          ),
         );
         return false;
       }
@@ -838,7 +850,10 @@ class MagicStarterProfileController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('profile.two_factor_confirm_failed'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.two_factor_confirm_failed'),
+          ),
         );
         return false;
       }
@@ -991,7 +1006,10 @@ class MagicStarterProfileController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('profile.sessions_fetch_error'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.sessions_fetch_error'),
+          ),
         );
         return null;
       }

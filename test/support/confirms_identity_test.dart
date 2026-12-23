@@ -407,6 +407,69 @@ void main() {
       ]);
     });
 
+    for (final (String length, String reason, Duration still, Duration gone)
+        in <(String, String, Duration, Duration)>[
+          (
+            'short',
+            'Back at noon.',
+            const Duration(milliseconds: 1500),
+            const Duration(seconds: 3),
+          ),
+          (
+            'long',
+            'word ' * 40,
+            const Duration(seconds: 10),
+            const Duration(seconds: 4),
+          ),
+          (
+            'very long',
+            'word ' * 100,
+            const Duration(seconds: 14),
+            const Duration(seconds: 3),
+          ),
+        ]) {
+      testWidgets('a $length refusal stays up long enough to read', (
+        tester,
+      ) async {
+        signInAs({'has_password': false, 'is_guest': true});
+        driver.queue.add(
+          MagicResponse(
+            data: {'code': 'feature_switched_off', 'message': reason},
+            statusCode: 503,
+          ),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: MagicRouter.instance.navigatorKey,
+            builder: (context, child) =>
+                WindTheme(data: WindThemeData(), child: child!),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => confirmAndRun(
+                  context,
+                  controller,
+                  action: (proof) =>
+                      controller.doRevokeOtherSessions(proof: proof),
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('go'));
+        await tester.pump();
+        await tester.pump();
+
+        await tester.pump(still);
+        expect(find.text(reason), findsOneWidget);
+
+        await tester.pump(gone);
+        await tester.pumpAndSettle();
+        expect(find.text(reason), findsNothing);
+      });
+    }
+
     testWidgets('a refusal no new proof can fix closes and keeps its error', (
       tester,
     ) async {

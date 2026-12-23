@@ -1324,6 +1324,14 @@ void main() {
           'errors': {'body': <String>[]},
         }, 422),
       ),
+      (
+        'a 422 whose field error is blank',
+        Http.response({
+          'errors': {
+            'body': [''],
+          },
+        }, 422),
+      ),
     ]) {
       test("$name shows the form's own sentence, never the raw one", () async {
         Http.fake((_) => answer);
