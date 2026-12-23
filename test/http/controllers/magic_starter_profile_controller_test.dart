@@ -5,9 +5,10 @@ import 'dart:io';
 import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show SizedBox, Widget;
+import 'package:flutter/widgets.dart' show SizedBox, Text, Widget;
+import 'package:material_ui/material_ui.dart' show MaterialApp;
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide EventDispatcher;
 import 'package:magic/magic.dart';
 import 'package:magic_payments/magic_payments.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -2092,6 +2093,211 @@ void main() {
       );
     });
   });
+
+  group('doDeleteAccount navigation', () {
+    const String page = '/account/deleted';
+    const String gated = '/settings/security/sessions';
+    const String sentence = 'Sign in within 30 days to cancel.';
+    const String scheduledAt = '2026-10-05T12:00:00.000000Z';
+
+    late MagicStarterProfileController controller;
+
+    setUp(() {
+      MagicApp.reset();
+      Magic.flush();
+      MagicRouter.reset();
+      Magic.singleton('log', () => LogManager());
+      Magic.singleton('magic_starter', () => MagicStarterManager());
+      Auth.fake(user: MagicStarterAuthUser.fromMap({'id': 1, 'name': 'Ada'}));
+      Kernel.registerAll({
+        'auth': () => EnsureAuthenticated(),
+        'guest': () => RedirectIfAuthenticated(),
+      });
+      Config.set('magic_starter.routes.account_deleted', page);
+      controller = MagicStarterProfileController();
+    });
+
+    tearDown(() {
+      controller.dispose();
+      EventDispatcher.instance.clear();
+      Kernel.flush();
+      Http.unfake();
+      Auth.unfake();
+      MagicRouter.reset();
+    });
+
+    /// Mounts a router on a gated page, where the settings screen deletes from.
+    Future<void> pumpApp(WidgetTester tester) async {
+      MagicRoute.page('/', () => const Text('home'));
+      MagicRoute.page(page, () => const Text('account deleted'));
+      MagicRoute.group(
+        middleware: ['guest'],
+        routes: () => MagicRoute.page(
+          MagicStarterConfig.loginRoute(),
+          () => const Text('login'),
+        ),
+      );
+      MagicRoute.group(
+        middleware: ['auth'],
+        routes: () => MagicRoute.page(gated, () => const Text('sessions')),
+      );
+      MagicRouter.instance.setInitialLocation(gated);
+
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) =>
+              WindTheme(data: WindThemeData(), child: child!),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    void answer(Map<String, dynamic> body, int statusCode) {
+      Http.fake((request) => Http.response(body, statusCode));
+    }
+
+    Future<bool> delete() =>
+        controller.doDeleteAccount(proof: {'password': 'mysecretpass'});
+
+    Map<String, String> landedQuery() =>
+        Uri.parse(MagicRouter.instance.currentLocation!).queryParameters;
+
+    void expectOnlyThePage() {
+      final router = MagicRouter.instance.routerConfig;
+
+      expect(MagicRouter.instance.currentPath, page);
+      expect(find.text('account deleted'), findsOneWidget);
+      expect(router.routerDelegate.currentConfiguration.matches, hasLength(1));
+      expect(router.canPop(), isFalse);
+    }
+
+    testWidgets('lands on the page with the answer and no toast', (
+      tester,
+    ) async {
+      answer({
+        'data': {'deletion_scheduled_at': scheduledAt},
+        'message': sentence,
+      }, 200);
+      await pumpApp(tester);
+
+      expect(await delete(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isFalse);
+      expectOnlyThePage();
+      expect(landedQuery(), {'scheduled_at': scheduledAt, 'message': sentence});
+      expect(find.text(sentence), findsNothing);
+    });
+
+    testWidgets('an immediate deletion says so in the query', (tester) async {
+      answer({
+        'data': {'deletion_scheduled_at': scheduledAt, 'immediate': true},
+      }, 202);
+      await pumpApp(tester);
+
+      await delete();
+      await tester.pumpAndSettle();
+
+      expect(landedQuery(), {'scheduled_at': scheduledAt, 'immediate': 'true'});
+    });
+
+    testWidgets('leaves out what the server did not answer', (tester) async {
+      answer({
+        'data': {'deletion_scheduled_at': '', 'immediate': false},
+        'message': '',
+      }, 200);
+      await pumpApp(tester);
+
+      await delete();
+      await tester.pumpAndSettle();
+
+      expectOnlyThePage();
+      expect(landedQuery(), isEmpty);
+    });
+
+    testWidgets(
+      'ends on the page after the auth redirect reached login first',
+      (tester) async {
+        final Completer<void> gate = Completer<void>();
+        Event.listen<AuthLogout>(() => _HoldLogout(gate));
+        answer({'message': sentence}, 200);
+        await pumpApp(tester);
+
+        final Future<bool> deletion = delete();
+        await tester.pumpAndSettle();
+        expect(find.text('login'), findsOneWidget);
+
+        gate.complete();
+        expect(await deletion, isTrue);
+        await tester.pumpAndSettle();
+
+        expectOnlyThePage();
+        expect(controller.isError, isFalse);
+      },
+    );
+
+    testWidgets('a refused deletion navigates nowhere', (tester) async {
+      answer({
+        'message': 'Cancel your subscription first.',
+        'code': 'subscription_active',
+        'errors': {
+          'user': ['Cancel your subscription first.'],
+        },
+      }, 422);
+      await pumpApp(tester);
+
+      expect(await delete(), isFalse);
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isTrue);
+      expect(MagicRouter.instance.currentPath, gated);
+    });
+
+    testWidgets('without the route it toasts and goes to login', (
+      tester,
+    ) async {
+      Config.set('magic_starter.routes.account_deleted', null);
+      answer({'message': sentence}, 200);
+      await pumpApp(tester);
+
+      await delete();
+      await tester.pump();
+
+      expect(find.text(sentence), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(MagicRouter.instance.currentPath, MagicStarterConfig.loginRoute());
+    });
+
+    testWidgets('leaves a stored intended url unread', (tester) async {
+      answer({'message': sentence}, 200);
+      MagicRoute.page('/', () => const Text('home'));
+      MagicRoute.page(page, () => const Text('account deleted'));
+      await tester.pumpWidget(
+        MaterialApp.router(routerConfig: MagicRouter.instance.routerConfig),
+      );
+      await tester.pumpAndSettle();
+      MagicRouter.instance.setIntendedUrl('/teams');
+
+      await delete();
+      await tester.pumpAndSettle();
+
+      expect(MagicRouter.instance.currentPath, page);
+      expect(MagicRouter.instance.pullIntendedUrl(), '/teams');
+    });
+  });
+}
+
+/// Keeps `Auth.logout` pending, so the auth redirect runs before the
+/// controller navigates.
+class _HoldLogout extends MagicListener<AuthLogout> {
+  _HoldLogout(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<void> handle(AuthLogout event) => gate.future;
 }
 
 /// Serves an empty catalogue for any locale, so a locale switch in these tests

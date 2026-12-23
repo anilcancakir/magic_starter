@@ -435,7 +435,14 @@ class MagicStarterProfileController extends MagicController
   /// The server schedules the deletion rather than running it and answers
   /// with a sentence that says how to cancel (sign in again within the grace
   /// period). It is shown before the sign-out, since it is the only place the
-  /// user learns the account is not gone yet.
+  /// user learns the account is not gone yet, and the viewer goes to the login
+  /// route.
+  ///
+  /// With `magic_starter.routes.account_deleted` set, that page says it
+  /// instead: no toast, and after the sign-out the viewer goes there with what
+  /// the server answered as query values, each only when answered:
+  /// `scheduled_at` (`data.deletion_scheduled_at`, when the deletion was asked
+  /// for, not a purge date), `immediate=true` (`data.immediate`) and `message`.
   ///
   /// With [immediately] the request carries `immediately: true`: the server
   /// applies the same refusals and step-up, then purges now instead of after
@@ -477,12 +484,17 @@ class MagicStarterProfileController extends MagicController
       // device rows a hook would otherwise release are cascade-deleted with
       // the account regardless.
       final message = response.data?['message'];
-      if (message is String && message.isNotEmpty) {
+      final String? page = MagicStarterConfig.accountDeletedRoute();
+      if (page == null && message is String && message.isNotEmpty) {
         Magic.toast(message);
       }
 
       await Auth.logout();
-      navigateTo(MagicStarterConfig.loginRoute());
+      if (page == null) {
+        navigateTo(MagicStarterConfig.loginRoute());
+      } else {
+        navigateTo(page, query: _deletionQuery(response.data));
+      }
       setSuccess(true);
       return true;
     } catch (e, stackTrace) {
@@ -494,6 +506,23 @@ class MagicStarterProfileController extends MagicController
     } finally {
       _isSubmitting = false;
     }
+  }
+
+  /// The query the account deleted page receives, holding only what an
+  /// accepted `DELETE /user` answered in [body].
+  Map<String, String> _deletionQuery(Object? body) {
+    final Map<Object?, Object?> top = body is Map ? body : const {};
+    final Object? nested = top['data'];
+    final Map<Object?, Object?> data = nested is Map ? nested : const {};
+    final Object? scheduledAt = data['deletion_scheduled_at'];
+    final Object? message = top['message'];
+
+    return {
+      if (scheduledAt is String && scheduledAt.isNotEmpty)
+        'scheduled_at': scheduledAt,
+      if (data['immediate'] == true) 'immediate': 'true',
+      if (message is String && message.isNotEmpty) 'message': message,
+    };
   }
 
   // -------------------------------------------------------------------------
