@@ -80,8 +80,9 @@ class MagicStarterAuthController extends MagicController
   String? get pendingSocialProvider => _pendingSocialProvider;
 
   /// Why the last [doLogin] attempt failed, or `null` when it did not or a
-  /// [doSocialSignIn] has started since: the two share one error state, so the
-  /// kind never describes a provider's refusal.
+  /// [doSocialSignIn], [doRegister], [doForgotPassword], [doResetPassword] or
+  /// [doTwoFactorChallenge] has started since: they share one error state, so
+  /// the kind never describes their error.
   ///
   /// Cleared when an attempt starts and set before the error state notifies,
   /// so a listener that sees the error sees its kind. A social flow that ends
@@ -331,6 +332,8 @@ class MagicStarterAuthController extends MagicController
 
   /// Register a new user.
   ///
+  /// A null [name] leaves the `name` key out of the request.
+  ///
   /// Builds the identity payload dynamically based on [MagicStarterConfig]:
   ///   - Email-only mode → `email` is sent.
   ///   - Phone-only mode → `phone` is sent.
@@ -341,7 +344,7 @@ class MagicStarterAuthController extends MagicController
   /// joins the team and answers `joined_team`; the invitation screen the
   /// intended url points at is then spent, so the sign-up lands home instead.
   Future<void> doRegister({
-    required String name,
+    String? name,
     String? email,
     String? phone,
     String? invitation,
@@ -351,13 +354,14 @@ class MagicStarterAuthController extends MagicController
   }) async {
     if (_isSubmitting) return;
     _isSubmitting = true;
+    _clearLoginFailure();
     setLoading();
     clearErrors();
 
     try {
       // 1. Build identity payload based on configured identity mode.
       final Map<String, dynamic> payload = {
-        'name': name,
+        'name': ?name,
         'password': password,
         'password_confirmation': passwordConfirmation,
       };
@@ -439,6 +443,7 @@ class MagicStarterAuthController extends MagicController
     if (_isSubmitting) return;
     _isSubmitting = true;
     final int epoch = _resetLinkEpoch;
+    _clearLoginFailure();
     setLoading();
     clearErrors();
 
@@ -509,6 +514,34 @@ class MagicStarterAuthController extends MagicController
     super.onClose();
   }
 
+  /// Asks whether a mailed reset link still works, without consuming it, so a
+  /// page can say so before the person types a new password.
+  ///
+  /// `true` for 204 and `false` for 422. `null` when the server did not say:
+  /// any other status (the 404 of a backend without the route, a 429, a 5xx)
+  /// or no answer at all, so the page can still show its form. Leaves the
+  /// controller's state, field errors and loading state as they are.
+  Future<bool?> checkResetToken({
+    required String token,
+    required String email,
+  }) async {
+    try {
+      final response = await Http.post(
+        '/auth/reset-password/check',
+        data: {'token': token, 'email': email},
+      );
+
+      return switch (response.statusCode) {
+        204 => true,
+        422 => false,
+        _ => null,
+      };
+    } catch (e, stackTrace) {
+      Log.error('[MagicStarterAuthController.checkResetToken] $e\n$stackTrace');
+      return null;
+    }
+  }
+
   /// Reset password with token.
   Future<void> doResetPassword({
     required String token,
@@ -518,6 +551,7 @@ class MagicStarterAuthController extends MagicController
   }) async {
     if (_isSubmitting) return;
     _isSubmitting = true;
+    _clearLoginFailure();
     setLoading();
     clearErrors();
 
@@ -610,6 +644,7 @@ class MagicStarterAuthController extends MagicController
     if (_isSubmitting) return;
     _isSubmitting = true;
 
+    _clearLoginFailure();
     setLoading();
     clearErrors();
 

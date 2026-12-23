@@ -6,7 +6,7 @@ The controllers call `magic-starter-laravel`'s routes through magic's `Http` fac
 
 | Caller | Requests |
 |:-------|:---------|
-| `MagicStarterAuthController` | `POST /auth/login`, `POST /auth/register` (with `invitation` when the register screen was opened from an invitation link; a top-level `joined_team` in the answer means the server already joined the team), `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/two-factor-challenge`, `GET /email/verify/{id}/{hash}` (the mailed signed query replayed) |
+| `MagicStarterAuthController` | `POST /auth/login`, `POST /auth/register` (with `invitation` when the register screen was opened from an invitation link; a top-level `joined_team` in the answer means the server already joined the team), `POST /auth/forgot-password`, `POST /auth/reset-password/check` with `{token, email}` (204 a usable link, 422 not; consumes nothing), `POST /auth/reset-password`, `POST /auth/two-factor-challenge`, `GET /email/verify/{id}/{hash}` (the mailed signed query replayed) |
 | `MagicStarterOtpController` | `POST /auth/otp/send`, `POST /auth/otp/verify` |
 | `MagicStarterStepUpDialog` | `POST /auth/otp/send` with the user's own `email` or `phone`, `POST /user/confirm-identity` with `code` (answers `data.confirmation_token`), both only when the user resource names an `identity_code_channel` |
 | `MagicStarterGuestAuthController` | `POST /auth/guest` |
