@@ -635,12 +635,16 @@ class MagicStarterAuthController extends MagicController
   /// the proven address. The server may answer that read with a 401, because
   /// proving an address can end the account's sessions. This still succeeds
   /// then, with nobody signed in.
+  ///
+  /// Takes over from a call of the notice page still out, whose answer is
+  /// dropped.
   Future<void> doVerifyEmail({
     required String id,
     required String hash,
     required String expires,
     required String signature,
   }) async {
+    dropVerification();
     if (_isSubmitting) return;
     _isSubmitting = true;
     setLoading();

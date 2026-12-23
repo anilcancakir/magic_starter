@@ -503,6 +503,49 @@ void main() {
     expect(find.text('Back'), findsNothing);
   });
 
+  testWidgets('there is no way back while home is held through a pattern', (
+    tester,
+  ) async {
+    final String? home = Config.get<String>('magic_starter.routes.home');
+    Config.set('magic_starter.routes.home', '/pages/home');
+    addTearDown(() => Config.set('magic_starter.routes.home', home));
+    MagicRoute.page(
+      '/pages/:slug',
+      () => const Text('a page'),
+    ).middleware(<String>['auth', 'verified']);
+
+    await open(tester);
+
+    expect(find.text('Back'), findsNothing);
+  });
+
+  testWidgets('a mailed link opened while a resend is out is still replayed', (
+    tester,
+  ) async {
+    await open(tester);
+    final MagicStarterAuthController controller =
+        MagicStarterAuthController.instance;
+    final Completer<MagicResponse> resend = Completer<MagicResponse>();
+    answers['POST /email/verification-notification'] = () => resend.future;
+    answers['GET /email/verify/7/h'] = () => refusal(403, 'Invalid signature.');
+
+    final Future<bool> sent = controller.resendVerification();
+    await tester.pump();
+    await controller.doVerifyEmail(
+      id: '7',
+      hash: 'h',
+      expires: '1',
+      signature: 's',
+    );
+    expect(requests(), contains('GET /email/verify/7/h'));
+    expect(controller.isError, isTrue);
+
+    // The late answer is not the link's.
+    resend.complete(Http.response(<String, dynamic>{}, 202));
+    expect(await sent, isFalse);
+    expect(controller.isError, isTrue);
+  });
+
   testWidgets('there is no way back while every page is held', (tester) async {
     Kernel.addGlobal(EnsureEmailVerified.new);
     await open(tester);
