@@ -238,8 +238,9 @@ class MagicStarterDeviceCodeController extends MagicController
   /// Pressing Continue is the viewer's confirmation, so a [cancel] that lands
   /// while the login runs (the guest redirect closes the screen as soon as the
   /// session exists) does not undo it: the account stays signed in with the
-  /// token, a deletion notice still shows, and only the navigation is skipped,
-  /// because the redirect has already moved the viewer. A cancelled deletion
+  /// token, a deletion notice still shows, and the viewer stays where they are,
+  /// or goes on to a waiting intended url when the redirect left them on home.
+  /// A cancelled deletion
   /// with `magic_starter.routes.deletion_cancelled` set is the exception:
   /// [completeSignIn] decides on that page before the login, so the viewer is
   /// still taken there, with no notice.

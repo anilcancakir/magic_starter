@@ -41,15 +41,17 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// screen can close while it runs (the guest redirect leaves a sign-in page
   /// as soon as the session exists): when it answers `false` the session
   /// stays, because the viewer already asked for it, the deletion notice still
-  /// shows (it sits on the root overlay), and only the navigation is skipped,
-  /// because whatever closed the screen has already moved the viewer; an
-  /// intended url stays for the next sign-in that navigates.
+  /// shows (it sits on the root overlay), and the navigation is skipped,
+  /// because whatever closed the screen has already moved the viewer. The
+  /// guest redirect only knows the home route, so a viewer it left there is
+  /// taken on to a waiting intended url; anywhere else that url stays for the
+  /// next sign-in that navigates.
   ///
   /// The deletion cancelled page is decided by asking [stillWanted] right
   /// before the login instead, so the redirect the login itself causes cannot
   /// cost the viewer that page. Somebody who left before then gets the toast
-  /// and no navigation; somebody who leaves while the login runs is still
-  /// taken to the page.
+  /// instead of it; somebody who leaves while the login runs is still taken to
+  /// the page.
   ///
   /// Returns `false` when [body] is neither, including a body whose fields
   /// have the wrong type (a list, a numeric token), leaving the caller to
@@ -106,7 +108,9 @@ mixin CompletesSignIn on NavigatesRoutes {
         if (data['deletion_cancelled'] == true) {
           Magic.toast(trans('social.deletion_cancelled'));
         }
-        if (stillWanted != null && !stillWanted()) return true;
+        if (stillWanted != null && !stillWanted() && !_isKeptAtHome()) {
+          return true;
+        }
     }
 
     // 3. Home, or wherever the user was headed before login.
@@ -114,6 +118,9 @@ mixin CompletesSignIn on NavigatesRoutes {
 
     return true;
   }
+
+  /// Whether the viewer sits on the home route with an intended url waiting.
+  bool _isKeptAtHome() => MagicRouter.instance.hasIntendedUrl && isAtHome;
 
   /// Whether [completeSignIn] would conclude [body]: a challenge with a
   /// usable token, or a session with a non-empty token and a user.

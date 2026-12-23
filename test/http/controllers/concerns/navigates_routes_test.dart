@@ -6,7 +6,9 @@ import 'package:magic_starter/src/http/controllers/concerns/navigates_routes.dar
 
 /// Bare host exercising [NavigatesRoutes] in isolation, without pulling in a
 /// full controller's HTTP/auth surface.
-class _TestHost with NavigatesRoutes {}
+class _TestHost with NavigatesRoutes {
+  bool get seesHome => isAtHome;
+}
 
 void main() {
   setUpAll(() {
@@ -97,6 +99,89 @@ void main() {
         );
       },
     );
+  });
+
+  group('NavigatesRoutes.navigateHome over a page pushed on home', () {
+    for (final (String form, bool layout) in [
+      ('plain', false),
+      ('in a layout', true),
+    ]) {
+      testWidgets('goes back to home ($form)', (tester) async {
+        void pages() => MagicRoute.page('/', () => const Text('home-page'));
+
+        MagicRoute.page('/spent', () => const Text('spent-page'));
+
+        layout
+            ? MagicRoute.group(
+                layout: (Widget child) => Column(children: [child]),
+                routes: pages,
+              )
+            : pages();
+        await tester.pumpWidget(
+          MaterialApp.router(routerConfig: MagicRouter.instance.routerConfig),
+        );
+        await tester.pumpAndSettle();
+        MagicRoute.push('/spent');
+        await tester.pumpAndSettle();
+        expect(find.text('spent-page'), findsOneWidget);
+
+        _TestHost().navigateHome();
+        await tester.pumpAndSettle();
+
+        expect(find.text('home-page'), findsOneWidget);
+        expect(find.text('spent-page'), findsNothing);
+        expect(
+          MagicRouter
+              .instance
+              .routerConfig
+              .routerDelegate
+              .currentConfiguration
+              .matches,
+          hasLength(1),
+          reason: 'home is not stacked on home',
+        );
+      });
+    }
+  });
+
+  testWidgets('going home keeps the query home has and the pages before it', (
+    tester,
+  ) async {
+    Config.set('magic_starter.routes.home', '/dashboard?tab=all');
+    MagicRoute.page('/', () => const Text('landing'));
+    MagicRoute.page('/dashboard', () => const Text('dashboard'));
+    MagicRoute.page('/title', () => const Text('title'));
+    MagicRoute.page('/spent', () => const Text('spent-page'));
+    await tester.pumpWidget(
+      MaterialApp.router(routerConfig: MagicRouter.instance.routerConfig),
+    );
+    await tester.pumpAndSettle();
+    for (final String path in [
+      '/dashboard?tab=all',
+      '/title',
+      '/dashboard?tab=2',
+    ]) {
+      MagicRoute.to(path);
+      await tester.pumpAndSettle();
+    }
+    final int opened = MagicRouter.instance.historyDepth;
+    MagicRoute.push('/spent');
+    await tester.pumpAndSettle();
+
+    _TestHost().navigateHome();
+    await tester.pumpAndSettle();
+
+    expect(
+      MagicRouter.instance.routerConfig.state.uri.toString(),
+      '/dashboard?tab=2',
+    );
+    expect(MagicRouter.instance.historyDepth, opened);
+  });
+
+  test('a router without a page is not at home', () {
+    MagicRoute.page('/', () => const Text('home'));
+
+    expect(_TestHost().seesHome, isFalse);
   });
 
   group('MagicStarterNextPath', () {
