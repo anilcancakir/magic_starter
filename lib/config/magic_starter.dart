@@ -51,6 +51,12 @@ Map<String, dynamic> get magicStarterConfig => {
       'profile_prefix': '/settings',
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
+      // Your own pages; null keeps the toast. account_deleted is opened signed
+      // out (never behind `auth`) after an account deletion was accepted,
+      // deletion_cancelled signed in (never behind `guest`) after a sign-in
+      // cancelled one.
+      'account_deleted': null,
+      'deletion_cancelled': null,
     },
     // Required when the billing feature is on: Stripe rejects a relative
     // successUrl, cancelUrl or portal returnUrl, and the failure is only
