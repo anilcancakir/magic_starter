@@ -4,6 +4,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
 
 - [Introduction](#introduction)
 - [Login Flow](#login-flow)
+    - [Cancelled Deletion](#cancelled-deletion)
 - [Registration](#registration)
 - [Forgot Password](#forgot-password)
 - [Verify Email](#verify-email)
@@ -68,7 +69,7 @@ await MagicStarterAuthController.instance.doLogin(
 
 The login flow has three possible outcomes:
 
-1. **Success**: the controller hands the body to `CompletesSignIn.completeSignIn()`, the one path every token takes (password, social, two-factor challenge, OTP and guest): it extracts `token` and `user` from the nested `data` key, calls `Auth.login()`, shows the `social.deletion_cancelled` toast when `data.deletion_cancelled` is `true` (a sign-in during the grace period of a scheduled account deletion cancels it), sets success state, and calls `navigateHome()`. That is the intended url a bounced deep link recorded, read once through `MagicRouter.pullIntendedUrl()`, and `MagicStarterConfig.homeRoute()` only as the fallback when nothing was recorded or the recorded value is not an in-app path. An intent belongs to the session that asked for it: `MagicStarterServiceProvider` listens to `Auth.stateNotifier` and discards it whenever the state goes to signed-out, so it never reaches the next person on the device. That covers the sign-out a user asks for, the account deletion, and the one the app performs on its own when a token refresh fails, since all three go through the same notifier. No host wiring is needed; the provider boots in every starter app.
+1. **Success**: the controller hands the body to `CompletesSignIn.completeSignIn()`, the one path every token takes (password, social, two-factor challenge, OTP and guest): it extracts `token` and `user` from the nested `data` key, calls `Auth.login()`, shows the `social.deletion_cancelled` toast when `data.deletion_cancelled` is `true` (a sign-in during the grace period of a scheduled account deletion cancels it; an app can show [its own page](#cancelled-deletion) instead), sets success state, and calls `navigateHome()`. That is the intended url a bounced deep link recorded, read once through `MagicRouter.pullIntendedUrl()`, and `MagicStarterConfig.homeRoute()` only as the fallback when nothing was recorded or the recorded value is not an in-app path. An intent belongs to the session that asked for it: `MagicStarterServiceProvider` listens to `Auth.stateNotifier` and discards it whenever the state goes to signed-out, so it never reaches the next person on the device. That covers the sign-out a user asks for, the account deletion, and the one the app performs on its own when a token refresh fails, since all three go through the same notifier. No host wiring is needed; the provider boots in every starter app.
 2. **Two-factor required**: the controller detects the challenge flag and navigates to `MagicStarterConfig.twoFactorChallengeRoute()` with the encrypted token as a query parameter. No login occurs yet. An answer whose `two_factor_token` is missing, empty or not a string opens no challenge: it is an unusable answer (`server`), since the challenge cannot be submitted without it.
 3. **Failure**: `handleApiError()` sets the error state with a localised fallback message, and `lastLoginFailure` names the kind (see below).
 
@@ -117,6 +118,21 @@ switch (controller.lastLoginFailure) {
 The login, register, forgot-password and reset-password views hint their fields (`username`/`email`, `password`, `newPassword`, `telephoneNumber`) so a password manager or the OS keychain can fill them. The login, register and reset-password forms sit in an `AutofillGroup` that cancels on dispose, and the login and register forms stay mounted while the request is in flight; the context is committed (`TextInput.finishAutofillContext(shouldSave: true)`) only once the server has answered an email and password sign-in (`completeSignIn(saveCredentials: true)`) or a registration with a session, and before `Auth.login()` runs, because the guest redirect can remove the form while the session is still being stored. A refused attempt, a two-factor challenge, a provider or one-time-code sign-in, and a background guest session are never offered for saving; a session the device then fails to store still is, because the server accepted the password.
 
 `Auth.login()` dispatches magic's `AuthLogin` event, which `MagicStarterServiceProvider` listens for to call the host's `MagicStarter.useLogin()` hook (see [Login Callback](../architecture/manager.md#login-callback)), unawaited and logged on failure. It fires for every sign-in path this package ships: password (above), [two-factor challenge](#two-factor-challenge), [social login](#social-login), guest login (`MagicStarterGuestAuthController.doGuestLogin()`) and [OTP verification](#verifying-an-otp), and never for a cold-boot restore of a stored session.
+
+<a name="cancelled-deletion"></a>
+### Cancelled Deletion
+
+A sign-in during the grace period of a scheduled account deletion cancels it, and the answer carries `data.deletion_cancelled`. By default that is the `social.deletion_cancelled` toast, then home. To say it on a page of your own, set its path:
+
+```dart
+'routes': {
+  'deletion_cancelled': '/account/welcome-back',
+},
+```
+
+Such a sign-in (password, one-time code, social and every other one that goes through `completeSignIn`) then opens that page with no toast. The intended URL is neither read nor cleared, so it waits for the next navigation that uses it. The starter registers no route and no view for the page: register it yourself, not behind the `guest` middleware, which would send the signed-in viewer home.
+
+Two cases keep the toast and open nothing: a sign-in that does not navigate (`completeSignIn(navigate: false)`), and one whose screen closed before the login finished (`stillWanted` answers `false`). The second applies to the one-time code and device-code screens: the `guest` redirect can close them as soon as the session exists, while the login is still storing it, and the viewer then lands on home with the toast.
 
 <a name="registration"></a>
 ## Registration
@@ -370,7 +386,7 @@ Every failure surfaces as a `MagicStarterSocialException(code:, message:, cancel
 
 ### What a Social Sign-In Does
 
-`MagicStarterAuthController.doSocialSignIn(provider)` calls the bridge before anything is awaited, then concludes through the same `completeSignIn` as every other sign-in: a two-factor answer opens the challenge, a session logs in and goes home, and `deletion_cancelled` shows the "Account deletion cancelled" toast. A cancelled flow shows nothing; a pending flow does not block a new tap.
+`MagicStarterAuthController.doSocialSignIn(provider)` calls the bridge before anything is awaited, then concludes through the same `completeSignIn` as every other sign-in: a two-factor answer opens the challenge, a session logs in and goes home, and `deletion_cancelled` shows the "Account deletion cancelled" toast or opens [your own page](#cancelled-deletion). A cancelled flow shows nothing; a pending flow does not block a new tap.
 
 > [!IMPORTANT]
 > Provider sign-out is the bridge's job. The Google SDK keeps its own session, so a bridge of your own has to sign it out on every transition to signed-out (listen to `Auth.stateNotifier`), or the next sign-in skips the account picker. The published bridge does this.

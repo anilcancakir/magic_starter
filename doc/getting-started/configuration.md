@@ -85,6 +85,8 @@ Map<String, dynamic> get magicStarterConfig => {
       'profile_prefix': '/settings',
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
+      'account_deleted': null,
+      'deletion_cancelled': null,
     },
     'billing': {
       'web_origin': null,
@@ -187,6 +189,8 @@ The `routes` block controls the URL paths the starter registers:
   'profile_prefix': '/settings',
   'notifications_prefix': '/notifications',
   'billing': '/teams/billing',
+  'account_deleted': null,
+  'deletion_cancelled': null,
 },
 ```
 
@@ -199,6 +203,10 @@ The `routes` block controls the URL paths the starter registers:
 | `profile_prefix` | `'/settings'` | Prefix of the settings hub and its sub-pages. |
 | `notifications_prefix` | `'/notifications'` | The notifications list page. |
 | `billing` | `'/teams/billing'` | The billing page, also where the upgrade prompts send the user. |
+| `account_deleted` | `null` | Your own page after an account deletion was accepted, see [Delete Account](../basics/profile.md#delete-account). Unset or blank: the server's sentence as a toast, then the login route. |
+| `deletion_cancelled` | `null` | Your own page when a sign-in cancelled a scheduled deletion, see [Cancelled deletion](../basics/authentication.md#cancelled-deletion). Unset or blank: a toast, then home. |
+
+The starter registers no route and no view for `account_deleted` and `deletion_cancelled`: register both pages yourself. `account_deleted` is opened signed out, so it must not sit behind the `auth` middleware. `deletion_cancelled` is opened signed in, so it must not sit behind `guest`.
 
 `MagicStarterConfig` also builds the paths that depend on a prefix:
 
