@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -590,8 +591,12 @@ void main() {
 
         // Without a host alias `text-destructive` draws nothing.
         expect(
-          tester.widget<WText>(find.widgetWithText(WText, sentence)).className,
-          contains('text-red-'),
+          tester
+              .renderObject<RenderParagraph>(find.text(sentence))
+              .text
+              .style
+              ?.color,
+          WindThemeData().getColor('red', 600),
         );
 
         mockDriver.mockResponse(

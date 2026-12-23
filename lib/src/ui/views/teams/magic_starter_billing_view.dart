@@ -2417,14 +2417,16 @@ class _MagicStarterBillingViewState
 
   /// Records the sales request as a support conversation and opens its thread.
   ///
-  /// A refusal toasts the backend's own message instead of navigating, and a
-  /// second tap while the first is in flight is ignored: the controller refuses
-  /// it without saying why, which would otherwise read as a failure.
+  /// A refusal announces the backend's own message instead of navigating, but
+  /// not to a session that began since. A second tap while the first is in
+  /// flight is ignored: the controller refuses it without saying why, which
+  /// would otherwise read as a failure.
   Future<void> _openSalesConversation(MagicStarterPlan plan) async {
     final MagicStarterSupportController support =
         MagicStarterSupportController.instance;
     if (support.isSubmitting) return;
 
+    final Object? userId = Auth.id();
     final Map<String, dynamic> replace = <String, dynamic>{'plan': plan.name};
     final conversation = await support.createConversation(
       subject: trans('magic_starter.support.contact_sales_subject', replace),
@@ -2433,6 +2435,8 @@ class _MagicStarterBillingViewState
     );
 
     if (conversation == null) {
+      if (Auth.id() != userId) return;
+
       await announceRefusal(
         support.writeError ?? trans('magic_starter.support.create_error'),
         title: trans('magic_starter.support.contact_sales_failed_title'),

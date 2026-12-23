@@ -336,6 +336,8 @@ class _MagicStarterTeamSettingsViewState
                 className: 'flex flex-col',
                 children: [
                   ...members.map((member) => _buildMemberRow(member)),
+                  if (controller.membersError case final String error)
+                    _buildError(error, className: 'px-6 py-4'),
                   ?_buildRefusal(
                     _TeamWrite.removeMember,
                     className: 'px-6 py-4',
@@ -380,6 +382,8 @@ class _MagicStarterTeamSettingsViewState
                   ...invitations.map(
                     (invitation) => _buildInvitationRow(invitation),
                   ),
+                  if (controller.invitationsError case final String error)
+                    _buildError(error, className: 'px-6 py-4'),
                   ?_buildRefusal(
                     _TeamWrite.cancelInvitation,
                     className: 'px-6 py-4',

@@ -115,12 +115,16 @@ class MSTeamSelector extends StatelessWidget {
     Object? teamId,
     MagicStarterTeamResolverConfig resolver,
   ) async {
-    final Future<Object?> switching = resolver.onSwitch(teamId);
-    if (await switching != false) return;
-
     final controller = MagicStarterTeamController.instance;
-    // No error means another write held the controller: nothing was sent.
-    if (!controller.isError) return;
+    // Another write holds the controller, so nothing is sent and an error it
+    // carries belongs to something else.
+    final bool busy = controller.isSubmitting;
+    final Object? userId = Auth.id();
+
+    final Future<Object?> switching = resolver.onSwitch(teamId);
+    if (await switching != false || busy || !controller.isError) return;
+    // The reason belongs to the person who asked, not to the next session.
+    if (Auth.id() != userId) return;
 
     await announceRefusal(
       nonBlank(controller.rxStatus.message) ?? trans('teams.switch_failed'),

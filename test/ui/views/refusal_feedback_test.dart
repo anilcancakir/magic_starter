@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
@@ -461,7 +463,26 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
-  testWidgets('a refused team switch says why', (tester) async {
+  for (final (String list, String row) in <(String, String)>[
+    ('members', 'Grace Hopper'),
+    ('invitations', 'alan@example.com'),
+  ]) {
+    testWidgets('$list that could not be refreshed stay, with the reason', (
+      tester,
+    ) async {
+      await mount(tester, const MagicStarterTeamSettingsView());
+      answers['GET /teams/1/$list'] = refusals.first.$2;
+
+      await MagicStarterTeamController.instance.loadMembersAndInvitations();
+      await tester.pumpAndSettle();
+
+      expect(find.text(row), findsOneWidget);
+      expect(find.text('Back at noon.'), findsOneWidget);
+    });
+  }
+
+  /// Opens the selector on the first of two teams and taps the second.
+  Future<void> switchTeam(WidgetTester tester) async {
     final List<MagicStarterTeam> teams = <MagicStarterTeam>[
       for (final (int id, String name) in <(int, String)>[
         (1, 'Acme'),
@@ -478,15 +499,53 @@ void main() {
       allTeams: () => teams,
       onSwitch: (id) => MagicStarter.switchTeam('$id'),
     );
-    answers['PUT /user/current-team'] = refusals.first.$2;
     await mount(tester, const MSTeamSelector());
 
     await tap(tester, find.text('A'));
     await tester.tap(find.text('Beta'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  testWidgets('a refused team switch says why', (tester) async {
+    answers['PUT /user/current-team'] = refusals.first.$2;
+
+    await switchTeam(tester);
 
     expect(find.text('Back at noon.'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('a switch that was never sent borrows no other reason', (
+    tester,
+  ) async {
+    final controller = MagicStarterTeamController.instance;
+    final Completer<MagicResponse> rename = Completer<MagicResponse>();
+    Http.fake((_) => rename.future);
+    final Future<bool> renaming = controller.doUpdate(name: 'Acme');
+    controller.setError('The members could not be read.');
+
+    await switchTeam(tester);
+
+    expect(find.text('The members could not be read.'), findsNothing);
+    rename.complete(Http.response(<String, dynamic>{}, 500));
+    await renaming;
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('a refusal of the session before is not announced to the next', (
+    tester,
+  ) async {
+    final Completer<MagicResponse> answer = Completer<MagicResponse>();
+    Http.fake((_) => answer.future);
+    await switchTeam(tester);
+
+    Auth.fake(user: MagicStarterAuthUser.fromMap(<String, dynamic>{'id': 9}));
+    answer.complete(refusals.first.$2);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Back at noon.'), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 }

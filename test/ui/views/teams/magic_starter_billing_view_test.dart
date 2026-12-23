@@ -6108,6 +6108,39 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets(
+      'a refusal of the session before is not announced to the next',
+      (tester) async {
+        Config.set('magic_starter.features.support', true);
+        final Completer<MagicResponse> answer = Completer<MagicResponse>();
+        FutureOr<MagicResponse> respond(MagicRequest request) =>
+            request.url.startsWith('/support')
+            ? answer.future
+            : Http.response(<String, dynamic>{});
+        Http.fake(respond);
+
+        await mountRouted(tester);
+        await tester.tap(
+          find.text(trans('magic_starter.billing.plan_button_contact')),
+        );
+        await tester.pump();
+        Auth.fake(
+          user: MagicStarterAuthUser.fromMap(<String, dynamic>{'id': 999}),
+        );
+        answer.complete(
+          Http.response(<String, dynamic>{
+            'message': 'The desk is closed.',
+          }, 409),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.text('The desk is closed.'), findsNothing);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+      },
+    );
+
     testWidgets('a long reason waits in a dialog', (tester) async {
       Config.set('magic_starter.features.support', true);
       final String reason = 'word ' * 100;
