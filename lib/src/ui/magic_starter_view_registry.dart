@@ -46,10 +46,20 @@ class MagicStarterViewRegistry {
   /// ```
   ///
   /// It shares its keys with [register]: the last registration wins, and a
-  /// view that needs no data can use either.
+  /// view that needs no data can use either. A type other than the documented
+  /// one throws a [StateError] when the view is built.
   void registerFor<T>(String key, Widget Function(T data) builder) {
     _builders.remove(key);
-    _dataBuilders[key] = (Object? data) => builder(data as T);
+    _dataBuilders[key] = (Object? data) {
+      if (data is! T) {
+        throw StateError(
+          'The view builder for key "$key" is registered for $T, but the view '
+          'is given ${data.runtimeType}.',
+        );
+      }
+
+      return builder(data);
+    };
   }
 
   /// Register a layout builder under the given key.

@@ -108,6 +108,21 @@ void main() {
         expect(registry.makeFor<String>('offer', '1.5.0'), same(withData));
       });
 
+      test('makeFor() names the key and both types when they differ', () {
+        registry.registerFor<int>('offer', (_) => const SizedBox());
+
+        expect(
+          () => registry.makeFor<String>('offer', '1.5.0'),
+          throwsA(
+            isA<StateError>().having(
+              (StateError e) => e.message,
+              'message',
+              allOf(contains('"offer"'), contains('int'), contains('String')),
+            ),
+          ),
+        );
+      });
+
       test('make() refuses a key whose builder needs data', () {
         registry.registerFor<String>('offer', (_) => const SizedBox());
 
