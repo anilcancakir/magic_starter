@@ -69,6 +69,24 @@ void main() {
   Finder inputOf(String label) =>
       find.widgetWithText(WFormInput, trans(label)).first;
 
+  /// The box above the [label] submit that was handed [className].
+  Finder submitBox(String label, String className) => find.ancestor(
+    of: submitOf(label),
+    matching: find.byWidgetPredicate(
+      (Widget widget) => widget is WDiv && widget.className == className,
+    ),
+  );
+
+  /// A TV design whose sign-in submit fills the form, while the other three
+  /// centre nothing and take their own width.
+  const loginApart = MagicStarterAuthTheme(
+    submitButtonClassName: 'tv:min-w-[360px] bg-primary text-white',
+    submitContainerClassName: 'flex flex-col items-stretch tv:items-start',
+    loginSubmitButtonClassName: 'bg-primary text-white tv:text-xl',
+    // Unlike every other box on the sign-in card, so a finder matches it alone.
+    loginSubmitContainerClassName: 'flex flex-col tv:items-stretch',
+  );
+
   /// The circle around [icon]: the nearest box above it.
   Finder markAround(IconData icon) =>
       find.ancestor(of: find.byIcon(icon), matching: find.byType(WDiv)).first;
@@ -348,6 +366,24 @@ void main() {
         expect(button.left, input.left);
       });
 
+      testWidgets('$name keeps the shared submit when the login one is set', (
+        tester,
+      ) async {
+        await setSurface(tester, const Size(1280, 1400));
+        MagicStarter.useAuthTheme(loginApart);
+
+        await mountScreen(tester, true);
+
+        expect(
+          tester.widget<MSButton>(submitOf(label)).className,
+          loginApart.submitButtonClassName,
+        );
+        expect(
+          submitBox(label, loginApart.submitContainerClassName),
+          findsOneWidget,
+        );
+      });
+
       // A phone and a tablet sit below lg, where the button has a hit area
       // around it; the painted button is measured, not the area. 600 px, not
       // 390: the stock link row's raw keys overflow narrower in the test font.
@@ -420,6 +456,90 @@ void main() {
       expect(
         tester.widget<MSButton>(submitOf('auth.login_title')).className,
         'tv:text-xl',
+      );
+    });
+
+    testWidgets('takes its own classes over the shared ones', (tester) async {
+      await setSurface(tester, const Size(1280, 1400));
+      MagicStarter.useAuthTheme(loginApart);
+
+      await mount(tester, const MagicStarterLoginView(), television: true);
+
+      expect(
+        tester.widget<MSButton>(submitOf('auth.login_title')).className,
+        loginApart.loginSubmitButtonClassName,
+      );
+      expect(
+        submitBox(
+          'auth.login_title',
+          loginApart.loginSubmitContainerClassName!,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(submitOf('auth.login_title')).width,
+        tester.getSize(inputOf('attributes.email')).width,
+      );
+    });
+
+    testWidgets('keeps the shared classes when its own are unset', (
+      tester,
+    ) async {
+      MagicStarter.useAuthTheme(tvSubmit);
+
+      await mount(tester, const MagicStarterLoginView(), television: true);
+
+      expect(tvSubmit.loginSubmitButtonClassName, isNull);
+      expect(tvSubmit.loginSubmitContainerClassName, isNull);
+      expect(
+        tester.widget<MSButton>(submitOf('auth.login_title')).className,
+        tvSubmit.submitButtonClassName,
+      );
+      expect(
+        submitBox('auth.login_title', tvSubmit.submitContainerClassName),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('falls back one field at a time', (tester) async {
+      MagicStarter.useAuthTheme(
+        tvSubmit.copyWith(loginSubmitButtonClassName: 'tv:text-xl'),
+      );
+
+      await mount(tester, const MagicStarterLoginView(), television: true);
+
+      expect(
+        tester.widget<MSButton>(submitOf('auth.login_title')).className,
+        'tv:text-xl',
+      );
+      expect(
+        submitBox('auth.login_title', tvSubmit.submitContainerClassName),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('takes its own box and keeps the shared button', (
+      tester,
+    ) async {
+      MagicStarter.useAuthTheme(
+        tvSubmit.copyWith(
+          loginSubmitContainerClassName:
+              loginApart.loginSubmitContainerClassName,
+        ),
+      );
+
+      await mount(tester, const MagicStarterLoginView(), television: true);
+
+      expect(
+        tester.widget<MSButton>(submitOf('auth.login_title')).className,
+        tvSubmit.submitButtonClassName,
+      );
+      expect(
+        submitBox(
+          'auth.login_title',
+          loginApart.loginSubmitContainerClassName!,
+        ),
+        findsOneWidget,
       );
     });
 

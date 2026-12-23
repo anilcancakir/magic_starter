@@ -964,6 +964,8 @@ void main() {
             linkRowContentClassName: 'wrap gap-x-1',
             submitButtonClassName: 'tv:min-w-[360px] bg-primary',
             submitContainerClassName: 'flex flex-col tv:items-start',
+            loginSubmitButtonClassName: 'tv:text-xl bg-primary',
+            loginSubmitContainerClassName: 'flex flex-col items-stretch',
             successMarkClassName: 'w-[72px] h-[72px] bg-primary-container',
             successMarkIconClassName: 'text-success',
             successMessageClassName: 'type-body-md text-fg-muted',
@@ -984,6 +986,11 @@ void main() {
         expect(auth.linkRowContentClassName, 'wrap gap-x-1');
         expect(auth.submitButtonClassName, 'tv:min-w-[360px] bg-primary');
         expect(auth.submitContainerClassName, 'flex flex-col tv:items-start');
+        expect(auth.loginSubmitButtonClassName, 'tv:text-xl bg-primary');
+        expect(
+          auth.loginSubmitContainerClassName,
+          'flex flex-col items-stretch',
+        );
         expect(
           auth.successMarkClassName,
           'w-[72px] h-[72px] bg-primary-container',
@@ -1016,6 +1023,8 @@ void main() {
         const stock = MagicStarterAuthTheme();
         final MagicStarterAuthTheme auth = MagicStarter.authTheme;
         expect(auth.submitButtonClassName, isNull);
+        expect(auth.loginSubmitButtonClassName, isNull);
+        expect(auth.loginSubmitContainerClassName, isNull);
         expect(auth.successMarkClassName, stock.successMarkClassName);
         expect(auth.legalLinkClassName, stock.legalLinkClassName);
         expect(auth.registerFieldsClassName, stock.registerFieldsClassName);

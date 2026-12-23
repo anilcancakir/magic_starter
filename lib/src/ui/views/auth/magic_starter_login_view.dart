@@ -200,7 +200,9 @@ class _MagicStarterLoginViewState
               // Wind stretches only a Wind child, so the button sits in a
               // bare WDiv.
               WDiv(
-                className: MagicStarter.authTheme.submitContainerClassName,
+                className:
+                    MagicStarter.authTheme.loginSubmitContainerClassName ??
+                    MagicStarter.authTheme.submitContainerClassName,
                 children: [
                   WDiv(
                     child: MSButton(
@@ -208,6 +210,7 @@ class _MagicStarterLoginViewState
                       onPressed: _submit,
                       size: ButtonSize.lg,
                       className:
+                          MagicStarter.authTheme.loginSubmitButtonClassName ??
                           MagicStarter.authTheme.submitButtonClassName ??
                           MagicStarter.formTheme.primaryButtonClassName,
                       child: WText(

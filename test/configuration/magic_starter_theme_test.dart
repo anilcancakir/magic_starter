@@ -631,6 +631,8 @@ void main() {
         expect(theme.linkRowContentClassName, 'flex flex-row gap-1');
         expect(theme.submitButtonClassName, isNull);
         expect(theme.submitContainerClassName, 'flex flex-col items-stretch');
+        expect(theme.loginSubmitButtonClassName, isNull);
+        expect(theme.loginSubmitContainerClassName, isNull);
         expect(
           theme.successMarkClassName,
           'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 '
@@ -2050,6 +2052,16 @@ void main() {
             (t) => t.copyWith(submitContainerClassName: 'changed'),
           ),
           field(
+            'loginSubmitButtonClassName',
+            (t) => t.loginSubmitButtonClassName,
+            (t) => t.copyWith(loginSubmitButtonClassName: 'changed'),
+          ),
+          field(
+            'loginSubmitContainerClassName',
+            (t) => t.loginSubmitContainerClassName,
+            (t) => t.copyWith(loginSubmitContainerClassName: 'changed'),
+          ),
+          field(
             'successMarkClassName',
             (t) => t.successMarkClassName,
             (t) => t.copyWith(successMarkClassName: 'changed'),
@@ -2118,6 +2130,8 @@ void main() {
           linkRowContentClassName: 'auth-link-row-content',
           submitButtonClassName: 'auth-submit',
           submitContainerClassName: 'auth-submit-container',
+          loginSubmitButtonClassName: 'auth-login-submit',
+          loginSubmitContainerClassName: 'auth-login-submit-container',
           successMarkClassName: 'auth-success-mark',
           successMarkIconClassName: 'auth-success-mark-icon',
           successMessageClassName: 'auth-success-message',
