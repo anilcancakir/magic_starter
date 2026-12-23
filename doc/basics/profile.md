@@ -197,7 +197,9 @@ A toast is gone in a few seconds, so an app can show its own page instead by set
 | `immediate` | `data.immediate` is `true` | `true` |
 | `message` | `message` is a non-empty string | The server's sentence, the one that names the days |
 
-The backend sends no purge date. The grace period is the server's setting, so show the `message` (or your own wording of the period) rather than computing a date from `scheduled_at`. Read the values where a rebuild sees them, for example `MagicRouter.instance.queryParameter('scheduled_at')` in `build`. The page is yours: the starter registers no route and no view for it. It is opened signed out, so it must not sit behind the `auth` middleware. A refused deletion navigates nowhere.
+The backend sends no purge date. The grace period is the server's setting, so show the `message` (or your own wording of the period) rather than computing a date from `scheduled_at`. Read the values in `build`, for example `MagicRouter.instance.queryParameterOf(context, 'scheduled_at')`. They arrive in a URL, which anybody can craft, so show `message` as plain text only, never as a link or markup.
+
+The page is yours: the starter registers no route and no view for it. The key takes a plain path with no query of its own. It is opened signed out, so it must not sit behind the `auth` middleware. Make it a plain page, not a stacked one, with no back control and a button to the login route: the router history still holds the screens of the ended session, so going back opens one, the `auth` redirect records it as the intended URL, and the next account to sign in would land there. A refused deletion navigates nowhere.
 
 ```dart
 'routes': {

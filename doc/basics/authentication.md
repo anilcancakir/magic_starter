@@ -130,7 +130,15 @@ A sign-in during the grace period of a scheduled account deletion cancels it, an
 },
 ```
 
-Such a sign-in (password, one-time code, social and every other one that goes through `completeSignIn`) then opens that page with no toast. The intended URL is neither read nor cleared, so it waits for the next navigation that uses it. The starter registers no route and no view for the page: register it yourself, not behind the `guest` middleware, which would send the signed-in viewer home.
+Such a sign-in (password, one-time code, social and every other one that goes through `completeSignIn`) then opens that page with no toast. The key takes a plain path with no query of its own. The starter registers no route and no view for the page: register it yourself, not behind the `guest` middleware, which would send the signed-in viewer home.
+
+The intended URL is neither read nor cleared on the way there. Only a sign-in reads it, so give the page's continue button the same choice:
+
+```dart
+MagicRoute.to(
+  MagicRouter.instance.pullIntendedUrl() ?? MagicStarterConfig.homeRoute(),
+);
+```
 
 Two cases keep the toast and open nothing: a sign-in that does not navigate (`completeSignIn(navigate: false)`), and one the viewer left before the session was opened (`stillWanted` answers `false` then). Leaving while the session is being stored still opens the page, so the `guest` redirect closing a sign-in screen at that moment does not lose it.
 
