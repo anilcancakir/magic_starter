@@ -240,7 +240,9 @@ An account the server still wants a proven address from waits at `/auth/verify-e
 | `resendVerification()` | Sends the mail again and answers whether one went out. While `verificationResendCountdown` runs it asks for patience and sends nothing. |
 | `isVerificationMailSent` | Whether the last call sent a mail, until the next call or another account. |
 | `verificationResendCountdown` | Seconds until the next mail, started by a mail that went out and by a 429 (from its `Retry-After`, else `magic_starter.email_verification.resend_seconds`), by no other refusal. |
-| `changeVerificationEmail(email)` | Saves another address (`PUT /user/profile` with `email`), which the server mails a link to. Every refusal reads as `magic_starter.email_verification.notice_change_failed`; the page never shows the server's reason. Check the format before you call it. |
+| `changeVerificationEmail(email)` | Saves another address (`PUT /user/profile` with `email`), which the server mails a link to. A refused address reads as `magic_starter.email_verification.notice_change_failed`; the page never shows the server's reason. A 429, a server that failed and no connection each show their own sentence. Check the format before you call it. |
+
+The page shows a Back link while home is open to the account. With the `verified` middleware on the home route, or registered globally, there is no open page to go back to and the link is not drawn. The Gates `starter.verify-email` and `starter.update-email` hide the resend button and the change of address, as on the Profile page. A guard of your own that does not implement `RefreshesUser` may answer from its cache, so a check that still finds the account held says that it could not check, not that the address is unproven.
 
 Sign out with `MagicStarter.signOut()`, which also drops the answer of a call still out.
 

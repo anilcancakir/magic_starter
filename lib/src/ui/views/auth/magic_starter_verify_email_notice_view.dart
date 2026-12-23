@@ -7,6 +7,7 @@ import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../../http/controllers/magic_starter_profile_controller.dart';
+import '../../../middleware/ensure_email_verified.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 import '../settings/security/magic_starter_sessions_view.dart'
     show openAccountDeletion;
@@ -20,8 +21,10 @@ enum _NoticeAction { check, resend, change }
 /// Names the address the link went to in full, because a mistyped one is the
 /// usual reason to stand here, and offers "I have confirmed it", the mail
 /// again behind [MagicStarterAuthController.verificationResendCountdown],
-/// another address, support while that feature is on, signing out and deleting
-/// the account.
+/// another address, the way back while home is open to the account, support
+/// while that feature is on, signing out and deleting the account. The mail and
+/// the address follow the Gates `starter.verify-email` and
+/// `starter.update-email`.
 class MagicStarterVerifyEmailNoticeView
     extends MagicStatefulView<MagicStarterAuthController> {
   const MagicStarterVerifyEmailNoticeView({super.key});
@@ -87,6 +90,12 @@ class _MagicStarterVerifyEmailNoticeViewState
     controller.clearErrors();
     controller.setEmpty();
     setState(() => _isChanging = !_isChanging);
+  }
+
+  /// Gives up on the held page, so a later way home does not end there.
+  void _back() {
+    MagicRouter.instance.pullIntendedUrl();
+    MagicRoute.back(fallback: MagicStarterConfig.homeRoute());
   }
 
   Future<void> _deleteAccount() => openAccountDeletion(
@@ -173,19 +182,20 @@ class _MagicStarterVerifyEmailNoticeViewState
             ),
           ),
         ),
-        WDiv(child: _buildResend()),
-        WDiv(
-          child: MSButton(
-            onPressed: _toggleChange,
-            intent: ButtonIntent.ghost,
-            size: ButtonSize.lg,
-            className: authTheme.resendButtonClassName,
-            child: WText(
-              trans('magic_starter.email_verification.notice_change'),
-              className: 'text-center',
+        if (Gate.allows('starter.verify-email')) WDiv(child: _buildResend()),
+        if (Gate.allows('starter.update-email'))
+          WDiv(
+            child: MSButton(
+              onPressed: _toggleChange,
+              intent: ButtonIntent.ghost,
+              size: ButtonSize.lg,
+              className: authTheme.resendButtonClassName,
+              child: WText(
+                trans('magic_starter.email_verification.notice_change'),
+                className: 'text-center',
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -273,6 +283,12 @@ class _MagicStarterVerifyEmailNoticeViewState
     return WDiv(
       className: 'flex flex-row wrap justify-center gap-x-6',
       children: [
+        if (!EnsureEmailVerified.holdsHome())
+          _buildLink(
+            context,
+            trans('magic_starter.email_verification.notice_back'),
+            _back,
+          ),
         if (MagicStarterConfig.hasSupportFeatures())
           _buildLink(
             context,

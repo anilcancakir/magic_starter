@@ -251,6 +251,7 @@
       "unverified_title": "Email address not verified",
       "verified": "Your email address is verified.",
       "continue": "Continue",
+      "notice_back": "Back",
       "notice_change": "Use a different address",
       "notice_change_failed": "We could not change the address. Check it and try again.",
       "notice_change_submit": "Send the link to this address",

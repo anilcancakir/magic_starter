@@ -261,10 +261,10 @@ Enabling, confirming, disabling and recovery codes run through the same controll
 | Ability | Controls |
 |:--------|:---------|
 | `starter.update-profile-photo` | The photo section |
-| `starter.update-email` | The email field |
+| `starter.update-email` | The email field, and the change of address on the email notice page |
 | `starter.update-phone` | The phone field |
 | `starter.update-password` | The Password row and page |
-| `starter.verify-email` | The verification banner |
+| `starter.verify-email` | The verification banner, and the resend button on the email notice page |
 | `starter.manage-two-factor` | The Two-factor row |
 | `starter.manage-newsletter` | The newsletter section of Email & privacy, and the row unless the analytics switch renders (`analytics` on) |
 | `starter.logout-sessions` | The revoke buttons on Sessions |

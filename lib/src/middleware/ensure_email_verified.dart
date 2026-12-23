@@ -43,6 +43,19 @@ class EnsureEmailVerified extends MagicMiddleware {
     return MagicStarterConfig.verifyEmailNoticeRoute();
   }
 
+  /// Whether this guard holds the home route too, so a held account has no
+  /// page of the app to go back to.
+  static bool holdsHome() {
+    final String home = _encoded(MagicStarterConfig.homeRoute());
+
+    return <MagicMiddleware>[
+      ...Kernel.globalMiddleware,
+      for (final RouteDefinition route in MagicRouter.instance.allRoutes)
+        if (_encoded(route.fullPath) == home)
+          ...Kernel.resolveAll(route.middlewares),
+    ].any((MagicMiddleware guard) => guard is EnsureEmailVerified);
+  }
+
   /// [path] as the router reports a location: percent-encoded.
   static String _encoded(String path) => Uri(path: path).path;
 

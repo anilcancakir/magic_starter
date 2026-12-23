@@ -671,17 +671,18 @@ class MagicStarterAuthController extends MagicController
   }
 
   /// Reads the signed-in user from the server and waits for the answer, which
-  /// `Auth.restore()` does not when a user is cached. Answers whether one was
-  /// applied; a 401 or a 403 has signed out by then.
+  /// `Auth.restore()` does not when a user is cached. Answers whether the
+  /// server's own answer was applied; a 401 or a 403 has signed out by then.
   ///
-  /// A guard of the app's own need not implement [RefreshesUser]; its
-  /// `restore()` is the only read it has.
+  /// A guard of the app's own need not implement [RefreshesUser]. Its
+  /// `restore()` is the only read it has and may answer from a cache, so it
+  /// never counts as the server's answer.
   Future<bool> _readUserAgain() async {
     if (Auth.guard() is RefreshesUser) return await Auth.refreshUser() != null;
 
     await Auth.restore();
 
-    return Auth.check();
+    return false;
   }
 
   /// The address the last verification link went to: the one
@@ -814,8 +815,9 @@ class MagicStarterAuthController extends MagicController
   /// Moves an account that mistyped its address to [email], which the server
   /// mails a link to, and answers whether it did.
   ///
-  /// Every refusal reads as the same sentence: the page never shows the
-  /// server's reason. It checks the format before it asks.
+  /// A refused address reads as one sentence: the page never shows the server's
+  /// reason. A 429, a server that failed and no connection each say so instead,
+  /// since the address is not at fault. Check the format before you ask.
   ///
   /// The address the link already went to is a [resendVerification]: the server
   /// mails nothing for a change that changes nothing.
@@ -824,11 +826,9 @@ class MagicStarterAuthController extends MagicController
       return resendVerification();
     }
 
-    final String refused = trans(
-      'magic_starter.email_verification.notice_change_failed',
-    );
+    final String failed = trans('magic_starter.email_verification.send_error');
 
-    return _submitVerification('changeVerificationEmail', fallback: refused, (
+    return _submitVerification('changeVerificationEmail', fallback: failed, (
       int epoch,
     ) async {
       final Object? userId = Auth.id();
@@ -838,7 +838,12 @@ class MagicStarterAuthController extends MagicController
       if (await _sessionEnded(response, userId, epoch)) return false;
 
       if (!response.successful) {
-        setError(refused);
+        setError(switch (response.statusCode) {
+          0 => trans('errors.network_error'),
+          429 => tooManyRequestsMessage(),
+          >= 500 => refusalMessage(response, fallback: failed),
+          _ => trans('magic_starter.email_verification.notice_change_failed'),
+        });
         return false;
       }
 

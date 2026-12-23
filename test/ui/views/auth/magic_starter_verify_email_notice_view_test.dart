@@ -37,6 +37,50 @@ class _ShippedCatalogueLoader implements TranslationLoader {
   }
 }
 
+/// A guard of an app's own, without a read the server has to answer.
+class _CachedGuard implements Guard {
+  _CachedGuard(this._user);
+
+  Authenticatable? _user;
+
+  @override
+  final ValueNotifier<int> stateNotifier = ValueNotifier<int>(0);
+
+  @override
+  Future<void> login(Map<String, dynamic> data, Authenticatable user) async =>
+      _user = user;
+
+  @override
+  Future<void> logout() async => _user = null;
+
+  @override
+  bool check() => _user != null;
+
+  @override
+  bool get guest => !check();
+
+  @override
+  T? user<T extends Model>() => _user as T?;
+
+  @override
+  dynamic id() => _user?.authIdentifier;
+
+  @override
+  void setUser(Authenticatable user) => _user = user;
+
+  @override
+  Future<bool> hasToken() async => check();
+
+  @override
+  Future<String?> getToken() async => 'token-1';
+
+  @override
+  Future<bool> refreshToken() async => false;
+
+  @override
+  Future<void> restore() async {}
+}
+
 const String _confirm = 'I have confirmed it';
 const String _resend = 'Send the email again';
 const String _change = 'Use a different address';
@@ -108,7 +152,13 @@ void main() {
       'guest': RedirectIfAuthenticated.new,
       'verified': EnsureEmailVerified.new,
     });
-    Gate.define('starter.delete-account', (_, [_]) => true);
+    for (final String ability in <String>[
+      'delete-account',
+      'update-email',
+      'verify-email',
+    ]) {
+      Gate.define('starter.$ability', (_, [_]) => true);
+    }
 
     answers.clear();
     server = Http.fake(
@@ -139,6 +189,7 @@ void main() {
     Future<void> Function()? start,
     List<String> homeMiddleware = const <String>[],
     Widget? app,
+    String location = '/plans',
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -154,7 +205,7 @@ void main() {
       '/plans',
       () => const Text('plans'),
     ).middleware(<String>['auth', 'verified']);
-    MagicRouter.instance.setInitialLocation('/plans');
+    MagicRouter.instance.setInitialLocation(location);
 
     await tester.pumpWidget(
       app ??
@@ -343,24 +394,102 @@ void main() {
     expect(find.text('We sent a new link.'), findsOneWidget);
   });
 
-  testWidgets('every refused change reads the same', (tester) async {
+  testWidgets('a refused address gives no reason, and a change that failed for '
+      'another cause does not blame the address', (tester) async {
     await open(tester);
     await press(tester, _change);
     await tester.enterText(find.byType(EditableText), 'taken@example.com');
 
-    for (final MagicResponse answer in <MagicResponse>[
-      refusal(422, 'The email has already been taken.'),
-      refusal(429, 'Too Many Attempts.'),
-      refusal(500, 'Server Error'),
-      refusal(0, ''),
-    ]) {
+    for (final (MagicResponse answer, String sentence)
+        in <(MagicResponse, String)>[
+          (refusal(422, 'The email has already been taken.'), _refused),
+          (
+            refusal(429, 'Too Many Attempts.'),
+            'Too many attempts. Please wait a moment and try again.',
+          ),
+          (
+            refusal(500, 'Server Error'),
+            'Failed to send verification email. Please try again.',
+          ),
+          (
+            refusal(0, ''),
+            'Network connection failed. Please check your internet connection '
+                'and try again.',
+          ),
+        ]) {
       answers['PUT /user/profile'] = () => answer;
       await press(tester, _submit);
 
-      expect(find.text(_refused), findsOneWidget);
+      expect(find.text(sentence), findsOneWidget);
       expect(find.textContaining('taken.'), findsNothing);
       expect(countdown(), 0);
     }
+  });
+
+  for (final (String ability, String hidden, String kept)
+      in <(String, String, String)>[
+        ('starter.update-email', _change, _resend),
+        ('starter.verify-email', _resend, _change),
+      ]) {
+    testWidgets('an app that denies $ability hides "$hidden"', (tester) async {
+      Gate.define(ability, (_, [_]) => false);
+
+      await open(tester);
+
+      expect(find.text(hidden), findsNothing);
+      expect(find.text(kept), findsOneWidget);
+      expect(find.text(_confirm), findsOneWidget);
+    });
+  }
+
+  testWidgets('a person held on the way to one page can go back to an open '
+      'home', (tester) async {
+    await open(tester, location: '/');
+    MagicRoute.to('/plans');
+    await tester.pumpAndSettle();
+    expect(path(), MagicStarterConfig.verifyEmailNoticeRoute());
+
+    await press(tester, 'Back');
+
+    expect(find.text('home'), findsOneWidget);
+    // Given up, so a later way home does not end at the held page.
+    expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+  });
+
+  testWidgets('back goes home when the held page was opened directly', (
+    tester,
+  ) async {
+    await open(tester);
+
+    await press(tester, 'Back');
+
+    expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('there is no way back while home is held too', (tester) async {
+    await open(tester, homeMiddleware: <String>['verified']);
+    expect(find.text('Back'), findsNothing);
+  });
+
+  testWidgets('there is no way back while every page is held', (tester) async {
+    Kernel.addGlobal(EnsureEmailVerified.new);
+    await open(tester);
+    expect(find.text('Back'), findsNothing);
+  });
+
+  testWidgets('a guard that may answer from its cache is not taken for the '
+      'server\'s word', (tester) async {
+    await open(tester);
+    final _CachedGuard guard = _CachedGuard(Auth.user());
+    Auth.manager.forgetGuards();
+    Auth.manager.extend('real', (_) => guard);
+
+    await press(tester, _confirm);
+
+    expect(
+      find.text('We could not check just now. Please try again.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the address the link went to is a resend, not a change', (
