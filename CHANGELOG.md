@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-23
+
 ### Added
 
 - **A screen can tell a store purchase that was made from one whose sheet is still open.** `awaitingProductKey` is set before the sheet opens; the new `MagicStarterBillingController.awaitedPurchaseReported` turns `true` only once the store has reported that purchase, completed or pending, and never for one that is dismissed, refused or deferred to the renewal. Read it before telling a customer who came back to the screen that a purchase is on its way. `lib/src/http/controllers/magic_starter_billing_controller.dart`
