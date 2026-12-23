@@ -8,6 +8,7 @@ import '../http/controllers/magic_starter_device_approve_controller.dart';
 import '../http/controllers/magic_starter_device_code_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/controllers/magic_starter_otp_controller.dart';
+import '../middleware/redirect_if_email_verified.dart';
 import 'layout_ids.dart';
 
 /// Registers auth routes provided by Magic Starter plugin.
@@ -106,6 +107,23 @@ void registerMagicStarterAuthRoutes() {
               MagicStarterAuthController.instance.verifyEmail,
             )
             .title('magic_starter.titles.verify_email')
+            .transition(RouteTransition.none);
+      },
+    );
+
+    // Its path is a config key of its own, so the group adds no prefix.
+    MagicRoute.group(
+      middleware: ['auth', RedirectIfEmailVerified.new],
+      layoutId: MagicStarterLayoutIds.guest,
+      layout: (child) =>
+          MagicStarter.view.makeLayout('layout.guest', child: child),
+      clipBehavior: Clip.none,
+      routes: () {
+        MagicRoute.page(
+              MagicStarterConfig.verifyEmailNoticeRoute(),
+              MagicStarterAuthController.instance.verifyEmailNotice,
+            )
+            .title('magic_starter.titles.verify_email_notice')
             .transition(RouteTransition.none);
       },
     );

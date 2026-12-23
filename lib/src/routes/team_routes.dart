@@ -21,7 +21,7 @@ void registerMagicStarterTeamRoutes() {
   if (!MagicStarterConfig.hasTeamFeatures()) return;
 
   MagicRoute.group(
-    middleware: ['auth'],
+    middleware: MagicStarterConfig.signedInMiddleware(),
     layoutId: MagicStarterLayoutIds.app,
     layout: (child) => MagicStarter.view.makeLayout('layout.app', child: child),
     routes: () {

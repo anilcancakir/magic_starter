@@ -113,8 +113,7 @@ class MSPageHeader extends StatefulWidget {
   /// Null (the default) reads
   /// `MagicStarter.pageHeaderTheme.inlineActions`, so an app that has themed
   /// the container into a row at every width states that once rather than on
-  /// every screen. [MSPageScaffold] does not expose this argument at all, which
-  /// is why the theme is the only reachable switch for a scaffold consumer.
+  /// every screen. [MSPageScaffold] hands on its own argument of this name.
   final bool? inlineActions;
 
   /// Whether this header lays out on one row, resolving the theme default.

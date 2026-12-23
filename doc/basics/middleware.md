@@ -1,11 +1,12 @@
 # Middleware
 
-The two route guards the starter ships, `EnsureAuthenticated` and `RedirectIfAuthenticated`, and the `auth` and `guest` aliases its route groups expect.
+The route guards the starter ships, `EnsureAuthenticated`, `RedirectIfAuthenticated` and `EnsureEmailVerified`, and the `auth`, `guest` and `verified` aliases its route groups use.
 
 - [Introduction](#introduction)
 - [Registering the Aliases](#registering-the-aliases)
 - [EnsureAuthenticated](#ensureauthenticated)
 - [RedirectIfAuthenticated](#redirectifauthenticated)
+- [EnsureEmailVerified](#ensureemailverified)
 - [Which Routes Expect Which Alias](#which-routes-expect-which-alias)
 - [Gotchas](#gotchas)
 - [Related Documentation](#related-documentation)
@@ -70,6 +71,33 @@ MagicRoute.group(
 
 Both guards leave the required-update page alone while `features.required_update` is on, so either can be registered globally. A global guard of your own that redirects needs the same exemption, `MagicStarterConfig.isRequiredUpdateRoute(location)`; see [Required Update](./releases.md#while-the-gate-is-closed).
 
+<a name="ensureemailverified"></a>
+## EnsureEmailVerified
+
+Holds an account whose email address is not proven yet at the notice page, `MagicStarterConfig.verifyEmailNoticeRoute()` (`routes.verify_email_notice`, default `/auth/verify-email-notice`). The page asked for is kept as the intended url, and a proven account continues there.
+
+The starter registers the alias `verified` itself, unless your app registered one under that name. Two ways to use it:
+
+- `magic_starter.email_verification.gate_routes: true` (default `false`) puts it on the starter's own settings, team and notification pages.
+- On a route of yours, the billing page included, name it after `auth`:
+
+```dart
+MagicRoute.group(
+  middleware: ['auth', 'verified'],
+  routes: () {
+    // pages for proven accounts
+  },
+);
+```
+
+Both need `features.email_verification`. The server decides who is held: the guard reads `requires_email_verification` on the signed-in user, through `MagicStarter.requiresEmailVerification()`. `magic-starter-laravel` sends `true` for an account that has an address and has not proven it, and `false` for a guest and for an account without an address. A user without the field, from a server that does not send it yet, is not held.
+
+An account that signed up before your server asked for a proof counts as unproven too, so it is held from the day you turn this on. To let those in, override `requiresEmailVerification()` on the server's user model.
+
+Support, the starter's own sign-in pages, the mailed link and your own `routes.account_deletion` page stay open to a held account, so the guard can be registered globally too. A page of yours under the auth prefix is not among them, nor is one at the path of a sign-in page whose feature is off. It guards the screens only: refuse the requests on the server as well, where `RequireVerifiedEmail` of `magic-starter-laravel` answers on the same rule.
+
+The notice page is the `auth.verify_email_notice` view (see [Authentication](./authentication.md#verify-email-notice)). `RedirectIfEmailVerified` sits on its route and sends an account with nothing to prove on to the page it asked for, else home, also when the proof arrived from another device.
+
 <a name="which-routes-expect-which-alias"></a>
 ## Which Routes Expect Which Alias
 
@@ -79,9 +107,10 @@ The starter's own route groups assume these aliases are registered:
 |:------------|:------|:-----|
 | Auth (login, register, forgot/reset password, two-factor challenge, OTP, device code `/auth/device`) | `guest` | `lib/src/routes/auth_routes.dart` |
 | Device approval (`/auth/device/approve`) | `auth` | `lib/src/routes/auth_routes.dart` |
-| Profile / settings | `auth` | `lib/src/routes/profile_routes.dart` |
-| Teams | `auth` | `lib/src/routes/team_routes.dart` |
-| Notifications | `auth` | `lib/src/routes/notification_routes.dart` |
+| Email notice (`/auth/verify-email-notice`) | `auth` | `lib/src/routes/auth_routes.dart` |
+| Profile / settings | `auth`, and `verified` with `gate_routes` | `lib/src/routes/profile_routes.dart` |
+| Teams | `auth`, and `verified` with `gate_routes` | `lib/src/routes/team_routes.dart` |
+| Notifications | `auth`, and `verified` with `gate_routes` | `lib/src/routes/notification_routes.dart` |
 | Support | `auth` | `lib/src/routes/support_routes.dart` |
 
 The email verification and sign-in handoff routes sit outside both groups on purpose: a visitor may open those links signed in or signed out (see [Authentication](./authentication.md#verify-email)).

@@ -99,6 +99,9 @@ class MagicStarterConfig {
   /// sends no second link, and magic-starter-laravel still answers 200.
   static const int _defaultPasswordResetResendSeconds = 60;
 
+  /// The backend sends one verification mail a minute to an account.
+  static const int _defaultVerificationResendSeconds = 60;
+
   static const int _defaultStoreReviewMinAccountDays = 7;
   static const int _defaultStoreReviewIntervalDays = 120;
 
@@ -528,6 +531,40 @@ class MagicStarterConfig {
         _defaultPasswordResetResendSeconds;
   }
 
+  /// Returns how many seconds the notice page holds "Send the email again"
+  /// back after a verification mail
+  /// (`magic_starter.email_verification.resend_seconds`), unless the server's
+  /// 429 names a wait of its own.
+  static int verificationResendSeconds() {
+    return Config.get<int>(
+          'magic_starter.email_verification.resend_seconds',
+          _defaultVerificationResendSeconds,
+        ) ??
+        _defaultVerificationResendSeconds;
+  }
+
+  /// Returns whether the starter's own settings, team and notification pages
+  /// hold an account at the notice page until its address is proven
+  /// (`magic_starter.email_verification.gate_routes`, default `false`).
+  ///
+  /// Always `false` while the `email_verification` feature is off. A route of
+  /// yours, the billing page included, names the `verified` middleware itself.
+  static bool gatesUnverifiedRoutes() {
+    return hasEmailVerificationFeatures() &&
+        (Config.get<bool>(
+              'magic_starter.email_verification.gate_routes',
+              false,
+            ) ??
+            false);
+  }
+
+  /// The middleware of the starter's own signed-in pages: `auth`, then
+  /// `verified` while [gatesUnverifiedRoutes].
+  static List<String> signedInMiddleware() => <String>[
+    'auth',
+    if (gatesUnverifiedRoutes()) 'verified',
+  ];
+
   /// Returns whether email-based identity is enabled.
   static bool emailIdentity() {
     return Config.get<bool>(
@@ -873,6 +910,18 @@ class MagicStarterConfig {
 
   /// Full path for the sign-in handoff page.
   static String handoffRoute() => '${authPrefix()}/handoff';
+
+  /// Returns the route an account waits at until its address is proven
+  /// (`magic_starter.routes.verify_email_notice`), `verify-email-notice` under
+  /// [authPrefix] when unset or blank.
+  ///
+  /// Percent-encoded, as the router reports a location (see
+  /// [requiredUpdateRoute]).
+  static String verifyEmailNoticeRoute() => Uri(
+    path:
+        _filledUrl('magic_starter.routes.verify_email_notice') ??
+        '${authPrefix()}/verify-email-notice',
+  ).path;
 
   /// Full path for the device-code sign-in page.
   static String deviceCodeRoute() => '${authPrefix()}/device';

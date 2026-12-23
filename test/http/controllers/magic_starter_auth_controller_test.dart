@@ -1529,6 +1529,67 @@ void main() {
         expect(Auth.user()?.get<String>('name'), 'Restored User');
       });
 
+      /// Signs in on a real guard whose cached user is still unverified.
+      Future<void> signInUnverified() async {
+        Vault.fake();
+        addTearDown(Vault.unfake);
+        final BearerTokenGuard guard = BearerTokenGuard(
+          userEndpoint: '/auth/user',
+          userFactory: MagicStarterAuthUser.fromMap,
+        );
+        Auth.manager.forgetGuards();
+        Auth.manager.extend('mock', (_) => guard);
+        final Map<String, dynamic> user = {
+          'id': 7,
+          'email': 'ada@example.com',
+          'email_verified_at': null,
+        };
+        await Auth.login({
+          'token': 'token-1',
+        }, MagicStarterAuthUser.fromMap(user));
+      }
+
+      test('the session holds the verified user once it completes', () async {
+        await signInUnverified();
+        final FakeNetworkDriver server = Http.fake(
+          (MagicRequest request) => request.url == '/auth/user'
+              ? Http.response({
+                  'data': {
+                    'id': 7,
+                    'email': 'ada@example.com',
+                    'email_verified_at': '2026-12-23T10:00:00Z',
+                  },
+                })
+              : Http.response({'message': 'ok'}),
+        );
+
+        await verify();
+
+        expect(server.recorded.map((entry) => entry.$1.url), [
+          '/email/verify/user-7/abc123',
+          '/auth/user',
+        ]);
+        expect(
+          Auth.user()?.get<String>('email_verified_at'),
+          '2026-12-23T10:00:00Z',
+        );
+        expect(controller.isSuccess, isTrue);
+      });
+
+      test('an account the server signed out is still verified', () async {
+        await signInUnverified();
+        Http.fake(
+          (MagicRequest request) => request.url == '/auth/user'
+              ? Http.response({'message': 'Unauthenticated.'}, 401)
+              : Http.response({'message': 'ok'}),
+        );
+
+        await verify();
+
+        expect(Auth.check(), isFalse);
+        expect(controller.isSuccess, isTrue);
+      });
+
       test('an invalid or expired link sets the error state', () async {
         mockDriver.mockResponse(
           statusCode: 403,

@@ -62,6 +62,8 @@ Map<String, dynamic> get magicStarterConfig => {
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
       'required_update': '/required-update',
+      // Where an account waits until its email address is proven.
+      'verify_email_notice': '/auth/verify-email-notice',
       // Your own page for asking for an account deletion, which you register.
       // Opened signed in instead of the dialogs; null keeps them.
       'account_deletion': null,
@@ -107,6 +109,14 @@ Map<String, dynamic> get magicStarterConfig => {
     // long it holds "Resend" back, the backend's auth.passwords.users.throttle.
     'password_reset': {
       'link_expires_minutes': 60,
+      'resend_seconds': 60,
+    },
+    'email_verification': {
+      // Holds an account the server wants a proven address from at
+      // routes.verify_email_notice instead of the settings, team and
+      // notification pages. Needs the email_verification feature.
+      'gate_routes': false,
+      // How long that page holds "Send the email again" back.
       'resend_seconds': 60,
     },
     // Where a card-billed subscription is cancelled and the account deleted.

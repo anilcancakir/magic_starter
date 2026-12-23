@@ -703,9 +703,8 @@ past the actions rather than shrinking. `line-clamp-2` on the title does not
 help, for the same reason `truncate` does not without a constrained box.
 
 `MSPageHeader.inlineActions` is `bool?` and defaults to this field, so a single
-screen can still opt out with `inlineActions: false`. `MSPageScaffold` does not
-expose the argument, which is why the theme is the only reachable switch for a
-scaffold consumer.
+screen can still opt in or out with the argument. `MSPageScaffold.inlineActions`
+hands the same choice to the header it builds.
 
 ### Large title
 
@@ -849,7 +848,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | Key | View | Registered when |
 |:----|:-----|:----------------|
 | `auth.login`, `auth.register`, `auth.forgot_password`, `auth.reset_password` | `MagicStarterLoginView`, `MagicStarterRegisterView`, `MagicStarterForgotPasswordView`, `MagicStarterResetPasswordView` | Always |
-| `auth.verify_email` | `MagicStarterVerifyEmailView` | `hasEmailVerificationFeatures()` |
+| `auth.verify_email`, `auth.verify_email_notice` | `MagicStarterVerifyEmailView`, `MagicStarterVerifyEmailNoticeView` | `hasEmailVerificationFeatures()` |
 | `auth.two_factor_challenge` | `MagicStarterTwoFactorChallengeView` | `hasTwoFactorFeatures()` |
 | `auth.handoff` | `MagicStarterHandoffView` | `hasHandoffFeatures()` |
 | `auth.device_code`, `auth.device_approve` | `MagicStarterDeviceCodeView`, `MagicStarterDeviceApproveView` | `hasDeviceCodeFeatures()` |
@@ -906,6 +905,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `MagicStarter.beforeLogout(hook)` | Adds a before-logout hook |
 | `MagicStarter.signOut()` | `manager.signOut()`: the hooks once, then `onLogout` or `MagicStarterAuthController.instance.logout()` |
 | `MagicStarter.isGuest()` | `Auth.user()?.get<bool>('is_guest') ?? false` |
+| `MagicStarter.requiresEmailVerification()` | The user's `requires_email_verification`, `false` without the field and while `email_verification` is off |
 | `MagicStarter.useLogin(callback)` | `manager.onLogin = callback` |
 | `MagicStarter.useGuestClaimed(callback)` | `manager.onGuestClaimed = callback` |
 | `MagicStarter.useSocialAuth(socialAuth)` | `manager.socialAuth = socialAuth` |

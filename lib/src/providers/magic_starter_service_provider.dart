@@ -13,6 +13,7 @@ import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/magic_starter_guest_claim.dart';
 import '../magic_starter_manager.dart';
 import '../support/app_build.dart';
+import '../middleware/ensure_email_verified.dart';
 import '../support/required_update_gate.dart';
 import '../support/unfinished_sign_out.dart';
 import '../ui/components/dialog/modal_presenter.dart';
@@ -218,6 +219,13 @@ class MagicStarterServiceProvider extends ServiceProvider {
       RequiredUpdateGate.install();
     }
 
+    // An alias nobody registered fails the whole router, and an app that
+    // updates the package has never named this one. One the app registers,
+    // before or after, stays.
+    if (Kernel.unresolvable(<String>['verified']).isNotEmpty) {
+      Kernel.register('verified', EnsureEmailVerified.new);
+    }
+
     // Declared at register time rather than in `boot()`, which is what this
     // provider used to do. `Magic.init` calls every provider's `register()`
     // before any provider's `boot()`, and the app's own
@@ -245,8 +253,7 @@ class MagicStarterServiceProvider extends ServiceProvider {
       MagicStarterAnalyticsPreferenceController.requireApplyHook();
     }
 
-    // Before anything below declares or reads the session the leftover token
-    // restored.
+    // First, so nothing below declares or reads a session that is over.
     await UnfinishedSignOut.finish();
 
     final teamsEnabled =

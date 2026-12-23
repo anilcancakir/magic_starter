@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, internal;
 import 'package:flutter/services.dart' show TextInput;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
@@ -12,6 +12,8 @@ import 'concerns/stops_notification_services.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../contracts/magic_starter_social_auth.dart';
 import '../../facades/magic_starter.dart';
+import '../../middleware/redirect_if_email_verified.dart';
+import '../../support/announce_refusal.dart';
 import '../../support/refusal_message.dart';
 import '../../support/social_failure_message.dart';
 import '../../support/unfinished_sign_out.dart';
@@ -68,8 +70,25 @@ class MagicStarterAuthController extends MagicController
   MagicStarterLoginFailure? _lastLoginFailure;
   Duration? _lastLoginRetryAfter;
   String? _resetLinkEmail;
-  final ValueNotifier<int> _resendCountdown = ValueNotifier<int>(0);
-  Timer? _resendTicker;
+  final _ResendCountdown _resetResend = _ResendCountdown();
+  final _ResendCountdown _verificationResend = _ResendCountdown();
+
+  /// The address [changeVerificationEmail] sent a link to ([to]), kept while
+  /// the server still reports the one it had then ([from]).
+  ({String? from, String to})? _changedAddress;
+
+  /// The auth state [_forgetVerification] listens to, and the account it keeps
+  /// the wait and the changed address for; `null` while it keeps neither.
+  ({Listenable auth, Object? userId})? _verificationOwner;
+
+  bool _isVerificationMailSent = false;
+
+  /// Whether the submission [_isSubmitting] stands for is the notice page's.
+  bool _isVerifying = false;
+
+  /// Moves on [dropVerification] and on close, so an answer still out is
+  /// dropped instead of read as a session the server ended.
+  int _verificationEpoch = 0;
 
   /// Moves on every [forgetResetLink] and on close, so a reset request that
   /// answers after its page left is dropped.
@@ -117,6 +136,11 @@ class MagicStarterAuthController extends MagicController
 
   /// Render the mailed email verification page via registry key.
   Widget verifyEmail() => MagicStarter.view.make('auth.verify_email');
+
+  /// Render the page an account with an unproven address waits at via registry
+  /// key.
+  Widget verifyEmailNotice() =>
+      MagicStarter.view.make('auth.verify_email_notice');
 
   /// Render two-factor challenge view via registry key.
   Widget twoFactorChallenge() =>
@@ -454,7 +478,7 @@ class MagicStarterAuthController extends MagicController
   ///
   /// Its ticks do not notify this controller's listeners: the button listens
   /// here, so a tick repaints the label and nothing around it.
-  ValueListenable<int> get resendCountdown => _resendCountdown;
+  ValueListenable<int> get resendCountdown => _resetResend.seconds;
 
   /// Request a password reset link.
   ///
@@ -491,7 +515,7 @@ class MagicStarterAuthController extends MagicController
       }
 
       _resetLinkEmail = email;
-      _startResendCountdown();
+      _resetResend.start(MagicStarterConfig.passwordResetResendSeconds());
       setSuccess(true);
     } catch (e, stackTrace) {
       Log.error(
@@ -512,33 +536,17 @@ class MagicStarterAuthController extends MagicController
   /// answer.
   void forgetResetLink() {
     _resetLinkEpoch++;
-    _resendTicker?.cancel();
-    _resendTicker = null;
     _resetLinkEmail = null;
-    _resendCountdown.value = 0;
-  }
-
-  /// Holds "Resend" back for the configured seconds, from now.
-  void _startResendCountdown() {
-    _resendTicker?.cancel();
-    _resendTicker = null;
-    _resendCountdown.value = MagicStarterConfig.passwordResetResendSeconds();
-    if (_resendCountdown.value <= 0) return;
-
-    _resendTicker = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      if (_resendCountdown.value <= 1) {
-        timer.cancel();
-        _resendTicker = null;
-      }
-      _resendCountdown.value--;
-    });
+    _resetResend.start(0);
   }
 
   @override
   void onClose() {
     _resetLinkEpoch++;
-    _resendTicker?.cancel();
-    _resendCountdown.dispose();
+    _resetResend.dispose();
+    _verificationEpoch++;
+    _releaseVerification();
+    _verificationResend.dispose();
     super.onClose();
   }
 
@@ -621,8 +629,12 @@ class MagicStarterAuthController extends MagicController
   ///
   /// The backend mails `/auth/verify-email?id=&hash=&expires=&signature=`; the
   /// four values are replayed as `GET /email/verify/{id}/{hash}`, whose
-  /// `signed` middleware checks them against the API host. A signed-in user is
-  /// restored afterwards so `email_verified_at` reaches the profile.
+  /// `signed` middleware checks them against the API host.
+  ///
+  /// A signed-in user is read again before this completes, so the session holds
+  /// the proven address. The server may answer that read with a 401, because
+  /// proving an address can end the account's sessions. This still succeeds
+  /// then, with nobody signed in.
   Future<void> doVerifyEmail({
     required String id,
     required String hash,
@@ -648,9 +660,7 @@ class MagicStarterAuthController extends MagicController
         return;
       }
 
-      if (await Auth.hasToken()) {
-        await Auth.restore();
-      }
+      if (await Auth.hasToken()) await _readUserAgain();
 
       setSuccess(true);
     } catch (e, stackTrace) {
@@ -659,6 +669,301 @@ class MagicStarterAuthController extends MagicController
     } finally {
       _isSubmitting = false;
     }
+  }
+
+  /// Reads the signed-in user from the server and waits for the answer, which
+  /// `Auth.restore()` does not when a user is cached. Answers whether the
+  /// server's own answer was applied; a 401 or a 403 has signed out by then.
+  ///
+  /// A guard of the app's own need not implement [RefreshesUser]. Its
+  /// `restore()` is the only read it has and may answer from a cache, so it
+  /// never counts as the server's answer.
+  Future<bool> _readUserAgain() async {
+    if (Auth.guard() is RefreshesUser) return await Auth.refreshUser() != null;
+
+    await Auth.restore();
+
+    return false;
+  }
+
+  /// The address the last verification link went to: the one
+  /// [changeVerificationEmail] sent it to while the server still reports the
+  /// old one, else the signed-in user's own.
+  String? get verificationEmail =>
+      _changedAddress?.to ?? Auth.user()?.get<String>('email');
+
+  /// Keeps the wait and the changed address for the signed-in account only.
+  void _keepVerification() {
+    if (_verificationOwner != null) return;
+
+    final Listenable auth = Auth.stateNotifier;
+    auth.addListener(_forgetVerification);
+    _verificationOwner = (auth: auth, userId: Auth.id());
+  }
+
+  void _releaseVerification() {
+    _verificationOwner?.auth.removeListener(_forgetVerification);
+    _verificationOwner = null;
+  }
+
+  /// Drops the changed address once the server reports another one, and the
+  /// wait with it once somebody else is signed in.
+  void _forgetVerification() {
+    if (Auth.user()?.get<String>('email') != _changedAddress?.from) {
+      _changedAddress = null;
+    }
+    if (Auth.id() == _verificationOwner?.userId) return;
+
+    _changedAddress = null;
+    _isVerificationMailSent = false;
+    _verificationResend.start(0);
+    _releaseVerification();
+  }
+
+  /// Holds the next verification mail back for [seconds].
+  void _holdVerificationMail(int seconds) {
+    _keepVerification();
+    _verificationResend.start(seconds);
+  }
+
+  /// Seconds before the notice page offers to send the mail again, counting
+  /// down to 0. Its ticks do not notify this controller's listeners.
+  ValueListenable<int> get verificationResendCountdown =>
+      _verificationResend.seconds;
+
+  /// Whether the last call of the notice page sent a mail to
+  /// [verificationEmail]. Kept here, since an accepted change of address can
+  /// reload the app under the page.
+  bool get isVerificationMailSent => _isVerificationMailSent;
+
+  /// What an account is told when the mailed link it opened here proved its
+  /// address and ended its sessions. A mailed code is offered only where the
+  /// app signs in with one.
+  String get verifiedAndSignedOut => trans(
+    MagicStarterConfig.hasEmailOtpFeatures()
+        ? 'magic_starter.email_verification.signed_out_code'
+        : 'magic_starter.email_verification.signed_out',
+  );
+
+  /// Sends the verification mail again and answers whether one went out.
+  ///
+  /// [verificationResendCountdown] starts from
+  /// [MagicStarterConfig.verificationResendSeconds] once a mail went out, and
+  /// on a 429 from its `Retry-After` when it names one. No other refusal
+  /// starts it, so the person can try again at once. While it runs, a call asks
+  /// for patience and sends nothing. An account the server already holds as
+  /// proven gets no mail; it goes on as from [checkVerification].
+  Future<bool> resendVerification() async {
+    if (verificationResendCountdown.value > 0) {
+      setError(tooManyRequestsMessage());
+      return false;
+    }
+
+    return _submitVerification(
+      'resendVerification',
+      fallback: trans('magic_starter.email_verification.send_error'),
+      (int epoch) async {
+        final Object? userId = Auth.id();
+        final response = await Http.post('/email/verification-notification');
+        if (epoch != _verificationEpoch) return false;
+        if (await _sessionEnded(response, userId, epoch)) return false;
+
+        if (response.statusCode == 429) {
+          _holdVerificationMail(
+            _retryAfter(response.headers)?.inSeconds ??
+                MagicStarterConfig.verificationResendSeconds(),
+          );
+        }
+        if (!response.successful) {
+          handleApiError(
+            response,
+            fallback: refusalMessage(
+              response,
+              fallback: trans('magic_starter.email_verification.send_error'),
+            ),
+          );
+          return false;
+        }
+        if (response.statusCode == 200) {
+          await _continueVerified(epoch);
+          return false;
+        }
+
+        _holdVerificationMail(MagicStarterConfig.verificationResendSeconds());
+        _isVerificationMailSent = true;
+        setSuccess(true);
+        return true;
+      },
+    );
+  }
+
+  /// Asks the server whether the address is proven by now, puts the user it
+  /// answers on `Auth`, and answers whether nothing holds the account any
+  /// more.
+  ///
+  /// A proven account goes on to the page it was stopped at, else home. One
+  /// that is not proven yet, or could not be asked about, stays with an error
+  /// that says which. When the answer ends the session it goes to the login
+  /// route and asks for a new sign-in: proving an address elsewhere can end it,
+  /// and so can any other revocation, so the address is called confirmed only
+  /// if the link was opened. `false` with nobody signed in.
+  Future<bool> checkVerification() => _submitVerification(
+    'checkVerification',
+    fallback: trans('magic_starter.email_verification.notice_check_failed'),
+    _continueVerified,
+  );
+
+  /// Moves an account that mistyped its address to [email], which the server
+  /// mails a link to, and answers whether it did.
+  ///
+  /// A refused address reads as one sentence: the page never shows the server's
+  /// reason. A 429, a server that failed and no connection each say so instead,
+  /// since the address is not at fault. Check the format before you ask.
+  ///
+  /// The address the link already went to is a [resendVerification]: the server
+  /// mails nothing for a change that changes nothing.
+  Future<bool> changeVerificationEmail(String email) async {
+    if (email.toLowerCase() == verificationEmail?.toLowerCase()) {
+      return resendVerification();
+    }
+
+    final String failed = trans('magic_starter.email_verification.send_error');
+
+    return _submitVerification('changeVerificationEmail', fallback: failed, (
+      int epoch,
+    ) async {
+      final Object? userId = Auth.id();
+      final String? from = Auth.user()?.get<String>('email');
+      final response = await Http.put('/user/profile', data: {'email': email});
+      if (epoch != _verificationEpoch) return false;
+      if (await _sessionEnded(response, userId, epoch)) return false;
+
+      if (!response.successful) {
+        setError(switch (response.statusCode) {
+          0 => trans('errors.network_error'),
+          429 => tooManyRequestsMessage(),
+          >= 500 => refusalMessage(response, fallback: failed),
+          _ => trans('magic_starter.email_verification.notice_change_failed'),
+        });
+        return false;
+      }
+
+      _changedAddress = (from: from, to: email);
+      _holdVerificationMail(MagicStarterConfig.verificationResendSeconds());
+      _isVerificationMailSent = true;
+      await _readUserAgain();
+      if (epoch != _verificationEpoch) return false;
+      setSuccess(true);
+      return true;
+    });
+  }
+
+  /// Drops the answer of a notice page call still out, so the next sign-in need
+  /// not wait for it.
+  ///
+  /// Called by every sign-out the person asked for. Not by a listener of the
+  /// auth state, which cannot tell those from a 401 the call itself met.
+  @internal
+  static void dropVerification() {
+    if (!Magic.isRegistered<MagicStarterAuthController>()) return;
+
+    final MagicStarterAuthController controller = instance;
+    if (!controller._isVerifying) return;
+
+    controller._verificationEpoch++;
+    controller._isVerifying = false;
+    controller._isSubmitting = false;
+    controller.setEmpty();
+  }
+
+  /// Whether [response] came back to a session that is over, or to another
+  /// person's. An account that proved its address elsewhere can answer 401 too,
+  /// so it is read again and sent on from there.
+  Future<bool> _sessionEnded(
+    MagicResponse response,
+    Object? userId,
+    int epoch,
+  ) async {
+    if (Auth.check() && Auth.id() != userId) {
+      setEmpty();
+      return true;
+    }
+    if (Auth.check() && response.statusCode != 401) return false;
+
+    await _continueVerified(epoch);
+    return true;
+  }
+
+  /// Runs one call of the notice page: one at a time, for a signed-in user,
+  /// with [fallback] as the error when [send] throws. [send] is given its
+  /// epoch: once [_verificationEpoch] moved, the state is somebody else's.
+  Future<bool> _submitVerification(
+    String action,
+    Future<bool> Function(int epoch) send, {
+    required String fallback,
+  }) async {
+    if (_isSubmitting || !Auth.check()) return false;
+    _isSubmitting = true;
+    _isVerifying = true;
+    _isVerificationMailSent = false;
+    final int epoch = _verificationEpoch;
+    setLoading();
+    clearErrors();
+
+    try {
+      return await send(epoch);
+    } catch (e, stackTrace) {
+      Log.error('[MagicStarterAuthController.$action] $e\n$stackTrace');
+      if (epoch == _verificationEpoch) setError(fallback);
+      return false;
+    } finally {
+      if (epoch == _verificationEpoch) {
+        _isSubmitting = false;
+        _isVerifying = false;
+      }
+    }
+  }
+
+  /// Reads the user again and goes where the answer sends them. See
+  /// [checkVerification].
+  Future<bool> _continueVerified(int epoch) async {
+    final bool read = await _readUserAgain();
+    if (epoch != _verificationEpoch) return false;
+
+    // 1. The session is over; the 401 does not say whether the proof ended it.
+    if (!Auth.check()) {
+      setEmpty();
+      leaveFor(MagicStarterConfig.loginRoute());
+      // Not awaited: a long translation waits in a dialog until it is closed,
+      // and the sign-in below it needs this controller.
+      unawaited(
+        announceRefusal(
+          trans('magic_starter.email_verification.notice_signed_out'),
+        ),
+      );
+      return false;
+    }
+
+    // 2. Still held, or not asked.
+    if (MagicStarter.requiresEmailVerification()) {
+      setError(
+        trans(
+          read
+              ? 'magic_starter.email_verification.notice_not_yet'
+              : 'magic_starter.email_verification.notice_check_failed',
+        ),
+      );
+      return false;
+    }
+
+    // 3. On to the page the gate stopped, unless the person or the router's
+    //    own guards left the notice page already.
+    setSuccess(true);
+    if (MagicRouter.instance.currentPath ==
+        MagicStarterConfig.verifyEmailNoticeRoute()) {
+      leaveFor(RedirectIfEmailVerified.target());
+    }
+    return true;
   }
 
   /// Completes the two-factor authentication challenge.
@@ -733,9 +1038,12 @@ class MagicStarterAuthController extends MagicController
   /// 2. Stop notification services when the feature is active.
   /// 3. Clear authentication tokens and navigate to login.
   ///
-  /// Always ends on the login page. When the device's storage refused, the
-  /// person is told there, and the next start tries again.
+  /// Ends on the login page also when the device's storage refused: the person
+  /// is told there, and the next start tries again. An error that left the
+  /// session open signed nobody out and is rethrown.
   Future<void> logout() async {
+    dropVerification();
+
     // 1. Hooks first: a device release or a server-side revoke needs the token
     //    that step 3 drops. Never throws; see runBeforeLogoutHooks.
     await MagicStarter.manager.runBeforeLogoutHooks();
@@ -745,11 +1053,14 @@ class MagicStarterAuthController extends MagicController
 
     // 3. Clear authentication tokens and navigate to login.
     bool finished = true;
+    bool willRetry = false;
     try {
       await Auth.logout();
     } catch (error, stackTrace) {
+      if (Auth.check()) rethrow;
+
       finished = false;
-      await UnfinishedSignOut.record(
+      willRetry = await UnfinishedSignOut.record(
         'MagicStarterAuthController.logout',
         error,
         stackTrace,
@@ -761,7 +1072,7 @@ class MagicStarterAuthController extends MagicController
     // three logout paths pass through, including the passive 401 one no call
     // site can see.
     navigateTo(MagicStarterConfig.loginRoute());
-    if (!finished) UnfinishedSignOut.tell();
+    if (!finished) UnfinishedSignOut.tell(willRetry: willRetry);
   }
 
   /// Applies the correct identity fields (email and/or phone) to [payload]
@@ -797,5 +1108,33 @@ class MagicStarterAuthController extends MagicController
         payload['phone'] = resolvedPhone;
       }
     }
+  }
+}
+
+/// The seconds a "send again" button stays held back, one tick a second.
+class _ResendCountdown {
+  final ValueNotifier<int> seconds = ValueNotifier<int>(0);
+  Timer? _ticker;
+  bool _isDisposed = false;
+
+  /// Counts down from [from], or stops at once for 0 and less. Does nothing
+  /// once disposed: a page leaves after its controller closed.
+  void start(int from) {
+    if (_isDisposed) return;
+
+    _ticker?.cancel();
+    seconds.value = from < 0 ? 0 : from;
+    if (seconds.value == 0) return;
+
+    _ticker = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      if (seconds.value <= 1) timer.cancel();
+      seconds.value--;
+    });
+  }
+
+  void dispose() {
+    _isDisposed = true;
+    _ticker?.cancel();
+    seconds.dispose();
   }
 }

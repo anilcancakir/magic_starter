@@ -8,6 +8,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
 - [Registration](#registration)
 - [Forgot Password](#forgot-password)
 - [Verify Email](#verify-email)
+  - [The Notice Page](#verify-email-notice)
 - [Landing After Sign-In](#next)
 - [Sign-In Handoff](#handoff)
 - [Device-Code Sign-In](#device-code)
@@ -224,6 +225,26 @@ See [Manager](../architecture/manager.md#auth-theme) for the defaults and a tele
 Registered with `magic_starter.features.email_verification`. The verification mail of `magic-starter-laravel` opens `/auth/verify-email?id=...&hash=...&expires=...&signature=...`. `MagicStarterVerifyEmailView` reads the four query parameters once in `didChangeDependencies` and calls `doVerifyEmail`, which replays them as `GET /email/verify/{id}/{hash}?expires=...&signature=...`; the API's `signed` middleware checks them against its own host. On success a signed-in user is restored so `email_verified_at` lands, and the page offers Continue (home) or Back to Sign In. Any refusal (a bad or expired signature, a changed address), and any link whose `id` is not key-shaped or whose `hash` is not a sha1, shows `magic_starter.email_verification.verify_failed`; the malformed link is never sent. A reader signed in as a different user sees `verify_success_other` instead of the second-person copy.
 
 The route sits outside the `guest` group: the link is opened signed in as often as signed out, and `guest` would send a signed-in reader home before the link was replayed.
+
+Proving an address can end the account's sessions on the server. The page then says that the address is confirmed and how to sign in again: with a mailed code while `features.email_otp` is on, or by resetting the password.
+
+<a name="verify-email-notice"></a>
+### The Notice Page
+
+An account the server still wants a proven address from waits at `/auth/verify-email-notice` when it opens a page behind the `verified` middleware (see [Middleware](./middleware.md#ensureemailverified)). `MagicStarterVerifyEmailNoticeView` shows the address the link went to and offers a check, the mail again, another address, support while `features.support` is on, signing out and deleting the account. Replace it under `auth.verify_email_notice`; its slots are `header` and `footer`. It is driven by `MagicStarterAuthController`:
+
+| Member | What it does |
+|--------|--------------|
+| `verificationEmail` | The address the last link went to. |
+| `checkVerification()` | Reads the user from the server, puts it on `Auth` and answers whether nothing holds the account any more. A proven account goes on to the page it asked for. When the session is over the app goes to the login route and says `magic_starter.email_verification.notice_signed_out`: a proof given elsewhere can end a session and so can any other revocation, so it calls the address confirmed only if the link was opened. |
+| `resendVerification()` | Sends the mail again and answers whether one went out. While `verificationResendCountdown` runs it asks for patience and sends nothing. |
+| `isVerificationMailSent` | Whether the last call sent a mail, until the next call or another account. |
+| `verificationResendCountdown` | Seconds until the next mail, started by a mail that went out and by a 429 (from its `Retry-After`, else `magic_starter.email_verification.resend_seconds`), by no other refusal. |
+| `changeVerificationEmail(email)` | Saves another address (`PUT /user/profile` with `email`), which the server mails a link to. A refused address reads as `magic_starter.email_verification.notice_change_failed`; the page never shows the server's reason. A 429, a server that failed and no connection each show their own sentence. Check the format before you call it. |
+
+The page shows a Back link while home is open to the account. With the `verified` middleware on the home route, or registered globally, there is no open page to go back to and the link is not drawn. The Gates `starter.verify-email` and `starter.update-email` hide the resend button and the change of address, as on the Profile page. A guard of your own that does not implement `RefreshesUser` may answer from its cache, so a check that still finds the account held says that it could not check, not that the address is unproven.
+
+Sign out with `MagicStarter.signOut()`, which also drops the answer of a call still out.
 
 <a name="next"></a>
 ## Landing After Sign-In (`?next=`)
@@ -491,7 +512,9 @@ There are two sign-out entry points. The controller's ends in `Auth.logout()`, a
 await MagicStarter.signOut();
 ```
 
-A device's storage can refuse to delete the token. Both paths still end on the login route then: the error is logged by its type, a message (`auth.logout_unfinished`) says that the sign-out on this device did not finish, and `MagicStarterServiceProvider` tries again the next time the app starts, before anything reads the session the leftover token restored. The reminder for it is kept in the cache when one is bound and in `Vault` otherwise, and signing in drops it. List `CacheServiceProvider` before `MagicStarterServiceProvider`, or the reminder is not read at boot. For an `onLogout` this covers the `MagicVaultException` of `Auth.logout()`; any other error, and one that left the session open, reaches the caller of `MagicStarter.signOut()`.
+A device's storage can refuse to delete the token. Both paths still end on the login route then: the error is logged by its type, a message (`auth.logout_unfinished`) says that the sign-out on this device did not finish, and `MagicStarterServiceProvider` finishes the sign-out at the next start. An accepted account deletion is finished the same way. The reminder for it is kept in the cache when one is bound and in `Vault` otherwise, and signing in drops it. When the reminder could not be saved either, the message is `auth.logout_unfinished_no_retry`, which asks the person to sign in and out again. List `CacheServiceProvider` before `MagicStarterServiceProvider`, or the reminder is not read at boot.
+
+An error that left the session open signed nobody out, so both paths hand it to their caller. For an `onLogout` the same goes for any error other than the `MagicVaultException` of `Auth.logout()`.
 
 `MagicStarter.isGuest()` answers whether the signed-in user is a guest session (`is_guest` on `Auth.user()`, whichever model `useUserModel()` registered); it is `false` with nobody signed in.
 
@@ -619,6 +642,7 @@ All views extend `MagicStatefulView<ControllerType>` and are registered in the v
 | `auth.forgot_password` | `MagicStarterForgotPasswordView` | `layout.guest` |
 | `auth.reset_password` | `MagicStarterResetPasswordView` | `layout.guest` |
 | `auth.verify_email` | `MagicStarterVerifyEmailView` | `layout.guest` |
+| `auth.verify_email_notice` | `MagicStarterVerifyEmailNoticeView` | `layout.guest` |
 | `auth.two_factor_challenge` | `MagicStarterTwoFactorChallengeView` | `layout.guest` |
 | `auth.otp_verify` | `MagicStarterOtpVerifyView` | `layout.guest` |
 | `auth.handoff` | `MagicStarterHandoffView` | `layout.guest` |

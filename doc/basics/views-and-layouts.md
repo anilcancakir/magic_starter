@@ -49,7 +49,7 @@ MagicStarter.view.registerLayout('layout.app', (child) => MyAppShell(child: chil
 | View keys | Registered when |
 |:----------|:----------------|
 | `auth.login`, `auth.register`, `auth.forgot_password`, `auth.reset_password` | Always |
-| `auth.verify_email` | `email_verification` |
+| `auth.verify_email`, `auth.verify_email_notice` | `email_verification` |
 | `auth.two_factor_challenge` | `two_factor` |
 | `auth.otp_verify` | `phone_otp` or `email_otp` |
 | `auth.handoff` | `handoff` |
@@ -525,6 +525,17 @@ With `scrollPanes: true` a pane must not be a scroll view itself: a `ListView` i
 Key the detail per item, as above: side by side, the list keeps its scroll offset when the selection changes, and the detail column opens at its top whenever the detail's `key` changes, as Mail does. A detail with no key counts as one item and keeps its offset while it rebuilds.
 
 Pass the same `breakpoint` to both calls when the master-detail does not split at `lg`. The scaffold's bottom padding still sits under the columns; `containerClassName: 'pb-0'` drops it.
+
+A `footer` is docked below the scroll in the page's own width and margins. Give it a surface or a hairline that runs from edge to edge with `footerClassName`, which styles the area around it, the strip under the home indicator included:
+
+```dart
+MSPageScaffold(
+  title: trans('messages.title'),
+  footer: const MessageComposer(),
+  footerClassName: 'bg-surface-container border-t border-color-border pt-3 pb-3',
+  children: messages,
+)
+```
 
 `MSPageContainer` is the geometry alone: width cap, edge margins, vertical rhythm and a horizontal safe-area guard. Reach for it when the page brings its own header or scrolls its own way, which is the usual shape in a host app:
 

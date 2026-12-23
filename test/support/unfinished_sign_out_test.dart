@@ -9,6 +9,9 @@ void main() {
   const String gated = '/settings';
   const String notice = 'The sign-out on this device did not finish.';
 
+  /// What the person reads when the next start will not know about it.
+  const String noRetry = '$notice Sign in and sign out again to finish it.';
+
   late FakeLogManager log;
   late _RefusingVault vault;
 
@@ -46,8 +49,7 @@ void main() {
     await provider.boot();
   }
 
-  /// Starts the app again: a new guard restores what the device still holds,
-  /// then the starter's provider boots.
+  /// Starts the app again, on a new guard.
   Future<void> startAgain() async {
     EventDispatcher.instance.clear();
     useGuard(storageGuard());
@@ -226,13 +228,129 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('login'), findsOneWidget);
-      expect(find.textContaining(notice), findsOneWidget);
+      expect(find.text(noRetry), findsOneWidget);
       expect(loggedFailures(), [
         contains('MagicVaultException'),
         contains('StateError'),
       ]);
 
       await letNoticeGo(tester);
+    });
+  });
+
+  for (final bool canWrite in [true, false]) {
+    testWidgets('without a cache a vault that takes a write: $canWrite decides '
+        'what the person reads', (tester) async {
+      Cache.unfake();
+      await signIn();
+      await pumpApp(tester);
+      vault
+        ..failing.add('auth_token')
+        ..refusesWrites = !canWrite;
+
+      await MagicStarterAuthController.instance.logout();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text(noRetry), canWrite ? findsNothing : findsOneWidget);
+      expect(find.textContaining(notice), findsOneWidget);
+
+      await letNoticeGo(tester);
+    });
+  }
+
+  testWidgets('a guard that throws with its session still open signed nobody '
+      'out', (tester) async {
+    useGuard(_ThrowingLogoutGuard());
+    await signIn();
+    await pumpApp(tester);
+
+    await expectLater(
+      MagicStarterAuthController.instance.logout(),
+      throwsStateError,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('settings'), findsOneWidget);
+    expect(find.textContaining(notice), findsNothing);
+    expect(Cache.has('magic_starter.sign_out_unfinished'), isFalse);
+  });
+
+  group('after an unfinished sign-out in the same run', () {
+    Future<void> leave(WidgetTester tester) async {
+      await signIn();
+      await pumpApp(tester);
+      vault.failing.add('auth_token');
+      await MagicStarterAuthController.instance.logout();
+      await letNoticeGo(tester);
+    }
+
+    for (final bool isSaved in [true, false]) {
+      testWidgets('a guest session opens, with the reminder saved: $isSaved', (
+        tester,
+      ) async {
+        if (!isSaved) Magic.app.setInstance('cache', _RefusingCache());
+        await leave(tester);
+        final fake = Http.fake(
+          (_) => Http.response({
+            'data': {
+              'token': 'guest-token',
+              'user': {'id': 9, 'name': 'Guest', 'is_guest': true},
+            },
+          }, 200),
+        );
+
+        expect(
+          await MagicStarterGuestAuthController.instance.openGuestSession(),
+          isTrue,
+        );
+
+        fake.assertSent((request) => request.url == '/auth/guest');
+        expect(Auth.id(), 9);
+      });
+    }
+
+    testWidgets('a mailed link keeps the person signed out', (tester) async {
+      await leave(tester);
+      Http.fake(
+        (_) => Http.response({
+          'data': {'id': 1, 'name': 'Ada'},
+        }, 200),
+      );
+
+      await MagicStarterAuthController.instance.doVerifyEmail(
+        id: '1',
+        hash: 'h',
+        expires: '1',
+        signature: 's',
+      );
+      await tester.pumpAndSettle();
+
+      expect(MagicStarterAuthController.instance.isSuccess, isTrue);
+      expect(Auth.check(), isFalse);
+      expect(find.text('login'), findsOneWidget);
+    });
+
+    testWidgets('the next start finishes it for a deleted account too', (
+      tester,
+    ) async {
+      await signIn();
+      await pumpApp(tester);
+      vault.failing.add('auth_token');
+      Http.fake((_) => Http.response({'message': 'Deleted.'}, 202));
+
+      expect(
+        await MagicStarterProfileController.instance.doDeleteAccount(
+          proof: {'password': 'x'},
+        ),
+        isTrue,
+      );
+      await letNoticeGo(tester);
+      vault.failing.clear();
+      await startAgain();
+
+      expect(Auth.check(), isFalse);
+      expect(await vault.get('auth_token'), isNull);
     });
   });
 
@@ -250,7 +368,7 @@ void main() {
   });
 
   group('the next start', () {
-    /// Leaves a token behind the way a locked keychain does.
+    /// Signs out while the device's storage refuses.
     Future<void> leaveUnfinished(WidgetTester tester) async {
       await signIn();
       await pumpApp(tester);
@@ -312,6 +430,15 @@ void main() {
 class _RefusingVault extends FakeVaultService {
   final Set<String> failing = {};
 
+  bool refusesWrites = false;
+
+  @override
+  Future<void> put(String key, String value) async {
+    if (refusesWrites) throw MagicVaultException('the keychain is locked');
+
+    return super.put(key, value);
+  }
+
   @override
   Future<void> remove(String key) async {
     if (failing.contains(key)) {
@@ -320,6 +447,14 @@ class _RefusingVault extends FakeVaultService {
 
     return super.remove(key);
   }
+}
+
+/// A host's guard whose logout throws before it ends the session.
+class _ThrowingLogoutGuard extends BearerTokenGuard {
+  _ThrowingLogoutGuard() : super(userFactory: MagicStarterAuthUser.fromMap);
+
+  @override
+  Future<void> logout() async => throw StateError('no network');
 }
 
 /// A cache on a disk that takes no more writes.

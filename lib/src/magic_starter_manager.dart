@@ -30,6 +30,7 @@ import 'ui/views/auth/magic_starter_handoff_view.dart';
 import 'ui/views/auth/magic_starter_login_view.dart';
 import 'ui/views/auth/magic_starter_register_view.dart';
 import 'ui/views/auth/magic_starter_reset_password_view.dart';
+import 'ui/views/auth/magic_starter_verify_email_notice_view.dart';
 import 'ui/views/auth/magic_starter_verify_email_view.dart';
 import 'ui/views/auth/magic_starter_two_factor_challenge_view.dart';
 import 'ui/views/auth/magic_starter_otp_verify_view.dart';
@@ -199,6 +200,7 @@ class MagicStarterManager {
   /// next start tries again. Any other error is the callback's own and is
   /// rethrown, and so is one that left the session open.
   Future<void> signOut() async {
+    MagicStarterAuthController.dropVerification();
     final customLogout = onLogout;
 
     if (customLogout != null) {
@@ -208,7 +210,7 @@ class MagicStarterManager {
       } on MagicVaultException catch (error, stackTrace) {
         if (Auth.check()) rethrow;
 
-        await UnfinishedSignOut.record(
+        final bool willRetry = await UnfinishedSignOut.record(
           'MagicStarterManager.signOut',
           error,
           stackTrace,
@@ -216,7 +218,7 @@ class MagicStarterManager {
         MagicStarterAuthController.instance.navigateTo(
           MagicStarterConfig.loginRoute(),
         );
-        UnfinishedSignOut.tell();
+        UnfinishedSignOut.tell(willRetry: willRetry);
       }
       return;
     }
@@ -815,6 +817,10 @@ class MagicStarterManager {
       _registerDefault(
         'auth.verify_email',
         () => const MagicStarterVerifyEmailView(),
+      );
+      _registerDefault(
+        'auth.verify_email_notice',
+        () => const MagicStarterVerifyEmailNoticeView(),
       );
     }
     // Two-factor challenge — conditional on feature flag.

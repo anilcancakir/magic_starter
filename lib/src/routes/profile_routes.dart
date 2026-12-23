@@ -63,7 +63,7 @@ Widget _changelogSettingsView() {
 /// app should feel.
 void registerMagicStarterProfileRoutes() {
   MagicRoute.group(
-    middleware: ['auth'],
+    middleware: MagicStarterConfig.signedInMiddleware(),
     layoutId: MagicStarterLayoutIds.app,
     layout: (child) => MagicStarter.view.makeLayout('layout.app', child: child),
     routes: () {

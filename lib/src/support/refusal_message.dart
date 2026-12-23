@@ -68,12 +68,13 @@ String refusalMessage(MagicResponse response, {required String fallback}) {
     return reason;
   }
 
-  if (response.statusCode == 429) {
-    return magicStarterControlName(
-      'magic.too_many_requests',
-      'Too many attempts. Please wait a moment and try again.',
-    );
-  }
+  if (response.statusCode == 429) return tooManyRequestsMessage();
 
   return fallback;
 }
+
+/// What a person who has to wait is told, where the server says nothing.
+String tooManyRequestsMessage() => magicStarterControlName(
+  'magic.too_many_requests',
+  'Too many attempts. Please wait a moment and try again.',
+);

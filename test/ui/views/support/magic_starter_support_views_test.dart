@@ -1367,31 +1367,46 @@ void main() {
       });
     }
 
-    testWidgets('an error of the create form is not the reply\'s', (
-      tester,
-    ) async {
-      fakeBackend({
-        'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
-        'POST /support/conversations': (_) => Http.response(<String, dynamic>{
-          'errors': <String, dynamic>{
-            'topic': <String>['Pick a topic.'],
-          },
-        }, 422),
+    for (final bool afterRefusedReply in <bool>[false, true]) {
+      testWidgets('an error of the create form is not the reply\'s'
+          '${afterRefusedReply ? ', after a refused reply too' : ''}', (
+        tester,
+      ) async {
+        fakeBackend({
+          'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
+          'POST /support/conversations/7/messages': (_) =>
+              Http.response(<String, dynamic>{
+                'errors': <String, dynamic>{
+                  'client_context.locale': <String>['The locale is invalid.'],
+                },
+              }, 422),
+          'POST /support/conversations': (_) => Http.response(<String, dynamic>{
+            'errors': <String, dynamic>{
+              'topic': <String>['Pick a topic.'],
+            },
+          }, 422),
+        });
+        await mount(tester, at: '/support/7');
+        final Finder replyError = find.text(
+          trans('magic_starter.support.reply_error'),
+        );
+        if (afterRefusedReply) {
+          await tester.enterText(find.byType(EditableText).last, 'Hello?');
+          await tester.tap(find.byKey(const ValueKey<String>('support-send')));
+          await tester.pumpAndSettle();
+          expect(replyError, findsOneWidget);
+        }
+
+        await MagicStarterSupportController.instance.createConversation(
+          body: 'Hello?',
+          source: 'app',
+          surface: 'chat',
+        );
+        await tester.pumpAndSettle();
+
+        expect(replyError, findsNothing);
       });
-      await mount(tester, at: '/support/7');
-
-      await MagicStarterSupportController.instance.createConversation(
-        body: 'Hello?',
-        source: 'app',
-        surface: 'chat',
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text(trans('magic_starter.support.reply_error')),
-        findsNothing,
-      );
-    });
+    }
 
     testWidgets('a 404 renders the not-found state and marks nothing seen', (
       tester,

@@ -16,10 +16,15 @@ abstract final class UnfinishedSignOut {
 
   static const Duration _noticeDuration = Duration(seconds: 6);
 
-  /// Logs [error] under [owner] by type only, and leaves the reminder.
+  /// Whether a sign-out of this run did not finish, known even when the
+  /// reminder could not be saved.
+  static bool _isUnfinished = false;
+
+  /// Logs [error] under [owner] by type only, and leaves the reminder. Answers
+  /// what [remember] does.
   ///
   /// Never throws.
-  static Future<void> record(
+  static Future<bool> record(
     String owner,
     Object error,
     StackTrace stackTrace,
@@ -29,17 +34,35 @@ abstract final class UnfinishedSignOut {
       '\n$stackTrace',
     );
 
-    await _guarded('reminder', _write);
+    return remember();
   }
 
-  /// Tells the person that the token may still be on this device.
-  static void tell() {
+  /// Leaves the reminder, and answers whether it was saved: only then does the
+  /// next start try again. Never throws.
+  static Future<bool> remember() {
+    _isUnfinished = true;
+
+    return _guarded('reminder', _write);
+  }
+
+  /// Whether a sign-out did not finish and nobody signed in since.
+  static Future<bool> isPending() async => _isUnfinished || await _isSaved();
+
+  /// Tells the person that the sign-out did not finish, and with [willRetry]
+  /// that the next start tries again.
+  static void tell({required bool willRetry}) {
     Magic.toast(
-      magicStarterControlName(
-        'auth.logout_unfinished',
-        'The sign-out on this device did not finish. It will be tried again '
-            'the next time the app starts.',
-      ),
+      willRetry
+          ? magicStarterControlName(
+              'auth.logout_unfinished',
+              'The sign-out on this device did not finish. It will be tried '
+                  'again the next time the app starts.',
+            )
+          : magicStarterControlName(
+              'auth.logout_unfinished_no_retry',
+              'The sign-out on this device did not finish. Sign in and sign '
+                  'out again to finish it.',
+            ),
       duration: _noticeDuration,
     );
   }
@@ -50,24 +73,26 @@ abstract final class UnfinishedSignOut {
   /// one tries as well. Never throws.
   static Future<void> finish() async {
     await _guarded('retry', () async {
-      if (!await _isPending()) return;
+      if (!await _isSaved()) return;
 
       await Auth.logout();
+      _isUnfinished = false;
       await _forget();
     });
   }
 
   /// Drops the reminder, for a session that began after it was left.
   static Future<void> forget() async {
+    _isUnfinished = false;
     await _guarded('clean-up', () async {
-      if (await _isPending()) await _forget();
+      if (await _isSaved()) await _forget();
     });
   }
 
   static bool get _hasCache => Magic.bound('cache');
 
   /// An app that binds neither store cannot have left a reminder.
-  static Future<bool> _isPending() async {
+  static Future<bool> _isSaved() async {
     if (_hasCache) return Cache.has(_key);
     if (!Magic.bound('vault')) return false;
 
@@ -80,14 +105,17 @@ abstract final class UnfinishedSignOut {
   static Future<void> _forget() =>
       _hasCache ? Cache.forget(_key) : Vault.delete(_key);
 
-  static Future<void> _guarded(String step, Future<void> Function() run) async {
+  /// Runs [step], and answers whether it did not throw.
+  static Future<bool> _guarded(String step, Future<void> Function() run) async {
     try {
       await run();
+      return true;
     } catch (error, stackTrace) {
       Log.error(
         '[MagicStarter] the $step of an unfinished sign-out failed '
         '(${error.runtimeType}).\n$stackTrace',
       );
+      return false;
     }
   }
 }

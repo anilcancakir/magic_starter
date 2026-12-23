@@ -38,7 +38,7 @@ void registerMagicStarterNotificationRoutes() {
   _mountNotificationViews();
 
   MagicRoute.group(
-    middleware: ['auth'],
+    middleware: MagicStarterConfig.signedInMiddleware(),
     layoutId: MagicStarterLayoutIds.app,
     layout: (child) => MagicStarter.view.makeLayout('layout.app', child: child),
     routes: () {

@@ -803,5 +803,33 @@ void main() {
         expect(MagicStarterConfig.passwordResetResendSeconds(), equals(90));
       });
     });
+
+    group('the email notice page', () {
+      tearDown(() {
+        for (final String key in <String>[
+          'routes.verify_email_notice',
+          'email_verification.resend_seconds',
+        ]) {
+          Config.set('magic_starter.$key', null);
+        }
+      });
+
+      test('waits a minute under the auth prefix by default', () {
+        expect(
+          MagicStarterConfig.verifyEmailNoticeRoute(),
+          '/auth/verify-email-notice',
+        );
+        expect(MagicStarterConfig.verificationResendSeconds(), 60);
+        expect(MagicStarterConfig.gatesUnverifiedRoutes(), isFalse);
+      });
+
+      test('follows its config keys', () {
+        Config.set('magic_starter.routes.verify_email_notice', '/onay-bekle');
+        Config.set('magic_starter.email_verification.resend_seconds', 90);
+
+        expect(MagicStarterConfig.verifyEmailNoticeRoute(), '/onay-bekle');
+        expect(MagicStarterConfig.verificationResendSeconds(), 90);
+      });
+    });
   });
 }

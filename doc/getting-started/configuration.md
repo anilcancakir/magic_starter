@@ -87,6 +87,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
       'required_update': '/required-update',
+      'verify_email_notice': '/auth/verify-email-notice',
       'account_deletion': null,
       'account_deleted': null,
       'deletion_cancelled': null,
@@ -195,6 +196,7 @@ The `routes` block controls the URL paths the starter registers:
   'notifications_prefix': '/notifications',
   'billing': '/teams/billing',
   'required_update': '/required-update',
+  'verify_email_notice': '/auth/verify-email-notice',
   'account_deletion': null,
   'account_deleted': null,
   'deletion_cancelled': null,
@@ -211,6 +213,7 @@ The `routes` block controls the URL paths the starter registers:
 | `notifications_prefix` | `'/notifications'` | The notifications list page. |
 | `billing` | `'/teams/billing'` | The billing page, also where the upgrade prompts send the user. |
 | `required_update` | `'/required-update'` | Where a build below the backend's minimum is stopped, with `features.required_update` on. |
+| `verify_email_notice` | `'/auth/verify-email-notice'` | Where an account waits until its email address is proven, with `features.email_verification` on. Unset or blank: `verify-email-notice` under `auth_prefix`. |
 | `account_deletion` | `null` | Your own page for asking for an account deletion, see [Your own deletion page](../basics/profile.md#your-own-deletion-page). Unset or blank: the shipped dialogs. |
 | `account_deleted` | `null` | Your own page after an account deletion was accepted, see [Delete Account](../basics/profile.md#delete-account). Unset or blank: the server's sentence as a toast, then the login route. |
 | `deletion_cancelled` | `null` | Your own page when a sign-in cancelled a scheduled deletion, see [Cancelled deletion](../basics/authentication.md#cancelled-deletion). Unset or blank: a toast, then home. |
@@ -374,6 +377,17 @@ The `password_reset` block feeds the forgot-password sent page (see [Authenticat
 ```
 
 `link_expires_minutes` is the lifetime the page states; the backend's `auth.passwords.users.expire` is what expires the token, so change both together. `resend_seconds` is how long the page holds "Resend" back; keep it at least the backend's `auth.passwords.users.throttle`, inside which a request is answered 200 and sends nothing. Both default to `60` and are read through `MagicStarterConfig.passwordResetLinkExpiresMinutes()` and `MagicStarterConfig.passwordResetResendSeconds()`.
+
+The `email_verification` block feeds the notice page an account waits at (see [Middleware](../basics/middleware.md#ensureemailverified)):
+
+```dart
+'email_verification': {
+  'gate_routes': false,
+  'resend_seconds': 60,
+},
+```
+
+`gate_routes` puts the `verified` middleware on the starter's settings, team and notification pages; it does nothing while `features.email_verification` is off. `resend_seconds` is how long the page holds "Send the email again" back when the server names no wait of its own.
 
 <a name="accessing-values"></a>
 ## Accessing Values
