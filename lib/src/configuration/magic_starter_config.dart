@@ -623,6 +623,28 @@ class MagicStarterConfig {
         _defaultLoginRoute;
   }
 
+  /// Returns the app's own page for an account whose deletion was accepted
+  /// (`magic_starter.routes.account_deleted`), or `null` when it is unset or
+  /// blank, which keeps the toast and the login route.
+  ///
+  /// The starter registers no route for it. It is a plain path with no query
+  /// of its own. It is opened signed out, so it must not sit behind the `auth`
+  /// middleware. Make it an unstacked page with no back control and a button
+  /// to the login route: the router history still holds the ended session's
+  /// screens.
+  static String? accountDeletedRoute() =>
+      _filledUrl('magic_starter.routes.account_deleted');
+
+  /// Returns the app's own page for a sign-in that cancelled a scheduled
+  /// deletion (`magic_starter.routes.deletion_cancelled`), or `null` when it is
+  /// unset or blank, which keeps the toast and the home route.
+  ///
+  /// The starter registers no route for it. It is a plain path with no query
+  /// of its own. It is opened signed in, so it must not sit behind the `guest`
+  /// middleware.
+  static String? deletionCancelledRoute() =>
+      _filledUrl('magic_starter.routes.deletion_cancelled');
+
   /// Returns the configured auth route prefix (e.g. `/auth`).
   static String authPrefix() {
     return Config.get<String>(

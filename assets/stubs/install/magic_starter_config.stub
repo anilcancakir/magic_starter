@@ -62,6 +62,13 @@ Map<String, dynamic> get magicStarterConfig => {
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
       'required_update': '/required-update',
+      // Your own pages, which you register; null keeps the toast. Opened
+      // signed out after an account deletion was accepted, so never behind
+      // `auth`.
+      'account_deleted': null,
+      // Opened signed in after a sign-in cancelled a scheduled deletion, so
+      // never behind `guest`.
+      'deletion_cancelled': null,
     },
     'billing': {
       // Required when the billing feature is on: Stripe rejects a relative

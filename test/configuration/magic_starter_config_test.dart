@@ -201,6 +201,11 @@ void main() {
           equals('/auth/login'),
         );
       });
+
+      test('the deletion page routes are unset by default', () {
+        expect(MagicStarterConfig.accountDeletedRoute(), isNull);
+        expect(MagicStarterConfig.deletionCancelledRoute(), isNull);
+      });
     });
 
     // -------------------------------------------------------------------------
@@ -421,6 +426,30 @@ void main() {
         Config.set('magic_starter.handoff.signed_out_route', '');
 
         expect(MagicStarterConfig.handoffSignedOutRoute(), equals('/sign-in'));
+      });
+
+      test('the deletion page routes return the configured values', () {
+        Config.set('magic_starter.routes.account_deleted', '/account/deleted');
+        Config.set('magic_starter.routes.deletion_cancelled', '/welcome-back');
+
+        expect(
+          MagicStarterConfig.accountDeletedRoute(),
+          equals('/account/deleted'),
+        );
+        expect(
+          MagicStarterConfig.deletionCancelledRoute(),
+          equals('/welcome-back'),
+        );
+      });
+
+      test('a null or empty deletion page route reads as unset', () {
+        for (final String? value in <String?>[null, '', '   ']) {
+          Config.set('magic_starter.routes.account_deleted', value);
+          Config.set('magic_starter.routes.deletion_cancelled', value);
+
+          expect(MagicStarterConfig.accountDeletedRoute(), isNull);
+          expect(MagicStarterConfig.deletionCancelledRoute(), isNull);
+        }
       });
 
       test('authPrefix() returns configured value', () {
