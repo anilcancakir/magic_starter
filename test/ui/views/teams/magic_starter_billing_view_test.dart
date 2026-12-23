@@ -4067,31 +4067,47 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    for (final (String via, String key) in <(String, String)>[
-      ('play_store', 'renewal_store'),
-      ('portal', 'renewal_paused'),
-    ]) {
-      testWidgets('a paused plan managed by $via is not told that nothing '
-          'renews', (tester) async {
-        await mount(
-          tester,
-          _FlakyPlansBillingService(manageVia: via)
-            ..rows = const <Map<String, dynamic>>[]
-            ..plan = null
-            ..planStatus = 'paused',
-          isOwner: true,
-        );
+    for (final String via in <String>['play_store', 'portal']) {
+      for (final (String catalogue, List<Map<String, dynamic>> rows)
+          in <(String, List<Map<String, dynamic>>)>[
+            ('a free first tier', _planWireRows),
+            ('an empty catalogue', const <Map<String, dynamic>>[]),
+          ]) {
+        testWidgets('a paused plan managed by $via reads as paused over '
+            '$catalogue', (tester) async {
+          await mount(
+            tester,
+            _FlakyPlansBillingService(manageVia: via)
+              ..rows = rows
+              ..plan = null
+              ..planStatus = 'paused',
+            isOwner: true,
+          );
 
-        expect(
-          inCurrentPlanCard(find.text(trans('magic_starter.billing.$key'))),
-          findsOneWidget,
-        );
-        expect(
-          find.text(trans('magic_starter.billing.renewal_unbilled')),
-          findsNothing,
-        );
-        expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsNothing);
-      });
+          expect(
+            inCurrentPlanCard(
+              find.text(trans('magic_starter.billing.renewal_paused')),
+            ),
+            findsOneWidget,
+          );
+          for (final String key in <String>[
+            'renewal_free',
+            'renewal_unbilled',
+          ]) {
+            expect(
+              find.text(trans('magic_starter.billing.$key')),
+              findsNothing,
+              reason: key,
+            );
+          }
+          expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsNothing);
+          // The floor stays the current tier; only its line changes.
+          expect(
+            inCurrentPlanCard(find.text('Free')),
+            rows.isEmpty ? findsNothing : findsOneWidget,
+          );
+        });
+      }
     }
 
     for (final bool failed in <bool>[false, true]) {

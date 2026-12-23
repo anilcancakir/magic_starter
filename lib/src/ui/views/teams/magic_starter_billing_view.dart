@@ -624,8 +624,8 @@ class _MagicStarterBillingViewState
   /// answered nothing gets the same notice, and a team that holds nothing on a
   /// catalogue with no free tier is told no subscription is active: neither is
   /// going to resolve, so neither may shimmer. A paused plan arrives with no
-  /// tier either, and is said to be paused or the store's rather than absent,
-  /// since its rail bills it again. An entitlement that could not be read
+  /// tier either, and is said to be paused rather than absent, since its rail
+  /// bills it again. An entitlement that could not be read
   /// offers a retry, unless the plans section below already carries the one
   /// that re-reads both.
   ///
@@ -679,12 +679,11 @@ class _MagicStarterBillingViewState
             )
           else if (planId == null)
             WText(
-              trans(switch (paused) {
-                true when controller.storeManaged =>
-                  'magic_starter.billing.renewal_store',
-                true => 'magic_starter.billing.renewal_paused',
-                false => 'magic_starter.billing.renewal_unbilled',
-              }),
+              trans(
+                paused
+                    ? 'magic_starter.billing.renewal_paused'
+                    : 'magic_starter.billing.renewal_unbilled',
+              ),
               className: 'text-sm text-fg-muted',
             )
           else if (current == null)
@@ -819,7 +818,11 @@ class _MagicStarterBillingViewState
     );
   }
 
-  /// The one line under the current plan's name, in its five states.
+  /// The one line under the current plan's name, in its six states.
+  ///
+  /// A PAUSED plan comes first, because it arrives with no tier and so sits on
+  /// the floor: "free forever" would deny a subscription its rail resumes and
+  /// bills by itself.
   ///
   /// A FREE plan never renews and carries no payment method, so it reads "free
   /// forever" rather than a renewal line whose date is a neutral placeholder.
@@ -860,6 +863,10 @@ class _MagicStarterBillingViewState
   /// purpose: "pending" and "there is none" are different answers, and only the
   /// second one is settled.
   String _renewalLine(MagicStarterPlan current) {
+    if (controller.planStatus == PlanStatus.paused) {
+      return trans('magic_starter.billing.renewal_paused');
+    }
+
     if (_isFloor(current)) {
       return trans('magic_starter.billing.renewal_free');
     }
