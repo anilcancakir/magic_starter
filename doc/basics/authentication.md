@@ -276,6 +276,8 @@ final bool? usable = await MagicStarterAuthController.instance.checkResetToken(
 
 The call leaves the controller's state, field errors and loading state alone, so the page keeps its own flag while it waits. The shipped view does not call it.
 
+Call it once, when the page opens. The backend counts the link request, the check and the reset together, three a minute per IP and email, so a check on every rebuild leaves the reset itself with a 429.
+
 <a name="two-factor-authentication"></a>
 ## Two-Factor Authentication
 
@@ -568,7 +570,7 @@ Authentication features are controlled by these configuration toggles. All defau
 
 | Controller | Singleton | Key Methods |
 |-----------|----------|-------------|
-| `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`, `lastLoginRetryAfter`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
+| `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`, `lastLoginRetryAfter`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `checkResetToken()`, `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
 | `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |

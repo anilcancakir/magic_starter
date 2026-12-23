@@ -82,7 +82,8 @@ class MagicStarterAuthController extends MagicController
   /// Why the last [doLogin] attempt failed, or `null` when it did not or a
   /// [doSocialSignIn], [doRegister], [doForgotPassword], [doResetPassword] or
   /// [doTwoFactorChallenge] has started since: they share one error state, so
-  /// the kind never describes their error.
+  /// the kind never describes their error. [doVerifyEmail] shares that state too
+  /// and leaves the kind alone.
   ///
   /// Cleared when an attempt starts and set before the error state notifies,
   /// so a listener that sees the error sees its kind. A social flow that ends
@@ -521,6 +522,9 @@ class MagicStarterAuthController extends MagicController
   /// any other status (the 404 of a backend without the route, a 429, a 5xx)
   /// or no answer at all, so the page can still show its form. Leaves the
   /// controller's state, field errors and loading state as they are.
+  ///
+  /// The check counts toward the same limit as the link request and the reset
+  /// (three a minute per IP and email), so call it once, when the page opens.
   Future<bool?> checkResetToken({
     required String token,
     required String email,
