@@ -86,7 +86,8 @@ Map<String, dynamic> get magicStarterConfig => {
     // A refused account deletion offers it as its one action; null offers none.
     // allow_immediate_deletion: false offers no "delete now", so a deletion
     // always waits out the grace period. It is about the screens only: the
-    // server still accepts an immediate deletion.
+    // server refuses one only with its own `account_deletion.allow_immediate`
+    // off, in a magic-starter-laravel release that has it. Set both together.
     'account': {'deletion_url': null, 'allow_immediate_deletion': true},
   },
 };

@@ -114,8 +114,10 @@ Map<String, dynamic> get magicStarterConfig => {
     'account': {
       'deletion_url': null,
       // False offers no "delete now", so a deletion always waits out the grace
-      // period. It is about the screens only: the server still accepts an
-      // immediate deletion. An app with its own language files adds
+      // period. It is about the screens only: the server refuses one only with
+      // its own `account_deletion.allow_immediate` off, in a
+      // magic-starter-laravel release that has it. Set both together. An app
+      // with its own language files adds
       // magic_starter.profile.delete_account.scheduled_description first.
       'allow_immediate_deletion': true,
     },

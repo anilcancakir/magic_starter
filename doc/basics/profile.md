@@ -216,7 +216,7 @@ A refusal keeps the user signed in and shows its own sentence, read by `code`: `
 
 Set `magic_starter.account.allow_immediate_deletion` to `false` (default `true`) and the choice is never shown: the flow goes straight to the identity proof, the request carries no `immediately`, and the screens read `magic_starter.profile.delete_account.scheduled_description`, which names the grace period, instead of `magic_starter.profile.delete_account.description`. Add that string to your own language files first, or the screens show the key. A guest your Gate lets through has nothing to prove, so it gets one confirmation dialog.
 
-The switch is about the interface and protects nothing: the server still accepts `immediately` from any client that passes the proof, and `doDeleteAccount(immediately: true)` in your own code still sends it.
+This setting is about the interface: `doDeleteAccount(immediately: true)` in your own code still sends the request. The server refuses it only when its own `magic-starter.account_deletion.allow_immediate` is off, in a `magic-starter-laravel` release that has that key; an older one accepts it from any client that passes the proof. Set the two together: with only the server's off, a person picks "delete now" and is refused after proving who they are.
 
 <a name="your-own-deletion-page"></a>
 ### Your Own Deletion Page

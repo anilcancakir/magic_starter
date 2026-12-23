@@ -362,7 +362,7 @@ The `account` block names where a card-billed subscription is cancelled and the 
 },
 ```
 
-A refused account deletion offers the `deletion_url` page as its one action; with `null` (the default), or a blank string, it offers none. With `allow_immediate_deletion` at `false` (default `true`) the flow shows no choice and the deletion always waits out the grace period. That is about the interface and protects nothing: the server still accepts an immediate deletion. See [Without an immediate deletion](../basics/profile.md#without-an-immediate-deletion).
+A refused account deletion offers the `deletion_url` page as its one action; with `null` (the default), or a blank string, it offers none. With `allow_immediate_deletion` at `false` (default `true`) the flow shows no choice and the deletion always waits out the grace period. That is about the interface: the server refuses an immediate deletion only when its own `account_deletion.allow_immediate` is off, in a `magic-starter-laravel` release that has it, so set the two together. See [Without an Immediate Deletion](../basics/profile.md#without-an-immediate-deletion).
 
 The `password_reset` block feeds the forgot-password sent page (see [Authentication](../basics/authentication.md#forgot-password)):
 

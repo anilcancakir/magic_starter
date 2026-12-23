@@ -785,8 +785,11 @@ class MagicStarterConfig {
   /// once beside the grace period
   /// (`magic_starter.account.allow_immediate_deletion`, `true` by default).
   ///
-  /// It decides what the screens offer and protects nothing: the server still
-  /// accepts `immediately` on `DELETE /user`.
+  /// It decides what the screens offer. The server refuses `immediately` only
+  /// when its own `account_deletion.allow_immediate` is off, in a
+  /// `magic-starter-laravel` release that has it. The two are set together:
+  /// with only the server's off, a person picks "delete now" and is refused
+  /// after proving who they are.
   static bool allowsImmediateDeletion() {
     return Config.get<bool>(
           'magic_starter.account.allow_immediate_deletion',
