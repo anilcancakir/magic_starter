@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **A theme can style the sign-in's submit apart from the other auth pages.** `submitButtonClassName` and `submitContainerClassName` drew the submit of the sign-in, register, forgot password and reset password forms alike. The new `MagicStarterAuthTheme.loginSubmitButtonClassName` and `loginSubmitContainerClassName` replace them on the sign-in form alone; both default to `null`, which falls back to the shared field, so a host that sets neither sees no change. `copyWith` and `useWindTheme()` carry them. `lib/src/configuration/magic_starter_theme.dart`, `lib/src/magic_starter_manager.dart`, `lib/src/ui/views/auth/magic_starter_login_view.dart` (#383)
+
 ## [1.14.1] - 2026-12-23
 
 ### Fixed

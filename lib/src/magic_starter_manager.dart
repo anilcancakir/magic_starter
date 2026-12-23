@@ -1314,6 +1314,10 @@ MagicStarterAuthTheme _mergeAuth(_WindMerge<MagicStarterAuthTheme> m) {
     linkRowContentClassName: m.pick((t) => t.linkRowContentClassName),
     submitButtonClassName: m.pick((t) => t.submitButtonClassName),
     submitContainerClassName: m.pick((t) => t.submitContainerClassName),
+    loginSubmitButtonClassName: m.pick((t) => t.loginSubmitButtonClassName),
+    loginSubmitContainerClassName: m.pick(
+      (t) => t.loginSubmitContainerClassName,
+    ),
     successMarkClassName: m.pick((t) => t.successMarkClassName),
     successMarkIconClassName: m.pick((t) => t.successMarkIconClassName),
     successMessageClassName: m.pick((t) => t.successMessageClassName),

@@ -1607,7 +1607,8 @@ class MagicStarterAuthTheme {
   /// the form theme's button.
   ///
   /// Null, the default, draws [MagicStarterFormTheme.primaryButtonClassName].
-  /// A string replaces it whole. The button takes the width
+  /// A string replaces it whole; [loginSubmitButtonClassName] replaces it on
+  /// the sign-in form. The button takes the width
   /// [submitContainerClassName] hands it, so leave `w-full` out: Wind has no
   /// utility to undo it on one device. A minimum width here
   /// (`tv:min-w-[360px]`) sizes the button where the container does not
@@ -1617,10 +1618,26 @@ class MagicStarterAuthTheme {
   /// The box around the submit button of the same four forms. Its
   /// `items-*` sets the button's width: `items-stretch` fills the form,
   /// `tv:items-start` lets the button take its own width at the form edge on
-  /// a television.
+  /// a television. [loginSubmitContainerClassName] replaces it on the sign-in
+  /// form.
   ///
   /// Defaults to `'flex flex-col items-stretch'`.
   final String submitContainerClassName;
+
+  /// The sign-in form's submit, apart from the other three forms: a design
+  /// whose sign-in button differs sets this and leaves
+  /// [submitButtonClassName] to the rest.
+  ///
+  /// Null, the default, draws [submitButtonClassName]. A string replaces it
+  /// whole.
+  final String? loginSubmitButtonClassName;
+
+  /// The box around the sign-in form's submit, apart from the other three
+  /// forms.
+  ///
+  /// Null, the default, draws [submitContainerClassName]. A string replaces it
+  /// whole.
+  final String? loginSubmitContainerClassName;
 
   /// The circle around the check on the reset password success state. Its
   /// size is the mark's size. The forgot-password sent page has its own,
@@ -1723,6 +1740,8 @@ class MagicStarterAuthTheme {
     this.linkRowContentClassName = 'flex flex-row gap-1',
     this.submitButtonClassName,
     this.submitContainerClassName = 'flex flex-col items-stretch',
+    this.loginSubmitButtonClassName,
+    this.loginSubmitContainerClassName,
     this.successMarkClassName =
         'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 '
         'flex items-center justify-center',
@@ -1772,6 +1791,8 @@ class MagicStarterAuthTheme {
     String? linkRowContentClassName,
     String? submitButtonClassName,
     String? submitContainerClassName,
+    String? loginSubmitButtonClassName,
+    String? loginSubmitContainerClassName,
     String? successMarkClassName,
     String? successMarkIconClassName,
     String? successMessageClassName,
@@ -1827,6 +1848,10 @@ class MagicStarterAuthTheme {
           submitButtonClassName ?? this.submitButtonClassName,
       submitContainerClassName:
           submitContainerClassName ?? this.submitContainerClassName,
+      loginSubmitButtonClassName:
+          loginSubmitButtonClassName ?? this.loginSubmitButtonClassName,
+      loginSubmitContainerClassName:
+          loginSubmitContainerClassName ?? this.loginSubmitContainerClassName,
       successMarkClassName: successMarkClassName ?? this.successMarkClassName,
       successMarkIconClassName:
           successMarkIconClassName ?? this.successMarkIconClassName,

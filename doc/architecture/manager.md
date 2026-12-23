@@ -574,6 +574,8 @@ The remaining fields style the parts of the sign-in, register, forgot password a
 | `linkRowContentClassName` | `'flex flex-row gap-1'` | The two labels of the register link row; the focus ring is appended |
 | `submitButtonClassName` | `null` | The submit button of the sign-in, register, forgot password and reset password forms; null draws `formTheme.primaryButtonClassName` |
 | `submitContainerClassName` | `'flex flex-col items-stretch'` | The box around that button on the sign-in, register, forgot password and reset password forms; its `items-*` sets the button's width |
+| `loginSubmitButtonClassName` | `null` | The submit button of the sign-in form alone; null draws `submitButtonClassName`, then `formTheme.primaryButtonClassName` |
+| `loginSubmitContainerClassName` | `null` | The box around the sign-in form's submit alone; null draws `submitContainerClassName` |
 | `successMarkClassName` | `'w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center'` | The circle around the check on the reset password success state |
 | `successMarkIconClassName` | `'text-[32px] text-green-600 dark:text-green-400'` | The check icon; its text size is the icon size |
 | `successMessageClassName` | `'text-sm text-fg-muted text-center'` | The sentence under the mark of the reset password success state; the forgot password sent page styles its text with the `sent*ClassName` fields |
