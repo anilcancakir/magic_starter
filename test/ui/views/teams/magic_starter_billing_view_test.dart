@@ -721,6 +721,132 @@ class _MonthlyOnlyTierBillingService extends _RailBillingService {
   }
 }
 
+/// The shipping catalogue with every paid tier sold on [cycles] and on nothing
+/// else, each product priced and registered in both stores. The products come in
+/// the REVERSE of the order given, so a screen that takes the producer's order
+/// for the length of a cycle is caught.
+List<Map<String, dynamic>> _rowsSoldOn(List<String> cycles) {
+  return _planWireRows.map((Map<String, dynamic> row) {
+    if ((row['products'] as List<Map<String, dynamic>>).isEmpty) return row;
+    final String tier = row['id'] as String;
+
+    return <String, dynamic>{
+      ...row,
+      'cycles': cycles,
+      'products': <Map<String, dynamic>>[
+        for (final String cycle in cycles.reversed)
+          <String, dynamic>{
+            'key': '${tier}_$cycle',
+            'type': 'subscription',
+            'tier': tier,
+            'cycle': cycle,
+            'store_ids': <String, dynamic>{
+              'app_store': 'com.example.$tier.$cycle',
+              'play': '$tier:$cycle',
+            },
+            'prices': <String, dynamic>{
+              'web': <String, dynamic>{
+                'USD': <String, dynamic>{
+                  'amount_minor': 1000,
+                  'display': '$tier $cycle USD',
+                },
+              },
+            },
+          },
+      ],
+    };
+  }).toList();
+}
+
+/// A web build over [_rowsSoldOn], for a customer billed on [heldCycle] or, with
+/// `null`, one who has not bought yet.
+class _CyclesWebBillingService extends _RailBillingService {
+  _CyclesWebBillingService(this.cycles, {this.heldCycle});
+
+  final List<String> cycles;
+
+  final String? heldCycle;
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlans() async => _rowsSoldOn(cycles);
+
+  @override
+  Future<BillingEntitlement> currentEntitlement() async {
+    return BillingEntitlement.fromMap(<String, dynamic>{
+      'plan': heldCycle == null ? 'free' : 'pro',
+      'plan_status': heldCycle == null ? 'none' : 'active',
+      'subscribed': heldCycle != null,
+      'renews': heldCycle != null,
+      'cycle': heldCycle,
+      'provider': heldCycle == null ? null : 'stripe',
+      'manage_via': 'none',
+      'manage_url': null,
+    });
+  }
+}
+
+/// A web customer on a quarterly Pro price that is no longer sold, over a
+/// catalogue sold monthly and annually.
+class _RetiredQuarterlyBillingService extends _CyclesWebBillingService {
+  _RetiredQuarterlyBillingService()
+    : super(const <String>['monthly', 'annual'], heldCycle: 'quarterly');
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlans() async {
+    return (await super.getPlans()).map((Map<String, dynamic> row) {
+      if (row['id'] != 'pro') return row;
+
+      return <String, dynamic>{
+        ...row,
+        'products': <Map<String, dynamic>>[
+          ...row['products'] as List<Map<String, dynamic>>,
+          <String, dynamic>{
+            'key': 'pro_quarterly_2025',
+            'type': 'subscription',
+            'tier': 'pro',
+            'cycle': 'quarterly',
+            'sellable': false,
+            'prices': <String, dynamic>{
+              'web': <String, dynamic>{
+                'USD': <String, dynamic>{
+                  'amount_minor': 1000,
+                  'display': 'pro old quarterly USD',
+                },
+              },
+            },
+          },
+        ],
+      };
+    }).toList();
+  }
+
+  @override
+  Future<BillingEntitlement> currentEntitlement() async {
+    return BillingEntitlement.fromMap(<String, dynamic>{
+      'plan': 'pro',
+      'plan_status': 'active',
+      'subscribed': true,
+      'renews': true,
+      'cycle': 'quarterly',
+      'product': 'pro_quarterly_2025',
+      'provider': 'stripe',
+      'manage_via': 'none',
+      'manage_url': null,
+    });
+  }
+}
+
+/// A store build over [_rowsSoldOn].
+class _CyclesStoreBillingService extends _StoreRailBillingService {
+  _CyclesStoreBillingService(this.cycles, {super.offers})
+    : super(heldPlan: 'free');
+
+  final List<String> cycles;
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlans() async => _rowsSoldOn(cycles);
+}
+
 /// A paying customer whose CYCLE nothing reported.
 ///
 /// The producer answers null for a store subscription and for a Stripe price the
@@ -4756,6 +4882,164 @@ void main() {
         find.text(trans('magic_starter.billing.plans_annual')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('a three-month cycle is sold like the other two', () {
+    const List<String> all = <String>['monthly', 'quarterly', 'annual'];
+
+    Finder option(String cycle) =>
+        find.text(trans('magic_starter.billing.plans_$cycle'));
+
+    testWidgets('the web prices, names and buys the quarterly product', (
+      tester,
+    ) async {
+      final _CyclesWebBillingService billing = _CyclesWebBillingService(all);
+      await mount(tester, billing, isOwner: true);
+
+      for (final String cycle in all) {
+        expect(option(cycle), findsOneWidget, reason: cycle);
+      }
+      expect(find.text('pro annual USD'), findsOneWidget);
+
+      await tester.tap(option('quarterly'));
+      await tester.pump();
+
+      expect(find.text('pro quarterly USD'), findsOneWidget);
+      expect(find.text('pro annual USD'), findsNothing);
+      expect(find.text('billed quarterly'), findsNWidgets(2));
+
+      await tester.tap(
+        find.text(trans('magic_starter.billing.plan_button_upgrade')).first,
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(billing.checkoutKeys, <String>['pro_quarterly']);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a quarterly customer opens on their own cycle and reads it in '
+        'the renewal line', (tester) async {
+      await mount(
+        tester,
+        _CyclesWebBillingService(all, heldCycle: 'quarterly'),
+        isOwner: true,
+      );
+
+      expect(find.text('business quarterly USD'), findsOneWidget);
+      expect(
+        find.textContaining('pro quarterly USD billed quarterly'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the toggle offers only the cycles a tier is sold on', (
+      tester,
+    ) async {
+      await mount(
+        tester,
+        _CyclesWebBillingService(const <String>['monthly', 'quarterly']),
+        isOwner: true,
+      );
+
+      expect(option('monthly'), findsOneWidget);
+      expect(option('quarterly'), findsOneWidget);
+      expect(option('annual'), findsNothing);
+      // Nobody is billed yet, so it opens on the longest cycle on sale.
+      expect(find.text('pro quarterly USD'), findsOneWidget);
+    });
+
+    testWidgets('a web catalogue sold on one cycle has nothing to toggle', (
+      tester,
+    ) async {
+      await mount(
+        tester,
+        _CyclesWebBillingService(const <String>['quarterly']),
+        isOwner: true,
+      );
+
+      expect(option('monthly'), findsNothing);
+      expect(option('quarterly'), findsNothing);
+      expect(find.text('pro quarterly USD'), findsOneWidget);
+    });
+
+    testWidgets(
+      'a customer whose cycle is no longer sold opens on the shortest '
+      'one, never on a longer commitment they did not pick',
+      (tester) async {
+        await mount(
+          tester,
+          _CyclesWebBillingService(const <String>[
+            'monthly',
+            'annual',
+          ], heldCycle: 'quarterly'),
+          isOwner: true,
+        );
+
+        expect(find.text('business monthly USD'), findsOneWidget);
+        expect(
+          tester
+              .widget<MSSegmentedControl<BillingCycle>>(
+                find.byType(MSSegmentedControl<BillingCycle>),
+              )
+              .selectedIndex,
+          0,
+        );
+      },
+    );
+
+    testWidgets(
+      'the card of a plan held on a product no longer sold shows what '
+      'the customer pays, not what is on sale',
+      (tester) async {
+        await mount(tester, _RetiredQuarterlyBillingService(), isOwner: true);
+
+        expect(find.text('pro old quarterly USD'), findsOneWidget);
+        expect(find.text('billed quarterly'), findsOneWidget);
+        expect(find.text('pro monthly USD'), findsNothing);
+        // Another tier's card still shows what a tap would buy.
+        expect(find.text('business monthly USD'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a store build sells it and discloses the price per 3 months', (
+      tester,
+    ) async {
+      final _CyclesStoreBillingService store = _CyclesStoreBillingService(
+        all,
+        offers: <String, StoreProductOffer>{'pro_quarterly': _offer(r'$24.99')},
+      );
+      await mount(tester, store, isOwner: true);
+
+      await tester.tap(option('quarterly'));
+      await tester.pump();
+
+      expect(find.text(r'$24.99 per 3 months'), findsOneWidget);
+
+      await tester.tap(
+        find.text(trans('magic_starter.billing.plan_button_upgrade')).first,
+      );
+      await tester.pump();
+
+      expect(store.purchasedKeys, <String>['pro_quarterly']);
+      await tester.pump(const Duration(seconds: 60));
+    });
+
+    testWidgets('three options fit a 360 px phone', (tester) async {
+      await mount(
+        tester,
+        _CyclesWebBillingService(all),
+        isOwner: true,
+        surface: const Size(360, 12000),
+      );
+
+      expect(tester.takeException(), isNull);
+      for (final String cycle in all) {
+        expect(option(cycle), findsOneWidget, reason: cycle);
+      }
     });
   });
 

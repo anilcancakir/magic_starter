@@ -213,12 +213,6 @@ class _MagicStarterBillingViewState
     'Y': 'year',
   };
 
-  /// The cycle-toggle options, in [BillingCycle] order.
-  static const List<BillingCycle> _cycles = <BillingCycle>[
-    BillingCycle.monthly,
-    BillingCycle.annual,
-  ];
-
   /// Row count at which the billing history switches to a bounded lazy list.
   ///
   /// Below it the card renders every invoice and keeps its own height. A fixed
@@ -311,11 +305,25 @@ class _MagicStarterBillingViewState
   /// It opens on the cycle the customer is ALREADY billed on rather than on a
   /// fixed segment, and that is not a nicety either. A customer on monthly whose
   /// screen opened on annual, then tapping a plan card, would have been moved to
-  /// that tier ANNUALLY without ever choosing annual. Falling back to annual only
-  /// when no cycle is known keeps the discounted column in front of somebody who
-  /// is not paying yet.
-  BillingCycle get _cycle =>
-      _cycleOverride.value ?? controller.cycle ?? BillingCycle.annual;
+  /// that tier ANNUALLY without ever choosing annual. Falling back to the longest
+  /// cycle on sale only when no cycle is known keeps the discounted column in
+  /// front of somebody who is not paying yet.
+  ///
+  /// A press outranks the customer's own cycle, and either one counts only while
+  /// something here is sold on it. A customer whose cycle is no longer sold (a
+  /// grandfathered quarterly price) opens on the SHORTEST one on sale, for the
+  /// reason above: the longer commitment is theirs to pick.
+  BillingCycle get _cycle {
+    final List<BillingCycle> offered = _offeredCycles;
+    final BillingCycle? pressed = _cycleOverride.value;
+    final BillingCycle? held = controller.cycle;
+
+    if (offered.isEmpty) return pressed ?? held ?? BillingCycle.annual;
+    if (pressed != null && offered.contains(pressed)) return pressed;
+    if (held == null) return offered.last;
+
+    return offered.contains(held) ? held : offered.first;
+  }
 
   /// The cycle [plan] is actually SOLD on, which is [_cycle] except where that
   /// tier has no product for it.
@@ -350,30 +358,33 @@ class _MagicStarterBillingViewState
   /// store is `productUnavailable` at the sheet, and one with no card-rail
   /// price is refused by checkout. A grandfathered product is never the answer
   /// on either rail.
-  MagicStarterProduct? _saleProduct(MagicStarterPlan plan) {
+  MagicStarterProduct? _saleProduct(MagicStarterPlan plan) =>
+      _saleProductOn(plan, _cycle);
+
+  /// [_saleProduct] for a given [cycle]. A tier with nothing on [cycle] answers
+  /// a product on another one, so read the answer's own cycle.
+  MagicStarterProduct? _saleProductOn(
+    MagicStarterPlan plan,
+    BillingCycle cycle,
+  ) {
     final StoreBillingService? store = controller.storeRail;
 
     return store != null
-        ? plan.storeProductFor(_cycle, store.store)
-        : plan.webProductFor(_cycle);
+        ? plan.storeProductFor(cycle, store.store)
+        : plan.webProductFor(cycle);
   }
 
-  /// The cycles the toggle can choose between on THIS build.
+  /// The cycles the toggle can choose between on THIS build, shortest first.
   ///
-  /// A web build offers both, since the row's own `cycles` decide per card what
-  /// is sold. A store build offers a cycle only when at least one tier has a
-  /// product on it that the store carries: a toggle position nothing can be
-  /// bought on is a choice with no outcome.
+  /// A cycle is offered only when at least one tier sells a product on it here
+  /// ([_saleProductOn]): a toggle position nothing can be bought on is a choice
+  /// with no outcome. Empty until the catalogue has loaded.
   List<BillingCycle> get _offeredCycles {
-    final StoreBillingService? store = controller.storeRail;
-    if (store == null) return _cycles;
-
     return <BillingCycle>[
-      for (final BillingCycle cycle in _cycles)
+      for (final BillingCycle cycle in BillingCycle.values)
         if (controller.plans.any(
-          (MagicStarterPlan plan) => plan
-              .storeProducts(store.store)
-              .any((MagicStarterProduct product) => product.cycle == cycle),
+          (MagicStarterPlan plan) =>
+              _saleProductOn(plan, cycle)?.cycle == cycle,
         ))
           cycle,
     ];
@@ -981,14 +992,14 @@ class _MagicStarterBillingViewState
   /// not a write), it just stops offering to buy. A store account already
   /// funding another team gets its own notice beside it, naming that team.
   ///
-  /// The monthly/annual toggle renders on every rail: both purchase by the
-  /// catalogue product key for the selected tier and cycle, so the store sheet
-  /// charges the cycle the customer picked, exactly as web checkout does. A
-  /// store build hides it when the store can sell only one cycle (see
-  /// [_offeredCycles]), since pressing it would change nothing.
+  /// The cycle toggle renders on every rail: both purchase by the catalogue
+  /// product key for the selected tier and cycle, so the store sheet charges the
+  /// cycle the customer picked, exactly as web checkout does. It is hidden while
+  /// this build can sell only one cycle (see [_offeredCycles]), since pressing it
+  /// would change nothing.
   Widget _buildPlansSection() {
     final String? fundedTeam = controller.storeFundedTeam;
-    final bool offersCycleChoice = _offeredCycles.length > 1;
+    final List<BillingCycle> cycles = _offeredCycles;
 
     return WDiv(
       className: 'flex flex-col gap-5',
@@ -1008,21 +1019,18 @@ class _MagicStarterBillingViewState
               trans('magic_starter.billing.plans_heading'),
               className: 'text-lg font-semibold text-fg',
             ),
-            if (offersCycleChoice)
+            if (cycles.length > 1)
               ValueListenableBuilder<BillingCycle?>(
                 valueListenable: _cycleOverride,
                 builder: (_, _, _) => MSSegmentedControl<BillingCycle>(
                   size: SegmentedControlSize.sm,
-                  options: <String>[
-                    trans('magic_starter.billing.plans_monthly'),
-                    trans('magic_starter.billing.plans_annual'),
-                  ],
-                  selectedIndex: _cycles.indexOf(_cycle),
+                  options: cycles.map(_cycleOption).toList(),
+                  selectedIndex: cycles.indexOf(_cycle),
                   // Into the OVERRIDE, not into `_cycle`, which is derived. A
                   // press is the customer's own choice and has to outrank the
                   // entitlement default for the rest of the visit.
                   onChanged: (int index) =>
-                      _cycleOverride.value = _cycles[index],
+                      _cycleOverride.value = cycles[index],
                 ),
               ),
           ],
@@ -2413,6 +2421,8 @@ class _MagicStarterBillingViewState
     // already-completed purchase, not a claim about the tier's position.
     final int? direction = _direction(plan);
     final bool isUpgrade = direction != null && direction > 0;
+    // Read before the request: the toggle can be pressed while it is out.
+    final String cycleLabel = _cycleLabel(_cycleFor(plan));
 
     try {
       await web.checkout(
@@ -2436,7 +2446,7 @@ class _MagicStarterBillingViewState
         ),
         trans(
           'magic_starter.billing.toast_change_description',
-          <String, dynamic>{'cycle': _cycleLabel(_cycleFor(plan))},
+          <String, dynamic>{'cycle': cycleLabel},
         ),
       );
     } on BillingException catch (error) {
@@ -2887,7 +2897,8 @@ class _MagicStarterBillingViewState
     }
 
     // 2. Sold, but not on the web.
-    final MagicStarterProduct? product = plan.webProductFor(_cycle);
+    final MagicStarterProduct? product =
+        _heldRetiredProduct(plan) ?? plan.webProductFor(_cycle);
     if (product == null) {
       return (
         text: trans('magic_starter.billing.plan_price_app'),
@@ -2904,6 +2915,34 @@ class _MagicStarterBillingViewState
             sentence: true,
           )
         : (text: controller.priceText(price), sentence: false);
+  }
+
+  /// The product the customer holds [plan] on when the web no longer sells it,
+  /// or `null` when their card shows what is on sale like every other card.
+  ///
+  /// The held plan's card offers nothing to buy, so its price is read as what
+  /// the customer pays: the current offer there contradicts the renewal line.
+  /// It gives way to the toggle only where the toggle offers the held cycle,
+  /// because on any other catalogue no press could bring the held price back.
+  /// Off the web rail the store prices a card, and it is asked only about
+  /// products on sale.
+  MagicStarterProduct? _heldRetiredProduct(MagicStarterPlan plan) {
+    if (controller.storeRail != null || plan.id != controller.currentPlanId) {
+      return null;
+    }
+
+    final String? heldKey = controller.entitlementSnapshot.product;
+    final MagicStarterProduct? held = plan.products
+        .where(
+          (MagicStarterProduct product) =>
+              product.key == heldKey && !product.sellable,
+        )
+        .firstOrNull;
+    if (_firstWebPrice(held) == null) return null;
+
+    return held?.cycle == _cycle || !_offeredCycles.contains(held?.cycle)
+        ? held
+        : null;
   }
 
   /// The web price of the product [current] is billed as on [cycle], or `null`
@@ -2943,11 +2982,24 @@ class _MagicStarterBillingViewState
     // cycle, so the note follows it. It used to be gated on the store rail
     // because the store catalogue was thought to carry monthly SKUs only, which
     // printed "billed monthly" under an annual price.
-    if (_cycleFor(plan) == BillingCycle.annual) {
-      return trans('magic_starter.billing.plan_billing_annual');
-    }
+    return switch (_heldRetiredProduct(plan)?.cycle ?? _cycleFor(plan)) {
+      BillingCycle.monthly => trans(
+        'magic_starter.billing.plan_billing_monthly',
+      ),
+      BillingCycle.quarterly => trans(
+        'magic_starter.billing.plan_billing_quarterly',
+      ),
+      BillingCycle.annual => trans('magic_starter.billing.plan_billing_annual'),
+    };
+  }
 
-    return trans('magic_starter.billing.plan_billing_monthly');
+  /// The toggle's label for [cycle].
+  String _cycleOption(BillingCycle cycle) {
+    return switch (cycle) {
+      BillingCycle.monthly => trans('magic_starter.billing.plans_monthly'),
+      BillingCycle.quarterly => trans('magic_starter.billing.plans_quarterly'),
+      BillingCycle.annual => trans('magic_starter.billing.plans_annual'),
+    };
   }
 
   /// The renewal and description cycle word for [cycle].
@@ -2956,13 +3008,17 @@ class _MagicStarterBillingViewState
       BillingCycle.monthly => trans(
         'magic_starter.billing.renewal_cycle_monthly',
       ),
+      BillingCycle.quarterly => trans(
+        'magic_starter.billing.renewal_cycle_quarterly',
+      ),
       BillingCycle.annual => trans(
         'magic_starter.billing.renewal_cycle_annual',
       ),
     };
   }
 
-  /// The word a recurring price is stated per on [cycle]: `month` or `year`.
+  /// The words a recurring price is stated per on [cycle]: `month`, `3 months`
+  /// or `year`.
   ///
   /// Not [_cycleLabel]: that one is the adverb of "billed annually", and "per
   /// annually" is not a phrase. The words are the store disclosure's own.
@@ -2970,6 +3026,9 @@ class _MagicStarterBillingViewState
     return switch (cycle) {
       BillingCycle.monthly => trans(
         'magic_starter.billing.store_disclosure_period_month',
+      ),
+      BillingCycle.quarterly => trans(
+        'magic_starter.billing.store_disclosure_period_quarter',
       ),
       BillingCycle.annual => trans(
         'magic_starter.billing.store_disclosure_period_year',

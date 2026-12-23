@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### BREAKING
+
+- **`magic_payments` 2.0.0 is required.** It adds `BillingCycle.quarterly`, an enum this package's barrel exports too, so an app with its own exhaustive `switch` over `BillingCycle` has to add the case even when it never names `magic_payments`. An app that does name it in its pubspec raises that to `^2.0.0`. (`pubspec.yaml`, `doc/getting-started/installation.md`)
+
+### Added
+
+- **The billing screen sells a plan every three months.** The cycle toggle, the price note, the renewal line, the plan change confirmation, the trial line and the store disclosure all name the quarterly cycle. An app with its own language files adds `plans_quarterly`, `plan_billing_quarterly`, `renewal_cycle_quarterly` and `store_disclosure_period_quarter` under `magic_starter.billing` before it sells one, or the screen shows the keys. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`, `assets/stubs/install/en.stub`)
+
+### Changed
+
+- **The cycle toggle on the web offers only the cycles a plan is sold on, as it already did in a store build.** It always offered monthly and annual, so a catalogue sold monthly only had an Annual option that changed nothing. With one cycle on sale, or before the plans have loaded, there is no toggle. It opens on the cycle the customer is billed on; on the longest one on sale for somebody who is not paying yet; and on the shortest one on sale when the customer's own cycle is no longer sold. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
+- **A plan that lacks the selected cycle sells its next shorter one.** `MagicStarterPlan.productFor`, `webProductFor` and `storeProductFor` took the first product the backend lists, which with three cycles could be the annual one while Monthly was selected. A longer cycle is the answer only when the plan has nothing shorter. (`lib/src/models/magic_starter_plan.dart`)
+
+### Fixed
+
+- **The toast after a web checkout names the cycle that was bought.** It read the toggle once the request had answered, so a press in between changed the word. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
+- **On the web, the card of a plan held on a product that is no longer sold shows the price the customer pays.** It showed the price on sale today, which contradicted the renewal line above it. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
+
 ## [1.15.0] - 2026-12-23
 
 ### Added

@@ -145,12 +145,13 @@ class MagicStarterPlan {
   /// The subscription product a customer selecting this tier on [cycle] buys,
   /// or `null` when the tier sells no subscription at all.
   ///
-  /// The sellable product on [cycle] when the tier has one. Otherwise the
-  /// tier's first sellable product, because a tier sold monthly only is still
-  /// sellable while a screen-wide toggle sits on annual: refusing it would hide
-  /// a tier the vendor sells because of a toggle position, and naming the
-  /// product it really has sells it at the cycle that product charges. A
-  /// grandfathered product is never the answer, whatever its cycle.
+  /// The sellable product on [cycle] when the tier has one. Otherwise the one on
+  /// the nearest shorter cycle, or on the shortest longer one when nothing is
+  /// shorter, because a tier sold monthly only is still sellable while a
+  /// screen-wide toggle sits on annual: refusing it would hide a tier the vendor
+  /// sells because of a toggle position, and naming the product it really has
+  /// sells it at the cycle that product charges. A grandfathered product is
+  /// never the answer, whatever its cycle.
   MagicStarterProduct? productFor(BillingCycle cycle) {
     return _pick(sellableProducts, cycle);
   }
@@ -190,21 +191,35 @@ class MagicStarterPlan {
   /// the same terms as [productFor] but only among [storeProducts], or `null`
   /// when the store carries nothing of this tier.
   ///
-  /// A cycle the store cannot sell falls back to the tier's first product it
-  /// can, for the reason [productFor] gives, and never to a product the store
-  /// has no id for.
+  /// A cycle the store cannot sell falls back as [productFor] does, and never to
+  /// a product the store has no id for.
   MagicStarterProduct? storeProductFor(BillingCycle cycle, ManageVia store) {
     return _pick(storeProducts(store), cycle);
   }
 
-  /// The candidate on [cycle], else the first candidate, else `null`.
+  /// The candidate on [cycle], else the one on the longest cycle shorter than
+  /// it, else the one on the shortest longer cycle, else `null`.
+  ///
+  /// Shorter before longer, whatever order the producer lists them in: a longer
+  /// commitment is the customer's to pick, not a fallback's.
   static MagicStarterProduct? _pick(
     Iterable<MagicStarterProduct> candidates,
     BillingCycle cycle,
   ) {
-    return candidates
-            .where((MagicStarterProduct product) => product.cycle == cycle)
-            .firstOrNull ??
-        candidates.firstOrNull;
+    // The enum runs from the shortest cycle to the longest.
+    const List<BillingCycle> cycles = BillingCycle.values;
+    final List<BillingCycle> preference = <BillingCycle>[
+      ...cycles.take(cycle.index + 1).toList().reversed,
+      ...cycles.skip(cycle.index + 1),
+    ];
+
+    for (final BillingCycle preferred in preference) {
+      final MagicStarterProduct? match = candidates
+          .where((MagicStarterProduct product) => product.cycle == preferred)
+          .firstOrNull;
+      if (match != null) return match;
+    }
+
+    return null;
   }
 }
