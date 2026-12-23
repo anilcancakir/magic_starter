@@ -12,6 +12,8 @@ The settings hub and the sub-pages behind it, where a signed-in user edits their
 - [Timezone and Language](#timezone-and-language)
 - [Newsletter](#newsletter)
 - [Delete Account](#delete-account)
+    - [Without an Immediate Deletion](#without-an-immediate-deletion)
+    - [Your Own Deletion Page](#your-own-deletion-page)
 - [Two-Factor](#two-factor)
 - [Gate Abilities](#gate-abilities)
 - [Overriding a Page](#overriding-a-page)
@@ -208,6 +210,39 @@ The page is yours: the starter registers no route and no view for it. The key ta
 ```
 
 A refusal keeps the user signed in and shows its own sentence, read by `code`: `owns_shared_teams`, `team_has_active_subscription`, `subscription_active`, `step_up_required`, or a wrong password. A subscription refusal can carry one action that clears it: the store's subscription screen for a store plan, or the page at `magic_starter.account.deletion_url` for a card plan (without that key the sentence stands alone).
+
+<a name="without-an-immediate-deletion"></a>
+### Without an Immediate Deletion
+
+Set `magic_starter.account.allow_immediate_deletion` to `false` (default `true`) and the choice is never shown: the flow goes straight to the identity proof, the request carries no `immediately`, and the screens read `magic_starter.profile.delete_account.scheduled_description`, which names the grace period, instead of `magic_starter.profile.delete_account.description`. Add that string to your own language files first, or the screens show the key. A guest your Gate lets through has nothing to prove, so it gets one confirmation dialog.
+
+This setting is about the interface: `doDeleteAccount(immediately: true)` in your own code still sends the request. The server refuses it only when its own `magic-starter.account_deletion.allow_immediate` is off, in a `magic-starter-laravel` release that has that key; an older one accepts it from any client that passes the proof. Set the two together: with only the server's off, a person picks "delete now" and is refused after proving who they are.
+
+<a name="your-own-deletion-page"></a>
+### Your Own Deletion Page
+
+Set `magic_starter.routes.account_deletion` to the path of your page and every shipped deletion entry opens it with `MagicRoute.to` and shows no dialog. Unset or blank keeps the dialogs.
+
+```dart
+'routes': {
+  'account_deletion': '/account/delete',
+},
+'account': {
+  'allow_immediate_deletion': false,
+},
+```
+
+The starter registers no route and no view for it: register the page behind the `auth` middleware, with a way back. The Gate still decides who sees the entry (a guest sees the upgrade prompt instead), but anybody signed in can open the URL, so check `starter.delete-account` on the page too.
+
+| Call | From |
+|:-----|:-----|
+| `confirmAndDeleteAccount(context, controller)` | Your deletion page, for the shipped dialogs. It honours the switch above and never opens the page again. |
+| `doDeleteAccount(proof: ...)` | Your deletion page, with a proof it collected itself. |
+| `openAccountDeletion(context, controller)` | Any other screen of yours that offers the deletion: it opens the page, or the dialogs without one. |
+
+When `doDeleteAccount` answers `false`, show `controller.rxStatus.message`, and when `controller.refusalAction` is not `null` offer it as a button: its `label` is the text and `run()` opens the place where the user clears what blocked the deletion.
+
+A profile or sessions view you published earlier does not follow these keys: publish it again.
 
 <a name="two-factor"></a>
 ## Two-Factor

@@ -237,6 +237,8 @@ void main() {
     tearDown(() {
       Auth.manager.forgetGuards();
       Gate.flush();
+      Config.set('magic_starter.routes.account_deletion', null);
+      Config.set('magic_starter.account.allow_immediate_deletion', null);
     });
 
     const scheduledKey =
@@ -308,6 +310,23 @@ void main() {
       MagicRoute.page(
         MagicStarterConfig.loginRoute(),
         () => const Text('login page'),
+      );
+      MagicRoute.page(
+        '/account/delete',
+        () => Builder(
+          builder: (context) => Column(
+            children: [
+              const Text('own deletion page'),
+              TextButton(
+                onPressed: () => confirmAndDeleteAccount(
+                  context,
+                  Magic.find<MagicStarterProfileController>(),
+                ),
+                child: const Text('delete from own page'),
+              ),
+            ],
+          ),
+        ),
       );
       MagicRouter.instance.setInitialLocation('/');
 
@@ -532,6 +551,193 @@ void main() {
       },
     );
 
+    group('with routes.account_deletion set', () {
+      setUp(
+        () => Config.set(
+          'magic_starter.routes.account_deletion',
+          '/account/delete',
+        ),
+      );
+
+      testWidgets(
+        'the button opens that page with no dialog, and Back returns',
+        (tester) async {
+          await mountWithRouter(tester);
+          await openChoice(tester);
+
+          expect(find.text('own deletion page'), findsOneWidget);
+          expect(find.byType(MSDialog), findsNothing);
+          expect(find.byType(MagicStarterPasswordConfirmDialog), findsNothing);
+          expect(mockDriver.lastMethod, isNull);
+
+          MagicRoute.back();
+          await tester.pumpAndSettle();
+
+          expect(find.byType(MagicStarterProfileSettingsView), findsOneWidget);
+          expect(find.text('own deletion page'), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'that page can run the shipped flow without reopening itself',
+        (tester) async {
+          await mountWithRouter(tester);
+          await openChoice(tester);
+          await tester.tap(find.text('delete from own page'));
+          await tester.pumpAndSettle();
+
+          expect(choiceButton(scheduledKey), findsOneWidget);
+        },
+      );
+
+      testWidgets('a blank route keeps the dialog', (tester) async {
+        Config.set('magic_starter.routes.account_deletion', '  ');
+
+        await mountWithRouter(tester);
+        await openChoice(tester);
+
+        expect(find.text('own deletion page'), findsNothing);
+        expect(choiceButton(scheduledKey), findsOneWidget);
+      });
+
+      testWidgets('a refusing gate still shows the upgrade prompt', (
+        tester,
+      ) async {
+        Gate.define('starter.delete-account', (user, [_]) => false);
+
+        await mountWithRouter(tester);
+
+        expect(
+          find.text('magic_starter.profile.delete_account.guest_upgrade_title'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('magic_starter.profile.delete_account.button'),
+          findsNothing,
+        );
+      });
+    });
+
+    group('with account.allow_immediate_deletion off', () {
+      const description = 'magic_starter.profile.delete_account.description';
+      const scheduledDescription =
+          'magic_starter.profile.delete_account.scheduled_description';
+
+      setUp(
+        () =>
+            Config.set('magic_starter.account.allow_immediate_deletion', false),
+      );
+
+      testWidgets('the button goes straight to the proof, and the request '
+          'schedules the deletion', (tester) async {
+        const message = 'Your account will be deleted in 30 days.';
+        mockDriver.mockResponse(
+          statusCode: 202,
+          data: {
+            'data': {'deletion_scheduled_at': '2026-11-04T12:00:00.000000Z'},
+            'message': message,
+          },
+        );
+
+        await mountWithRouter(tester);
+        expect(find.text(scheduledDescription), findsOneWidget);
+        await openChoice(tester);
+
+        expect(choiceButton(scheduledKey), findsNothing);
+        expect(choiceButton(immediateKey), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(MagicStarterPasswordConfirmDialog),
+            matching: find.text(scheduledDescription),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text(description), findsNothing);
+
+        await confirmWithPassword(tester, 'mysecretpass');
+        await tester.pump();
+        await tester.pump();
+
+        expect(
+          mockDriver.lastData,
+          equals({'_method': 'DELETE', 'password': 'mysecretpass'}),
+        );
+        expect(find.text(message), findsOneWidget);
+        expect(mockGuard.logoutCalled, isTrue);
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        expect(find.text('login page'), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('an account with nothing to prove is asked once before it '
+          'goes', (tester) async {
+        // The choice was the only question a proof-less account was asked: a
+        // host that opens the gate to guests must not delete on one tap.
+        mockGuard.setUser(
+          MagicStarterAuthUser.fromMap({
+            'id': 1,
+            'name': 'Guest',
+            'has_password': false,
+            'is_guest': true,
+          }),
+        );
+        mockDriver.mockResponse(
+          statusCode: 202,
+          data: {'message': 'Scheduled'},
+        );
+
+        await mountWithRouter(tester);
+        await openChoice(tester);
+
+        expect(find.byType(MSConfirmDialog), findsOneWidget);
+        expect(mockDriver.lastMethod, isNull);
+
+        await tester.tap(find.text('common.cancel'));
+        await tester.pumpAndSettle();
+        expect(mockDriver.lastMethod, isNull);
+
+        await openChoice(tester);
+        await tester.tap(find.text('common.confirm'));
+        await tester.pumpAndSettle();
+        expect(mockDriver.lastData, equals({'_method': 'DELETE'}));
+
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('a guest with a password gets the password dialog alone', (
+        tester,
+      ) async {
+        mockGuard.setUser(
+          MagicStarterAuthUser.fromMap({
+            'id': 1,
+            'name': 'Guest',
+            'has_password': true,
+            'is_guest': true,
+          }),
+        );
+
+        await mountWithRouter(tester);
+        await openChoice(tester);
+
+        expect(find.byType(MSConfirmDialog), findsNothing);
+        expect(find.byType(MagicStarterPasswordConfirmDialog), findsOneWidget);
+      });
+
+      test('the shipped sentence names the grace period', () {
+        final stub = jsonDecode(
+          File('assets/stubs/install/en.stub').readAsStringSync(),
+        ) as Map<String, dynamic>;
+        final starter = stub['magic_starter'] as Map<String, dynamic>;
+        final profile = starter['profile'] as Map<String, dynamic>;
+        final copy = profile['delete_account'] as Map<String, dynamic>;
+
+        expect(copy['scheduled_description'], contains('grace period'));
+      });
+    });
+
     group('an actionable refusal', () {
       late _RecordingLaunchAdapter launcher;
       late _RecordingStoreRail storeRail;
@@ -616,6 +822,60 @@ void main() {
           expect(find.byType(MSDialog), findsNothing);
         },
       );
+
+      for (final bool reopened in <bool>[false, true]) {
+        testWidgets(
+          'a refusal is not shown again when the next attempt is cancelled'
+          '${reopened ? ' on a reopened screen' : ''}',
+          (tester) async {
+            Config.set('magic_starter.account.allow_immediate_deletion', false);
+            Config.set(
+              'magic_starter.account.deletion_url',
+              'https://example.com/account/delete',
+            );
+            mockDriver.mockResponse(
+              statusCode: 422,
+              data: {
+                'message': 'The server wording.',
+                'code': 'team_has_active_subscription',
+                'team_ids': ['t1'],
+                'team_providers': {'t1': 'stripe'},
+              },
+            );
+
+            await tester.pumpWidget(
+              wrap(const MagicStarterProfileSettingsView()),
+            );
+            await openChoice(tester);
+            await confirmWithPassword(tester, 'mysecretpass');
+            await tester.pumpAndSettle();
+            expect(actionButton('Open deletion page'), findsOneWidget);
+            await tester.tap(find.text('common.cancel'));
+            await tester.pumpAndSettle();
+
+            if (reopened) {
+              await tester.pumpWidget(const SizedBox());
+              await tester.pumpWidget(
+                wrap(const MagicStarterProfileSettingsView()),
+              );
+              await tester.pumpAndSettle();
+            }
+
+            mockDriver.lastMethod = null;
+            await openChoice(tester);
+            expect(
+              find.byType(MagicStarterPasswordConfirmDialog),
+              findsOneWidget,
+            );
+            await tester.tap(find.text('common.cancel'));
+            await tester.pumpAndSettle();
+
+            expect(mockDriver.lastMethod, isNull);
+            expect(actionButton('Open deletion page'), findsNothing);
+            expect(find.byType(MSDialog), findsNothing);
+          },
+        );
+      }
 
       testWidgets('stripe with no deletion_url offers no action', (
         tester,

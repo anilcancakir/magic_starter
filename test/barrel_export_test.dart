@@ -191,6 +191,7 @@ void main() {
       expect(MagicStarterNextPath.parse('/teams'), '/teams');
       expect(MagicStarterBreakpoints.isAtLeast, isA<Function>());
       expect(confirmAndDeleteAccount, isA<Function>());
+      expect(openAccountDeletion, isA<Function>());
       expect(MSConfirmDialog.show, isA<Function>());
       expect(<Type>[NavigatesRoutes], hasLength(1));
     });

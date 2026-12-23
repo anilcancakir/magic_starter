@@ -62,6 +62,9 @@ Map<String, dynamic> get magicStarterConfig => {
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
       'required_update': '/required-update',
+      // Your own page for asking for an account deletion, which you register.
+      // Opened signed in instead of the dialogs; null keeps them.
+      'account_deletion': null,
       // Your own pages, which you register; null keeps the toast. Opened
       // signed out after an account deletion was accepted, so never behind
       // `auth`.
@@ -110,6 +113,13 @@ Map<String, dynamic> get magicStarterConfig => {
     // A refused account deletion offers it as its one action; null offers none.
     'account': {
       'deletion_url': null,
+      // False offers no "delete now", so a deletion always waits out the grace
+      // period. It is about the screens only: the server refuses one only with
+      // its own `account_deletion.allow_immediate` off, in a
+      // magic-starter-laravel release that has it. Set both together. An app
+      // with its own language files adds
+      // magic_starter.profile.delete_account.scheduled_description first.
+      'allow_immediate_deletion': true,
     },
   },
 };

@@ -11,17 +11,34 @@ import '../../../components/dialog/dialog.dart';
 import '../../../components/settings_row/index.dart';
 import '../../../components/page_scaffold/page_scaffold.dart';
 import '../../../components/settings_section/settings_section.dart';
-import '../../../widgets/magic_starter_confirm_dialog.dart';
 import '../../../../support/confirms_identity.dart';
 import '../../../../support/session_device_title.dart';
+
+/// Opens the app's own deletion page (`magic_starter.routes.account_deletion`),
+/// or runs [confirmAndDeleteAccount] when none is set.
+///
+/// Every shipped control that starts an account deletion calls this one. The
+/// app's own page calls [confirmAndDeleteAccount] instead, which never
+/// navigates to that page.
+Future<void> openAccountDeletion(
+  BuildContext context,
+  MagicStarterProfileController controller,
+) async {
+  final String? page = MagicStarterConfig.accountDeletionRoute();
+  if (page == null) return confirmAndDeleteAccount(context, controller);
+
+  MagicRoute.to(page);
+}
 
 /// Asks whether the account goes after the grace period or now, then confirms
 /// identity and deletes it.
 ///
-/// Shared by every screen that offers account deletion: the choice is a
-/// question about the account, so the screens ask it the same way. Dismissing
-/// the choice, or the identity dialog, deletes nothing. The server applies the
-/// same refusals and step-up whichever is chosen.
+/// Dismissing the choice, or the identity dialog, deletes nothing. The server
+/// applies the same refusals and step-up whichever is chosen.
+///
+/// With `magic_starter.account.allow_immediate_deletion` off there is no
+/// choice: the identity dialog comes first and the deletion always waits out
+/// the grace period.
 ///
 /// A refusal that something in the app can clear (a store or card subscription
 /// blocking the deletion) is followed by a dialog that carries the refusal's
@@ -33,10 +50,66 @@ Future<void> confirmAndDeleteAccount(
   if (!context.mounted) return;
 
   // 1. The choice comes first: it decides what the proof is spent on.
-  final immediately = await MSDialog.show<bool>(
+  final immediately = await _chooseWhenToDelete(context);
+  if (immediately == null || !context.mounted) return;
+
+  // 2. Both answers are gated by the same proof. An earlier refusal goes
+  //    first: a cancelled proof sends nothing that would replace it.
+  controller.clearErrors();
+  final deleted = await confirmAndRun(
+    context,
+    controller,
+    title: trans('magic_starter.profile.delete_account.title'),
+    description: _deletionDescription(),
+    variant: ConfirmDialogVariant.danger,
+    action: (proof) =>
+        controller.doDeleteAccount(proof: proof, immediately: immediately),
+  );
+
+  // 3. A refusal the user can clear stays on screen with its way out.
+  final action = controller.refusalAction;
+  if (deleted || action == null || !context.mounted) return;
+
+  await _showRefusalAction(context, controller.rxStatus.message, action);
+}
+
+/// What the deletion does. With no choice to make it names the grace period.
+String _deletionDescription() => trans(
+  MagicStarterConfig.allowsImmediateDeletion()
+      ? 'magic_starter.profile.delete_account.description'
+      : 'magic_starter.profile.delete_account.scheduled_description',
+);
+
+/// When the account goes: `true` for now, `false` for after the grace period,
+/// `null` when the person backed out.
+///
+/// With the immediate deletion off the answer is `false`, unasked, except for
+/// an account [confirmAndRun] takes no proof from: one tap would delete it, so
+/// it is asked to confirm.
+Future<bool?> _chooseWhenToDelete(BuildContext context) async {
+  if (MagicStarterConfig.allowsImmediateDeletion()) {
+    return _askWhenToDelete(context);
+  }
+
+  final hasPassword = Auth.user()?.get<bool>('has_password') ?? true;
+  if (hasPassword || !MagicStarter.isGuest()) return false;
+
+  final confirmed = await MSConfirmDialog.show(
     context,
     title: trans('magic_starter.profile.delete_account.title'),
-    description: trans('magic_starter.profile.delete_account.description'),
+    description: _deletionDescription(),
+    variant: ConfirmDialogVariant.danger,
+  );
+
+  return confirmed ? false : null;
+}
+
+/// Shows the two options, and answers as [_chooseWhenToDelete] does.
+Future<bool?> _askWhenToDelete(BuildContext context) {
+  return MSDialog.show<bool>(
+    context,
+    title: trans('magic_starter.profile.delete_account.title'),
+    description: _deletionDescription(),
     body: Builder(
       builder: (dialogContext) {
         final theme = MagicStarter.manager.modalTheme;
@@ -73,24 +146,6 @@ Future<void> confirmAndDeleteAccount(
       ),
     ),
   );
-  if (immediately == null || !context.mounted) return;
-
-  // 2. Both answers are gated by the same proof.
-  final deleted = await confirmAndRun(
-    context,
-    controller,
-    title: trans('magic_starter.profile.delete_account.title'),
-    description: trans('magic_starter.profile.delete_account.description'),
-    variant: ConfirmDialogVariant.danger,
-    action: (proof) =>
-        controller.doDeleteAccount(proof: proof, immediately: immediately),
-  );
-
-  // 3. A refusal the user can clear stays on screen with its way out.
-  final action = controller.refusalAction;
-  if (deleted || action == null || !context.mounted) return;
-
-  await _showRefusalAction(context, controller.rxStatus.message, action);
 }
 
 /// Shows why the deletion was refused next to the [action] that clears it.
@@ -289,13 +344,13 @@ class _MagicStarterSessionsViewState
         // Profile form: account deletion is a security/account action.
         if (Gate.allows('starter.delete-account'))
           MSSettingsSection(
-            footer: trans('magic_starter.profile.delete_account.description'),
+            footer: _deletionDescription(),
             children: [
               MSSettingsRow(
                 title: trans('magic_starter.profile.delete_account.button'),
                 icon: Icons.delete_outline,
                 tone: SettingsRowTone.destructive,
-                onTap: () => confirmAndDeleteAccount(context, controller),
+                onTap: () => openAccountDeletion(context, controller),
               ),
             ],
           ),
