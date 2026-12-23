@@ -8,6 +8,8 @@ import 'package:magic/magic.dart';
 import 'package:magic_notifications/magic_notifications.dart';
 import 'package:magic_starter/magic_starter.dart';
 
+import '../../support/stub_push_driver.dart';
+
 // ---------------------------------------------------------------------------
 // Mock NetworkDriver — intercepts all Http facade calls
 // ---------------------------------------------------------------------------
@@ -1500,14 +1502,19 @@ void main() {
         expect(mockGuard.logoutCalled, isTrue);
       });
 
-      test('completes logout even when notification cleanup throws', () async {
+      test('completes logout when the push driver throws', () async {
         Config.set('magic_starter.features.notifications', true);
+        final StubPushDriver driver = StubPushDriver(
+          () async => throw StateError('push SDK failed'),
+        );
+        Notify.manager.setPushDriver(driver);
+        await Notify.initializePush('user_1');
+        Notify.startPolling();
 
-        // Logout should complete gracefully even if notification cleanup fails.
-        // Since we can't easily make Notify.stopPolling() throw, we verify
-        // the overall contract: Auth.logout() is called regardless.
         await controller.logout();
 
+        expect(driver.releases, 1);
+        expect(Notify.manager.isPolling, isFalse);
         expect(mockGuard.logoutCalled, isTrue);
       });
 

@@ -14,6 +14,8 @@ import 'package:magic_notifications/magic_notifications.dart';
 import 'package:magic_payments/magic_payments.dart';
 import 'package:magic_starter/magic_starter.dart';
 
+import '../../support/stub_push_driver.dart';
+
 // ---------------------------------------------------------------------------
 // Mock NetworkDriver — intercepts all Http facade calls
 // ---------------------------------------------------------------------------
@@ -2471,7 +2473,7 @@ void main() {
         'open', (tester) async {
       final FakeLogManager log = Log.fake();
       addTearDown(Log.unfake);
-      useGuard(_ThrowingLogoutGuard(endsSession: false));
+      useGuard(_ThrowingLogoutGuard());
       answer({'message': sentence}, 200);
       await pumpApp(tester);
 
@@ -2497,16 +2499,59 @@ void main() {
       expect(landedQuery(), isEmpty);
     });
 
-    for (final (String kind, int status) in [
-      ('a refusal', 422),
-      ('a transport failure', 0),
+    testWidgets('counts a 204 with no body at all', (tester) async {
+      Http.fake((request) => Http.response(null, 204));
+      await pumpApp(tester);
+
+      expect(await delete(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isFalse);
+      expectOnlyThePage();
+    });
+
+    testWidgets('answers while the push SDK hangs, and the late release '
+        'leaves the next poller running', (tester) async {
+      Config.set('magic_starter.features.notifications', true);
+      addTearDown(
+        () => Config.set('magic_starter.features.notifications', false),
+      );
+      final Completer<void> gate = Completer<void>();
+      final StubPushDriver driver = StubPushDriver(() => gate.future);
+      await Notify.logoutPush();
+      Notify.manager.setPushDriver(driver);
+      await Notify.initializePush('user_1');
+      answer({'message': sentence}, 202);
+      await pumpApp(tester);
+      Notify.startPolling();
+
+      bool? deleted;
+      unawaited(delete().then((value) => deleted = value));
+      await tester.pumpAndSettle();
+
+      expect(driver.releases, 1);
+      expect(deleted, isTrue);
+      expect(controller.isSubmitting, isFalse);
+      expect(controller.isLoading, isFalse);
+
+      // The next person signs in before the SDK answers.
+      Notify.startPolling();
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(Notify.manager.isPolling, isTrue);
+      Notify.stopPolling();
+    });
+
+    for (final (String kind, Object body, int status) in [
+      ('a refusal', {'code': 'subscription_active'}, 422),
+      ('a transport failure', <String, dynamic>{}, 0),
+      ('an HTML page with a 200', '<!doctype html><title>Busy</title>', 200),
+      ('an empty 200', '', 200),
     ]) {
       testWidgets('$kind keeps the session and the token', (tester) async {
         final _RefusingVault vault = await useStorage({'auth_token'});
-        answer({
-          'message': 'Cancel your subscription first.',
-          'code': 'subscription_active',
-        }, status);
+        Http.fake((request) => Http.response(body, status));
         await pumpApp(tester);
 
         expect(await delete(), isFalse);
@@ -2587,25 +2632,10 @@ class _UnnavigableController extends MagicStarterProfileController {
   }
 }
 
-/// A guard whose logout throws: with [endsSession] the session is already gone
-/// by then.
+/// A host's guard whose logout throws before it ends the session.
 class _ThrowingLogoutGuard extends MockGuard {
-  _ThrowingLogoutGuard({required this.endsSession});
-
-  final bool endsSession;
-
-  final ValueNotifier<int> _state = ValueNotifier<int>(0);
-
-  @override
-  ValueNotifier<int> get stateNotifier => _state;
-
   @override
   Future<void> logout() async {
-    if (endsSession) {
-      await super.logout();
-      _state.value++;
-    }
-
     throw StateError('The keychain is locked.');
   }
 }

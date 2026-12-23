@@ -56,7 +56,7 @@ void dispose() {
 
 - **Prefix.** `magic_starter.notifications.external_id_prefix`, default `user_`; a blank value reads as the default. The backend must produce the same string: `onesignal.external_id_prefix` in `config/magic-starter.php` (`MAGIC_STARTER_EXTERNAL_ID_PREFIX`). A mismatch is accepted by OneSignal and delivered to nobody. `starter:doctor` prints the prefix it finds in the config.
 - **Guests.** A guest session is declared as nobody: it releases any identity instead of subscribing a throwaway id.
-- **Sign-out.** Any transition to signed-out releases the identity, including account deletion and the sign-out `AuthInterceptor` performs after a failed token refresh. `MagicStarterAuthController.logout()` also calls `Notify.logoutPush()` and `Notify.stopPolling()` first.
+- **Sign-out.** Any transition to signed-out whose token has left the device releases the identity, including the sign-out `AuthInterceptor` performs after a failed token refresh. Two calls of the starter also release it themselves, stopping the poller first: `MagicStarterAuthController.logout()` before `Auth.logout()`, and `doDeleteAccount` after it, without waiting for the push SDK to answer.
 - **Push state.** When the notifications package is bound and `notifications.push_state.report_path` is configured, the provider registers `Notify.pushState.release` as a before-logout hook (see [Before-Logout Hooks](./authentication.md#before-logout-hooks)).
 
 <a name="notification-list"></a>
