@@ -47,6 +47,22 @@ void main() {
       return middleware.redirectTargetFor(uri, uri.path);
     }
 
+    test('leaves the required-update route alone while the feature is on', () {
+      Auth.fake();
+      final middleware = EnsureAuthenticated();
+      final String route = MagicStarterConfig.requiredUpdateRoute();
+      addTearDown(
+        () => Config.set('magic_starter.features.required_update', false),
+      );
+
+      Config.set('magic_starter.features.required_update', true);
+      expect(redirect(middleware, route), isNull);
+      expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+
+      Config.set('magic_starter.features.required_update', false);
+      expect(redirect(middleware, route), MagicStarterConfig.loginRoute());
+    });
+
     test('redirects an unauthenticated navigation to the login route', () {
       Auth.fake();
       final middleware = EnsureAuthenticated();

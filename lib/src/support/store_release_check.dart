@@ -44,6 +44,18 @@ class StoreReleaseReading {
     return minimum != null && installedBuild < minimum;
   }
 
+  /// Whether the installed build has to be replaced and can be.
+  ///
+  /// A minimum set above the store's latest build is a mistake on the backend:
+  /// stopping somebody who already runs that latest build would leave them with
+  /// nothing to update to. An unknown latest build proves nothing, so the
+  /// minimum decides.
+  bool get mustUpdate {
+    final int? latest = latestBuild;
+
+    return isBelowMinimum && (latest == null || installedBuild < latest);
+  }
+
   /// The version this platform's [build] shipped as, or `null` when no release
   /// in the feed names it.
   String? versionOf(int build) {
@@ -73,12 +85,16 @@ abstract final class StoreReleaseCheck {
   /// The least time between two reads.
   static const Duration interval = Duration(minutes: 15);
 
+  /// The least time between a read that failed and the next one.
+  static const Duration retryInterval = Duration(minutes: 1);
+
   /// The last successful read of the session, `null` before it.
   static final ValueNotifier<StoreReleaseReading?> reading =
       ValueNotifier<StoreReleaseReading?>(null);
 
-  /// Runs for [interval] after a read starts. A timer rather than a clock
-  /// reading, so it follows the same time source as every other timer.
+  /// Runs for [interval] after a read starts, or [retryInterval] after one
+  /// failed. A timer rather than a clock reading, so it follows the same time
+  /// source as every other timer.
   static Timer? _cooldown;
 
   static bool _notFromStore = false;
@@ -94,12 +110,12 @@ abstract final class StoreReleaseCheck {
   }
 
   /// Reads the feed, unless one was read (or is being read) in the last
-  /// [interval]. Never throws.
+  /// [interval], or failed in the last [retryInterval]. Never throws.
   static Future<void> runIfDue() async {
     if (!isSupported || _notFromStore) return;
     if (_cooldown?.isActive ?? false) return;
 
-    _cooldown = Timer(interval, () {});
+    final Timer cooldown = _cooldown = Timer(interval, () {});
 
     // 1. Only a store install can be replaced by the store's build.
     final PackageInfo? info = await MagicStarterAppBuild.info();
@@ -114,7 +130,14 @@ abstract final class StoreReleaseCheck {
 
     final MagicStarterReleaseFeed? feed =
         await MagicStarterReleasesController.readFeed();
-    if (feed == null) return;
+    if (feed == null) {
+      // Unless a reset has replaced or cancelled this read's cooldown.
+      if (identical(_cooldown, cooldown)) {
+        cooldown.cancel();
+        _cooldown = Timer(retryInterval, () {});
+      }
+      return;
+    }
 
     reading.value = StoreReleaseReading(
       info: info,

@@ -669,6 +669,14 @@ class MagicStarterConfig {
         _defaultRequiredUpdateRoute;
   }
 
+  /// Returns whether [location] is the page an unsupported build is stopped at,
+  /// `false` for every location while the feature is off.
+  ///
+  /// A global middleware that redirects lets this location through, or it and
+  /// the gate send the app to each other for good.
+  static bool isRequiredUpdateRoute(String location) =>
+      hasRequiredUpdateFeatures() && location == requiredUpdateRoute();
+
   // -- HTTP Configuration --
 
   /// Returns the configured request timeout in seconds.

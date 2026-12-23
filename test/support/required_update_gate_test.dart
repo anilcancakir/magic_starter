@@ -78,7 +78,7 @@ void main() {
   void feed({
     Object? ios,
     Object? android,
-    int latest = 15,
+    int? latest = 15,
     List<Map<String, dynamic>> releases = const <Map<String, dynamic>>[],
   }) {
     Http.fake((request) {
@@ -488,7 +488,131 @@ void main() {
     });
   });
 
+  group('for a signed-out person behind a global auth guard', () {
+    // A host's kernel may register before or after the starter's provider, and
+    // global middleware runs in that order.
+    for (final bool hostFirst in <bool>[true, false]) {
+      final String order = hostFirst ? 'first' : 'last';
+
+      Future<void> bootGuarded() async {
+        if (hostFirst) Kernel.addGlobal(EnsureAuthenticated.new);
+        await boot();
+        if (!hostFirst) Kernel.addGlobal(EnsureAuthenticated.new);
+        MagicRoute.page(
+          MagicStarterConfig.loginRoute(),
+          () => const Text('login'),
+        );
+      }
+
+      testWidgets('an answer before the first frame gates, guard $order', (
+        tester,
+      ) async {
+        onIos();
+        feed(ios: 15);
+        await bootGuarded();
+        MagicRouter.instance.setInitialLocation('/inbox');
+        await mount(tester);
+        expect(tester.takeException(), isNull);
+        expectOnlyTheGate();
+
+        feed();
+        await resumeLater(tester);
+        expect(find.text('login'), findsOneWidget);
+        expect(MagicRouter.instance.pullIntendedUrl(), '/inbox');
+        await finish(tester);
+      });
+
+      testWidgets('an answer on a resume gates, guard $order', (tester) async {
+        onIos();
+        feed();
+        await bootGuarded();
+        await mount(tester);
+        expect(find.text('login'), findsOneWidget);
+
+        feed(ios: 15);
+        await resumeLater(tester);
+        expect(tester.takeException(), isNull);
+        expectOnlyTheGate();
+        expect(find.text('login'), findsNothing);
+
+        feed();
+        await resumeLater(tester);
+        expect(find.text('login'), findsOneWidget);
+        await finish(tester);
+      });
+    }
+  });
+
+  group('when the store has nothing newer than the installed build', () {
+    for (final int latest in <int>[14, 13]) {
+      testWidgets('a minimum above it does not gate, latest $latest', (
+        tester,
+      ) async {
+        onIos();
+        feed(ios: 20, latest: latest);
+        await bootAndMount(tester);
+
+        expect(home, findsOneWidget);
+        expect(gate, findsNothing);
+        expect(
+          log.entries.where((e) => e.message.contains('minimum build 20')),
+          hasLength(1),
+        );
+        await finish(tester);
+      });
+    }
+
+    testWidgets('an unknown latest build still gates', (tester) async {
+      onIos();
+      feed(ios: 20, latest: null);
+      await bootAndMount(tester);
+
+      expectOnlyTheGate();
+      await finish(tester);
+    });
+  });
+
+  testWidgets('a page that stayed open leaves no held url behind', (
+    tester,
+  ) async {
+    onIos();
+    feed();
+    await bootAndMount(tester);
+    MagicRoute.to('/edit');
+    await tester.pumpAndSettle();
+    canLeaveSheet = false;
+    feed(ios: 15);
+    await resumeLater(tester);
+    expect(find.text('edit'), findsOneWidget);
+    expect(MagicRouter.instance.hasIntendedUrl, isTrue);
+
+    feed();
+    await resumeLater(tester);
+
+    expect(find.text('edit'), findsOneWidget);
+    expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+    await finish(tester);
+  });
+
   group('checks again', () {
+    testWidgets('one minute after a failed read', (tester) async {
+      onIos();
+      failingFeed();
+      await bootAndMount(tester);
+      expect(feedReads(), 1);
+      feed(ios: 15);
+
+      await tester.pump(const Duration(seconds: 59));
+      await resume(tester);
+      expect(feedReads(), 1);
+
+      await tester.pump(const Duration(seconds: 1));
+      await resume(tester);
+      expect(feedReads(), 2);
+      expectOnlyTheGate();
+      await finish(tester);
+    });
+
     testWidgets('on a resume, at most once per cooldown', (tester) async {
       onIos();
       feed();

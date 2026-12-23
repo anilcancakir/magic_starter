@@ -372,8 +372,7 @@ class _MagicStarterAppUpdateBannerState
     await StoreReleaseCheck.runIfDue();
     final StoreReleaseReading? reading = StoreReleaseCheck.reading.value;
     if (reading == null) return;
-    if (MagicStarterConfig.hasRequiredUpdateFeatures() &&
-        reading.isBelowMinimum) {
+    if (MagicStarterConfig.hasRequiredUpdateFeatures() && reading.mustUpdate) {
       MagicStarterAppUpdateBanner._visible.value = null;
       return;
     }

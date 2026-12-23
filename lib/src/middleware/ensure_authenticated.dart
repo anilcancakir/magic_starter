@@ -27,6 +27,9 @@ import '../facades/magic_starter.dart';
 /// the server refuses it: there it is bounced to login like a visitor, and
 /// comes back to the approval once it has a real account.
 ///
+/// The required-update page is open to everybody while its feature is on, so
+/// the guard can be registered globally beside that gate.
+///
 /// ```dart
 /// MagicRoute.group(
 ///   middleware: ['auth'],
@@ -47,6 +50,7 @@ class EnsureAuthenticated extends MagicMiddleware {
 
   @override
   String? redirectTargetFor(Uri uri, String location) {
+    if (MagicStarterConfig.isRequiredUpdateRoute(location)) return null;
     if (Auth.check() && !_isGuestAtApproval(location)) return null;
 
     // Guard the login route itself so the redirect can never loop: go_router

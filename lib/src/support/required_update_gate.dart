@@ -44,8 +44,11 @@ abstract final class RequiredUpdateGate {
 
   /// Registers the gate's route and the guard in front of every other one.
   ///
-  /// Called while providers register, so the route precedes a catch-all of the
-  /// host's and the guard precedes the host's own middleware.
+  /// Called while providers register, so the route precedes one a provider
+  /// adds while booting. The guard has no such place: global middleware runs in
+  /// the order it was added, and a host may have filled its kernel before this.
+  /// A host guard that redirects therefore lets this route through, as
+  /// [MagicStarterConfig.isRequiredUpdateRoute] tells it.
   static void install() {
     MagicRoute.page(
           MagicStarterConfig.requiredUpdateRoute(),
@@ -83,19 +86,36 @@ abstract final class RequiredUpdateGate {
   }
 
   /// Remembers [uri] as where the app continues once the gate opens.
+  ///
+  /// The sign-in page never replaces a url already held: an auth guard that ran
+  /// first held the link it bounced and sent the visitor there.
   static void hold(Uri uri) {
-    MagicRouter.instance.setIntendedUrl(
-      Uri(path: uri.path, query: uri.hasQuery ? uri.query : null).toString(),
-    );
+    final MagicRouter router = MagicRouter.instance;
+    final bool bounced =
+        uri.path == MagicStarterConfig.loginRoute() && router.hasIntendedUrl;
+    if (!bounced) {
+      router.setIntendedUrl(
+        Uri(path: uri.path, query: uri.hasQuery ? uri.query : null).toString(),
+      );
+    }
     _watchStack();
   }
 
   static void _apply() {
     final StoreReleaseReading? reading = StoreReleaseCheck.reading.value;
     final bool wasClosed = isClosed;
-    _required.value = reading != null && reading.isBelowMinimum
+    _required.value = reading != null && reading.mustUpdate
         ? _describe(reading)
         : null;
+
+    if (reading != null && reading.isBelowMinimum && !reading.mustUpdate) {
+      Log.warning(
+        '[RequiredUpdateGate] The minimum build ${reading.minimumBuild} is '
+        'above the latest build ${reading.latestBuild}; the installed build '
+        '${reading.installedBuild} is not stopped, since the store has '
+        'nothing newer.',
+      );
+    }
 
     if (isClosed && !wasClosed) _close();
     if (!isClosed && wasClosed) _open();
@@ -129,7 +149,7 @@ abstract final class RequiredUpdateGate {
 
     // A visitor waiting at the sign-in page is on the way to the url that is
     // already held.
-    if (Auth.check() || !router.hasIntendedUrl) {
+    if (_hasPage && (Auth.check() || !router.hasIntendedUrl)) {
       hold(router.routerConfig.state.uri);
     }
     _watchStack();
@@ -140,21 +160,33 @@ abstract final class RequiredUpdateGate {
     _stack?.removeListener(_holdStack);
     _stack = null;
 
+    // Taken before anything returns: a url left behind would send a later
+    // sign-in to a page nobody asked for.
     final MagicRouter router = MagicRouter.instance;
+    final String? held = router.pullIntendedUrl();
     if (router.navigatorKey.currentContext == null) return;
     if (!_isAtGate()) return;
 
     // `backTo` replaces the stack without recording the gate in the history,
     // so a later `back()` cannot return to it.
     MagicRoute.backTo(
-      MagicStarterNextPath.parse(router.pullIntendedUrl()) ??
-          MagicStarterConfig.homeRoute(),
+      MagicStarterNextPath.parse(held) ?? MagicStarterConfig.homeRoute(),
     );
   }
 
+  /// Whether the router shows a page. It has none before its first location is
+  /// resolved and after a redirect error, where reading its state throws.
+  static bool get _hasPage => MagicRouter
+      .instance
+      .routerConfig
+      .routerDelegate
+      .currentConfiguration
+      .isNotEmpty;
+
   static bool _isAtGate() =>
+      _hasPage &&
       MagicRouter.instance.routerConfig.state.matchedLocation ==
-      MagicStarterConfig.requiredUpdateRoute();
+          MagicStarterConfig.requiredUpdateRoute();
 
   /// Through go_router itself: `MagicRoute.to` would record the page being
   /// left in the history and could push instead of replacing.
