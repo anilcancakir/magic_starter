@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - **The toast after a web checkout names the cycle that was bought.** It read the toggle once the request had answered, so a press in between changed the word. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
+- **On the web, the card of a plan held on a product that is no longer sold shows the price the customer pays.** It showed the price on sale today, which contradicted the renewal line above it. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
 
 ## [1.15.0] - 2026-12-23
 

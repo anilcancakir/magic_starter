@@ -2897,7 +2897,8 @@ class _MagicStarterBillingViewState
     }
 
     // 2. Sold, but not on the web.
-    final MagicStarterProduct? product = plan.webProductFor(_cycle);
+    final MagicStarterProduct? product =
+        _heldRetiredProduct(plan) ?? plan.webProductFor(_cycle);
     if (product == null) {
       return (
         text: trans('magic_starter.billing.plan_price_app'),
@@ -2914,6 +2915,34 @@ class _MagicStarterBillingViewState
             sentence: true,
           )
         : (text: controller.priceText(price), sentence: false);
+  }
+
+  /// The product the customer holds [plan] on when the web no longer sells it,
+  /// or `null` when their card shows what is on sale like every other card.
+  ///
+  /// The held plan's card offers nothing to buy, so its price is read as what
+  /// the customer pays: the current offer there contradicts the renewal line.
+  /// It gives way to the toggle only where the toggle offers the held cycle,
+  /// because on any other catalogue no press could bring the held price back.
+  /// Off the web rail the store prices a card, and it is asked only about
+  /// products on sale.
+  MagicStarterProduct? _heldRetiredProduct(MagicStarterPlan plan) {
+    if (controller.storeRail != null || plan.id != controller.currentPlanId) {
+      return null;
+    }
+
+    final String? heldKey = controller.entitlementSnapshot.product;
+    final MagicStarterProduct? held = plan.products
+        .where(
+          (MagicStarterProduct product) =>
+              product.key == heldKey && !product.sellable,
+        )
+        .firstOrNull;
+    if (_firstWebPrice(held) == null) return null;
+
+    return held?.cycle == _cycle || !_offeredCycles.contains(held?.cycle)
+        ? held
+        : null;
   }
 
   /// The web price of the product [current] is billed as on [cycle], or `null`
@@ -2953,7 +2982,7 @@ class _MagicStarterBillingViewState
     // cycle, so the note follows it. It used to be gated on the store rail
     // because the store catalogue was thought to carry monthly SKUs only, which
     // printed "billed monthly" under an annual price.
-    return switch (_cycleFor(plan)) {
+    return switch (_heldRetiredProduct(plan)?.cycle ?? _cycleFor(plan)) {
       BillingCycle.monthly => trans(
         'magic_starter.billing.plan_billing_monthly',
       ),

@@ -785,6 +785,57 @@ class _CyclesWebBillingService extends _RailBillingService {
   }
 }
 
+/// A web customer on a quarterly Pro price that is no longer sold, over a
+/// catalogue sold monthly and annually.
+class _RetiredQuarterlyBillingService extends _CyclesWebBillingService {
+  _RetiredQuarterlyBillingService()
+    : super(const <String>['monthly', 'annual'], heldCycle: 'quarterly');
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlans() async {
+    return (await super.getPlans()).map((Map<String, dynamic> row) {
+      if (row['id'] != 'pro') return row;
+
+      return <String, dynamic>{
+        ...row,
+        'products': <Map<String, dynamic>>[
+          ...row['products'] as List<Map<String, dynamic>>,
+          <String, dynamic>{
+            'key': 'pro_quarterly_2025',
+            'type': 'subscription',
+            'tier': 'pro',
+            'cycle': 'quarterly',
+            'sellable': false,
+            'prices': <String, dynamic>{
+              'web': <String, dynamic>{
+                'USD': <String, dynamic>{
+                  'amount_minor': 1000,
+                  'display': 'pro old quarterly USD',
+                },
+              },
+            },
+          },
+        ],
+      };
+    }).toList();
+  }
+
+  @override
+  Future<BillingEntitlement> currentEntitlement() async {
+    return BillingEntitlement.fromMap(<String, dynamic>{
+      'plan': 'pro',
+      'plan_status': 'active',
+      'subscribed': true,
+      'renews': true,
+      'cycle': 'quarterly',
+      'product': 'pro_quarterly_2025',
+      'provider': 'stripe',
+      'manage_via': 'none',
+      'manage_url': null,
+    });
+  }
+}
+
 /// A store build over [_rowsSoldOn].
 class _CyclesStoreBillingService extends _StoreRailBillingService {
   _CyclesStoreBillingService(this.cycles, {super.offers})
@@ -4937,6 +4988,20 @@ void main() {
               .selectedIndex,
           0,
         );
+      },
+    );
+
+    testWidgets(
+      'the card of a plan held on a product no longer sold shows what '
+      'the customer pays, not what is on sale',
+      (tester) async {
+        await mount(tester, _RetiredQuarterlyBillingService(), isOwner: true);
+
+        expect(find.text('pro old quarterly USD'), findsOneWidget);
+        expect(find.text('billed quarterly'), findsOneWidget);
+        expect(find.text('pro monthly USD'), findsNothing);
+        // Another tier's card still shows what a tap would buy.
+        expect(find.text('business monthly USD'), findsOneWidget);
       },
     );
 
