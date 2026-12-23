@@ -311,9 +311,8 @@ void main() {
       expect(MagicRouter.instance.currentPath, '/monitors');
     });
 
-    testWidgets('a withdrawn sign-in stays put and keeps the toast', (
-      tester,
-    ) async {
+    testWidgets('a sign-in left before the session opens stays put and keeps '
+        'the toast', (tester) async {
       await pumpApp(tester);
 
       await _TestHost().completeSignIn(
@@ -407,8 +406,8 @@ void main() {
         controller.dispose();
       });
 
-      testWidgets('a one-time code screen the redirect closed mid-login keeps '
-          'the toast, as a withdrawn sign-in does', (tester) async {
+      testWidgets('the one-time code sign-in ends on the page after the guest '
+          'redirect closed its screen mid-login', (tester) async {
         Config.set('magic_starter.features.phone_otp', true);
         Http.fake((request) => Http.response(_cancelledDeletionBody(), 200));
         registerMagicStarterAuthRoutes();
@@ -425,13 +424,10 @@ void main() {
 
         gate.complete();
         await signIn;
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(Auth.check(), isTrue);
-        expect(find.text(toast), findsOneWidget);
-        await tester.pump(const Duration(seconds: 3));
-        await tester.pumpAndSettle();
-        expect(MagicRouter.instance.currentPath, '/');
+        expectOnlyThePage(tester);
       });
 
       testWidgets('the one-time code sign-in ends on the page when its screen '

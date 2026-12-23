@@ -132,7 +132,7 @@ A sign-in during the grace period of a scheduled account deletion cancels it, an
 
 Such a sign-in (password, one-time code, social and every other one that goes through `completeSignIn`) then opens that page with no toast. The intended URL is neither read nor cleared, so it waits for the next navigation that uses it. The starter registers no route and no view for the page: register it yourself, not behind the `guest` middleware, which would send the signed-in viewer home.
 
-Two cases keep the toast and open nothing: a sign-in that does not navigate (`completeSignIn(navigate: false)`), and one whose screen closed before the login finished (`stillWanted` answers `false`). The second applies to the one-time code and device-code screens: the `guest` redirect can close them as soon as the session exists, while the login is still storing it, and the viewer then lands on home with the toast.
+Two cases keep the toast and open nothing: a sign-in that does not navigate (`completeSignIn(navigate: false)`), and one the viewer left before the session was opened (`stillWanted` answers `false` then). Leaving while the session is being stored still opens the page, so the `guest` redirect closing a sign-in screen at that moment does not lose it.
 
 <a name="registration"></a>
 ## Registration

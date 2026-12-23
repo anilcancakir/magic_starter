@@ -45,6 +45,12 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// because whatever closed the screen has already moved the viewer; an
   /// intended url stays for the next sign-in that navigates.
   ///
+  /// The deletion cancelled page is decided by asking [stillWanted] right
+  /// before the login instead, so the redirect the login itself causes cannot
+  /// cost the viewer that page. Somebody who left before then gets the toast
+  /// and no navigation; somebody who leaves while the login runs is still
+  /// taken to the page.
+  ///
   /// Returns `false` when [body] is neither, including a body whose fields
   /// have the wrong type (a list, a numeric token), leaving the caller to
   /// report it as a server answer it cannot use; the caller also owns its
@@ -82,18 +88,25 @@ mixin CompletesSignIn on NavigatesRoutes {
         if (navigate && saveCredentials) {
           TextInput.finishAutofillContext(shouldSave: true);
         }
+        // Asked before the login, unlike the destination below: the guest
+        // redirect that the login causes closes the sign-in screen, and the
+        // app's page has to be reached all the same.
+        final String? cancelledPage =
+            navigate &&
+                data['deletion_cancelled'] == true &&
+                (stillWanted == null || stillWanted())
+            ? MagicStarterConfig.deletionCancelledRoute()
+            : null;
         await Auth.login({'token': token}, MagicStarter.createUser(user));
-        final bool wanted = stillWanted == null || stillWanted();
-        if (data['deletion_cancelled'] == true) {
-          final String? page = MagicStarterConfig.deletionCancelledRoute();
-          if (page != null && navigate && wanted) {
-            navigateTo(page);
+        if (cancelledPage != null) {
+          navigateTo(cancelledPage);
 
-            return true;
-          }
+          return true;
+        }
+        if (data['deletion_cancelled'] == true) {
           Magic.toast(trans('social.deletion_cancelled'));
         }
-        if (!wanted) return true;
+        if (stillWanted != null && !stillWanted()) return true;
     }
 
     // 3. Home, or wherever the user was headed before login.
