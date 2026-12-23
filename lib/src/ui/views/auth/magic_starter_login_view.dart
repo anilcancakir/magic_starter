@@ -180,7 +180,9 @@ class _MagicStarterLoginViewState
                     ),
                   ),
                   WAnchor(
-                    onTap: () => MagicRoute.to('/auth/forgot-password'),
+                    onTap: () => MagicRoute.to(
+                      '${MagicStarterConfig.authPrefix()}/forgot-password',
+                    ),
                     // A WText paints no ring, so the div around it does.
                     child: WDiv(
                       className: 'py-3',
@@ -243,7 +245,9 @@ class _MagicStarterLoginViewState
               if (MagicStarterConfig.hasRegistrationFeatures()) ...[
                 WAnchor(
                   // Sign in and sign up swap places, so Back leaves both.
-                  onTap: () => MagicRoute.replace('/auth/register'),
+                  onTap: () => MagicRoute.replace(
+                    '${MagicStarterConfig.authPrefix()}/register',
+                  ),
                   // The gap above is part of the link, for a thumb.
                   child: WDiv(
                     className: 'flex flex-row justify-center pt-6',

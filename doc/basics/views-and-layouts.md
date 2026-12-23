@@ -657,7 +657,7 @@ WDiv(
     _buildPasswordField(),
     if (MagicStarterConfig.hasRegistrationFeatures())
       WAnchor(
-        onTap: () => MagicRoute.to('${MagicStarterConfig.authPrefix()}/register'),
+        onTap: () => MagicRoute.replace('${MagicStarterConfig.authPrefix()}/register'),
         child: WText(trans('auth.register_link'), className: 'text-sm text-primary'),
       ),
     if (MagicStarterConfig.hasSocialLoginFeatures() &&

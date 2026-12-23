@@ -274,7 +274,8 @@ class _MagicStarterRegisterViewState
               // Login link
               WAnchor(
                 // Sign in and sign up swap places, so Back leaves both.
-                onTap: () => MagicRoute.replace('/auth/login'),
+                onTap: () =>
+                    MagicRoute.replace(MagicStarterConfig.loginRoute()),
                 // The gap above is part of the link, for a thumb.
                 child: WDiv(
                   className: 'pt-6',

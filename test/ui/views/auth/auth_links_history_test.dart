@@ -68,6 +68,13 @@ void main() {
 
   String location() => MagicRouter.instance.currentPath ?? '';
 
+  /// Opens [path] over the page on screen, as a link would.
+  Future<void> open(WidgetTester tester, String path) async {
+    MagicRoute.to(path);
+    await tester.pumpAndSettle();
+    expect(location(), Uri.parse(path).path);
+  }
+
   /// Mounts the app on `/from` and opens the sign-in from it, as a tap would.
   Future<void> openSignIn(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
@@ -91,9 +98,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    MagicRoute.to('/auth/login');
-    await tester.pumpAndSettle();
-    expect(location(), '/auth/login');
+    await open(tester, '/auth/login');
   }
 
   Future<void> follow(WidgetTester tester, String words, String to) async {
@@ -150,6 +155,92 @@ void main() {
       await follow(tester, 'auth.forgot_password', '/auth/forgot-password');
       await follow(tester, 'auth.back_to_login', '/auth/login');
     }
+
+    await back(tester);
+
+    expect(location(), '/from');
+  });
+
+  testWidgets('the sent page\'s button to the sign-in adds no step', (
+    tester,
+  ) async {
+    Http.fake((_) => Http.response({'data': null, 'message': 'Sent.'}));
+    await openSignIn(tester);
+    await follow(tester, 'auth.forgot_password', '/auth/forgot-password');
+    await tester.enterText(find.byType(EditableText), 'alice@example.com');
+    await tester.tap(find.text(trans('auth.send_reset_link')));
+    await tester.pumpAndSettle();
+    expect(find.text(trans('auth.reset_link_sent_title')), findsOneWidget);
+    await follow(tester, 'auth.back_to_login', '/auth/login');
+
+    await back(tester);
+
+    expect(location(), '/from');
+  });
+
+  testWidgets('a used reset link is not behind the sign-in', (tester) async {
+    Http.fake((_) => Http.response({'data': null, 'message': 'Reset.'}));
+    await openSignIn(tester);
+    await open(
+      tester,
+      '/auth/reset-password?token=t&email=alice%40example.com',
+    );
+    final Finder fields = find.byType(EditableText);
+    await tester.enterText(fields.at(1), 'correct horse 42');
+    await tester.enterText(fields.at(2), 'correct horse 42');
+    await tester.tap(find.text(trans('auth.reset_password_button')).last);
+    await tester.pumpAndSettle();
+    await follow(tester, 'auth.back_to_login', '/auth/login');
+
+    await back(tester);
+
+    expect(location(), '/from');
+  });
+
+  testWidgets('a used verification link is not behind the sign-in', (
+    tester,
+  ) async {
+    Config.set('magic_starter.features.email_verification', true);
+    addTearDown(
+      () => Config.set('magic_starter.features.email_verification', false),
+    );
+    Http.fake((_) => Http.response({'message': 'Expired.'}, 403));
+    await openSignIn(tester);
+    await open(tester, '/auth/verify-email?id=1&hash=h&expires=1&signature=s');
+    await follow(tester, 'auth.back_to_login', '/auth/login');
+
+    await back(tester);
+
+    expect(location(), '/from');
+  });
+
+  testWidgets('the code page\'s link to the sign-in adds no step', (
+    tester,
+  ) async {
+    Config.set('magic_starter.features.phone_otp', true);
+    addTearDown(() => Config.set('magic_starter.features.phone_otp', false));
+    await openSignIn(tester);
+    await open(tester, '/auth/otp');
+    await follow(tester, 'auth.back_to_login', '/auth/login');
+
+    await back(tester);
+
+    expect(location(), '/from');
+  });
+
+  testWidgets('a sign-up answered without a session is not behind the '
+      'sign-in', (tester) async {
+    Http.fake((_) => Http.response({'data': null, 'message': 'Verify.'}));
+    await openSignIn(tester);
+    await follow(tester, 'auth.sign_up', '/auth/register');
+    await MagicStarterAuthController.instance.doRegister(
+      name: 'Alice',
+      email: 'alice@example.com',
+      password: 'correct horse 42',
+      passwordConfirmation: 'correct horse 42',
+    );
+    await tester.pumpAndSettle();
+    expect(location(), '/auth/login');
 
     await back(tester);
 

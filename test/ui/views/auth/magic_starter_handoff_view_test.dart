@@ -310,6 +310,7 @@ void main() {
       expect(MagicRouter.instance.currentLocation, '/auth/login');
       expect(find.text(trans('magic_starter.handoff.expired')), findsOneWidget);
       expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+      expect(MagicRouter.instance.historyDepth, 0, reason: 'the link is spent');
       expectNeverEchoed();
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
