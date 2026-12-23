@@ -53,6 +53,9 @@ Map<String, dynamic> get magicStarterConfig => {
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
       'required_update': '/required-update',
+      // Your own page for asking for an account deletion, opened signed in
+      // instead of the dialogs; null keeps them.
+      'account_deletion': null,
       // Your own pages; null keeps the toast. account_deleted is opened signed
       // out (never behind `auth`) after an account deletion was accepted,
       // deletion_cancelled signed in (never behind `guest`) after a sign-in
@@ -81,6 +84,9 @@ Map<String, dynamic> get magicStarterConfig => {
     'password_reset': {'link_expires_minutes': 60, 'resend_seconds': 60},
     // Where a card-billed subscription is cancelled and the account deleted.
     // A refused account deletion offers it as its one action; null offers none.
-    'account': {'deletion_url': null},
+    // allow_immediate_deletion: false offers no "delete now", so a deletion
+    // always waits out the grace period. It is about the screens only: the
+    // server still accepts an immediate deletion.
+    'account': {'deletion_url': null, 'allow_immediate_deletion': true},
   },
 };

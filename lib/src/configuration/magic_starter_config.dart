@@ -58,6 +58,7 @@ class MagicStarterConfig {
   static const String _defaultLocale = 'en';
   static const String _defaultTimezone = 'UTC';
   static const bool _defaultApplyUserLocale = true;
+  static const bool _defaultAllowImmediateDeletion = true;
 
   /// What a push external id is prefixed with before the user's own id.
   ///
@@ -623,6 +624,15 @@ class MagicStarterConfig {
         _defaultLoginRoute;
   }
 
+  /// Returns the app's own page for asking for an account deletion
+  /// (`magic_starter.routes.account_deletion`), or `null` when it is unset or
+  /// blank, which keeps the shipped dialogs.
+  ///
+  /// The starter registers no route for it. It is a plain path with no query
+  /// of its own, opened signed in, so it belongs behind the `auth` middleware.
+  static String? accountDeletionRoute() =>
+      _filledUrl('magic_starter.routes.account_deletion');
+
   /// Returns the app's own page for an account whose deletion was accepted
   /// (`magic_starter.routes.account_deleted`), or `null` when it is unset or
   /// blank, which keeps the toast and the login route.
@@ -769,6 +779,20 @@ class MagicStarterConfig {
     if (url == null || url.isEmpty) return null;
 
     return url;
+  }
+
+  /// Returns whether the shipped deletion flow offers to delete the account at
+  /// once beside the grace period
+  /// (`magic_starter.account.allow_immediate_deletion`, `true` by default).
+  ///
+  /// It decides what the screens offer and protects nothing: the server still
+  /// accepts `immediately` on `DELETE /user`.
+  static bool allowsImmediateDeletion() {
+    return Config.get<bool>(
+          'magic_starter.account.allow_immediate_deletion',
+          _defaultAllowImmediateDeletion,
+        ) ??
+        _defaultAllowImmediateDeletion;
   }
 
   // -- Computed route paths --

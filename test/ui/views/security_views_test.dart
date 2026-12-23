@@ -259,6 +259,8 @@ void main() {
   tearDown(() {
     Auth.manager.forgetGuards();
     Gate.flush();
+    Config.set('magic_starter.routes.account_deletion', null);
+    Config.set('magic_starter.account.allow_immediate_deletion', null);
   });
 
   // -------------------------------------------------------------------------
@@ -840,6 +842,91 @@ void main() {
         }),
       );
       expect(Auth.check(), isTrue);
+    });
+
+    testWidgets('with routes.account_deletion set the delete row opens that '
+        'page with no dialog, and Back returns', (WidgetTester tester) async {
+      Config.set('magic_starter.routes.account_deletion', '/account/delete');
+
+      MagicRouter.reset();
+      addTearDown(MagicRouter.reset);
+      MagicRoute.page('/', () => const MagicStarterSessionsView());
+      MagicRoute.page('/account/delete', () => const Text('own deletion page'));
+      MagicRouter.instance.setInitialLocation('/');
+
+      await tester.pumpWidget(
+        WindTheme(
+          data: WindThemeData(),
+          child: MaterialApp.router(
+            routerConfig: MagicRouter.instance.routerConfig,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final deleteRow = find.text(
+        trans('magic_starter.profile.delete_account.button'),
+      );
+      await tester.ensureVisible(deleteRow);
+      await tester.tap(deleteRow);
+      await tester.pumpAndSettle();
+
+      expect(find.text('own deletion page'), findsOneWidget);
+      expect(find.byType(MSDialog), findsNothing);
+
+      MagicRoute.back();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MagicStarterSessionsView), findsOneWidget);
+      expect(find.text('own deletion page'), findsNothing);
+    });
+
+    testWidgets('with routes.account_deletion set a refusing gate still hides '
+        'the delete row', (WidgetTester tester) async {
+      Config.set('magic_starter.routes.account_deletion', '/account/delete');
+      Gate.define('starter.delete-account', (user, [_]) => false);
+
+      await tester.pumpWidget(wrap(const MagicStarterSessionsView()));
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.text(trans('magic_starter.profile.delete_account.button')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('with account.allow_immediate_deletion off the delete row '
+        'names the grace period and asks for the proof at once', (
+      WidgetTester tester,
+    ) async {
+      Config.set('magic_starter.account.allow_immediate_deletion', false);
+
+      await tester.pumpWidget(wrap(const MagicStarterSessionsView()));
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.text('magic_starter.profile.delete_account.scheduled_description'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('magic_starter.profile.delete_account.description'),
+        findsNothing,
+      );
+
+      final deleteRow = find.text(
+        trans('magic_starter.profile.delete_account.button'),
+      );
+      await tester.ensureVisible(deleteRow);
+      await tester.tap(deleteRow);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('magic_starter.profile.delete_account.option_scheduled'),
+        findsNothing,
+      );
+      expect(find.byType(MagicStarterPasswordConfirmDialog), findsOneWidget);
     });
   });
 }

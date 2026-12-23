@@ -68,7 +68,7 @@ export 'src/ui/views/profile/magic_starter_profile_settings_view.dart';
 /// The account-deletion flow is shared by the sessions and profile screens and
 /// lives beside the first; a published profile view reaches it through here.
 export 'src/ui/views/settings/security/magic_starter_sessions_view.dart'
-    show confirmAndDeleteAccount;
+    show confirmAndDeleteAccount, openAccountDeletion;
 export 'src/ui/views/support/chat/magic_starter_support_chat_launcher.dart';
 export 'src/ui/views/support/chat/magic_starter_support_chat_panel.dart';
 export 'src/ui/views/support/magic_starter_feedback_view.dart';

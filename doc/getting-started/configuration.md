@@ -87,6 +87,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
       'required_update': '/required-update',
+      'account_deletion': null,
       'account_deleted': null,
       'deletion_cancelled': null,
     },
@@ -107,6 +108,7 @@ Map<String, dynamic> get magicStarterConfig => {
     },
     'account': {
       'deletion_url': null,
+      'allow_immediate_deletion': true,
     },
   },
 };
@@ -193,6 +195,7 @@ The `routes` block controls the URL paths the starter registers:
   'notifications_prefix': '/notifications',
   'billing': '/teams/billing',
   'required_update': '/required-update',
+  'account_deletion': null,
   'account_deleted': null,
   'deletion_cancelled': null,
 },
@@ -208,10 +211,11 @@ The `routes` block controls the URL paths the starter registers:
 | `notifications_prefix` | `'/notifications'` | The notifications list page. |
 | `billing` | `'/teams/billing'` | The billing page, also where the upgrade prompts send the user. |
 | `required_update` | `'/required-update'` | Where a build below the backend's minimum is stopped, with `features.required_update` on. |
+| `account_deletion` | `null` | Your own page for asking for an account deletion, see [Your own deletion page](../basics/profile.md#your-own-deletion-page). Unset or blank: the shipped dialogs. |
 | `account_deleted` | `null` | Your own page after an account deletion was accepted, see [Delete Account](../basics/profile.md#delete-account). Unset or blank: the server's sentence as a toast, then the login route. |
 | `deletion_cancelled` | `null` | Your own page when a sign-in cancelled a scheduled deletion, see [Cancelled deletion](../basics/authentication.md#cancelled-deletion). Unset or blank: a toast, then home. |
 
-The starter registers no route and no view for `account_deleted` and `deletion_cancelled`: register both pages yourself. Both keys take a plain path with no query of its own. `account_deleted` is opened signed out, so it must not sit behind the `auth` middleware. `deletion_cancelled` is opened signed in, so it must not sit behind `guest`.
+The starter registers no route and no view for `account_deletion`, `account_deleted` and `deletion_cancelled`: register these pages yourself. Each key takes a plain path with no query of its own. `account_deletion` is opened signed in, so put it behind the `auth` middleware. `account_deleted` is opened signed out, so it must not sit behind `auth`. `deletion_cancelled` is opened signed in, so it must not sit behind `guest`.
 
 `MagicStarterConfig` also builds the paths that depend on a prefix:
 
@@ -349,15 +353,16 @@ The `legal` block carries optional links shown on the registration screen and th
 
 Both default to `null`, and a blank string reads as unset. `MagicStarterConfig.hasLegalLinks()` says whether at least one is set.
 
-The `account` block names where a card-billed subscription is cancelled and the account deleted:
+The `account` block names where a card-billed subscription is cancelled and the account deleted, and whether the deletion flow offers to delete at once:
 
 ```dart
 'account': {
   'deletion_url': 'https://app.example.com/account',
+  'allow_immediate_deletion': true,
 },
 ```
 
-A refused account deletion offers that page as its one action; with `null` (the default), or a blank string, it offers none.
+A refused account deletion offers the `deletion_url` page as its one action; with `null` (the default), or a blank string, it offers none. With `allow_immediate_deletion` at `false` (default `true`) the flow shows no choice and the deletion always waits out the grace period. That is about the interface and protects nothing: the server still accepts an immediate deletion. See [Without an immediate deletion](../basics/profile.md#without-an-immediate-deletion).
 
 The `password_reset` block feeds the forgot-password sent page (see [Authentication](../basics/authentication.md#forgot-password)):
 
