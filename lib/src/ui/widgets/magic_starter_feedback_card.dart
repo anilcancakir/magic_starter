@@ -224,7 +224,11 @@ class _MagicStarterFeedbackCardState extends State<MagicStarterFeedbackCard> {
             error:
                 _controller.getError('score') ??
                 _controller.getError('comment') ??
-                _controller.writeError,
+                _controller.writeError ??
+                // An error on a field the card does not have.
+                (_controller.hasErrors
+                    ? trans('magic_starter.support.feedback_error')
+                    : null),
             child: MSTextarea(
               key: const ValueKey<String>('feedback-comment'),
               controller: _comment,

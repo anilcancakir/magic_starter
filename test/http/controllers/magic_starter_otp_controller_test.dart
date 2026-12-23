@@ -674,7 +674,7 @@ void main() {
       (401, 'The code is invalid.'),
       (404, 'No account holds this address.'),
       (409, 'Confirm this address first.'),
-      (429, 'Too many attempts.'),
+      (429, 'Wait 30 seconds.'),
     ]) {
       test('verifyOtp: a $status shows the server message on the code '
           'step', () async {
@@ -687,6 +687,31 @@ void main() {
         expect(controller.rxStatus.message, message);
         expect(controller.step, OtpStep.codeInput);
         expect(mockGuard.check(), isFalse);
+      });
+    }
+
+    for (final (String name, int status, Map<String, dynamic> body, String why)
+        in [
+          (
+            "the framework's 429",
+            429,
+            {'message': 'Too Many Attempts.'},
+            'Too many attempts. Please wait a moment and try again.',
+          ),
+          (
+            'a switched-off feature',
+            503,
+            {'code': 'feature_switched_off', 'message': 'Back at noon.'},
+            'Back at noon.',
+          ),
+        ]) {
+      test('$name shows why on both steps', () async {
+        mockDriver.mockResponse(statusCode: status, data: body);
+        await controller.sendOtp(email: 'ayse@example.com');
+        expect(controller.rxStatus.message, why);
+
+        await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+        expect(controller.rxStatus.message, why);
       });
     }
 

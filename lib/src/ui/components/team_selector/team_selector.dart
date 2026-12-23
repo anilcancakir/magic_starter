@@ -4,9 +4,12 @@ import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
+import '../../../http/controllers/magic_starter_team_controller.dart';
 import '../../../models/magic_starter_team.dart';
 import '../../../magic_starter_manager.dart';
+import '../../../support/announce_refusal.dart';
 import '../../../support/control_name.dart';
+import '../../../support/refusal_message.dart';
 
 /// Team selector widget.
 ///
@@ -102,6 +105,35 @@ class MSTeamSelector extends StatelessWidget {
     );
   }
 
+  /// Switches through the host's `onSwitch` and says why when the starter's
+  /// own switch was refused.
+  ///
+  /// `onSwitch` is typed `Future<void>`, but one that returns
+  /// `MagicStarter.switchTeam` completes with its answer. Any other value
+  /// means the host switches its own way and reports a failure itself.
+  Future<void> _switchTo(
+    Object? teamId,
+    MagicStarterTeamResolverConfig resolver,
+  ) async {
+    final controller = MagicStarterTeamController.instance;
+    // Another write holds the controller, so nothing is sent and an error it
+    // carries belongs to something else.
+    final bool busy = controller.isSubmitting;
+    final RxStatus before = controller.rxStatus;
+    final Object? userId = Auth.id();
+
+    final Future<Object?> switching = resolver.onSwitch(teamId);
+    if (await switching != false || busy || !controller.isError) return;
+    // An older error says nothing about a switch the host made its own way.
+    if (identical(controller.rxStatus, before)) return;
+    // The reason belongs to the person who asked, not to the next session.
+    if (Auth.id() != userId) return;
+
+    await announceRefusal(
+      nonBlank(controller.rxStatus.message) ?? trans('teams.switch_failed'),
+    );
+  }
+
   Widget _buildTeamList(
     List<MagicStarterTeam> teams,
     MagicStarterTeam? currentTeam,
@@ -126,7 +158,7 @@ class MSTeamSelector extends StatelessWidget {
           return WAnchor(
             onTap: () {
               close();
-              if (!isActive) resolver.onSwitch(team.id);
+              if (!isActive) _switchTo(team.id, resolver);
             },
             child: WDiv(
               states: {if (isActive) 'active'},

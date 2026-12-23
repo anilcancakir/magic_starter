@@ -5,10 +5,12 @@ import '../../../../configuration/magic_starter_config.dart';
 import '../../../../facades/magic_starter.dart';
 import '../../../../http/controllers/magic_starter_profile_controller.dart';
 import '../../../../support/confirms_identity.dart';
+import '../../../../support/refusal_message.dart';
 import '../../../components/button/index.dart';
 import '../../../components/page_scaffold/page_scaffold.dart';
 import '../../../components/settings_section/settings_section.dart';
 import '../../../widgets/magic_starter_password_toggle.dart';
+import '../../../widgets/magic_starter_refusal_text.dart';
 
 /// Password update settings sub-page.
 ///
@@ -47,6 +49,9 @@ class _MagicStarterPasswordViewState
   bool _obscureNew = true;
   bool _obscureConfirmation = true;
 
+  /// Why the last password change failed, when no field says it.
+  String? _error;
+
   // -- Lifecycle -------------------------------------------------------------
 
   @override
@@ -75,7 +80,11 @@ class _MagicStarterPasswordViewState
   bool get _hasPassword => Auth.user()?.get<bool>('has_password') ?? true;
 
   Future<void> _submitPassword() async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _error = null);
     if (!passwordForm.validate()) return;
+
     final success = await passwordForm.process(
       () => controller.withoutNotifying(
         () => controller.doUpdatePassword(
@@ -85,6 +94,8 @@ class _MagicStarterPasswordViewState
         ),
       ),
     );
+    if (!mounted) return;
+
     _rebuildIfValidationErrors();
     if (success) {
       _clearPasswordFields();
@@ -92,10 +103,24 @@ class _MagicStarterPasswordViewState
 
     // A `password_not_set` refusal restores the user; rebuild so the page
     // shows the set-password form when the account turned out to have none.
-    if (mounted) setState(() {});
+    setState(() {
+      _error = success
+          ? null
+          : undrawnRefusal(
+              controller,
+              controller.rxStatus,
+              drawn: const <String>{
+                'current_password',
+                'password',
+                'password_confirmation',
+              },
+              fallback: trans('profile.password_update_failed'),
+            );
+    });
   }
 
   Future<void> _submitSetPassword() async {
+    setState(() => _error = null);
     if (!passwordForm.validate()) return;
 
     // The form only spins while a request is in flight, not while the
@@ -104,6 +129,7 @@ class _MagicStarterPasswordViewState
       context,
       controller,
       title: trans('profile.set_password'),
+      drawnFields: const <String>{'password', 'password_confirmation'},
       action: (proof) => passwordForm.process(
         () => controller.withoutNotifying(
           () => controller.doSetPassword(
@@ -160,6 +186,9 @@ class _MagicStarterPasswordViewState
                     children: [
                       if (hasPassword)
                         WFormInput(
+                          // Keyed, so the fields below keep their own state
+                          // when the page moves on to the set form.
+                          key: const ValueKey<String>('current-password'),
                           controller: passwordForm['current_password'],
                           label: trans('attributes.current_password'),
                           type: _obscureCurrent
@@ -215,6 +244,8 @@ class _MagicStarterPasswordViewState
                   ),
                 ],
               ),
+              if (_error != null)
+                MagicStarterRefusalText(_error!, className: 'text-sm px-1'),
               // Save action sits BELOW the card (outside the grouped section).
               WDiv(
                 className: 'flex justify-end',

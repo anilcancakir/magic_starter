@@ -6,6 +6,7 @@ import '../../facades/magic_starter.dart';
 import '../components/button/index.dart';
 import '../components/dialog/dialog.dart';
 import '../components/dialog/modal_presenter.dart';
+import 'magic_starter_refusal_text.dart';
 
 /// A multi-step wizard modal widget for Two-Factor Authentication (2FA) setup.
 ///
@@ -20,10 +21,16 @@ class MagicStarterTwoFactorModal extends StatefulWidget {
   /// Must return `true` if the code was valid and setup succeeded, `false` otherwise.
   final Future<bool> Function(String code) onConfirm;
 
+  /// Why the last code was refused, read right after [onConfirm] answered
+  /// `false`. `null`, or no callback, reads as a wrong code
+  /// (`profile.two_factor.invalid_code`).
+  final String? Function()? refusal;
+
   const MagicStarterTwoFactorModal({
     super.key,
     required this.setupData,
     required this.onConfirm,
+    this.refusal,
   });
 
   /// Helper method to display the 2FA setup modal.
@@ -40,6 +47,7 @@ class MagicStarterTwoFactorModal extends StatefulWidget {
     BuildContext context, {
     required Map<String, dynamic> setupData,
     required Future<bool> Function(String code) onConfirm,
+    String? Function()? refusal,
   }) {
     bool enabled = false;
     Future<bool>? inFlight;
@@ -58,6 +66,7 @@ class MagicStarterTwoFactorModal extends StatefulWidget {
 
           return attempt;
         },
+        refusal: refusal,
       ),
     ).then((value) async {
       // A sheet dragged down while a code is being checked closes before the
@@ -126,7 +135,9 @@ class _MagicStarterTwoFactorModalState
           });
         } else {
           setState(() {
-            _errorMessage = trans('profile.two_factor.invalid_code');
+            _errorMessage =
+                widget.refusal?.call() ??
+                trans('profile.two_factor.invalid_code');
             _isLoading = false;
           });
         }
@@ -200,7 +211,11 @@ class _MagicStarterTwoFactorModalState
           ),
         ),
         if (_errorMessage != null)
-          WText(_errorMessage!, className: theme.errorClassName),
+          MagicStarterRefusalText(
+            _errorMessage!,
+            className: theme.errorClassName,
+            tone: '',
+          ),
       ],
     );
   }

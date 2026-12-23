@@ -29,6 +29,9 @@ class _FakeGuard implements Guard {
   bool restoreCalled = false;
 
   @override
+  dynamic id() => _user.authIdentifier;
+
+  @override
   T? user<T extends Model>() => _user as T?;
 
   @override
@@ -405,6 +408,211 @@ void main() {
         {'_method': 'DELETE', 'password': 'wrong'},
         {'_method': 'DELETE', 'password': 'right'},
       ]);
+    });
+
+    group('announces what the page does not draw', () {
+      /// Runs a refused call from a page that draws nothing of it.
+      Future<void> refuse(
+        WidgetTester tester,
+        MagicResponse answer, {
+        bool guest = true,
+        Set<String>? drawnFields,
+        Future<bool> Function(Map<String, String> proof)? action,
+      }) async {
+        signInAs({'has_password': !guest, 'is_guest': guest});
+        driver.queue.add(answer);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: MagicRouter.instance.navigatorKey,
+            builder: (context, child) =>
+                WindTheme(data: WindThemeData(), child: child!),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => confirmAndRun(
+                  context,
+                  controller,
+                  drawnFields: drawnFields,
+                  action:
+                      action ??
+                      (proof) => controller.doRevokeOtherSessions(proof: proof),
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('go'));
+        await tester.pump();
+        await tester.pump();
+      }
+
+      MagicResponse switchedOff(String reason) => MagicResponse(
+        data: {'code': 'feature_switched_off', 'message': reason},
+        statusCode: 503,
+      );
+
+      for (final (String host, int? configured, String reason, int still)
+          in <(String, int?, String, int)>[
+            ('no configured duration', null, 'Back at noon.', 1500),
+            ('no configured duration, longer', null, 'word ' * 24, 6500),
+            ('6000 configured', 6000, 'Back at noon.', 5500),
+          ]) {
+        testWidgets('a short reason is a toast that lasts: $host', (
+          tester,
+        ) async {
+          Config.set('view.toast.duration', configured);
+
+          await refuse(tester, switchedOff(reason));
+
+          await tester.pump(Duration(milliseconds: still));
+          expect(find.text(reason), findsOneWidget);
+          expect(find.byType(MSDialog), findsNothing);
+
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
+          expect(find.text(reason), findsNothing);
+        });
+      }
+
+      for (final (String shape, String reason) in <(String, String)>[
+        ('500 characters', 'word ' * 100),
+        ('20 line breaks', 'line\n' * 20),
+      ]) {
+        testWidgets('a reason of $shape waits in a dialog that can be read to '
+            'its end on a phone', (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(375, 667);
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+          await refuse(tester, switchedOff(reason), guest: false);
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(EditableText), 'secret-123');
+          await tester.tap(find.text('common.confirm'));
+          await tester.pumpAndSettle(const Duration(seconds: 20));
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(MagicStarterPasswordConfirmDialog), findsNothing);
+          final Finder text = find.text(reason);
+          final Finder close = find.text('common.done');
+          expect(tester.getRect(text).top, greaterThanOrEqualTo(0));
+
+          await tester.dragFrom(
+            tester.getTopLeft(text) + const Offset(20, 60),
+            const Offset(0, -3000),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(text).bottom,
+            lessThanOrEqualTo(tester.getRect(close).top),
+          );
+
+          await tester.tap(close);
+          await tester.pumpAndSettle();
+          expect(text, findsNothing);
+        });
+      }
+
+      testWidgets('a refusal with a way out waits in a dialog too', (
+        tester,
+      ) async {
+        Config.set(
+          'magic_starter.account.deletion_url',
+          'https://example.com/account/delete',
+        );
+        addTearDown(
+          () => Config.set('magic_starter.account.deletion_url', null),
+        );
+        final String reason = 'word ' * 36;
+
+        await refuse(
+          tester,
+          MagicResponse(
+            data: {
+              'code': 'team_has_active_subscription',
+              'team_ids': ['t1'],
+              'team_providers': {'t1': 'stripe'},
+            },
+            statusCode: 422,
+          ),
+          action: (proof) async {
+            final bool deleted = await controller.doDeleteAccount(proof: proof);
+            controller.setError(reason);
+
+            return deleted;
+          },
+        );
+        await tester.pumpAndSettle(const Duration(seconds: 20));
+
+        expect(controller.refusalAction, isNotNull);
+        expect(find.text(reason), findsOneWidget);
+        await tester.tap(find.text('common.done'));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('a refusal that ended the session is not announced', (
+        tester,
+      ) async {
+        await refuse(
+          tester,
+          switchedOff('Back at noon.'),
+          action: (proof) async {
+            final bool done = await controller.doRevokeOtherSessions(
+              proof: proof,
+            );
+            signInAs({'id': 9});
+
+            return done;
+          },
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.text('Back at noon.'), findsNothing);
+        await tester.pumpAndSettle(const Duration(seconds: 3));
+      });
+
+      testWidgets('a blank message is never an empty toast', (tester) async {
+        await refuse(
+          tester,
+          MagicResponse(
+            data: {
+              'errors': {
+                'device': [''],
+              },
+            },
+            statusCode: 409,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.text('common.error_occurred'), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 3));
+      });
+
+      testWidgets('an error on a field the page draws is not said twice', (
+        tester,
+      ) async {
+        final refusal = MagicResponse(
+          data: {
+            'message': 'Too short.',
+            'errors': {
+              'name': ['Too short.'],
+            },
+          },
+          statusCode: 422,
+        );
+
+        await refuse(tester, refusal, drawnFields: {'name'});
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Too short.'), findsNothing);
+
+        await refuse(tester, refusal, drawnFields: {});
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Too short.'), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 3));
+      });
     });
 
     testWidgets('a refusal no new proof can fix closes and keeps its error', (

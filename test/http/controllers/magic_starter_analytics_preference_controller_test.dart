@@ -92,6 +92,42 @@ void main() {
       expect(controller.optedOut, isNull);
     });
 
+    test('every refused call says why, or its own sentence', () async {
+      for (final (int status, Map<String, dynamic> body, String? sentence)
+          in <(int, Map<String, dynamic>, String?)>[
+            (
+              429,
+              {'message': 'Too Many Attempts.'},
+              'Too many attempts. Please wait a moment and try again.',
+            ),
+            (
+              503,
+              {'code': 'feature_switched_off', 'message': 'Back at noon.'},
+              'Back at noon.',
+            ),
+            (500, {'message': 'Server Error'}, null),
+            (409, {'message': 'It is locked.'}, 'It is locked.'),
+          ]) {
+        Http.fake((_) => Http.response(body, status));
+
+        await controller.getAnalyticsPreference();
+
+        expect(
+          controller.rxStatus.message,
+          sentence ?? 'Failed to load your usage data preference.',
+          reason: 'read $status',
+        );
+
+        await controller.updateAnalyticsPreference(optedOut: true);
+
+        expect(
+          controller.rxStatus.message,
+          sentence ?? 'Failed to update your usage data preference.',
+          reason: 'save $status',
+        );
+      }
+    });
+
     test('a failed read sets the fetch error', () async {
       fakeBackend(statusCode: 500);
 

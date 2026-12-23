@@ -75,18 +75,22 @@ Gated calls report a refusal by its `code`, never by its message:
 <a name="helpers"></a>
 ## Helpers
 
-The starter's screens use two helpers from `lib/src/support/confirms_identity.dart`. The package barrel exports them, along with `MagicStarterStepUpDialog`, so a host that overrides a registry view can confirm a password-less account the same way.
+The package barrel exports the helpers the starter's screens use, along with `MagicStarterStepUpDialog`, so a host that overrides a registry view can confirm a password-less account and show a refusal the same way.
 
 | Helper | Does |
 |:-------|:-----|
 | `confirmIdentity(context, {variant, title, description, accepts, attempt})` | Picks the proof by the rules above and answers it as request fields, or `null` when the user cancels. With `attempt`, each proof is handed to it before the dialog closes: a returned error string is shown inline and the dialog stays open for the next, fresh proof. |
-| `confirmAndRun(context, controller, {action, variant, title, description})` | Confirms identity, then runs a gated `action(proof)` inside the dialog, so a refusal is shown inline and the user retries without reopening it. The dialog stays open only while the server refuses the proof itself (`step_up_required`, or a field error on `password`, `code` or `confirmation_token`); any other refusal closes it and leaves the controller's error on the page. Resolves to `true` when the action succeeded, `false` when the user cancelled or the action was refused for another reason. |
+| `confirmAndRun(context, controller, {action, variant, title, description, drawnFields, showsRefusal})` | Confirms identity, then runs a gated `action(proof)` inside the dialog, so a refusal is shown inline and the user retries without reopening it. The dialog stays open only while the server refuses the proof itself (`step_up_required`, or a field error on `password`, `code` or `confirmation_token`); any other refusal closes it, keeps the controller's error and goes through `announceRefusal` when the page does not draw it. `drawnFields` names the fields the page draws; without it every field error counts as drawn. `showsRefusal`, read after a refusal, answers `true` when the caller shows it itself. A refusal that ended the session is not announced. Resolves to `true` when the action succeeded, `false` when the user cancelled or the action was refused for another reason. |
+| `announceRefusal(message, {title})` | Says why a call was refused where no page draws it: a toast, or an error snackbar under `title`, that never lasts less than the configured duration; over 120 characters or two line breaks, a dialog the person closes. |
+| `undrawnRefusal(controller, status, {drawn, subject, fallback})` | Answers what a page says about a refusal: `null` when a field in `drawn` shows an error of its own, else the error on `subject` (a field that stands for the whole call), the message of `status` or `fallback`. Never blank. |
+| `MagicStarterRefusalText(message, {className, tone})` | Draws that sentence on the page in the destructive colour, as a live region a screen reader speaks when it appears. |
 
 ```dart
 final success = await confirmAndRun(
   context,
   controller,
   title: trans('profile.set_password'),
+  drawnFields: const <String>{}, // this page draws no field
   action: (proof) => controller.doDeleteAccount(proof: proof),
 );
 ```

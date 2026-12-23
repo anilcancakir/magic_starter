@@ -1064,7 +1064,7 @@ void main() {
         'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
         'POST /support/conversations/7/messages': (_) => Http.response(
           <String, dynamic>{'message': 'Support is resting.'},
-          503,
+          409,
         ),
       });
 
@@ -1283,6 +1283,114 @@ void main() {
       );
       expect(post.data, <String, dynamic>{'body': 'A second line'});
       expect(find.text('A second line'), findsOneWidget);
+    });
+
+    for (final (String shape, String reason, String draft, double scale)
+        in <(String, String, String, double)>[
+          ('500 characters', 'word ' * 100, 'Hello?', 1),
+          ('20 line breaks', 'line\n' * 20, 'Hello?', 1),
+          (
+            '500 characters under a five-line draft at 2.0',
+            'word ' * 100,
+            'one\ntwo\nthree\nfour\nfive',
+            2,
+          ),
+        ]) {
+      testWidgets('a refusal of $shape leaves the composer usable above the '
+          'keyboard', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        fakeBackend({
+          'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
+          'POST /support/conversations/7/messages': (_) =>
+              Http.response(<String, dynamic>{
+                'code': 'feature_switched_off',
+                'message': reason,
+              }, 503),
+        });
+        await mount(tester, at: '/support/7', size: const Size(375, 667));
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(EditableText).last, draft);
+        final send = find.byKey(const ValueKey<String>('support-send'));
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final Rect button = tester.getRect(send);
+        expect(button.top, greaterThanOrEqualTo(0));
+        expect(button.bottom, lessThanOrEqualTo(667 - 300));
+
+        // The end of the reason can be reached.
+        final Finder text = find.text(reason);
+        await tester.dragFrom(
+          tester.getTopLeft(text) + const Offset(8, 8),
+          const Offset(0, -2000),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getRect(text).bottom, lessThanOrEqualTo(667 - 300));
+      });
+    }
+
+    for (final (String name, Map<String, List<String>> errors, String sentence)
+        in <(String, Map<String, List<String>>, String)>[
+          (
+            'a blank error gives way to the next one',
+            {
+              'body': [''],
+              'attachments.0': ['Too large.'],
+            },
+            'Too large.',
+          ),
+          (
+            'an error on a field with no place reads the generic sentence',
+            {
+              'client_context.locale': ['The locale is invalid.'],
+            },
+            'magic_starter.support.reply_error',
+          ),
+        ]) {
+      testWidgets('a refused reply: $name', (tester) async {
+        fakeBackend({
+          'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
+          'POST /support/conversations/7/messages': (_) =>
+              Http.response(<String, dynamic>{'errors': errors}, 422),
+        });
+        await mount(tester, at: '/support/7');
+
+        await tester.enterText(find.byType(EditableText).last, 'Hello?');
+        await tester.tap(find.byKey(const ValueKey<String>('support-send')));
+        await tester.pumpAndSettle();
+
+        expect(find.text(trans(sentence)), findsOneWidget);
+      });
+    }
+
+    testWidgets('an error of the create form is not the reply\'s', (
+      tester,
+    ) async {
+      fakeBackend({
+        'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
+        'POST /support/conversations': (_) => Http.response(<String, dynamic>{
+          'errors': <String, dynamic>{
+            'topic': <String>['Pick a topic.'],
+          },
+        }, 422),
+      });
+      await mount(tester, at: '/support/7');
+
+      await MagicStarterSupportController.instance.createConversation(
+        body: 'Hello?',
+        source: 'app',
+        surface: 'chat',
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(trans('magic_starter.support.reply_error')),
+        findsNothing,
+      );
     });
 
     testWidgets('a 404 renders the not-found state and marks nothing seen', (

@@ -4,6 +4,7 @@ import 'package:magic/magic.dart';
 
 import '../../facades/magic_starter.dart';
 import '../../support/control_name.dart';
+import '../../support/refusal_message.dart';
 
 /// Controller for the account-level "Share usage data" choice on the Email &
 /// privacy page.
@@ -101,9 +102,12 @@ class MagicStarterAnalyticsPreferenceController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: magicStarterControlName(
-            'magic_starter.analytics.fetch_error',
-            'Failed to load your usage data preference.',
+          fallback: refusalMessage(
+            response,
+            fallback: magicStarterControlName(
+              'magic_starter.analytics.fetch_error',
+              'Failed to load your usage data preference.',
+            ),
           ),
         );
         return;
@@ -126,8 +130,9 @@ class MagicStarterAnalyticsPreferenceController extends MagicController
 
   /// Saves the account's choice; [optedOut] true stops sharing usage data.
   ///
-  /// A refused or failed save applies nothing on this device and sets
-  /// `magic_starter.analytics.update_error`.
+  /// A refused or failed save applies nothing on this device and sets the
+  /// error state: why the server refused it (see [refusalMessage]), or
+  /// `magic_starter.analytics.update_error` when it did not say.
   Future<void> updateAnalyticsPreference({required bool optedOut}) async {
     if (_isSubmitting) return;
     _isSubmitting = true;
@@ -145,9 +150,12 @@ class MagicStarterAnalyticsPreferenceController extends MagicController
 
       if (!response.successful) {
         setError(
-          magicStarterControlName(
-            'magic_starter.analytics.update_error',
-            'Failed to update your usage data preference.',
+          refusalMessage(
+            response,
+            fallback: magicStarterControlName(
+              'magic_starter.analytics.update_error',
+              'Failed to update your usage data preference.',
+            ),
           ),
         );
         return;

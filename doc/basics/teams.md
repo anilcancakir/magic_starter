@@ -222,7 +222,7 @@ final success = await MagicStarterTeamController.instance.doInvite(
 );
 ```
 
-The controller sends `POST /teams/{teamId}/invitations` and refreshes the lists with `loadMembersAndInvitations()` on success. The team id is `activeTeamId`: the explicit `currentTeamId.value`, else the resolver's `currentTeam()`. With neither, the controller sets an error and returns `false`. The shipped settings view offers the roles `member` and `admin`.
+The controller sends `POST /teams/{teamId}/invitations` and refreshes the lists with `loadMembersAndInvitations()` on success. The team id is `activeTeamId`: the explicit `currentTeamId.value`, else the resolver's `currentTeam()`. With neither, the controller sets an error and returns `false`. The shipped settings view offers the roles `member` and `admin`. When a list could not be read, `membersError` or `invitationsError` says why, so a view of your own can tell an unread list from an empty one.
 
 ### Accepting Invitations
 

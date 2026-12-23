@@ -4,6 +4,7 @@ import 'package:magic/magic.dart';
 
 import '../../contracts/magic_starter_social_auth.dart';
 import '../../facades/magic_starter.dart';
+import '../../support/refusal_message.dart';
 import '../../support/social_failure_message.dart';
 import '../components/button/index.dart';
 import '../components/confirm_dialog/confirm_dialog.dart';
@@ -229,7 +230,7 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
       final response = await Http.post(path, data: data);
       if (response.successful) return response;
 
-      error = response.firstError ?? trans(fallback);
+      error = refusalMessage(response, fallback: trans(fallback));
     } catch (e, stackTrace) {
       Log.error('[MagicStarterStepUpDialog._post] $path $e\n$stackTrace');
       error = trans('errors.unexpected');

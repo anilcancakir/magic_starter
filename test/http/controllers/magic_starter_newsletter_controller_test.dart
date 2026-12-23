@@ -158,6 +158,46 @@ void main() {
       expect(mockDriver.lastData?['subscribe'], isFalse);
     });
 
+    test('every refused call says why, or its own sentence', () async {
+      for (final (int status, Map<String, dynamic> body, String? sentence)
+          in <(int, Map<String, dynamic>, String?)>[
+            (
+              429,
+              {'message': 'Too Many Attempts.'},
+              'Too many attempts. Please wait a moment and try again.',
+            ),
+            (
+              503,
+              {'code': 'feature_switched_off', 'message': 'Back at noon.'},
+              'Back at noon.',
+            ),
+            (500, {'message': 'Server Error'}, null),
+            (409, {'message': 'It is locked.'}, 'It is locked.'),
+          ]) {
+        mockDriver.mockResponse(statusCode: status, data: body);
+
+        for (final (String own, Future<void> Function() call)
+            in <(String, Future<void> Function())>[
+              (
+                'magic_starter.newsletter.fetch_error',
+                controller.getNewsletterStatus,
+              ),
+              (
+                'magic_starter.newsletter.update_error',
+                () => controller.updateNewsletterSubscription(subscribe: true),
+              ),
+            ]) {
+          await call();
+
+          expect(
+            controller.rxStatus.message,
+            sentence ?? own,
+            reason: '$own $status',
+          );
+        }
+      }
+    });
+
     test('getNewsletterStatus — API error: sets error state', () async {
       mockDriver.mockResponse(statusCode: 500, data: {'message': 'error'});
       await controller.getNewsletterStatus();
