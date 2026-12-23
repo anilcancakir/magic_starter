@@ -14,6 +14,7 @@ import '../http/magic_starter_guest_claim.dart';
 import '../magic_starter_manager.dart';
 import '../support/app_build.dart';
 import '../support/required_update_gate.dart';
+import '../support/unfinished_sign_out.dart';
 import '../ui/components/dialog/modal_presenter.dart';
 
 /// Reloads the app when `Auth.restore()`'s background user sync CHANGED the
@@ -125,6 +126,13 @@ class _ForgetGuestOnLogout extends MagicListener<AuthLogout> {
   Future<void> handle(AuthLogout event) => MagicStarterGuestClaim.forget();
 }
 
+/// Drops the reminder of an unfinished sign-out once somebody signs in, so the
+/// next start does not end their session.
+class _ForgetUnfinishedSignOut extends MagicListener<AuthLogin> {
+  @override
+  Future<void> handle(AuthLogin event) => UnfinishedSignOut.forget();
+}
+
 /// Applies the account's "Share usage data" choice on this device once a
 /// session starts ([AuthLogin]) or is confirmed by the API ([AuthRestored]).
 ///
@@ -180,6 +188,10 @@ class MagicStarterServiceProvider extends ServiceProvider {
     // Register event listener to call the host's onLogin hook on sign-in.
     EventDispatcher.instance.register(AuthLogin, [() => _CallOnLoginHook()]);
 
+    EventDispatcher.instance.register(AuthLogin, [
+      () => _ForgetUnfinishedSignOut(),
+    ]);
+
     // Read at register time: `Magic.init` loads config before any provider
     // registers, and a feature that is off must leave no listener behind.
     if (MagicStarterConfig.hasGuestAuthFeatures()) {
@@ -232,6 +244,10 @@ class MagicStarterServiceProvider extends ServiceProvider {
     if (MagicStarterConfig.hasAnalyticsFeatures()) {
       MagicStarterAnalyticsPreferenceController.requireApplyHook();
     }
+
+    // Before anything below declares or reads the session the leftover token
+    // restored.
+    await UnfinishedSignOut.finish();
 
     final teamsEnabled =
         Config.get<bool>('magic_starter.features.teams', false) ?? false;

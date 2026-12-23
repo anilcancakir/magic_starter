@@ -29,6 +29,7 @@
     "login_subtitle": "Sign in to your account",
     "login_title": "Sign In",
     "logout": "Logout",
+    "logout_unfinished": "The sign-out on this device did not finish. It will be tried again the next time the app starts.",
     "or_continue_with": "Or continue with",
     "password_reset_failed": "Unable to reset password. Please try again.",
     "password_reset_success": "Your password has been reset. You can now sign in.",
