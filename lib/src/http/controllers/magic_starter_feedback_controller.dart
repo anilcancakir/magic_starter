@@ -1,5 +1,7 @@
 import 'package:magic/magic.dart';
 
+import '../../support/refusal_message.dart';
+
 /// Backs the occasional 0-10 feedback card: whether to show it, and the one
 /// write that answers or dismisses it.
 ///
@@ -141,12 +143,13 @@ class MagicStarterFeedbackController extends MagicController
       if (generation != _sessionGeneration) return false;
 
       if (!response.successful) {
-        if (response.isValidationError && response.errors.isNotEmpty) {
+        if (response.isValidationError && response.errorsList.isNotEmpty) {
           setErrorsFromResponse(response);
         } else {
-          _writeError =
-              response.userMessage ??
-              trans('magic_starter.support.feedback_error');
+          _writeError = refusalMessage(
+            response,
+            fallback: trans('magic_starter.support.feedback_error'),
+          );
         }
 
         return false;

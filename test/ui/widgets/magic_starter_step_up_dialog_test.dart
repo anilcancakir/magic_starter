@@ -538,10 +538,6 @@ void main() {
             ('no connection', Http.failure(MagicNetworkFailure.connection)),
             ('a timeout', Http.failure(MagicNetworkFailure.timeout)),
             ('a 500', Http.response({'message': 'Server Error'}, 500)),
-            (
-              "the framework's 429",
-              Http.response({'message': 'Too Many Attempts.'}, 429),
-            ),
           ]) {
         testWidgets(
           "$name shows the dialog's own sentence, never the raw one",
@@ -559,6 +555,43 @@ void main() {
             );
           },
         );
+      }
+
+      for (final (String name, MagicResponse answer, String sentence)
+          in <(String, MagicResponse, String)>[
+            (
+              "the framework's 429",
+              Http.response({'message': 'Too Many Attempts.'}, 429),
+              'Too many attempts. Please wait a moment and try again.',
+            ),
+            (
+              'a switched-off feature',
+              Http.response({
+                'code': 'feature_switched_off',
+                'message': 'Codes are back at noon.',
+              }, 503),
+              'Codes are back at noon.',
+            ),
+            (
+              'a 422 with only field errors',
+              Http.response({
+                'errors': {
+                  'email': ['This address is blocked.'],
+                },
+              }, 422),
+              'This address is blocked.',
+            ),
+          ]) {
+        testWidgets('$name shows why', (tester) async {
+          signInAs(_user(codeChannel: 'email'));
+          fakeBackend(send: answer);
+
+          await open(tester);
+          await tester.tap(sendButton);
+          await tester.pumpAndSettle();
+
+          expect(find.text(sentence), findsOneWidget);
+        });
       }
 
       for (final int status in <int>[403, 409, 422]) {

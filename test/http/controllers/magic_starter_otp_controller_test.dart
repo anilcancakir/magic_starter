@@ -690,6 +690,31 @@ void main() {
       });
     }
 
+    for (final (String name, int status, Map<String, dynamic> body, String why)
+        in [
+          (
+            "the framework's 429",
+            429,
+            {'message': 'Too Many Attempts.'},
+            'Too many attempts. Please wait a moment and try again.',
+          ),
+          (
+            'a switched-off feature',
+            503,
+            {'code': 'feature_switched_off', 'message': 'Back at noon.'},
+            'Back at noon.',
+          ),
+        ]) {
+      test('$name shows why on both steps', () async {
+        mockDriver.mockResponse(statusCode: status, data: body);
+        await controller.sendOtp(email: 'ayse@example.com');
+        expect(controller.rxStatus.message, why);
+
+        await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+        expect(controller.rxStatus.message, why);
+      });
+    }
+
     test('sendOtp: a 429 shows the server message on step one', () async {
       mockDriver.mockResponse(
         statusCode: 429,

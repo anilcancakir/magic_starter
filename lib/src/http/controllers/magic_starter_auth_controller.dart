@@ -12,6 +12,7 @@ import 'concerns/stops_notification_services.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../contracts/magic_starter_social_auth.dart';
 import '../../facades/magic_starter.dart';
+import '../../support/refusal_message.dart';
 import '../../support/social_failure_message.dart';
 
 /// Why a [MagicStarterAuthController.doLogin] attempt failed, for a host view
@@ -177,7 +178,10 @@ class MagicStarterAuthController extends MagicController
         if (kind == MagicStarterLoginFailure.throttled) {
           _lastLoginRetryAfter = _retryAfter(response.headers);
         }
-        handleApiError(response, fallback: _loginFallback(kind));
+        handleApiError(
+          response,
+          fallback: refusalMessage(response, fallback: _loginFallback(kind)),
+        );
         return;
       }
 
@@ -232,16 +236,13 @@ class MagicStarterAuthController extends MagicController
       };
 
   /// The sentence of a refusal that carries none; only one about the
-  /// credentials may name them. Null for a throttled attempt: [handleApiError]
-  /// then says to wait (`magic.too_many_requests`).
-  static String? _loginFallback(MagicStarterLoginFailure kind) =>
-      switch (kind) {
-        MagicStarterLoginFailure.credentials ||
-        MagicStarterLoginFailure.validation => trans('auth.login_failed'),
-        MagicStarterLoginFailure.throttled => null,
-        MagicStarterLoginFailure.network => trans('errors.network_error'),
-        _ => trans('errors.unexpected'),
-      };
+  /// credentials may name them.
+  static String _loginFallback(MagicStarterLoginFailure kind) => switch (kind) {
+    MagicStarterLoginFailure.credentials ||
+    MagicStarterLoginFailure.validation => trans('auth.login_failed'),
+    MagicStarterLoginFailure.network => trans('errors.network_error'),
+    _ => trans('errors.unexpected'),
+  };
 
   /// Reads `Retry-After` as whole seconds or an HTTP date. Header names ignore
   /// case, and a stub or another adapter may not lower them or join a list.
@@ -397,7 +398,13 @@ class MagicStarterAuthController extends MagicController
       final response = await Http.post('/auth/register', data: payload);
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('auth.register_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('auth.register_failed'),
+          ),
+        );
         return;
       }
 
@@ -472,7 +479,13 @@ class MagicStarterAuthController extends MagicController
       if (epoch != _resetLinkEpoch) return;
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('auth.reset_link_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('auth.reset_link_failed'),
+          ),
+        );
         return;
       }
 
@@ -584,7 +597,13 @@ class MagicStarterAuthController extends MagicController
       );
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('auth.password_reset_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('auth.password_reset_failed'),
+          ),
+        );
         return;
       }
 
@@ -679,7 +698,13 @@ class MagicStarterAuthController extends MagicController
       );
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('auth.challenge_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('auth.challenge_failed'),
+          ),
+        );
         return;
       }
 

@@ -230,7 +230,10 @@ void main() {
       await tester.tap(find.text(trans('auth.resend_reset_link')));
       await answer(tester);
 
-      expect(find.text(trans('auth.reset_link_failed')), findsOneWidget);
+      expect(
+        find.text('Too many attempts. Please wait a moment and try again.'),
+        findsOneWidget,
+      );
       expect(find.text(trans('auth.reset_link_sent_title')), findsOneWidget);
       expect(find.text(_masked), findsOneWidget);
       expect(find.text(trans('auth.resend_reset_link')), findsOneWidget);

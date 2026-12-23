@@ -4,6 +4,7 @@ import 'package:magic/magic.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
 import '../../models/magic_starter_team.dart';
+import '../../support/refusal_message.dart';
 import 'concerns/navigates_routes.dart';
 
 /// Team controller for Magic Starter plugin.
@@ -697,7 +698,10 @@ class MagicStarterTeamController extends MagicController
       if (!response.successful || data is! Map<String, dynamic>) {
         handleApiError(
           response,
-          fallback: trans('teams.invitation_load_failed'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('teams.invitation_load_failed'),
+          ),
         );
         return;
       }
@@ -814,11 +818,22 @@ class MagicStarterTeamController extends MagicController
 
     if (response.statusCode == 403 && code == 'wrong_email') {
       invitationIssue = MagicStarterInvitationIssue.wrongEmail;
-      setError(response.userMessage ?? trans('teams.invitation_wrong_email'));
+      setError(
+        refusalMessage(
+          response,
+          fallback: trans('teams.invitation_wrong_email'),
+        ),
+      );
       return;
     }
 
-    handleApiError(response, fallback: trans('teams.accept_invite_failed'));
+    handleApiError(
+      response,
+      fallback: refusalMessage(
+        response,
+        fallback: trans('teams.accept_invite_failed'),
+      ),
+    );
   }
 
   /// Drops the previous session's team members and invitations, re-points

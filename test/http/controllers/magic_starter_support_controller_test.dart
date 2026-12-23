@@ -1317,9 +1317,12 @@ void main() {
       ('no connection', Http.failure(MagicNetworkFailure.connection)),
       ('a timeout', Http.failure(MagicNetworkFailure.timeout)),
       ('a 500', Http.response({'message': 'Server Error'}, 500)),
+      ('a 404', Http.response({'message': 'Not Found'}, 404)),
       (
-        "the framework's 429",
-        Http.response({'message': 'Too Many Attempts.'}, 429),
+        'a 422 whose field has no sentence',
+        Http.response({
+          'errors': {'body': <String>[]},
+        }, 422),
       ),
     ]) {
       test("$name shows the form's own sentence, never the raw one", () async {
@@ -1342,6 +1345,39 @@ void main() {
 
         expect(await controller.sendMessage(7, 'Any update?'), isFalse);
         expect(controller.writeError, 'It is closed.');
+      });
+    }
+
+    for (final (String name, MagicResponse answer, String sentence)
+        in <(String, MagicResponse, String)>[
+          (
+            "the framework's 429",
+            Http.response({'message': 'Too Many Attempts.'}, 429),
+            'Too many attempts. Please wait a moment and try again.',
+          ),
+          (
+            'a switched-off feature',
+            Http.response({
+              'code': 'feature_switched_off',
+              'message': 'Support is back at noon.',
+            }, 503),
+            'Support is back at noon.',
+          ),
+          (
+            'a 409 with only field errors',
+            Http.response({
+              'errors': {
+                'body': ['It is closed.'],
+              },
+            }, 409),
+            'It is closed.',
+          ),
+        ]) {
+      test('$name shows why', () async {
+        Http.fake((_) => answer);
+
+        expect(await controller.sendMessage(7, 'Any update?'), isFalse);
+        expect(controller.writeError, sentence);
       });
     }
 

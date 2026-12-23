@@ -223,8 +223,10 @@ void main() {
       ('a timeout', Http.failure(MagicNetworkFailure.timeout)),
       ('a 500', Http.response({'message': 'Server Error'}, 500)),
       (
-        "the framework's 429",
-        Http.response({'message': 'Too Many Attempts.'}, 429),
+        'a 422 whose field has no sentence',
+        Http.response({
+          'errors': {'comment': <String>[]},
+        }, 422),
       ),
     ]) {
       test("$name shows the card's own sentence, never the raw one", () async {
@@ -246,6 +248,39 @@ void main() {
 
         expect(await controller.submit(2), isFalse);
         expect(controller.writeError, 'You answered today.');
+      });
+    }
+
+    for (final (String name, MagicResponse answer, String sentence)
+        in <(String, MagicResponse, String)>[
+          (
+            "the framework's 429",
+            Http.response({'message': 'Too Many Attempts.'}, 429),
+            'Too many attempts. Please wait a moment and try again.',
+          ),
+          (
+            'a switched-off feature',
+            Http.response({
+              'code': 'feature_switched_off',
+              'message': 'Feedback is back at noon.',
+            }, 503),
+            'Feedback is back at noon.',
+          ),
+          (
+            'a 409 with only field errors',
+            Http.response({
+              'errors': {
+                'score': ['You answered today.'],
+              },
+            }, 409),
+            'You answered today.',
+          ),
+        ]) {
+      test('$name shows why', () async {
+        Http.fake((_) => answer);
+
+        expect(await controller.submit(2), isFalse);
+        expect(controller.writeError, sentence);
       });
     }
 

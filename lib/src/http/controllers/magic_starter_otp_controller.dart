@@ -6,6 +6,7 @@ import 'concerns/navigates_routes.dart';
 import 'concerns/revokes_dropped_sessions.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
+import '../../support/refusal_message.dart';
 
 /// Represents the two steps in the one-time code authentication flow.
 ///
@@ -107,7 +108,10 @@ class MagicStarterOtpController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('magic_starter.otp.send_error'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('magic_starter.otp.send_error'),
+          ),
         );
         return;
       }
@@ -181,7 +185,10 @@ class MagicStarterOtpController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('magic_starter.otp.verify_error'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('magic_starter.otp.verify_error'),
+          ),
         );
         return;
       }

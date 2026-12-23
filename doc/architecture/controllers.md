@@ -104,7 +104,9 @@ Future<void> doLogin({
 }
 ```
 
-`handleApiError` shows the sentence the server wrote for a person on a 4xx (a field error first, except on a 422), and the `fallback` when there is none: no connection, a timeout, a 5xx, or the framework's own text ("Too Many Attempts."). A 422 also sets its field errors, and one that has only those ends in the empty state. Without a `fallback` magic picks a `magic.*` sentence for the kind of failure. A controller that keeps its error outside the state machine follows the same rule with `response.userMessage ?? trans(...)`; `response.firstError` and `response.errorMessage` are raw text for a log.
+`handleApiError` shows the sentence the server wrote for a person on a 4xx (a field error first, except on a 422), and the `fallback` when there is none: no connection, a timeout, a 5xx, or the framework's own text ("Too Many Attempts."). A 422 also sets its field errors, and one that has only those ends in the empty state. Without a `fallback` magic picks a `magic.*` sentence for the kind of failure. `response.firstError` and `response.errorMessage` are raw text for a log.
+
+The step-up dialog, the feedback card and the support forms keep their error outside the state machine. They show the first field error of a 4xx, else its message, else their own sentence; the card and the forms put the field errors of a 422 on the fields instead. They, the auth, password and invitation screens and the calls that take a step-up proof add two cases. A 429 without a sentence reads `magic.too_many_requests`. A 503 with the `code` `feature_switched_off` shows its `message`, the reason staff gave for a feature they switched off. No other 5xx shows its text, so an app answers with a 4xx when a person has to read why.
 
 A throw before the response (a timeout, a dropped connection) would leave the controller in the loading state, so the action catches it, logs it and sets an error state. `MagicStarterAuthController.doLogin` also maps a timeout and a socket failure to their own messages.
 

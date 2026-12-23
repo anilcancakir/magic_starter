@@ -2,6 +2,7 @@ import 'package:magic/magic.dart';
 
 import '../../configuration/magic_starter_config.dart';
 import '../../models/magic_starter_support_conversation.dart';
+import '../../support/refusal_message.dart';
 import '../../support/support_page_context.dart';
 
 /// How a support read ended, for the screen to branch on.
@@ -691,12 +692,12 @@ class MagicStarterSupportController extends MagicController
       if (response.successful) return response;
 
       // 3. Record why the backend said no.
-      if (response.notFound) {
-        if (thread != null) _markThreadNotFound(thread.toString());
-      } else if (response.isValidationError && response.errors.isNotEmpty) {
+      if (response.notFound && thread != null) {
+        _markThreadNotFound(thread.toString());
+      } else if (response.isValidationError && response.errorsList.isNotEmpty) {
         setErrorsFromResponse(response);
       } else {
-        _writeError = response.userMessage ?? trans(fallbackKey);
+        _writeError = refusalMessage(response, fallback: trans(fallbackKey));
       }
 
       return null;

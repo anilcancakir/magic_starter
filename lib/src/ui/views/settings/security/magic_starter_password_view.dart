@@ -47,6 +47,9 @@ class _MagicStarterPasswordViewState
   bool _obscureNew = true;
   bool _obscureConfirmation = true;
 
+  /// Why the last password change failed, when no field says it.
+  String? _error;
+
   // -- Lifecycle -------------------------------------------------------------
 
   @override
@@ -76,6 +79,7 @@ class _MagicStarterPasswordViewState
 
   Future<void> _submitPassword() async {
     if (!passwordForm.validate()) return;
+    setState(() => _error = null);
     final success = await passwordForm.process(
       () => controller.withoutNotifying(
         () => controller.doUpdatePassword(
@@ -85,6 +89,8 @@ class _MagicStarterPasswordViewState
         ),
       ),
     );
+    if (!mounted) return;
+
     _rebuildIfValidationErrors();
     if (success) {
       _clearPasswordFields();
@@ -92,11 +98,16 @@ class _MagicStarterPasswordViewState
 
     // A `password_not_set` refusal restores the user; rebuild so the page
     // shows the set-password form when the account turned out to have none.
-    if (mounted) setState(() {});
+    setState(() {
+      _error = success || controller.hasErrors
+          ? null
+          : controller.rxStatus.message;
+    });
   }
 
   Future<void> _submitSetPassword() async {
     if (!passwordForm.validate()) return;
+    setState(() => _error = null);
 
     // The form only spins while a request is in flight, not while the
     // confirmation dialog waits for the user.
@@ -215,6 +226,8 @@ class _MagicStarterPasswordViewState
                   ),
                 ],
               ),
+              if (_error != null)
+                WText(_error!, className: 'text-sm text-destructive'),
               // Save action sits BELOW the card (outside the grouped section).
               WDiv(
                 className: 'flex justify-end',

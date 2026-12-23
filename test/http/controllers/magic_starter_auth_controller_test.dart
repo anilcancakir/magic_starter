@@ -515,6 +515,14 @@ void main() {
                 'Too many attempts. Please wait a moment and try again.',
               ),
               (
+                'a switched-off feature',
+                Http.response({
+                  'code': 'feature_switched_off',
+                  'message': 'Back at noon.',
+                }, 503),
+                'Back at noon.',
+              ),
+              (
                 "the framework's 401",
                 Http.response({'message': 'Unauthenticated.'}, 401),
                 'auth.login_failed',
@@ -967,6 +975,40 @@ void main() {
         expect(mockDriver.lastData?['two_factor_token'], equals('tok'));
         expect(mockDriver.lastData?['recovery_code'], equals('abcde-12345'));
         expect(mockDriver.lastData?.containsKey('code'), isFalse);
+      });
+
+      test("the framework's 429 says to wait on every sign-in page", () async {
+        mockDriver.mockResponse(
+          statusCode: 429,
+          data: {'message': 'Too Many Attempts.'},
+        );
+
+        for (final Future<void> Function() call in <Future<void> Function()>[
+          () => controller.doTwoFactorChallenge(
+            twoFactorToken: 'tok',
+            code: '123456',
+          ),
+          () => controller.doRegister(
+            name: 'Ada',
+            email: 'a@b.com',
+            password: 'secret',
+            passwordConfirmation: 'secret',
+          ),
+          () => controller.doForgotPassword(email: 'a@b.com'),
+          () => controller.doResetPassword(
+            token: 't',
+            email: 'a@b.com',
+            password: 'secret',
+            passwordConfirmation: 'secret',
+          ),
+        ]) {
+          await call();
+
+          expect(
+            controller.rxStatus.message,
+            'Too many attempts. Please wait a moment and try again.',
+          );
+        }
       });
 
       test('OTP failure sets error state', () async {
