@@ -123,7 +123,9 @@ On a store build the screen also hides its store purchase buttons and "Restore p
 | `MagicStarterPlansState.ready` | The last read answered | The plans, or "No plans are available right now." when the catalogue is empty |
 | `MagicStarterPlansState.failed` | The last read failed, for any reason | The known plans under a notice with a retry, or an error with a retry when there are none |
 
-`loadPlans()` is the retry. It goes back to `loading`, keeps the known plans, and notifies the controller's listeners on every change of state. Do not call it from a `build` method. A team switch or a sign-in drops the plans and starts at `loading` again.
+`loadPlans()` is the retry. It goes back to `loading`, keeps the known plans, and notifies the controller's listeners on every change of state. Retry from a user's tap, never from a listener, `initState` or `build`: a listener would answer each failure with another read. A team switch or a sign-in drops the plans and starts at `loading` again.
+
+The entitlement is a separate read. `entitlementError` is `true` when its last one failed, and the current-plan card then offers its own retry (`loadEntitlement()`). `holdsNothing` is `true` once a read answered that no plan is held; a paused plan is not that, since its store or Stripe bills it again.
 
 ### The Billable Subject
 

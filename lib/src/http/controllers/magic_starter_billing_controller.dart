@@ -335,6 +335,7 @@ class MagicStarterBillingController extends MagicController
   /// no plan, and a status that grants none. See [currentPlanId].
   bool _holdsNothing = false;
   bool _entitlementLoaded = false;
+  bool _entitlementError = false;
   ManageVia? _manageVia;
   String? _manageUrl;
   bool? _renews;
@@ -447,6 +448,14 @@ class MagicStarterBillingController extends MagicController
   /// customer's real tier, or the floor for a team that holds nothing, rather
   /// than an unanswered read.
   bool get entitlementLoaded => _entitlementLoaded;
+
+  /// Whether the last [loadEntitlement] failed. What earlier reads published
+  /// stays.
+  ///
+  /// The next read clears it when it starts and does not notify of that: a read
+  /// may start inside a mount. A screen whose own tap starts one repaints
+  /// itself.
+  bool get entitlementError => _entitlementError;
 
   /// The management surface the server computed from the rail, or `null` while
   /// no entitlement read has resolved one.
@@ -583,9 +592,10 @@ class MagicStarterBillingController extends MagicController
   PaymentMethod? get paymentMethod => _paymentMethod;
 
   /// Whether the last entitlement read answered that nothing is held: no plan,
-  /// and a status that grants none. `false` before that read, and for a
-  /// subscription the catalogue cannot name.
-  bool get holdsNothing => _holdsNothing;
+  /// and a status that grants none. `false` before that read, for a
+  /// subscription the catalogue cannot name, and for a paused one, which its
+  /// rail resumes and bills by itself.
+  bool get holdsNothing => _holdsNothing && _planStatus != PlanStatus.paused;
 
   /// Whether [loadPaymentMethod] is still in flight.
   ///
@@ -918,6 +928,11 @@ class MagicStarterBillingController extends MagicController
   void onInit() {
     super.onInit();
     Lang.addListener(_reloadLocalizedCopy);
+
+    // This runs inside the first view's mount, and a session reset may have
+    // settled the state before any view existed. Set here, [loadPlans] finds
+    // nothing to change and notifies nobody in the middle of a build.
+    _plansState = MagicStarterPlansState.loading;
     unawaited(load());
   }
 
@@ -984,6 +999,7 @@ class MagicStarterBillingController extends MagicController
     _currentPlanId = null;
     _holdsNothing = false;
     _entitlementLoaded = false;
+    _entitlementError = false;
     _manageVia = null;
     _manageUrl = null;
     _renews = null;
@@ -1105,10 +1121,11 @@ class MagicStarterBillingController extends MagicController
   ///
   /// Deliberate degradation on failure: [currentPlanId] keeps whatever it held
   /// (for a first read, `null`) instead of throwing, and no plan id is ever
-  /// fabricated.
+  /// fabricated. [entitlementError] says it failed.
   Future<void> loadEntitlement() async {
     final int session = _sessionGeneration;
     final int readToken = _latestRead.begin(_entitlementKey);
+    _entitlementError = false;
     try {
       final BillingEntitlement entitlement = await billing.currentEntitlement();
       if (session != _sessionGeneration) return;
@@ -1153,6 +1170,9 @@ class MagicStarterBillingController extends MagicController
     } catch (error) {
       if (session != _sessionGeneration) return;
       if (!_latestRead.isCurrent(readToken, _entitlementKey)) return;
+
+      _entitlementError = true;
+      refreshUI();
       _reportDegradation('currentEntitlement', error);
     }
   }
@@ -1167,6 +1187,9 @@ class MagicStarterBillingController extends MagicController
   /// Deliberate degradation on failure: [plans] keeps what it held and
   /// [plansState] turns [MagicStarterPlansState.failed]. Calling this again is
   /// the retry, and it goes back to loading without dropping known plans.
+  /// That step notifies, so a retry belongs to a tap: started from a listener
+  /// it would run again on its own failure, and from a mount or a build it
+  /// would notify in the middle of one.
   ///
   /// On a store build it then prices that catalogue through
   /// [loadStoreProducts], because the keys to ask the store about are the
@@ -1174,8 +1197,8 @@ class MagicStarterBillingController extends MagicController
   Future<void> loadPlans() async {
     final int session = _sessionGeneration;
     final int readToken = _latestRead.begin(_plansKey);
-    // Only on a change: the first load starts inside the view's mount, where a
-    // notification would land in the middle of a build.
+    // Only on a change, which is what keeps the load [onInit] starts inside a
+    // mount quiet.
     if (_plansState != MagicStarterPlansState.loading) {
       _plansState = MagicStarterPlansState.loading;
       refreshUI();

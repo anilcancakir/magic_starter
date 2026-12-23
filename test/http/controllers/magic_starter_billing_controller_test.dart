@@ -2155,9 +2155,50 @@ void main() {
         billing.entitlementStatus = PlanStatus.active;
         await controller.loadEntitlement();
         expect(controller.holdsNothing, isFalse);
+
+        // A paused one is held too: its rail resumes and bills it by itself.
+        billing.entitlementStatus = PlanStatus.paused;
+        await controller.loadEntitlement();
+        expect(controller.holdsNothing, isFalse);
         controller.dispose();
       },
     );
+
+    test('entitlementError is true from a failed read to the next one, and '
+        'its listeners are told of the failure', () async {
+      billing.failEntitlement = true;
+      final MagicStarterBillingController controller = build();
+      int notified = 0;
+      controller.addListener(() => notified++);
+
+      await controller.loadEntitlement();
+      expect(controller.entitlementError, isTrue);
+      expect(notified, 1);
+
+      // The next read clears it without a word: it may start in a mount.
+      billing.failEntitlement = false;
+      final Future<void> retry = controller.loadEntitlement();
+      expect(controller.entitlementError, isFalse);
+      expect(notified, 1);
+
+      await retry;
+      expect(controller.entitlementError, isFalse);
+      controller.dispose();
+    });
+
+    test('a session change drops the entitlement error', () async {
+      billing.failEntitlement = true;
+      final MagicStarterBillingController controller = build();
+      await controller.loadEntitlement();
+
+      billing.gate = Completer<void>();
+      final Future<void> resetting = controller.resetForSession();
+      expect(controller.entitlementError, isFalse);
+
+      billing.gate!.complete();
+      await resetting;
+      controller.dispose();
+    });
 
     test('a session reset forgets that the team held nothing', () async {
       billing.entitlementPlan = null;

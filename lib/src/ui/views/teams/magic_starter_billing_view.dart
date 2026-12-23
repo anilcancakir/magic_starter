@@ -623,7 +623,11 @@ class _MagicStarterBillingViewState
   /// tier's name, price and features as their own. A plans read that failed or
   /// answered nothing gets the same notice, and a team that holds nothing on a
   /// catalogue with no free tier is told no subscription is active: neither is
-  /// going to resolve, so neither may shimmer.
+  /// going to resolve, so neither may shimmer. A paused plan arrives with no
+  /// tier either, and is said to be paused or the store's rather than absent,
+  /// since its rail bills it again. An entitlement that could not be read
+  /// offers a retry, unless the plans section below already carries the one
+  /// that re-reads both.
   ///
   /// The dunning notice and the usage grid are SIBLINGS of that three-way
   /// branch rather than children of any arm, because neither depends on the
@@ -641,8 +645,12 @@ class _MagicStarterBillingViewState
     final bool plansPending =
         controller.plans.isEmpty &&
         controller.plansState == MagicStarterPlansState.loading;
+    final bool paused =
+        planId == null && controller.planStatus == PlanStatus.paused;
+    final bool unresolved =
+        planId == null && !paused && !controller.holdsNothing;
     final bool resolving =
-        plansPending || (planId == null && !controller.holdsNothing);
+        plansPending || (unresolved && !controller.entitlementError);
     final MagicStarterPlan? current = _current;
     final DateTime? trialEnd = controller.trialEnd;
     final String destructiveText = MagicStarterTokens.role(
@@ -662,9 +670,21 @@ class _MagicStarterBillingViewState
                 MSSkeleton(height: 16, width: 220),
               ],
             )
+          else if (unresolved)
+            _buildStatementTile(
+              trans('magic_starter.billing.plan_fetch_error'),
+              action: controller.plansState == MagicStarterPlansState.failed
+                  ? null
+                  : _retryButton(_retryEntitlement),
+            )
           else if (planId == null)
             WText(
-              trans('magic_starter.billing.renewal_unbilled'),
+              trans(switch (paused) {
+                true when controller.storeManaged =>
+                  'magic_starter.billing.renewal_store',
+                true => 'magic_starter.billing.renewal_paused',
+                false => 'magic_starter.billing.renewal_unbilled',
+              }),
               className: 'text-sm text-fg-muted',
             )
           else if (current == null)
@@ -1060,7 +1080,7 @@ class _MagicStarterBillingViewState
           if (controller.plansState == MagicStarterPlansState.failed)
             _buildStatementTile(
               trans('magic_starter.billing.plans_fetch_error'),
-              action: _retryPlansButton(),
+              action: _retryButton(_retryPlans),
             ),
           WDiv(
             className: 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4',
@@ -1113,16 +1133,16 @@ class _MagicStarterBillingViewState
       MagicStarterPlansState.failed => MSErrorState(
         icon: _plansErrorIcon,
         title: trans('magic_starter.billing.plans_fetch_error'),
-        action: _retryPlansButton(),
+        action: _retryButton(_retryPlans),
       ),
     };
   }
 
-  MSButton _retryPlansButton() {
+  MSButton _retryButton(VoidCallback onPressed) {
     return MSButton(
       intent: ButtonIntent.secondary,
       size: ButtonSize.sm,
-      onPressed: _retryPlans,
+      onPressed: onPressed,
       child: WText(
         trans('magic_starter.releases.retry'),
         className: 'text-center',
@@ -1133,10 +1153,23 @@ class _MagicStarterBillingViewState
   /// Reads the plans again, and the entitlement too when it never resolved.
   ///
   /// One outage fails both reads, and the plans alone would come back with no
-  /// held tier to compare them to.
+  /// held tier to compare them to. A second tap that lands before the button
+  /// has gone starts nothing.
   void _retryPlans() {
+    if (controller.plansState == MagicStarterPlansState.loading) return;
+
     unawaited(controller.loadPlans());
     if (!controller.entitlementLoaded) unawaited(controller.loadEntitlement());
+  }
+
+  /// Reads the entitlement again, for a tap on the current-plan card.
+  ///
+  /// The repaint is this screen's own, because the controller clears
+  /// [MagicStarterBillingController.entitlementError] without notifying.
+  void _retryEntitlement() {
+    if (!controller.entitlementError) return;
+
+    setState(() => unawaited(controller.loadEntitlement()));
   }
 
   /// Builds one plan card: name and tagline, the price for the selected cycle,
@@ -1837,8 +1870,8 @@ class _MagicStarterBillingViewState
   }
 
   /// Builds the tinted informational tile the store statement, the owner-only
-  /// notice, the cross-team refusal and the failed plans re-read share, the
-  /// last with the retry as its [action].
+  /// notice, the cross-team refusal and the failed plans and entitlement reads
+  /// share, the last two with a retry as their [action].
   ///
   /// Tokens from the 17-role alias contract, not an `info` family: the contract
   /// names no informational role, and a shared component that reached for a

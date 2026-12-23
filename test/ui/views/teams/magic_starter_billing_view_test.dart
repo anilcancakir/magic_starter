@@ -4019,6 +4019,135 @@ void main() {
       expect(inCurrentPlanCard(find.text('Pro')), findsOneWidget);
     });
 
+    testWidgets('the current-plan card offers the retry when the entitlement '
+        'alone could not be read', (tester) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..failEntitlement = true;
+      await mount(tester, billing, isOwner: true);
+
+      expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsNothing);
+      expect(
+        inCurrentPlanCard(
+          find.text(trans('magic_starter.billing.plan_fetch_error')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Business'), findsOneWidget);
+      final int plansReads = billing.plansReads;
+
+      // The tap shows on the card at once, before the read answers.
+      billing
+        ..failEntitlement = false
+        ..entitlementGate = Completer<void>();
+      await tester.tap(inCurrentPlanCard(retry()));
+      await tester.pump();
+      expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsWidgets);
+      expect(retry(), findsNothing);
+
+      billing.entitlementGate!.complete();
+      await tester.pumpAndSettle();
+      expect(inCurrentPlanCard(find.text('Pro')), findsOneWidget);
+      expect(billing.plansReads, plansReads);
+    });
+
+    testWidgets('two taps on the retry before a frame read the plans once', (
+      tester,
+    ) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..failPlans = true;
+      await mount(tester, billing, isOwner: true);
+      final int before = billing.plansReads;
+
+      billing.plansGate = Completer<void>();
+      await tester.tap(retry());
+      await tester.tap(retry());
+      expect(billing.plansReads, before + 1);
+
+      billing.plansGate!.complete();
+      await tester.pumpAndSettle();
+    });
+
+    for (final (String via, String key) in <(String, String)>[
+      ('play_store', 'renewal_store'),
+      ('portal', 'renewal_paused'),
+    ]) {
+      testWidgets('a paused plan managed by $via is not told that nothing '
+          'renews', (tester) async {
+        await mount(
+          tester,
+          _FlakyPlansBillingService(manageVia: via)
+            ..rows = const <Map<String, dynamic>>[]
+            ..plan = null
+            ..planStatus = 'paused',
+          isOwner: true,
+        );
+
+        expect(
+          inCurrentPlanCard(find.text(trans('magic_starter.billing.$key'))),
+          findsOneWidget,
+        );
+        expect(
+          find.text(trans('magic_starter.billing.renewal_unbilled')),
+          findsNothing,
+        );
+        expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsNothing);
+      });
+    }
+
+    for (final bool failed in <bool>[false, true]) {
+      testWidgets('opening the screen after a session reset ended '
+          '${failed ? 'failed' : 'ready'} notifies nobody mid-build', (
+        tester,
+      ) async {
+        final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+          ..failPlans = failed;
+        final MagicStarterBillingController controller = Magic.put(
+          MagicStarterBillingController(
+            usageCopy: _usageCopy,
+            formatNumber: _formatNumber,
+            billingService: billing,
+          ),
+        );
+        final ValueNotifier<bool> open = ValueNotifier<bool>(false);
+        addTearDown(open.dispose);
+        await tester.binding.setSurfaceSize(const Size(1280, 12000));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        // 1. The banner listens from the layout, before the screen exists.
+        await tester.pumpWidget(
+          wrap(
+            Column(
+              children: <Widget>[
+                const MagicStarterCampaignBanner(),
+                Expanded(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: open,
+                    builder: (_, bool show, _) => show
+                        ? MagicStarter.view.make('teams.billing')
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 2. A sign-in resets the session, which reads everything while the
+        //    controller has never backed a view.
+        await controller.resetForSession();
+        await tester.pump();
+        expect(controller.initialized, isFalse);
+
+        // 3. Opening the screen runs its first load inside the mount.
+        open.value = true;
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('a failed re-read keeps the known plans and says so above '
         'them, on a phone too', (tester) async {
       final _FlakyPlansBillingService billing = _FlakyPlansBillingService();
@@ -7258,19 +7387,31 @@ void main() {
 /// A web build whose plans and entitlement reads can fail, wait, or answer an
 /// empty catalogue, and change between two reads of one mount.
 class _FlakyPlansBillingService extends _RailBillingService {
+  _FlakyPlansBillingService({super.manageVia});
+
   bool failPlans = false;
   bool failEntitlement = false;
 
   /// Held open to keep a plans read in flight.
   Completer<void>? plansGate;
 
+  /// Held open to keep an entitlement read in flight.
+  Completer<void>? entitlementGate;
+
+  /// How many times the plans were asked for.
+  int plansReads = 0;
+
   List<Map<String, dynamic>> rows = _planWireRows;
 
   /// The held tier; `null` is a team no rail bills.
   String? plan = 'pro';
 
+  /// The wire status of a team with no [plan].
+  String planStatus = 'none';
+
   @override
   Future<List<Map<String, dynamic>>> getPlans() async {
+    plansReads++;
     await plansGate?.future;
     if (failPlans) throw const BillingException('catalogue read failed');
 
@@ -7279,16 +7420,17 @@ class _FlakyPlansBillingService extends _RailBillingService {
 
   @override
   Future<BillingEntitlement> currentEntitlement() async {
+    await entitlementGate?.future;
     if (failEntitlement) {
       throw const BillingException('entitlement read failed');
     }
     if (plan != null) return super.currentEntitlement();
 
-    return BillingEntitlement.fromMap(const <String, dynamic>{
+    return BillingEntitlement.fromMap(<String, dynamic>{
       'plan': null,
-      'plan_status': 'none',
+      'plan_status': planStatus,
       'provider': 'none',
-      'manage_via': 'none',
+      'manage_via': manageVia,
     });
   }
 }
