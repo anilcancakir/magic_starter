@@ -1020,6 +1020,60 @@ void main() {
       expect(logouts, 0);
       expect(revoker.recorded, isEmpty);
     });
+
+    testWidgets('a sign-in that cancelled a deletion ends on the app\'s page '
+        'after the redirect closed the screen mid-login', (tester) async {
+      Config.set('magic_starter.features.device_code_signed_in', true);
+      Config.set('magic_starter.routes.deletion_cancelled', '/welcome-back');
+      Kernel.registerAll({
+        'guest': () => RedirectIfAuthenticated(),
+        'auth': () => EnsureAuthenticated(),
+      });
+      final Completer<void> gate = Completer<void>();
+      Event.listen<AuthLogin>(() => _HoldLogin(gate));
+      arrange(
+        poll: Http.response({
+          'data': {
+            'token': 'session-token',
+            'user': {'id': 'user-ada', 'name': 'Ada'},
+            'deletion_cancelled': true,
+          },
+        }),
+      );
+      MagicRoute.page('/', () => const Text('home-page'));
+      MagicRoute.page('/welcome-back', () => const Text('welcome-back-page'));
+      registerMagicStarterAuthRoutes();
+      MagicRouter.instance.setInitialLocation(
+        MagicStarterConfig.deviceCodeRoute(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) =>
+              WindTheme(data: WindThemeData(), child: child!),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+
+      await tester.tap(
+        find.text(trans('magic_starter.device_code.continue_button')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('home-page'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isTrue);
+      expect(MagicRouter.instance.currentPath, '/welcome-back');
+      expect(find.text('welcome-back-page'), findsOneWidget);
+      expect(find.text(trans('social.deletion_cancelled')), findsNothing);
+      expect(MagicRouter.instance.routerConfig.canPop(), isFalse);
+      expect(revoker.recorded, isEmpty);
+    });
   });
 
   group('with the layout hooks', () {

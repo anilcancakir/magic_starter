@@ -189,6 +189,24 @@ final success = await MagicStarterProfileController.instance.doDeleteAccount(
 
 The controller sends `POST /user` with `{'_method': 'DELETE', ...proof}` and, for the second choice, `'immediately': true`. The backend answers `202`: by default it schedules the deletion, revokes every token and purges after a grace period, and a sign-in within it cancels the deletion (the next sign-in shows an "Account deletion cancelled" toast; the user carries `deletion_scheduled_at`). With `immediately` it purges at once. Either way the controller toasts the server's sentence, calls `Auth.logout()` and navigates to the login page.
 
+A toast is gone in a few seconds, so an app can show its own page instead by setting `magic_starter.routes.account_deleted` to its path. The controller then shows no toast, calls `Auth.logout()` and navigates there, with what the server answered in the query:
+
+| Query | Present when | Value |
+|:------|:-------------|:------|
+| `scheduled_at` | `data.deletion_scheduled_at` is a non-empty string | The moment the deletion was asked for, as the server sent it |
+| `immediate` | `data.immediate` is `true` | `true` |
+| `message` | `message` is a non-empty string | The server's sentence, the one that names the days |
+
+The backend sends no purge date. The grace period is the server's setting, so show the `message` (or your own wording of the period) rather than computing a date from `scheduled_at`. Read the values in `build`, for example `MagicRouter.instance.queryParameterOf(context, 'scheduled_at')`. They arrive in a URL, which anybody can craft, so show `message` as plain text only, never as a link or markup.
+
+The page is yours: the starter registers no route and no view for it. The key takes a plain path with no query of its own. It is opened signed out, so it must not sit behind the `auth` middleware. Make it a plain page, not a stacked one, with no back control and a button to the login route: the router history still holds the screens of the ended session, so going back opens one, the `auth` redirect records it as the intended URL, and the next account to sign in would land there. A refused deletion navigates nowhere.
+
+```dart
+'routes': {
+  'account_deleted': '/account/deleted',
+},
+```
+
 A refusal keeps the user signed in and shows its own sentence, read by `code`: `owns_shared_teams`, `team_has_active_subscription`, `subscription_active`, `step_up_required`, or a wrong password. A subscription refusal can carry one action that clears it: the store's subscription screen for a store plan, or the page at `magic_starter.account.deletion_url` for a card plan (without that key the sentence stands alone).
 
 <a name="two-factor"></a>

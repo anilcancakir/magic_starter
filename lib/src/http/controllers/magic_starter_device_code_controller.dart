@@ -239,7 +239,10 @@ class MagicStarterDeviceCodeController extends MagicController
   /// while the login runs (the guest redirect closes the screen as soon as the
   /// session exists) does not undo it: the account stays signed in with the
   /// token, a deletion notice still shows, and only the navigation is skipped,
-  /// because the redirect has already moved the viewer.
+  /// because the redirect has already moved the viewer. A cancelled deletion
+  /// with `magic_starter.routes.deletion_cancelled` set is the exception:
+  /// [completeSignIn] decides on that page before the login, so the viewer is
+  /// still taken there, with no notice.
   Future<void> continueSignIn() async {
     final Map<String, dynamic>? session = _held;
     if (session == null) return;
