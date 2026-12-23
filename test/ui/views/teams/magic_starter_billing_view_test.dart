@@ -6091,7 +6091,7 @@ void main() {
       Http.fake(
         (request) => Http.response(<String, dynamic>{
           'message': 'The desk is closed.',
-        }, 500),
+        }, 409),
       );
 
       await mountRouted(tester);
@@ -6106,6 +6106,115 @@ void main() {
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+      'a refusal of the session before is not announced to the next',
+      (tester) async {
+        Config.set('magic_starter.features.support', true);
+        final Completer<MagicResponse> answer = Completer<MagicResponse>();
+        FutureOr<MagicResponse> respond(MagicRequest request) =>
+            request.url.startsWith('/support')
+            ? answer.future
+            : Http.response(<String, dynamic>{});
+        Http.fake(respond);
+
+        await mountRouted(tester);
+        await tester.tap(
+          find.text(trans('magic_starter.billing.plan_button_contact')),
+        );
+        await tester.pump();
+        Auth.fake(
+          user: MagicStarterAuthUser.fromMap(<String, dynamic>{'id': 999}),
+        );
+        answer.complete(
+          Http.response(<String, dynamic>{
+            'message': 'The desk is closed.',
+          }, 409),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.text('The desk is closed.'), findsNothing);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    for (final (String answer, int status) in <(String, int)>[
+      ('refused', 409),
+      ('accepted', 200),
+    ]) {
+      testWidgets('a request $answer after the page is gone does nothing', (
+        tester,
+      ) async {
+        Config.set('magic_starter.features.support', true);
+        final Completer<MagicResponse> pending = Completer<MagicResponse>();
+        FutureOr<MagicResponse> respond(MagicRequest request) =>
+            request.url.startsWith('/support')
+            ? pending.future
+            : Http.response(<String, dynamic>{});
+        Http.fake(respond);
+
+        await mountRouted(tester);
+        await tester.tap(
+          find.text(trans('magic_starter.billing.plan_button_contact')),
+        );
+        await tester.pump();
+        MagicRoute.replace(MagicStarterConfig.supportThreadPath(5));
+        await tester.pumpAndSettle();
+
+        pending.complete(
+          Http.response(<String, dynamic>{
+            'message': 'The desk is closed.',
+            'data': <String, dynamic>{
+              'id': 21,
+              'number': 21,
+              'subject': 'Contact sales: Enterprise',
+              'source': 'contact_sales',
+              'status': 'open',
+              'priority': 'normal',
+              'last_activity_at': null,
+              'has_unread': false,
+              'created_at': '2026-10-12T09:00:00+00:00',
+            },
+          }, status),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.text('The desk is closed.'), findsNothing);
+        expect(find.text('thread 5'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('a long reason waits in a dialog', (tester) async {
+      Config.set('magic_starter.features.support', true);
+      final String reason = 'word ' * 100;
+      Http.fake(
+        (request) => Http.response(<String, dynamic>{
+          'code': 'feature_switched_off',
+          'message': reason,
+        }, 503),
+      );
+
+      await mountRouted(tester);
+      await tester.tap(
+        find.text(trans('magic_starter.billing.plan_button_contact')),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 20));
+
+      expect(find.text(reason), findsOneWidget);
+      expect(
+        find.text(trans('magic_starter.support.contact_sales_failed_title')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(trans('common.done')));
+      await tester.pumpAndSettle();
+      expect(find.text(reason), findsNothing);
     });
 
     testWidgets('with support off it still toasts and records nothing', (

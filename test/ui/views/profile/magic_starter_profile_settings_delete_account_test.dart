@@ -823,6 +823,34 @@ void main() {
         },
       );
 
+      testWidgets('the reason is said once, next to its way out', (
+        tester,
+      ) async {
+        Config.set(
+          'magic_starter.account.deletion_url',
+          'https://example.com/account/delete',
+        );
+        mockDriver.mockResponse(
+          statusCode: 422,
+          data: {
+            'code': 'team_has_active_subscription',
+            'team_ids': ['t1'],
+            'team_providers': {'t1': 'stripe'},
+          },
+        );
+
+        await mountWithRouter(tester);
+        await tapDelete(tester);
+        await confirmWithPassword(tester, 'mysecretpass');
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+
+        expect(actionButton('Open deletion page'), findsOneWidget);
+        expect(find.textContaining('Acme'), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 20));
+      });
+
       for (final bool reopened in <bool>[false, true]) {
         testWidgets(
           'a refusal is not shown again when the next attempt is cancelled'

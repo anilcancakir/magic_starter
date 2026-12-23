@@ -4,9 +4,11 @@ import 'package:magic/magic.dart';
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_team_controller.dart';
+import '../../../support/refusal_message.dart';
 import '../../components/button/index.dart';
 import '../../components/card/card.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
+import '../../widgets/magic_starter_refusal_text.dart';
 
 class MagicStarterTeamCreateView
     extends MagicStatefulView<MagicStarterTeamController> {
@@ -25,6 +27,9 @@ class _MagicStarterTeamCreateViewState
         > {
   late final form = MagicFormData({'name': ''}, controller: controller);
 
+  /// Why the last create was refused, when the name field does not say it.
+  String? _error;
+
   @override
   void onInit() {
     controller.resetQuietly();
@@ -34,12 +39,26 @@ class _MagicStarterTeamCreateViewState
   void onClose() => form.dispose();
 
   Future<void> _submit() async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _error = null);
     if (!form.validate()) return;
 
     final success = await controller.doCreate(name: form.get('name'));
     if (success) {
       MagicRoute.to(MagicStarterConfig.teamSettingsRoute());
+      return;
     }
+    if (!mounted) return;
+
+    setState(() {
+      _error = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        drawn: const <String>{'name'},
+        fallback: trans('teams.create_failed'),
+      );
+    });
   }
 
   @override
@@ -80,6 +99,7 @@ class _MagicStarterTeamCreateViewState
               labelClassName: formTheme.labelClassName,
               className: formTheme.inputClassName,
             ),
+            if (_error != null) MagicStarterRefusalText(_error!),
             WDiv(
               className: 'flex justify-end',
               children: [

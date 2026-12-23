@@ -13,6 +13,7 @@ import '../../../models/magic_starter_support_conversation.dart';
 import '../../components/form_field/index.dart';
 import '../../components/spinner/index.dart';
 import '../../theme/magic_starter_tokens.dart';
+import '../../widgets/magic_starter_refusal_text.dart';
 import 'magic_starter_support_attachments.dart';
 import 'magic_starter_support_message_bubble.dart';
 import 'magic_starter_support_rating.dart';
@@ -161,7 +162,8 @@ class _MagicStarterSupportThreadMessagesState
           ? null
           : supportController.getError('rating') ??
                 supportController.getError('comment') ??
-                supportController.writeError;
+                supportController.writeError ??
+                trans('magic_starter.support.rating_error');
     }
 
     return saved;
@@ -349,6 +351,10 @@ class _MagicStarterSupportComposerState
   /// saved must not spin the Send circle.
   bool _sending = false;
 
+  /// Whether the last reply was refused. The controller keeps one set of field
+  /// errors for every surface, so one alone does not say it is the reply's.
+  bool _refused = false;
+
   @override
   Future<List<MagicFile>> Function(List<String> extensions)?
   get pickFilesOverride => widget.pickFiles;
@@ -377,7 +383,10 @@ class _MagicStarterSupportComposerState
     if (body.isEmpty && files.isEmpty) return;
 
     widget.ratingError?.value = null;
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _refused = false;
+    });
     final bool sent;
     try {
       sent = await supportController.sendMessage(
@@ -386,6 +395,7 @@ class _MagicStarterSupportComposerState
         attachments: files,
         surface: widget.surface,
       );
+      _refused = !sent;
     } finally {
       // A reply whose answer fails to decode throws past the controller's own
       // guard; Send must not stay spinning and disabled after it.
@@ -417,6 +427,25 @@ class _MagicStarterSupportComposerState
     return KeyEventResult.handled;
   }
 
+  /// Why the last reply was refused, or null. An error on a field the composer
+  /// has no place for (`client_context.*`) shows the generic sentence.
+  String? get _error {
+    final String? placed =
+        supportController.getError('body') ??
+        magicStarterSupportAttachmentError(supportController);
+    if (placed != null) return placed;
+    if (widget.ratingError?.value != null) return null;
+
+    final bool unplaced =
+        _refused &&
+        supportController.validationErrors.keys.any(
+          (key) => key != 'rating' && key != 'comment',
+        );
+
+    return supportController.writeError ??
+        (unplaced ? trans('magic_starter.support.reply_error') : null);
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -433,15 +462,18 @@ class _MagicStarterSupportComposerState
             files: pickedAttachments,
             onRemove: removeAttachment,
           ),
-          MSFormField(
-            error:
-                supportController.getError('body') ??
-                magicStarterSupportAttachmentError(supportController) ??
-                (widget.ratingError?.value == null
-                    ? supportController.writeError
-                    : null),
-            child: Focus(onKeyEvent: _onKey, child: _buildField()),
-          ),
+          Focus(onKeyEvent: _onKey, child: _buildField()),
+          // The composer is pinned above the keyboard, so a long reason
+          // scrolls in its own box instead of pushing Send off the screen.
+          if (_error case final String error)
+            WDiv(
+              className: 'w-full max-h-16 overflow-y-auto',
+              child: MagicStarterRefusalText(
+                error,
+                className: '',
+                tone: formFieldErrorClassName(),
+              ),
+            ),
           if (_enterSends)
             WText(
               trans('magic_starter.support.composer_hint'),
@@ -495,7 +527,9 @@ class _MagicStarterSupportComposerState
       controller: _reply,
       type: InputType.multiline,
       minLines: 1,
-      maxLines: 5,
+      // The keyboard leaves a phone no room for a long draft and the error
+      // under it, so the draft scrolls in fewer lines while one shows.
+      maxLines: _error == null ? 5 : 2,
       placeholder: trans('magic_starter.support.reply_placeholder'),
       className:
           '''

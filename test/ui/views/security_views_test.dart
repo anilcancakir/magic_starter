@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -23,6 +24,8 @@ class MockNetworkDriver implements NetworkDriver {
       MagicResponse(data: data ?? <String, dynamic>{}, statusCode: statusCode),
     );
   }
+
+  void enqueue(MagicResponse response) => _queue.add(response);
 
   MagicResponse _respond(String method, String url, {dynamic data}) {
     lastMethod = method;
@@ -542,6 +545,122 @@ void main() {
       expect(mockDriver.lastUrl, contains('/user/password'));
       expect(mockDriver.lastData['current_password'], 'current-secret');
     });
+
+    for (final (String name, MagicResponse answer, String sentence)
+        in <(String, MagicResponse, String)>[
+          (
+            'no connection',
+            Http.failure(MagicNetworkFailure.connection),
+            'errors.network_error',
+          ),
+          (
+            'a 500',
+            Http.response({'message': 'Server Error'}, 500),
+            'errors.unexpected',
+          ),
+          (
+            "the framework's 429",
+            Http.response({'message': 'Too Many Attempts.'}, 429),
+            'Too many attempts. Please wait a moment and try again.',
+          ),
+          (
+            'a sentence without a field',
+            Http.response({'message': 'Changed an hour ago.'}, 422),
+            'Changed an hour ago.',
+          ),
+        ]) {
+      testWidgets('a change refused by $name says why until the next try', (
+        WidgetTester tester,
+      ) async {
+        mockDriver.enqueue(answer);
+        tester.view.physicalSize = const Size(1200, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(wrap(const MagicStarterPasswordView()));
+        await tester.pump();
+        final inputs = find.byType(WFormInput);
+        await tester.enterText(inputs.at(0), 'current-secret');
+        await tester.enterText(inputs.at(1), 'new-secret-123');
+        await tester.enterText(inputs.at(2), 'new-secret-123');
+        final submit = find.byType(MSButton);
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+
+        // Without a host alias `text-destructive` draws nothing.
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.text(sentence))
+              .text
+              .style
+              ?.color,
+          WindThemeData().getColor('red', 600),
+        );
+
+        mockDriver.mockResponse(
+          statusCode: 422,
+          data: {
+            'message': 'Wrong password.',
+            'errors': {
+              'current_password': ['Wrong password.'],
+            },
+          },
+        );
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+
+        expect(find.text(sentence), findsNothing);
+        expect(find.text('Wrong password.'), findsOneWidget);
+      });
+    }
+  });
+
+  group('MagicStarterPasswordView: a try the form itself stops', () {
+    for (final (String form, MagicResponse answer, String sentence)
+        in <(String, MagicResponse, String)>[
+          (
+            'change',
+            Http.failure(MagicNetworkFailure.connection),
+            'errors.network_error',
+          ),
+          (
+            'set',
+            Http.response({
+              'message': 'No password yet.',
+              'code': 'password_not_set',
+            }, 409),
+            'social.password_not_set',
+          ),
+        ]) {
+      testWidgets('clears the last refusal on the $form form', (
+        WidgetTester tester,
+      ) async {
+        if (form == 'set') mockGuard.onRestore = mockGuard.setPasswordlessUser;
+        mockDriver.enqueue(answer);
+        tester.view.physicalSize = const Size(1200, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(wrap(const MagicStarterPasswordView()));
+        await tester.pump();
+        final inputs = find.byType(WFormInput);
+        await tester.enterText(inputs.at(0), 'current-secret');
+        await tester.enterText(inputs.at(1), 'new-secret-123');
+        await tester.enterText(inputs.at(2), 'new-secret-123');
+        await tester.tap(find.byType(MSButton));
+        await tester.pumpAndSettle();
+        expect(find.text(sentence), findsOneWidget);
+        expect(inputs, findsNWidgets(form == 'set' ? 2 : 3));
+
+        await tester.enterText(inputs.first, '');
+        await tester.tap(find.byType(MSButton));
+        await tester.pumpAndSettle();
+
+        expect(find.text(sentence), findsNothing);
+      });
+    }
   });
 
   group('MagicStarterPasswordView: a password-less account', () {

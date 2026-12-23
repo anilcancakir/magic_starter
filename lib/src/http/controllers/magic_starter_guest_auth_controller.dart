@@ -6,6 +6,7 @@ import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
+import '../../support/refusal_message.dart';
 
 /// Controller managing guest authentication and device-ID-based upgrade flows.
 ///
@@ -104,7 +105,10 @@ class MagicStarterGuestAuthController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('magic_starter.auth.guest_login_error'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('magic_starter.auth.guest_login_error'),
+          ),
         );
         return false;
       }

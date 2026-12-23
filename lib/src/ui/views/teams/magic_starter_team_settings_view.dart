@@ -6,11 +6,12 @@ import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_team_controller.dart';
 import '../../../models/magic_starter_team.dart';
+import '../../../support/refusal_message.dart';
 import '../../components/button/index.dart';
 import '../../components/card/card.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
-import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_confirm_dialog.dart';
+import '../../widgets/magic_starter_refusal_text.dart';
 
 class MagicStarterTeamSettingsView
     extends MagicStatefulView<MagicStarterTeamController> {
@@ -19,6 +20,19 @@ class MagicStarterTeamSettingsView
   @override
   State<MagicStarterTeamSettingsView> createState() =>
       _MagicStarterTeamSettingsViewState();
+}
+
+/// The writes of the page, each with the sentence for a refusal without one.
+enum _TeamWrite {
+  rename('teams.update_failed'),
+  removeMember('teams.member_remove_failed'),
+  cancelInvitation('teams.cancel_invite_failed'),
+  invite('teams.invite_failed'),
+  delete('teams.delete_failed');
+
+  const _TeamWrite(this.fallbackKey);
+
+  final String fallbackKey;
 }
 
 class _MagicStarterTeamSettingsViewState
@@ -41,9 +55,9 @@ class _MagicStarterTeamSettingsViewState
   /// DIFFERENT team from any other controller notification.
   dynamic _seededTeamId;
 
-  /// Why the last delete was refused, shown on the danger card; null while
-  /// there is nothing to show.
-  String? _deleteError;
+  /// The last refused write and why, shown on the card it was asked from; null
+  /// while there is nothing a field does not already say.
+  ({_TeamWrite write, String message})? _refusal;
 
   @override
   void onInit() {
@@ -75,7 +89,7 @@ class _MagicStarterTeamSettingsViewState
     final activeId = controller.activeTeamId;
     if (activeId == _seededTeamId) return;
     _seededTeamId = activeId;
-    _deleteError = null;
+    _refusal = null;
     _seedNameField();
   }
 
@@ -86,17 +100,53 @@ class _MagicStarterTeamSettingsViewState
     }
   }
 
-  Future<void> _submit() async {
-    if (!form.validate()) return;
-    await controller.doUpdate(name: form.get('name'));
+  /// Runs [send] and keeps why it was refused for [_buildRefusal]. [form] is
+  /// checked first, and [drawn] names its fields that show their own error.
+  Future<bool> _send(
+    _TeamWrite write,
+    Future<bool> Function() send, {
+    MagicFormData? form,
+    Set<String> drawn = const <String>{},
+    String? subject,
+  }) async {
+    if (controller.isSubmitting) return false;
+
+    setState(() => _refusal = null);
+    if (form != null && !form.validate()) return false;
+
+    final bool done = await send();
+    if (done || !mounted) return done;
+
+    final String? message = undrawnRefusal(
+      controller,
+      controller.rxStatus,
+      drawn: drawn,
+      subject: subject,
+      fallback: trans(write.fallbackKey),
+    );
+    setState(() {
+      _refusal = message == null ? null : (write: write, message: message);
+    });
+
+    return false;
   }
 
-  Future<void> _sendInvite() async {
-    if (!inviteForm.validate()) return;
+  Future<void> _submit() => _send(
+    _TeamWrite.rename,
+    () => controller.doUpdate(name: form.get('name')),
+    form: form,
+    drawn: const <String>{'name'},
+  );
 
-    final success = await controller.doInvite(
-      email: inviteForm.get('email'),
-      role: inviteForm.get('role'),
+  Future<void> _sendInvite() async {
+    final success = await _send(
+      _TeamWrite.invite,
+      () => controller.doInvite(
+        email: inviteForm.get('email'),
+        role: inviteForm.get('role'),
+      ),
+      form: inviteForm,
+      drawn: const <String>{'email'},
     );
 
     if (success) {
@@ -114,18 +164,14 @@ class _MagicStarterTeamSettingsViewState
     );
     if (!confirmed || !mounted) return;
 
-    setState(() => _deleteError = null);
-    final deleted = await controller.deleteTeam();
-    if (!mounted) return;
-
-    if (deleted) {
+    final deleted = await _send(
+      _TeamWrite.delete,
+      controller.deleteTeam,
+      subject: 'team',
+    );
+    if (deleted && mounted) {
       controller.navigateTo(MagicStarterConfig.homeRoute());
-      return;
     }
-
-    setState(() {
-      _deleteError = controller.getError('team') ?? controller.rxStatus.message;
-    });
   }
 
   /// The active team as the team resolver knows it, or null when it does
@@ -199,6 +245,17 @@ class _MagicStarterTeamSettingsViewState
     );
   }
 
+  /// Why [write] was refused, or null when it was not the last one refused.
+  Widget? _buildRefusal(_TeamWrite write, {String className = ''}) {
+    final refusal = _refusal;
+    if (refusal == null || refusal.write != write) return null;
+
+    return _buildError(refusal.message, className: className);
+  }
+
+  Widget _buildError(String message, {String className = ''}) =>
+      MagicStarterRefusalText(message, className: 'text-sm $className');
+
   // -- General Section --------------------------------------------------------
 
   Widget _buildGeneralSection() {
@@ -218,6 +275,7 @@ class _MagicStarterTeamSettingsViewState
               labelClassName: formTheme.labelClassName,
               className: formTheme.inputClassName,
             ),
+            ?_buildRefusal(_TeamWrite.rename),
             WDiv(
               className: 'flex justify-end',
               children: [
@@ -253,10 +311,13 @@ class _MagicStarterTeamSettingsViewState
                       Icons.group_outlined,
                       className: 'text-[32px] text-fg-disabled',
                     ),
-                    WText(
-                      trans('teams.no_members'),
-                      className: 'text-sm text-fg-muted',
-                    ),
+                    if (controller.membersError case final String error)
+                      _buildError(error, className: 'text-center')
+                    else
+                      WText(
+                        trans('teams.no_members'),
+                        className: 'text-sm text-fg-muted',
+                      ),
                   ],
                 ),
               );
@@ -267,7 +328,15 @@ class _MagicStarterTeamSettingsViewState
               noPadding: true,
               child: WDiv(
                 className: 'flex flex-col',
-                children: [...members.map((member) => _buildMemberRow(member))],
+                children: [
+                  ...members.map((member) => _buildMemberRow(member)),
+                  if (controller.membersError case final String error)
+                    _buildError(error, className: 'px-6 py-4'),
+                  ?_buildRefusal(
+                    _TeamWrite.removeMember,
+                    className: 'px-6 py-4',
+                  ),
+                ],
               ),
             );
           },
@@ -286,10 +355,13 @@ class _MagicStarterTeamSettingsViewState
                       Icons.mail_outline,
                       className: 'text-[32px] text-fg-disabled',
                     ),
-                    WText(
-                      trans('teams.no_invitations'),
-                      className: 'text-sm text-fg-muted',
-                    ),
+                    if (controller.invitationsError case final String error)
+                      _buildError(error, className: 'text-center')
+                    else
+                      WText(
+                        trans('teams.no_invitations'),
+                        className: 'text-sm text-fg-muted',
+                      ),
                   ],
                 ),
               );
@@ -303,6 +375,12 @@ class _MagicStarterTeamSettingsViewState
                 children: [
                   ...invitations.map(
                     (invitation) => _buildInvitationRow(invitation),
+                  ),
+                  if (controller.invitationsError case final String error)
+                    _buildError(error, className: 'px-6 py-4'),
+                  ?_buildRefusal(
+                    _TeamWrite.cancelInvitation,
+                    className: 'px-6 py-4',
                   ),
                 ],
               ),
@@ -350,6 +428,7 @@ class _MagicStarterTeamSettingsViewState
                       className: formTheme.inputClassName,
                       menuClassName: 'bg-surface-container-high border border-color-border',
                     ),
+                    ?_buildRefusal(_TeamWrite.invite),
                     WDiv(
                       className: 'flex justify-end',
                       children: [
@@ -389,11 +468,6 @@ class _MagicStarterTeamSettingsViewState
     if ('${controller.membersTeamId}' != '${team.id}') return null;
     if (!_ownsTeam(controller.members.value)) return null;
 
-    final destructiveText = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-destructive',
-    );
-
     return MSCard(
       title: trans('teams.delete_team'),
       child: WDiv(
@@ -403,8 +477,7 @@ class _MagicStarterTeamSettingsViewState
             trans('teams.delete_team_description'),
             className: 'text-sm text-fg-muted',
           ),
-          if (_deleteError != null)
-            WText(_deleteError!, className: 'text-sm $destructiveText'),
+          ?_buildRefusal(_TeamWrite.delete),
           WDiv(
             className: 'flex justify-end',
             children: [
@@ -480,9 +553,12 @@ class _MagicStarterTeamSettingsViewState
                     confirmLabel: trans('teams.remove'),
                     variant: ConfirmDialogVariant.danger,
                   );
-                  if (confirmed == true) {
-                    controller.removeMember(memberId);
-                  }
+                  if (!confirmed || !mounted) return;
+
+                  await _send(
+                    _TeamWrite.removeMember,
+                    () => controller.removeMember(memberId),
+                  );
                 },
                 child: WIcon(
                   Icons.close,
@@ -550,9 +626,12 @@ class _MagicStarterTeamSettingsViewState
                   description: trans('teams.confirm_cancel_invite'),
                   variant: ConfirmDialogVariant.danger,
                 );
-                if (confirmed == true) {
-                  controller.cancelInvitation(invitationId);
-                }
+                if (!confirmed || !mounted) return;
+
+                await _send(
+                  _TeamWrite.cancelInvitation,
+                  () => controller.cancelInvitation(invitationId),
+                );
               },
               child: WIcon(
                 Icons.close,

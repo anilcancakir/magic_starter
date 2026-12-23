@@ -921,6 +921,66 @@ void main() {
       },
     );
 
+    for (final (String shape, String reason, String draft, double scale)
+        in <(String, String, String, double)>[
+          ('500 characters', 'word ' * 100, 'Hello?', 1),
+          ('20 line breaks', 'line\n' * 20, 'Hello?', 1),
+          for (final double scale in <double>[1, 1.5, 2])
+            (
+              '500 characters under a five-line draft at $scale',
+              'word ' * 100,
+              'one\ntwo\nthree\nfour\nfive',
+              scale,
+            ),
+        ]) {
+      testWidgets('a refusal of $shape leaves Send in the panel above the '
+          'keyboard', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        fakeBackend({
+          'GET $_list': (_) => _page(<Map<String, dynamic>>[_row7()]),
+          'GET $_list/7': (_) => ok(_thread(7, 'Seven')),
+          'POST $_list/7/messages': (_) => Http.response(<String, dynamic>{
+            'code': 'feature_switched_off',
+            'message': reason,
+          }, 503),
+        });
+        await mount(tester, size: const Size(375, 667));
+        await openPanel(tester);
+        await tester.tap(find.byKey(_row(7)));
+        await tester.pumpAndSettle();
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(EditableText).last, draft);
+        final send = find.byKey(const ValueKey<String>('support-send'));
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(send).top, greaterThanOrEqualTo(0));
+        expect(tester.getRect(send).bottom, lessThanOrEqualTo(667 - 300));
+        final Finder box = find
+            .ancestor(
+              of: find.text(reason),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first;
+        expect(tester.getRect(box).bottom, lessThanOrEqualTo(667 - 300));
+        expect(
+          find.ancestor(
+            of: find.text(reason),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics && widget.properties.liveRegion == true,
+            ),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
     testWidgets('shrinks above the keyboard on a phone', (tester) async {
       fakeBackend({
         'GET $_list': (_) => _page(<Map<String, dynamic>>[_row7()]),

@@ -20,7 +20,7 @@ dart run magic:dowel starter:install --features=registration,teams,notifications
 dart run magic:dowel starter:doctor
 ```
 
-Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.10.0, in an app already scaffolded with `dart run magic:dowel magic:install`. `plugin:install` registers `MagicStarterDowelProvider` and injects `MagicStarterServiceProvider` into `lib/config/app.dart`; pass `--no-bootstrap`, because the chained `starter:install` always gets `--non-interactive`, writes every feature `false`, and a later `starter:install --features=...` finds the config that exists by then, leaves it alone and exits 1 naming the features it would have changed (recover with `starter:configure`, a hand edit, or `--force`). Run `starter:install` yourself: without `--features` it asks one question per feature, every answer defaulting to no; with it, an unlisted key is written `false`. It writes `lib/config/magic_starter.dart`, the middleware, `User` (and `Team`), a dashboard, `lib/routes/app.dart`, the `MagicStarter.bootstrap(...)` call in `AppServiceProvider`, the `auth` and `guest` aliases in `lib/app/kernel.dart`, the route registrations and the English strings in `assets/lang/en.json`. The package has no executable: every command is `dart run magic:dowel starter:<command>`. Import only `package:magic_starter/magic_starter.dart` (or `package:magic_starter/cli.dart` from a pure Dart dispatcher).
+Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.12.0, in an app already scaffolded with `dart run magic:dowel magic:install`. `plugin:install` registers `MagicStarterDowelProvider` and injects `MagicStarterServiceProvider` into `lib/config/app.dart`; pass `--no-bootstrap`, because the chained `starter:install` always gets `--non-interactive`, writes every feature `false`, and a later `starter:install --features=...` finds the config that exists by then, leaves it alone and exits 1 naming the features it would have changed (recover with `starter:configure`, a hand edit, or `--force`). Run `starter:install` yourself: without `--features` it asks one question per feature, every answer defaulting to no; with it, an unlisted key is written `false`. It writes `lib/config/magic_starter.dart`, the middleware, `User` (and `Team`), a dashboard, `lib/routes/app.dart`, the `MagicStarter.bootstrap(...)` call in `AppServiceProvider`, the `auth` and `guest` aliases in `lib/app/kernel.dart`, the route registrations and the English strings in `assets/lang/en.json`. The package has no executable: every command is `dart run magic:dowel starter:<command>`. Import only `package:magic_starter/magic_starter.dart` (or `package:magic_starter/cli.dart` from a pure Dart dispatcher).
 
 ## Boot rules
 
@@ -230,7 +230,7 @@ void themeStarter(WindThemeData windTheme) {
 }
 ```
 
-Run a gated action with step-up proof from a view of your own:
+Run a gated action with step-up proof from a view of your own. A refusal the page does not draw is announced (a toast, or a dialog when it is long); `drawnFields` names the fields the page draws, and without it every field error counts as drawn:
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -245,6 +245,7 @@ Future<void> deleteAccount(BuildContext context) async {
     context,
     controller,
     variant: ConfirmDialogVariant.danger,
+    drawnFields: const <String>{}, // this page draws no field
     action: (proof) => controller.doDeleteAccount(proof: proof),
   );
 }

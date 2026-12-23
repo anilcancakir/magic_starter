@@ -6,11 +6,13 @@ import 'package:magic_picker/magic_picker.dart';
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_profile_controller.dart';
+import '../../../support/refusal_message.dart';
 import '../../components/avatar/index.dart';
 import '../../components/button/index.dart';
 import '../../components/settings_section/index.dart';
 import '../../components/page_scaffold/index.dart';
 import '../../widgets/magic_starter_password_toggle.dart';
+import '../../widgets/magic_starter_refusal_text.dart';
 
 /// Profile sub-page view (`profile.profile`).
 ///
@@ -93,6 +95,15 @@ class _MagicStarterProfileSubPageViewState
   /// failure) reached nothing on screen and the tap read as doing nothing.
   String? _photoError;
 
+  /// Why the last profile save was refused, when no field says it.
+  String? _profileError;
+
+  /// Why the last guest upgrade was refused, when no field says it.
+  String? _upgradeError;
+
+  /// Why the last verification mail was not sent.
+  String? _verificationError;
+
   // -- Lifecycle -------------------------------------------------------------
 
   @override
@@ -142,6 +153,9 @@ class _MagicStarterProfileSubPageViewState
       (form ?? profileForm).formKey.currentState?.validate();
     }
   }
+
+  Widget _buildError(String message, {String size = 'text-sm'}) =>
+      MagicStarterRefusalText(message, className: size);
 
   // -- Build -----------------------------------------------------------------
 
@@ -246,7 +260,7 @@ class _MagicStarterProfileSubPageViewState
                   className: 'text-xs text-fg-muted',
                 ),
                 if (_photoError != null)
-                  WText(_photoError!, className: 'text-xs text-destructive'),
+                  _buildError(_photoError!, size: 'text-xs'),
               ],
             ),
           ],
@@ -289,11 +303,13 @@ class _MagicStarterProfileSubPageViewState
   void _reportPhotoFailure(String fallback) {
     if (!mounted) return;
 
-    final String? status = controller.rxStatus.message;
     setState(() {
-      _photoError =
-          controller.getError('photo') ??
-          (status != null && status.isNotEmpty ? status : fallback);
+      _photoError = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        subject: 'photo',
+        fallback: fallback,
+      );
     });
   }
 
@@ -356,6 +372,7 @@ class _MagicStarterProfileSubPageViewState
                 ),
               ],
             ),
+            if (_verificationError != null) _buildError(_verificationError!),
             MagicBuilder<bool>(
               listenable: _emailVerificationLoading,
               builder: (isLoading) => WDiv(
@@ -379,10 +396,22 @@ class _MagicStarterProfileSubPageViewState
 
   /// Sends email verification with isolated loading state.
   Future<void> _handleSendEmailVerification() async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _verificationError = null);
     await _trackLoading(
       _emailVerificationLoading,
       () => controller.sendEmailVerification(),
     );
+    if (!mounted || controller.isSuccess) return;
+
+    setState(() {
+      _verificationError = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        fallback: trans('magic_starter.email_verification.send_error'),
+      );
+    });
   }
 
   // -- Profile Information Section -------------------------------------------
@@ -433,6 +462,7 @@ class _MagicStarterProfileSubPageViewState
             ),
           ],
         ),
+        if (_profileError != null) _buildError(_profileError!),
         // Save action sits BELOW the card (outside the grouped section).
         WDiv(
           className: 'flex justify-end',
@@ -452,8 +482,12 @@ class _MagicStarterProfileSubPageViewState
   }
 
   Future<void> _submitProfile() async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _profileError = null);
     if (!profileForm.validate()) return;
-    await _trackLoading(
+
+    final bool saved = await _trackLoading(
       _profileSaveLoading,
       () => controller.withoutNotifying(
         () => controller.doUpdateProfile(
@@ -465,7 +499,23 @@ class _MagicStarterProfileSubPageViewState
         ),
       ),
     );
+    if (saved || !mounted) return;
+
     _rebuildIfValidationErrors();
+    setState(() {
+      _profileError = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        drawn: <String>{
+          'name',
+          if (Gate.allows('starter.update-email')) 'email',
+          if (MagicStarterConfig.hasExtendedProfileFeatures() &&
+              Gate.allows('starter.update-phone'))
+            'phone',
+        },
+        fallback: trans('profile.update_failed'),
+      );
+    });
   }
 
   // -- Guest Upgrade Section --------------------------------------------------
@@ -527,6 +577,7 @@ class _MagicStarterProfileSubPageViewState
                 labelClassName: formTheme.labelClassName,
                 className: formTheme.inputClassName,
               ),
+              if (_upgradeError != null) _buildError(_upgradeError!),
               WDiv(
                 className: 'flex justify-end',
                 children: [
@@ -549,7 +600,11 @@ class _MagicStarterProfileSubPageViewState
 
   /// Submits the guest upgrade form — converts the guest to a full account.
   Future<void> _submitGuestUpgrade() async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _upgradeError = null);
     if (!upgradeForm.validate()) return;
+
     final success = await upgradeForm.process(
       () => controller.withoutNotifying(
         () => controller.doUpdateProfile(
@@ -567,6 +622,16 @@ class _MagicStarterProfileSubPageViewState
       Magic.reload();
       return;
     }
-    _rebuildIfValidationErrors();
+    if (!mounted) return;
+
+    _rebuildIfValidationErrors(upgradeForm);
+    setState(() {
+      _upgradeError = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        drawn: const <String>{'email', 'password', 'password_confirmation'},
+        fallback: trans('profile.update_failed'),
+      );
+    });
   }
 }

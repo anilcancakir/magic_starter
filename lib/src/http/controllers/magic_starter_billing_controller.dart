@@ -1257,7 +1257,7 @@ class MagicStarterBillingController extends MagicController
   /// card renders no rows instead of crashing.
   ///
   /// Two failure paths, one report. The paginator parks an `Exception` on
-  /// [MagicPaginator.error] and returns normally, but it catches `on Exception`
+  /// [MagicPaginator.exception] and returns normally, but it catches `on Exception`
   /// and deliberately lets an `Error` through. [BillingService] is the
   /// consumer's own class, so a bad cast in its `getInvoices` raises a
   /// `TypeError` that would escape this read, fail the `Future.wait` in [load],
@@ -1273,7 +1273,7 @@ class MagicStarterBillingController extends MagicController
     Object? failure;
     try {
       await pages.refresh();
-      failure = pages.error;
+      failure = pages.exception;
     } catch (error) {
       failure = error;
     }

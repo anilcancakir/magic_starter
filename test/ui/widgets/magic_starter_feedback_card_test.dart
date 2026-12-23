@@ -217,6 +217,38 @@ void main() {
     );
   });
 
+  for (final (String name, Map<String, List<String>> errors, String sentence)
+      in <(String, Map<String, List<String>>, String)>[
+        (
+          'a blank error gives way to the next one',
+          {
+            'score': [''],
+            'comment': ['Too long.'],
+          },
+          'Too long.',
+        ),
+        (
+          'an error on a field with no place reads the generic sentence',
+          {
+            'team': ['Unknown team.'],
+          },
+          'magic_starter.support.feedback_error',
+        ),
+      ]) {
+    testWidgets('a refused answer: $name', (tester) async {
+      backend();
+      await mount(tester, const MagicStarterFeedbackCard());
+      Http.fake((_) => Http.response(<String, dynamic>{'errors': errors}, 422));
+
+      await tester.tap(find.byKey(const ValueKey<String>('feedback-score-9')));
+      await tester.pump();
+      await tester.tap(find.byKey(submit));
+      await tester.pumpAndSettle();
+
+      expect(find.text(trans(sentence)), findsOneWidget);
+    });
+  }
+
   testWidgets('sends nothing until a score is chosen', (tester) async {
     backend();
     await mount(tester, const MagicStarterFeedbackCard());

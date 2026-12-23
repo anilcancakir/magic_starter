@@ -252,6 +252,56 @@ void main() {
       Auth.manager.forgetGuards();
     });
 
+    test('every refused call says why, or its own sentence', () async {
+      Config.set('magic_starter.features.sessions', true);
+
+      for (final (int status, Map<String, dynamic> body, String? sentence)
+          in <(int, Map<String, dynamic>, String?)>[
+            (
+              429,
+              {'message': 'Too Many Attempts.'},
+              'Too many attempts. Please wait a moment and try again.',
+            ),
+            (
+              503,
+              {'code': 'feature_switched_off', 'message': 'Back at noon.'},
+              'Back at noon.',
+            ),
+            (500, {'message': 'Server Error'}, null),
+            (409, {'message': 'It is locked.'}, 'It is locked.'),
+          ]) {
+        mockDriver.mockResponse(statusCode: status, data: body);
+
+        for (final (String own, Future<Object?> Function() call)
+            in <(String, Future<Object?> Function())>[
+              (
+                'profile.update_failed',
+                () => controller.doUpdateProfile(name: 'A', email: 'a@b.com'),
+              ),
+              (
+                'profile.photo_update_failed',
+                () => controller.doUpdateProfilePhoto(
+                  file: MagicFile(name: 'a.png', bytes: Uint8List(1)),
+                ),
+              ),
+              ('profile.photo_delete_failed', controller.doDeleteProfilePhoto),
+              (
+                'profile.two_factor_confirm_failed',
+                () => controller.doConfirmTwoFactor(code: '123456'),
+              ),
+              ('profile.sessions_fetch_error', controller.getSessions),
+            ]) {
+          await call();
+
+          expect(
+            controller.rxStatus.message,
+            sentence ?? own,
+            reason: '$own $status',
+          );
+        }
+      }
+    });
+
     // -----------------------------------------------------------------------
     // doUpdateProfile
     // -----------------------------------------------------------------------
@@ -2163,6 +2213,22 @@ void main() {
     Future<bool> delete() =>
         controller.doDeleteAccount(proof: {'password': 'mysecretpass'});
 
+    /// Boots the provider, which declares the account once a driver arrives,
+    /// on a push manager that belongs to this test.
+    ///
+    /// Both outlive a test. The clock of a test that is over never runs again,
+    /// so a future the manager kept from it holds up the next sign-out, and a
+    /// provider listener left from it answers the new driver with a
+    /// declaration that overtakes this test's and never completes. Call it in
+    /// the test body, not in `setUp`, which runs outside that clock.
+    Future<void> bootWithNotifications() async {
+      Notify.manager.forgetDrivers();
+      addTearDown(Notify.manager.forgetDrivers);
+      final provider = MagicStarterServiceProvider(MagicApp.instance);
+      provider.register();
+      await provider.boot();
+    }
+
     Map<String, String> landedQuery() =>
         Uri.parse(MagicRouter.instance.currentLocation!).queryParameters;
 
@@ -2451,12 +2517,9 @@ void main() {
       addTearDown(
         () => Config.set('magic_starter.features.notifications', false),
       );
-      await Notify.logoutPush();
       addTearDown(Notify.stopPolling);
       await useStorage({'auth_token'});
-      final provider = MagicStarterServiceProvider(MagicApp.instance);
-      provider.register();
-      await provider.boot();
+      await bootWithNotifications();
       answer({'message': sentence}, 202);
       await pumpApp(tester);
       Notify.startPolling();
@@ -2518,12 +2581,12 @@ void main() {
       );
       final Completer<void> gate = Completer<void>();
       final StubPushDriver driver = StubPushDriver(() => gate.future);
-      await Notify.logoutPush();
+      await bootWithNotifications();
       Notify.manager.setPushDriver(driver);
-      await Notify.initializePush('user_1');
       answer({'message': sentence}, 202);
       await pumpApp(tester);
       Notify.startPolling();
+      expect(driver.externalId, 'user_1');
 
       bool? deleted;
       unawaited(delete().then((value) => deleted = value));

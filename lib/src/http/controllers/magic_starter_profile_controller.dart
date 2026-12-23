@@ -7,6 +7,7 @@ import 'package:magic_payments/magic_payments.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../contracts/magic_starter_social_auth.dart';
 import '../../facades/magic_starter.dart';
+import '../../support/refusal_message.dart';
 import '../../support/social_failure_message.dart';
 import 'concerns/navigates_routes.dart';
 import 'concerns/stops_notification_services.dart';
@@ -123,7 +124,7 @@ class MagicStarterProfileController extends MagicController
   /// The server still decides every refusal: this only explains it.
   Future<void> _reportRefusal(
     MagicResponse response, {
-    String? fallback,
+    required String fallback,
   }) async {
     final body = response.data;
     final code = body is Map<String, dynamic> ? body['code'] : null;
@@ -148,7 +149,10 @@ class MagicStarterProfileController extends MagicController
       case 'last_login_method' || 'subscription_active':
         setError(trans('social.$code'));
       default:
-        handleApiError(response, fallback: fallback);
+        handleApiError(
+          response,
+          fallback: refusalMessage(response, fallback: fallback),
+        );
     }
   }
 
@@ -292,7 +296,13 @@ class MagicStarterProfileController extends MagicController
       final response = await Http.put('/user/profile', data: data);
 
       if (!response.successful) {
-        handleApiError(response, fallback: trans('profile.update_failed'));
+        handleApiError(
+          response,
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.update_failed'),
+          ),
+        );
         return false;
       }
 
@@ -361,9 +371,15 @@ class MagicStarterProfileController extends MagicController
       );
 
       if (!response.successful) {
+        // Only a 4xx may point at the current password.
         await _reportRefusal(
           response,
-          fallback: trans('profile.password_update_failed'),
+          fallback: trans(switch (response) {
+            MagicResponse(clientError: true) =>
+              'profile.password_update_failed',
+            MagicResponse(statusCode: 0) => 'errors.network_error',
+            _ => 'errors.unexpected',
+          }),
         );
         return false;
       }
@@ -714,7 +730,10 @@ class MagicStarterProfileController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('profile.photo_update_failed'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.photo_update_failed'),
+          ),
         );
         return false;
       }
@@ -747,7 +766,10 @@ class MagicStarterProfileController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('profile.photo_delete_failed'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.photo_delete_failed'),
+          ),
         );
         return false;
       }
@@ -828,7 +850,10 @@ class MagicStarterProfileController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('profile.two_factor_confirm_failed'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.two_factor_confirm_failed'),
+          ),
         );
         return false;
       }
@@ -981,7 +1006,10 @@ class MagicStarterProfileController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('profile.sessions_fetch_error'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('profile.sessions_fetch_error'),
+          ),
         );
         return null;
       }
@@ -1096,7 +1124,10 @@ class MagicStarterProfileController extends MagicController
       if (!response.successful) {
         handleApiError(
           response,
-          fallback: trans('magic_starter.email_verification.send_error'),
+          fallback: refusalMessage(
+            response,
+            fallback: trans('magic_starter.email_verification.send_error'),
+          ),
         );
         return;
       }

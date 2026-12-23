@@ -93,6 +93,7 @@ export 'src/ui/components/user_profile_dropdown/index.dart';
 export 'src/ui/components/social_divider/index.dart';
 export 'src/ui/widgets/magic_starter_password_confirm_dialog.dart';
 export 'src/ui/widgets/magic_starter_password_toggle.dart';
+export 'src/ui/widgets/magic_starter_refusal_text.dart';
 export 'src/ui/widgets/magic_starter_step_up_dialog.dart';
 export 'src/ui/widgets/magic_starter_confirm_dialog.dart';
 export 'src/ui/widgets/magic_starter_two_factor_modal.dart';
@@ -158,6 +159,9 @@ export 'src/ui/components/header_action/index.dart';
 export 'src/ui/components/key_value_editor/index.dart';
 export 'src/ui/components/string_value_list/index.dart';
 export 'src/ui/components/switch_row/index.dart';
+// Published views read these two.
+export 'src/support/announce_refusal.dart' show announceRefusal;
+export 'src/support/refusal_message.dart' show undrawnRefusal;
 export 'src/support/confirms_identity.dart';
 export 'src/support/control_name.dart';
 export 'src/support/masked_email.dart';

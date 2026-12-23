@@ -283,6 +283,52 @@ void main() {
       MagicStarter.createUser({'id': 1, 'name': 'Ada', 'current_team_id': 5}),
     );
 
+    test('every refused call says why, or its own sentence', () async {
+      controller.currentTeamId.value = 5;
+
+      for (final (int status, Map<String, dynamic> body, String? sentence)
+          in <(int, Map<String, dynamic>, String?)>[
+            (
+              429,
+              {'message': 'Too Many Attempts.'},
+              'Too many attempts. Please wait a moment and try again.',
+            ),
+            (
+              503,
+              {'code': 'feature_switched_off', 'message': 'Back at noon.'},
+              'Back at noon.',
+            ),
+            (500, {'message': 'Server Error'}, null),
+            (409, {'message': 'It is locked.'}, 'It is locked.'),
+          ]) {
+        mockDriver.setDefaultResponse(statusCode: status, data: body);
+
+        for (final (String own, Future<bool> Function() call)
+            in <(String, Future<bool> Function())>[
+              (
+                'teams.cancel_invite_failed',
+                () => controller.cancelInvitation(1),
+              ),
+              ('teams.create_failed', () => controller.doCreate(name: 'A')),
+              ('teams.update_failed', () => controller.doUpdate(name: 'A')),
+              ('teams.delete_failed', controller.deleteTeam),
+              (
+                'teams.invite_failed',
+                () => controller.doInvite(email: 'a@b.com', role: 'member'),
+              ),
+              ('teams.member_remove_failed', () => controller.removeMember(1)),
+              ('teams.switch_failed', () => controller.switchTeam(6)),
+            ]) {
+          expect(await call(), isFalse, reason: '$own $status');
+          expect(
+            controller.rxStatus.message,
+            sentence ?? own,
+            reason: '$own $status',
+          );
+        }
+      }
+    });
+
     // ---------------------------------------------------------------------
     // doCreate
     // ---------------------------------------------------------------------
@@ -1146,6 +1192,28 @@ void main() {
         expect(
           controller.rxStatus.message,
           'Sign in with the invited address.',
+        );
+      });
+
+      test("403 wrong_email with the framework's own sentence shows the "
+          'translated one', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 403,
+          data: {
+            'code': 'wrong_email',
+            'message': 'This action is unauthorized.',
+          },
+        );
+
+        await controller.doAcceptInvitation(
+          token: 'abc123',
+          confirmEmailMismatch: true,
+        );
+
+        expect(
+          controller.rxStatus.message,
+          trans('teams.invitation_wrong_email'),
         );
       });
 
