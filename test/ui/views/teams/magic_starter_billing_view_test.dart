@@ -6091,7 +6091,7 @@ void main() {
       Http.fake(
         (request) => Http.response(<String, dynamic>{
           'message': 'The desk is closed.',
-        }, 500),
+        }, 409),
       );
 
       await mountRouted(tester);

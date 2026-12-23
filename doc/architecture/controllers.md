@@ -104,7 +104,7 @@ Future<void> doLogin({
 }
 ```
 
-`handleApiError` shows the sentence the server wrote for a person on a 4xx, and the `fallback` when there is none: no connection, a timeout, a 5xx, or the framework's own text ("Too Many Attempts."). A controller that keeps its error outside the state machine follows the same rule with `response.userMessage ?? trans(...)`; `firstError` and `errorMessage` are raw text for a log.
+`handleApiError` shows the sentence the server wrote for a person on a 4xx (a field error first, except on a 422), and the `fallback` when there is none: no connection, a timeout, a 5xx, or the framework's own text ("Too Many Attempts."). A 422 also sets its field errors, and one that has only those ends in the empty state. Without a `fallback` magic picks a `magic.*` sentence for the kind of failure. A controller that keeps its error outside the state machine follows the same rule with `response.userMessage ?? trans(...)`; `response.firstError` and `response.errorMessage` are raw text for a log.
 
 A throw before the response (a timeout, a dropped connection) would leave the controller in the loading state, so the action catches it, logs it and sets an error state. `MagicStarterAuthController.doLogin` also maps a timeout and a socket failure to their own messages.
 
