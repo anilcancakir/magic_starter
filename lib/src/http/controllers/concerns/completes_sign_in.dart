@@ -50,8 +50,8 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// The deletion cancelled page is decided by asking [stillWanted] right
   /// before the login instead, so the redirect the login itself causes cannot
   /// cost the viewer that page. Somebody who left before then gets the toast
-  /// and no navigation; somebody who leaves while the login runs is still
-  /// taken to the page.
+  /// instead of it; somebody who leaves while the login runs is still taken to
+  /// the page.
   ///
   /// Returns `false` when [body] is neither, including a body whose fields
   /// have the wrong type (a list, a numeric token), leaving the caller to
@@ -120,10 +120,7 @@ mixin CompletesSignIn on NavigatesRoutes {
   }
 
   /// Whether the viewer sits on the home route with an intended url waiting.
-  bool _isKeptAtHome() =>
-      MagicRouter.instance.hasIntendedUrl &&
-      MagicRouter.instance.currentPath ==
-          Uri.parse(MagicStarterConfig.homeRoute()).path;
+  bool _isKeptAtHome() => MagicRouter.instance.hasIntendedUrl && isAtHome;
 
   /// Whether [completeSignIn] would conclude [body]: a challenge with a
   /// usable token, or a session with a non-empty token and a user.

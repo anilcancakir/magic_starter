@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show protected;
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_config.dart';
@@ -48,8 +49,9 @@ mixin NavigatesRoutes {
   /// location internally, so this guards against a value that should not
   /// be reachable rather than one that is.
   ///
-  /// The page being left is spent, so it stays out of the history
-  /// ([leaveFor]).
+  /// The page being left is spent, so it stays out of the history, and Back
+  /// goes to the page before it. A viewer who came straight to a link that
+  /// needed the sign-in has no page before it, as if they had been signed in.
   void navigateHome() {
     if (MagicRouter.instance.navigatorKey.currentContext == null) return;
 
@@ -62,11 +64,33 @@ mixin NavigatesRoutes {
         intended != null &&
         intended.startsWith('/') &&
         !intended.startsWith('//');
-    final String target = hasValidIntent
-        ? intended
-        : MagicStarterConfig.homeRoute();
+    if (hasValidIntent) {
+      leaveFor(intended);
+      return;
+    }
 
-    leaveFor(target);
+    // Home takes the spent page's place. Going back to an earlier visit of
+    // home, as [leaveFor] would, drops every page opened since.
+    if (!isAtHome) MagicRoute.replace(MagicStarterConfig.homeRoute());
+  }
+
+  /// Whether the page on screen is [MagicStarterConfig.homeRoute].
+  ///
+  /// A home route that redirects is not seen: the page it leads to is.
+  @protected
+  bool get isAtHome {
+    String path(String location) {
+      final String path = Uri.parse(location).path;
+
+      return path.length > 1 && path.endsWith('/')
+          ? path.substring(0, path.length - 1)
+          : path;
+    }
+
+    final String? current = MagicRouter.instance.currentPath;
+
+    return current != null &&
+        path(current) == path(MagicStarterConfig.homeRoute());
   }
 
   /// Drops the stored intended url when its path is [path], and keeps any

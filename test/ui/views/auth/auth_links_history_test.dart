@@ -258,6 +258,36 @@ void main() {
     expect(location(), '/from');
   });
 
+  testWidgets('going home after a sign-in keeps the pages opened since home', (
+    tester,
+  ) async {
+    await openSignIn(tester);
+    await open(tester, '/');
+    await open(tester, '/from');
+    await open(tester, '/auth/login');
+    final int opened = MagicRouter.instance.historyDepth;
+
+    MagicStarterAuthController.instance.navigateHome();
+    await tester.pumpAndSettle();
+    expect(location(), '/');
+    expect(MagicRouter.instance.historyDepth, opened);
+
+    await back(tester);
+    expect(location(), '/from');
+  });
+
+  testWidgets('going home from home changes nothing', (tester) async {
+    await openSignIn(tester);
+    await open(tester, '/');
+    final int opened = MagicRouter.instance.historyDepth;
+
+    MagicStarterAuthController.instance.navigateHome();
+    await tester.pumpAndSettle();
+
+    expect(location(), '/');
+    expect(MagicRouter.instance.historyDepth, opened);
+  });
+
   testWidgets('a sign-in that returns to the page it was asked from adds '
       'nothing to the way back', (tester) async {
     await openSignIn(tester);

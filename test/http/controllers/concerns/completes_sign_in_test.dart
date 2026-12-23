@@ -204,22 +204,26 @@ void main() {
       expect(MagicRouter.instance.currentPath, '/monitors');
     });
 
-    testWidgets('a sign-in whose page the guest redirect closed still goes '
-        'where the viewer was headed', (tester) async {
-      await pumpRouterAwayFromHome(tester);
-      MagicRoute.to('/');
-      await tester.pumpAndSettle();
-      MagicRouter.instance.setIntendedUrl('/monitors');
+    for (final String home in ['/', '/dashboard/', '/dashboard?tab=all']) {
+      testWidgets('a sign-in whose page the guest redirect closed still goes '
+          'where the viewer was headed (home $home)', (tester) async {
+        Config.set('magic_starter.routes.home', home);
+        MagicRoute.page('/dashboard', () => const Text('dashboard'));
+        await pumpRouterAwayFromHome(tester);
+        MagicRoute.to(home);
+        await tester.pumpAndSettle();
+        MagicRouter.instance.setIntendedUrl('/monitors');
 
-      await _TestHost().completeSignIn(
-        _sessionBody(),
-        stillWanted: () => false,
-      );
-      await tester.pumpAndSettle();
+        await _TestHost().completeSignIn(
+          _sessionBody(),
+          stillWanted: () => false,
+        );
+        await tester.pumpAndSettle();
 
-      expect(MagicRouter.instance.currentPath, '/monitors');
-      expect(MagicRouter.instance.hasIntendedUrl, isFalse);
-    });
+        expect(MagicRouter.instance.currentPath, '/monitors');
+        expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+      });
+    }
 
     testWidgets('a viewer who left for another page stays there, and the '
         'intended url waits', (tester) async {

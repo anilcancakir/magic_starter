@@ -140,7 +140,7 @@ MagicRoute.to(
 );
 ```
 
-Two cases keep the toast and open nothing: a sign-in that does not navigate (`completeSignIn(navigate: false)`), and one the viewer left before the session was opened (`stillWanted` answers `false` then). Leaving while the session is being stored still opens the page, so the `guest` redirect closing a sign-in screen at that moment does not lose it.
+Two cases keep the toast and do not open the page: a sign-in that does not navigate (`completeSignIn(navigate: false)`), and one the viewer left before the session was opened (`stillWanted` answers `false` then). Leaving while the session is being stored still opens the page, so the `guest` redirect closing a sign-in screen at that moment does not lose it.
 
 <a name="registration"></a>
 ## Registration
