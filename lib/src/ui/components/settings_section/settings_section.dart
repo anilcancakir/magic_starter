@@ -53,9 +53,9 @@ class MSSettingsSection extends StatelessWidget {
   /// output while every non-overridden base class survives.
   final String? containerClassName;
 
-  /// Optional caller className appended after
-  /// [buildSettingsSectionCaptionRecipe] (the themed caption included) for
-  /// both the header and footer captions.
+  /// Optional caller className appended after the themed string of both the
+  /// header ([buildSettingsSectionCaptionRecipe]) and the footer
+  /// ([buildSettingsSectionFooterRecipe]).
   ///
   /// Wind's parse-time per-family last-wins lets these tokens refine the recipe
   /// output while every non-overridden base class survives.
@@ -80,6 +80,10 @@ class MSSettingsSection extends StatelessWidget {
   )(className: containerClassName);
 
   String _captionClass() => buildSettingsSectionCaptionRecipe(
+    MagicStarter.settingsTheme,
+  )(className: captionClassName);
+
+  String _footerClass() => buildSettingsSectionFooterRecipe(
     MagicStarter.settingsTheme,
   )(className: captionClassName);
 
@@ -121,7 +125,7 @@ class MSSettingsSection extends StatelessWidget {
         if (footer != null)
           WDiv(
             className: 'pt-1.5',
-            child: WText(footer!, className: _captionClass()),
+            child: WText(footer!, className: _footerClass()),
           ),
       ],
     );

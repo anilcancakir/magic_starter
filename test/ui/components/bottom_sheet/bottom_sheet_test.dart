@@ -762,6 +762,89 @@ void main() {
     });
   });
 
+  group('Reduce Motion', () {
+    Future<void> openSheet(
+      WidgetTester tester,
+      FakeAccessibilityFeatures? features,
+    ) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      if (features != null) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue = features;
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+
+      await tester.pumpWidget(
+        wrap(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => MSBottomSheet.show<void>(
+                context,
+                title: 'Title',
+                body: const Text('Last line'),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    const flags = <String, FakeAccessibilityFeatures>{
+      'disableAnimations': FakeAccessibilityFeatures(disableAnimations: true),
+      'reduceMotion': FakeAccessibilityFeatures(reduceMotion: true),
+    };
+
+    for (final flag in flags.entries) {
+      testWidgets('${flag.key} opens and closes a sheet without the slide', (
+        tester,
+      ) async {
+        await openSheet(tester, flag.value);
+        expect(
+          tester.getRect(find.text('Last line')).bottom,
+          lessThanOrEqualTo(667),
+        );
+
+        Navigator.of(tester.element(find.text('Last line'))).pop();
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Last line'), findsNothing);
+      });
+    }
+
+    testWidgets('a drag down still closes the sheet', (tester) async {
+      await openSheet(
+        tester,
+        const FakeAccessibilityFeatures(reduceMotion: true),
+      );
+
+      await tester.drag(find.text('Title'), const Offset(0, 400));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Last line'), findsNothing);
+    });
+
+    testWidgets('a sheet still slides in when nobody asked for less motion', (
+      tester,
+    ) async {
+      await openSheet(tester, null);
+      expect(tester.getRect(find.text('Last line')).bottom, greaterThan(667));
+
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.text('Last line')).bottom,
+        lessThanOrEqualTo(667),
+      );
+    });
+  });
+
   // Verify BottomSheet is re-exported from index.dart
   test('BottomSheet is re-exported from index.dart', () {
     expect(MSBottomSheet, isNotNull);

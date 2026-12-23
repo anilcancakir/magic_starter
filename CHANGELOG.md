@@ -14,11 +14,13 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **The footer of `MSSettingsSection` is written as a sentence.** It took the header's capitals and wide tracking. Its string is `MagicStarterSettingsTheme.sectionFooterClassName`, `'text-xs text-fg-muted px-1'` by default; a host that set `sectionCaptionClassName` for both writes the footer's here too. (`lib/src/configuration/magic_starter_theme.dart`, `lib/src/ui/components/settings_section/settings_section.dart`)
 - **The cycle toggle on the web offers only the cycles a plan is sold on, as it already did in a store build.** It always offered monthly and annual, so a catalogue sold monthly only had an Annual option that changed nothing. With one cycle on sale, or before the plans have loaded, there is no toggle. It opens on the cycle the customer is billed on; on the longest one on sale for somebody who is not paying yet; and on the shortest one on sale when the customer's own cycle is no longer sold. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
 - **A plan that lacks the selected cycle sells its next shorter one.** `MagicStarterPlan.productFor`, `webProductFor` and `storeProductFor` took the first product the backend lists, which with three cycles could be the annual one while Monthly was selected. A longer cycle is the answer only when the plan has nothing shorter. (`lib/src/models/magic_starter_plan.dart`)
 
 ### Fixed
 
+- **A sheet the starter opens comes and goes without its slide when the platform asks for less motion** (Reduce Motion on iOS, Remove animations on Android). Only the snap of an expandable sheet followed the setting. (`lib/src/ui/components/dialog/modal_presenter.dart`)
 - **The toast after a web checkout names the cycle that was bought.** It read the toggle once the request had answered, so a press in between changed the word. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
 - **On the web, the card of a plan held on a product that is no longer sold shows the price the customer pays.** It showed the price on sale today, which contradicted the renewal line above it. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
 

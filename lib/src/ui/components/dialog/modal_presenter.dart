@@ -7,6 +7,7 @@ import 'package:magic/magic.dart' show MagicOverlayPresentation;
 
 import '../../../configuration/magic_starter_theme.dart';
 import '../../../facades/magic_starter.dart';
+import '../../../support/reduce_motion.dart';
 import '../../theme/magic_starter_breakpoints.dart';
 import '../bottom_sheet/guarded_sheet_route.dart';
 
@@ -99,6 +100,9 @@ abstract final class ModalPresenter {
 
   /// Presents [builder] as a bottom sheet whatever the theme says.
   ///
+  /// It slides in and out, or appears and goes at once when the platform asks
+  /// for less motion at the time of the call.
+  ///
   /// [expandable] is for a [builder] that draws an `ExpandableSheet`, which
   /// takes every drag itself: the route's own drag is off, and the route keeps
   /// the sheet below the top safe area, which it otherwise hides from the
@@ -144,6 +148,9 @@ abstract final class ModalPresenter {
         enableDrag: dismissible && !expandable,
         useSafeArea: expandable,
         canDismiss: canDismiss,
+        sheetAnimationStyle: magicStarterReducesMotion(context)
+            ? AnimationStyle.noAnimation
+            : null,
       ),
     );
   }

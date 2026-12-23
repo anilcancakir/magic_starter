@@ -385,6 +385,35 @@ void main() {
       );
     });
 
+    testWidgets('a footer is a sentence: its own class, not the header\'s '
+        'capitals', (tester) async {
+      const section = MSSettingsSection(
+        header: 'Members',
+        footer: 'Members can leave at any time.',
+        children: [Text('row')],
+      );
+      String? classNameOf(String text) => tester
+          .widgetList<WText>(find.byType(WText))
+          .firstWhere((WText t) => t.data == text)
+          .className;
+
+      await tester.pumpWidget(wrap(section));
+      expect(
+        classNameOf('Members can leave at any time.'),
+        'text-xs text-fg-muted px-1',
+      );
+      expect(classNameOf('Members'), contains('uppercase'));
+
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          sectionFooterClassName: 'text-sm text-fg',
+        ),
+      );
+      await tester.pumpWidget(wrap(const SizedBox()));
+      await tester.pumpWidget(wrap(section));
+      expect(classNameOf('Members can leave at any time.'), 'text-sm text-fg');
+    });
+
     testWidgets('a tv: radius and caption size apply on a television only', (
       tester,
     ) async {

@@ -3074,9 +3074,8 @@ class MagicStarterDeviceTheme {
 /// Theme configuration for the settings list: [MSSettingsSection],
 /// [MSSettingsRow] and [MSSettingsNavRow].
 ///
-/// Every field is a className and defaults to the string the component drew
-/// before this theme existed, so a host that sets nothing sees no change. A
-/// string replaces its slot whole, so a host sizes per device with variants
+/// Every field is a className with a default. A string replaces its slot
+/// whole, so a host sizes per device with variants
 /// (`'min-h-14 px-5 tv:min-h-[68px] tv:px-7'`). [MagicStarter.useWindTheme]
 /// derives nothing here and keeps a field the host set.
 ///
@@ -3094,6 +3093,7 @@ class MagicStarterDeviceTheme {
 ///     sectionRadiusClassName: 'rounded-lg tv:rounded-xl',
 ///     sectionCaptionClassName:
 ///         'text-xs tv:text-lg font-medium uppercase text-fg-muted px-1',
+///     sectionFooterClassName: 'text-xs tv:text-lg text-fg-muted px-1',
 ///     rowSizeClassName: 'min-h-14 px-5 py-3 tv:min-h-[68px] tv:px-7',
 ///     rowTitleClassName: 'text-base tv:text-2xl font-medium',
 ///     rowSelectedClassName: 'bg-primary-container',
@@ -3106,12 +3106,17 @@ class MagicStarterSettingsTheme {
   /// Defaults to `'rounded-lg'`.
   final String sectionRadiusClassName;
 
-  /// The header and footer captions of [MSSettingsSection]: type, case, colour
-  /// and inset.
+  /// The header caption of [MSSettingsSection]: type, case, colour and inset.
   ///
   /// Defaults to `'text-xs font-medium uppercase tracking-wide text-fg-muted
   /// px-1'`.
   final String sectionCaptionClassName;
+
+  /// The footer of [MSSettingsSection], a sentence about the rows above it:
+  /// type, colour and inset.
+  ///
+  /// Defaults to `'text-xs text-fg-muted px-1'`.
+  final String sectionFooterClassName;
 
   /// The minimum height and padding of a row: the root of [MSSettingsRow] and
   /// [MSSettingsNavRow].
@@ -3148,6 +3153,7 @@ class MagicStarterSettingsTheme {
     this.sectionRadiusClassName = 'rounded-lg',
     this.sectionCaptionClassName =
         'text-xs font-medium uppercase tracking-wide text-fg-muted px-1',
+    this.sectionFooterClassName = 'text-xs text-fg-muted px-1',
     this.rowSizeClassName = 'min-h-12 px-5 py-4',
     this.rowTitleClassName = 'text-base font-medium',
     this.rowSubtitleClassName = kSettingsNavRowSubtitleClassName,
@@ -3162,6 +3168,7 @@ class MagicStarterSettingsTheme {
   MagicStarterSettingsTheme copyWith({
     String? sectionRadiusClassName,
     String? sectionCaptionClassName,
+    String? sectionFooterClassName,
     String? rowSizeClassName,
     String? rowTitleClassName,
     String? rowSubtitleClassName,
@@ -3173,6 +3180,8 @@ class MagicStarterSettingsTheme {
           sectionRadiusClassName ?? this.sectionRadiusClassName,
       sectionCaptionClassName:
           sectionCaptionClassName ?? this.sectionCaptionClassName,
+      sectionFooterClassName:
+          sectionFooterClassName ?? this.sectionFooterClassName,
       rowSizeClassName: rowSizeClassName ?? this.rowSizeClassName,
       rowTitleClassName: rowTitleClassName ?? this.rowTitleClassName,
       rowSubtitleClassName: rowSubtitleClassName ?? this.rowSubtitleClassName,

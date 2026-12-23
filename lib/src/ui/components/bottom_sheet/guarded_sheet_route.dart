@@ -30,6 +30,7 @@ class GuardedSheetRoute<T> extends m.ModalBottomSheetRoute<T> {
     super.isDismissible,
     super.enableDrag,
     super.useSafeArea,
+    super.sheetAnimationStyle,
     this.canDismiss,
   });
 

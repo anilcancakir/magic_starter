@@ -18,7 +18,7 @@ String settingsSectionContainerRecipe({String? className}) {
   )(className: className);
 }
 
-/// Returns the className for the section header and footer caption text.
+/// Returns the className for the section header caption text.
 ///
 /// Mirrors the iOS inset-grouped section header: 13pt-equivalent (`text-xs`),
 /// uppercase muted label, with `px-1` horizontal nudge.
@@ -58,11 +58,17 @@ WindRecipe buildSettingsSectionContainerRecipe(
   );
 }
 
-/// Builds the header and footer caption recipe from [theme]
+/// Builds the header caption recipe from [theme]
 /// ([MagicStarterSettingsTheme.sectionCaptionClassName]).
 ///
 /// [MSSettingsSection] calls this with `MagicStarter.settingsTheme`; on the
 /// stock theme the output is byte-identical to [settingsSectionCaptionRecipe].
 WindRecipe buildSettingsSectionCaptionRecipe(MagicStarterSettingsTheme theme) {
   return WindRecipe(base: theme.sectionCaptionClassName);
+}
+
+/// Builds the footer recipe from [theme]
+/// ([MagicStarterSettingsTheme.sectionFooterClassName]).
+WindRecipe buildSettingsSectionFooterRecipe(MagicStarterSettingsTheme theme) {
+  return WindRecipe(base: theme.sectionFooterClassName);
 }

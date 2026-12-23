@@ -214,7 +214,7 @@ await MSBottomSheet.show<void>(
 - **Too short for half.** Where half leaves less than 200 above the safe area (a phone in landscape, a small one with the keyboard up), the sheet rests at full only, a drag down closes it from there, and the handle is a mark instead of a button. That height holds a one-line header and a one-row footer, not a longer header.
 - **Footer and keyboard.** The footer stays visible at both heights. When the keyboard opens for a field inside the sheet, the sheet grows to full and scrolls the field into view; it stays at full when the keyboard closes, and a drag can still bring it back to half.
 - **Without dragging.** The handle is a button that toggles the two heights, by a tap, a screen reader or the keyboard, and reports whether the sheet is expanded. Its name is the `magic_starter.sheet.handle` key, with the English "Sheet handle" where the app's catalogue lacks it.
-- **Reduced motion.** The sheet moves to its height at once when the platform asks for less motion (Reduce Motion on iOS, Remove animations on Android).
+- **Reduced motion.** The sheet moves to its height at once when the platform asks for less motion (Reduce Motion on iOS, Remove animations on Android). Every sheet the starter opens then opens and closes without its slide too.
 - **As a dialog.** `expandable` has no effect on a call that `dialogBreakpoint` or the modal theme presents as a dialog.
 
 <a name="composition-and-app-chrome"></a>
@@ -308,12 +308,13 @@ Widget buildPreview(BuildContext context, String slug) {
 <a name="settings-list-theme"></a>
 ## Settings List Theme
 
-`MSSettingsSection`, `MSSettingsRow` and `MSSettingsNavRow` read `MagicStarter.settingsTheme` (`MagicStarterSettingsTheme`, set with `MagicStarter.useSettingsTheme`). Every field is a className that replaces its slot whole and defaults to the string the component drew before, so a host that sets nothing sees no change. Put a `tv:` variant in the string for a television.
+`MSSettingsSection`, `MSSettingsRow` and `MSSettingsNavRow` read `MagicStarter.settingsTheme` (`MagicStarterSettingsTheme`, set with `MagicStarter.useSettingsTheme`). Every field is a className that replaces its slot whole and has a default, so a host sets only what it wants to change. Put a `tv:` variant in the string for a television.
 
 | Field | Slot | Default |
 |:------|:-----|:--------|
 | `sectionRadiusClassName` | The card's corner radius | `'rounded-lg'` |
-| `sectionCaptionClassName` | The header and footer captions | `'text-xs font-medium uppercase tracking-wide text-fg-muted px-1'` |
+| `sectionCaptionClassName` | The header caption | `'text-xs font-medium uppercase tracking-wide text-fg-muted px-1'` |
+| `sectionFooterClassName` | The footer sentence | `'text-xs text-fg-muted px-1'` |
 | `rowSizeClassName` | Minimum height and padding of both row kinds | `'min-h-12 px-5 py-4'` |
 | `rowTitleClassName` | A row's title type; `MSSettingsRow` adds the tone colour and `MSSettingsNavRow` adds `text-fg` | `'text-base font-medium'` |
 | `rowSubtitleClassName` | A row's subtitle | `'text-sm text-fg-muted'` |
@@ -325,6 +326,7 @@ MagicStarter.useSettingsTheme(
   const MagicStarterSettingsTheme(
     sectionRadiusClassName: 'rounded-lg tv:rounded-xl',
     sectionCaptionClassName: 'text-xs tv:text-lg font-medium uppercase text-fg-muted px-1',
+    sectionFooterClassName: 'text-xs tv:text-lg text-fg-muted px-1',
     rowSizeClassName: 'min-h-14 px-5 py-3 tv:min-h-[68px] tv:px-7',
     rowTitleClassName: 'text-base tv:text-2xl font-medium',
     rowSelectedClassName: 'bg-primary-container',
