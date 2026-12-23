@@ -100,7 +100,7 @@ The support conversation's client info reads the same package info, so the capti
 const MagicStarterAppUpdateBanner()
 ```
 
-It checks once after mounting and again whenever the app resumes, at most once per 15 minutes (`MagicStarterAppUpdateBanner.checkInterval`). It never reloads by itself and never opens a dialog.
+It checks once after mounting and again whenever the app resumes, at most once per 15 minutes (`MagicStarterAppUpdateBanner.checkInterval`). In a store build a read of the feed that failed is tried again on the first resume after one minute. It never reloads by itself and never opens a dialog.
 
 "Later" remembers the offered build in the `Vault` under `magic_starter.app_update.dismissed_build`, so the banner stays hidden for that build and returns only for a newer one. If the write fails, the banner is still hidden for the rest of the session.
 
@@ -184,16 +184,20 @@ Without it the iOS banner stays hidden and logs a warning. The banner also stays
 
 With `required_update` on, a store install whose build number is below `meta.minimum_build` of its platform is stopped at a full-screen view that asks for the update. It is separate from `app_update`: either works without the other, and with both on they share one feed read, never two.
 
-The check runs at boot and on every resume, at most once per 15 minutes. Boot does not wait for the answer, so on a slow connection the app can show its first page before the view replaces it.
+The check runs at boot and on every resume, at most once per 15 minutes, or one minute after a read that failed. Boot does not wait for the answer, so on a slow connection the app can show its first page before the view replaces it.
 
 The gate closes only on proof that the build is too old. None of these ever closes it:
 
 - an installed build equal to or above the minimum, or a `null` minimum,
+- an installed build equal to or above the feed's `latest_build`, since the store has nothing newer; when the minimum is above it, a warning is logged,
 - a feed that cannot be read, or an installed build number that is not a plain number,
 - a debug or profile build, TestFlight, the simulator or a sideload,
 - the web, desktop and tvOS.
 
-Set the minimum only to a build the store already serves: raising it above that stops everyone, with nothing to update to.
+Set the minimum only to a build the store already serves. Above `latest_build` it still stops every older build, and with no `latest_build` for the platform it stops everyone below it, with nothing to update to.
+
+> [!WARNING]
+> Use the minimum for builds that truly cannot work, never to hurry people to a newer version. Behind the gate nothing of the app can be reached: not account deletion, not support, not sign out.
 
 <a name="while-the-gate-is-closed"></a>
 ### While the Gate Is Closed
@@ -204,6 +208,17 @@ The page that was open is remembered, and a link that arrives meanwhile takes it
 
 > [!NOTE]
 > The gate works through the router. A page whose `canDismiss` refuses to close holds the view back until it closes, and a dialog that code opens with a bare `showDialog()` while the view shows is drawn over it.
+
+A global middleware of your own that redirects has to let the gate's page through. Otherwise the two send the app to each other until the router gives up. `EnsureAuthenticated` and `RedirectIfAuthenticated` already do:
+
+```dart
+@override
+String? redirectTargetFor(Uri uri, String location) {
+  if (MagicStarterConfig.isRequiredUpdateRoute(location)) return null;
+
+  // your own redirect
+}
+```
 
 <a name="replacing-the-required-update-view"></a>
 ### Replacing the Required-Update View
@@ -227,6 +242,8 @@ MagicStarter.view.registerFor<MagicStarterRequiredUpdate>(
 | `minimumVersion` | The version of the minimum build, or `null` when no release in the feed carries it. |
 | `storeUrl` | The store page, or `null` on iOS without the App Store id. |
 | `openStore()` | Opens the store page and answers whether it opened. Show a message on `false`. |
+
+A link from your view to a page of the app, such as account deletion, support or the settings with sign out, is redirected back to the view. To offer one of them, do it without an in-app route: open a web page or a mail address with `Launch`, or call the action from the view itself.
 
 <a name="translations"></a>
 ## Translations

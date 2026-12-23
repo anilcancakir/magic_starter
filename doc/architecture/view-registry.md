@@ -58,7 +58,7 @@ Stores a view builder under the key. A key that already exists is replaced.
 void registerFor<T>(String key, Widget Function(T data) builder)
 ```
 
-Stores a builder for a view the starter hands data to. Name the type, which is what types the builder's parameter:
+Stores a builder for a view the starter hands data to. Name the type, which is what types the builder's parameter; another type than the one listed throws a `StateError` that names the key and both types when the view is built:
 
 | Key | Data | Without a registration |
 |:----|:-----|:-----------------------|
