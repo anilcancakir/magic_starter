@@ -51,6 +51,8 @@ void register() {
 6. **Session identity**: sets `SessionScope.identity` to `<userId>:<teamId>` while signed in and `null` otherwise, so a team switch by the same user counts as a change. See [Session Scope](../basics/session-scope.md).
 7. **Store billable**: points `StoreIdentitySync.billableId` at the manager, so the store rail is identified as the user or the team according to `magic_starter.billing.billable`.
 
+8. **Required update**, only when `features.required_update` is on: registers the `MagicStarterConfig.requiredUpdateRoute()` route and a global middleware that redirects every navigation to it while the installed build is below the backend's minimum. See [Required Update](../basics/releases.md#required-update).
+
 > [!NOTE]
 > The manager is built the first time it is resolved. If you want to override views, register them in your `AppServiceProvider.boot()`: `registerDefaultViews()` registers a key only when it is absent, and `register()` on the registry replaces whatever is there.
 
@@ -65,8 +67,9 @@ void register() {
 4. schedules the primary colour fallback,
 5. installs the modal presentation resolver on magic's router (`MagicRoute.useOverlayPresentation`), so an overlay route follows the modal theme's `presentation`,
 6. on the web, primes the app build when `app_update` or `releases` is on,
-7. attaches the auth state listeners and the before-logout hooks described below,
-8. with `analytics` on, applies the opt-out cached on this device, so a cold start stays off before the account answers.
+7. with `required_update` on, starts the minimum build check without waiting for its answer,
+8. attaches the auth state listeners and the before-logout hooks described below,
+9. with `analytics` on, applies the opt-out cached on this device, so a cold start stays off before the account answers.
 
 <a name="teams-feature-warning"></a>
 ### Teams Feature Warning

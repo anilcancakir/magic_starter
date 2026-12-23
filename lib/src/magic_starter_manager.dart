@@ -11,7 +11,9 @@ import 'http/controllers/magic_starter_team_controller.dart';
 import 'http/magic_starter_guest_claim.dart';
 import 'models/magic_starter_auth_user.dart';
 import 'models/magic_starter_nav_item.dart';
+import 'models/magic_starter_required_update.dart';
 import 'models/magic_starter_team.dart';
+import 'support/required_update_gate.dart';
 import 'support/support_page_ref.dart';
 import 'ui/layouts/magic_starter_app_layout.dart';
 import 'ui/layouts/magic_starter_guest_layout.dart';
@@ -51,6 +53,7 @@ import 'ui/views/teams/magic_starter_billing_view.dart';
 import 'ui/views/teams/magic_starter_team_create_view.dart';
 import 'ui/views/teams/magic_starter_team_invitation_accept_view.dart';
 import 'ui/views/teams/magic_starter_team_settings_view.dart';
+import 'ui/views/updates/magic_starter_required_update_view.dart';
 
 typedef UserModelFactory = Authenticatable Function(Map<String, dynamic> data);
 
@@ -874,6 +877,15 @@ class MagicStarterManager {
       _registerDefault(
         'settings.changelog',
         () => const MagicStarterChangelogView(),
+      );
+    }
+
+    // Required update.
+    if (MagicStarterConfig.hasRequiredUpdateFeatures() &&
+        !_viewRegistry.has(RequiredUpdateGate.viewKey)) {
+      _viewRegistry.registerFor<MagicStarterRequiredUpdate>(
+        RequiredUpdateGate.viewKey,
+        (required) => MagicStarterRequiredUpdateView(required: required),
       );
     }
 

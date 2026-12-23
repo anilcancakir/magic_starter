@@ -68,6 +68,8 @@ MagicRoute.group(
 );
 ```
 
+Both guards leave the required-update page alone while `features.required_update` is on, so either can be registered globally. A global guard of your own that redirects needs the same exemption, `MagicStarterConfig.isRequiredUpdateRoute(location)`; see [Required Update](./releases.md#while-the-gate-is-closed).
+
 <a name="which-routes-expect-which-alias"></a>
 ## Which Routes Expect Which Alias
 

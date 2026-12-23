@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
+import 'package:magic_starter/src/support/required_update_gate.dart';
 
 // ---------------------------------------------------------------------------
 // Test Suite
@@ -85,6 +86,7 @@ void main() {
     registerMagicStarterNotificationRoutes();
     registerMagicStarterTeamRoutes();
     registerMagicStarterSupportRoutes();
+    RequiredUpdateGate.install();
   });
 
   tearDown(() {

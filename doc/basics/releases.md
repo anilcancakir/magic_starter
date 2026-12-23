@@ -1,14 +1,18 @@
 # Releases
 
-The opt-in `releases` and `app_update` features: a "What's new" page, a build caption and an update banner, all read from the backend's `GET releases` and from the web bundle's `version.json`.
+The opt-in `releases`, `app_update` and `required_update` features: a "What's new" page, a build caption, an update banner and a required-update screen, all read from the backend's `GET releases` and from the web bundle's `version.json`.
 
 - [Basic Usage](#basic-usage)
 - [The Releases Feed](#the-releases-feed)
 - [The Changelog Page](#the-changelog-page)
 - [The Version Caption](#the-version-caption)
 - [The Update Banner](#the-update-banner)
+    - [Drawing the Offer Yourself](#drawing-the-offer-yourself)
 - [Web](#web)
 - [iOS and Android](#ios-and-android)
+- [Required Update](#required-update)
+    - [While the Gate Is Closed](#while-the-gate-is-closed)
+    - [Replacing the Required-Update View](#replacing-the-required-update-view)
 - [Translations](#translations)
 - [Gotchas](#gotchas)
 - [Related Documentation](#related-documentation)
@@ -16,18 +20,19 @@ The opt-in `releases` and `app_update` features: a "What's new" page, a build ca
 <a name="basic-usage"></a>
 ## Basic Usage
 
-`releases` adds a "What's new" page, a row for it on the settings hub and a version caption. `app_update` adds a banner that offers the newest build without interrupting the customer. Turn either on, or both, in `lib/config/magic_starter.dart`:
+`releases` adds a "What's new" page, a row for it on the settings hub and a version caption. `app_update` adds a banner that offers the newest build without interrupting the customer. `required_update` stops a store build the backend no longer supports. Turn on the ones you want in `lib/config/magic_starter.dart`:
 
 ```dart
 'features': {
   'releases': true,
   'app_update': true,
+  'required_update': true,
 },
 ```
 
-Both default to `false`. `registerMagicStarterProfileRoutes()` registers the changelog route like every other settings page, so a host that already calls it adds nothing else.
+All three default to `false`. `registerMagicStarterProfileRoutes()` registers the changelog route like every other settings page and the service provider registers the required-update route, so a host that already has both adds nothing else.
 
-Both features read one guest-readable endpoint of `magic-starter-laravel`, `GET releases`. The backend has to enable its `releases` feature (`Features::releases()` in `config/magic-starter.php`) as well: with it off the endpoint answers 404, the changelog page shows its error state and the store banner stays quiet. The client reads no flag from the backend, so the two sides are switched on separately. The web banner does not use the endpoint; it reads `version.json` (see [Web](#web)).
+They read one guest-readable endpoint of `magic-starter-laravel`, `GET releases`. The backend has to enable its `releases` feature (`Features::releases()` in `config/magic-starter.php`) as well: with it off the endpoint answers 404, the changelog page shows its error state, the store banner stays quiet and no build is ever stopped. The client reads no flag from the backend, so the two sides are switched on separately. The web banner does not use the endpoint; it reads `version.json` (see [Web](#web)).
 
 <a name="the-releases-feed"></a>
 ## The Releases Feed
@@ -56,9 +61,9 @@ The client reads one body, newest release first, capped on the backend by `magic
 
 An item's `type` is `new`, `improved` or `fixed`; an item with any other type is skipped, so an older app keeps working when the backend learns a new one. The page shows the reader's own language, then `magic_starter.defaults.locale`, then the first entry that is not empty. `published_at`, `ios_build`, `android_build` and every `latest_build` and `minimum_build` value may be `null`, and `meta` may be missing.
 
-`minimum_build` is the lowest build of each platform the operator still supports, set on the backend with `releases.minimum_build`; a backend without that setting sends no `minimum_build`, which reads as no minimum. `MagicStarterReleaseFeed` exposes it as `minimumIosBuild` and `minimumAndroidBuild`. The starter only reads it: no screen compares it with the installed build, so an app that wants a required-update screen compares the two itself.
+`minimum_build` is the lowest build of each platform the operator still supports, set on the backend with `releases.minimum_build`; a backend without that setting sends no `minimum_build`, which reads as no minimum. `MagicStarterReleaseFeed` exposes it as `minimumIosBuild` and `minimumAndroidBuild`, and `required_update` enforces it (see [Required Update](#required-update)).
 
-`MagicStarterReleasesController` reads it. `readFeed()` is the stateless read the banner uses and answers `null` on any failure (logged as a warning); `fetchReleases()` loads the feed into the controller state for the page.
+`MagicStarterReleasesController` reads it. `readFeed()` is the stateless read the banner and the gate use and answers `null` on any failure (logged as a warning); `fetchReleases()` loads the feed into the controller state for the page.
 
 <a name="the-changelog-page"></a>
 ## The Changelog Page
@@ -95,11 +100,43 @@ The support conversation's client info reads the same package info, so the capti
 const MagicStarterAppUpdateBanner()
 ```
 
-It checks once after mounting and again whenever the app resumes, at most once per 15 minutes (`MagicStarterAppUpdateBanner.checkInterval`). It never reloads by itself and never opens a dialog.
+It checks once after mounting and again whenever the app resumes, at most once per 15 minutes (`MagicStarterAppUpdateBanner.checkInterval`). In a store build a read of the feed that failed is tried again on the first resume after one minute. It never reloads by itself and never opens a dialog.
 
 "Later" remembers the offered build in the `Vault` under `magic_starter.app_update.dismissed_build`, so the banner stays hidden for that build and returns only for a newer one. If the write fails, the banner is still hidden for the rest of the session.
 
 A check that cannot read a build (no network, a refusal, an unreadable store) logs a warning and leaves the banner as it was. Desktop, debug and profile builds, and an app with `app_update` off, render nothing and start no timer.
+
+<a name="drawing-the-offer-yourself"></a>
+### Drawing the Offer Yourself
+
+Register a view under `app_update.banner` to draw the offer your own way. The banner still decides when it shows and what each press does; the builder gets a `MagicStarterUpdateOffer`:
+
+```dart
+// In AppServiceProvider.boot()
+MagicStarter.view.registerFor<MagicStarterUpdateOffer>(
+  'app_update.banner',
+  (offer) => MSUpdateBanner(
+    message: trans(offer.reloads ? 'update.reload' : 'update.store'),
+    version: offer.version,
+    installed: offer.installed,
+    actionLabel: trans('update.action'),
+    actionIntent: ButtonIntent.secondary,
+    onAction: offer.update,
+    dismissLabel: trans('update.later'),
+    onDismiss: offer.later,
+  ),
+);
+```
+
+| Field | Value |
+|:------|:------|
+| `version` | The version on offer, such as `1.5.0`, or `null` when no release in the feed carries that build. Always `null` on the web, whose check knows only a build number. |
+| `installed` | The version that is running, or `null` when the platform reports none. |
+| `reloads` | `true` on the web, where `update` reloads the page instead of opening the store. |
+| `update` | Reloads the page or opens the store page. |
+| `later` | Hides the offer and remembers the declined build. |
+
+`MSUpdateBanner` draws `version` and `installed` as one small line under the message, joined with a middle dot, and nothing when both are absent. `actionIntent` is `ButtonIntent.primary` by default; lower it on a screen that already has a primary button.
 
 <a name="web"></a>
 ## Web
@@ -130,6 +167,8 @@ It only looks at release builds installed from the store: the App Store (install
 | iOS | `https://apps.apple.com/app/id<app_store_id>` |
 | Android | `https://play.google.com/store/apps/details?id=<package>` |
 
+`MagicStarterAppBuild.storeUrl(info)` answers the same address for a screen of your own, and `null` where there is none: iOS without the App Store id, tvOS, the web and desktop.
+
 iOS needs the App Store id, the same one the store review feature reads (the `store_review` feature itself can stay off):
 
 ```dart
@@ -140,10 +179,76 @@ iOS needs the App Store id, the same one the store review feature reads (the `st
 
 Without it the iOS banner stays hidden and logs a warning. The banner also stays quiet until the backend publishes a release with a build number for the platform; a build that is not a plain number, on either side, is never counted as newer.
 
+<a name="required-update"></a>
+## Required Update
+
+With `required_update` on, a store install whose build number is below `meta.minimum_build` of its platform is stopped at a full-screen view that asks for the update. It is separate from `app_update`: either works without the other, and with both on they share one feed read, never two.
+
+The check runs at boot and on every resume, at most once per 15 minutes, or one minute after a read that failed. Boot does not wait for the answer, so on a slow connection the app can show its first page before the view replaces it.
+
+The gate closes only on proof that the build is too old. None of these ever closes it:
+
+- an installed build equal to or above the minimum, or a `null` minimum,
+- an installed build equal to or above the feed's `latest_build`, since the store has nothing newer; when the minimum is above it, a warning is logged,
+- a feed that cannot be read, or an installed build number that is not a plain number,
+- a debug or profile build, TestFlight, the simulator or a sideload,
+- the web, desktop and tvOS.
+
+Set the minimum only to a build the store already serves. Above `latest_build` it still stops every older build, and with no `latest_build` for the platform it stops everyone below it, with nothing to update to.
+
+> [!WARNING]
+> Use the minimum for builds that truly cannot work, never to hurry people to a newer version. Behind the gate nothing of the app can be reached: not account deletion, not support, not sign out.
+
+<a name="while-the-gate-is-closed"></a>
+### While the Gate Is Closed
+
+The view replaces the whole page stack at `MagicStarterConfig.requiredUpdateRoute()` (`/required-update`, set by `routes.required_update`). There is no page under it, so an iOS swipe does nothing and the Android back button leaves the app, never into a page. Every navigation is redirected to the view: `MagicRoute.to()`, a deep link and a tapped notification alike. The update banner stays silent.
+
+The page that was open is remembered, and a link that arrives meanwhile takes its place. When a later read finds the build supported, because the minimum was lowered, the app continues there, or at the home route when there is none. A failed read changes nothing: the view stays.
+
+> [!NOTE]
+> The gate works through the router. A page whose `canDismiss` refuses to close holds the view back until it closes, and a dialog that code opens with a bare `showDialog()` while the view shows is drawn over it.
+
+A global middleware of your own that redirects has to let the gate's page through. Otherwise the two send the app to each other until the router gives up. `EnsureAuthenticated` and `RedirectIfAuthenticated` already do:
+
+```dart
+@override
+String? redirectTargetFor(Uri uri, String location) {
+  if (MagicStarterConfig.isRequiredUpdateRoute(location)) return null;
+
+  // your own redirect
+}
+```
+
+<a name="replacing-the-required-update-view"></a>
+### Replacing the Required-Update View
+
+The default, `MagicStarterRequiredUpdateView`, sits in `layout.guest` and shows the reason, the installed and the minimum version and one button. When the store page does not open it says so and tells the person to open the store themselves. Without the App Store id an iOS build is stopped all the same, a warning is logged and the button gives that message, so set `store_review.app_store_id` before you turn the feature on.
+
+Register your own under `app_update.required`; the builder gets a `MagicStarterRequiredUpdate`:
+
+```dart
+// In AppServiceProvider.boot()
+MagicStarter.view.registerFor<MagicStarterRequiredUpdate>(
+  'app_update.required',
+  (required) => MyRequiredUpdateView(required: required),
+);
+```
+
+| Member | Value |
+|:-------|:------|
+| `installedBuild`, `minimumBuild` | The two build numbers. |
+| `installedVersion` | The installed version, or `null` when the platform reports none. |
+| `minimumVersion` | The version of the minimum build, or `null` when no release in the feed carries it. |
+| `storeUrl` | The store page, or `null` on iOS without the App Store id. |
+| `openStore()` | Opens the store page and answers whether it opened. Show a message on `false`. |
+
+A link from your view to a page of the app, such as account deletion, support or the settings with sign out, is redirected back to the view. To offer one of them, do it without an in-app route: open a web page or a mail address with `Launch`, or call the action from the view itself.
+
 <a name="translations"></a>
 ## Translations
 
-The copy lives under `magic_starter.releases.*`, `magic_starter.app_update.*` and `magic_starter.titles.changelog`. `starter:publish --tag=lang` skips an `assets/lang/en.json` that already exists unless you pass `--force`, so an existing app merges the new keys by hand from `assets/stubs/install/en.stub`. A missing key shows as the key itself.
+The copy lives under `magic_starter.releases.*`, `magic_starter.app_update.*`, `magic_starter.required_update.*`, `magic_starter.titles.changelog` and `magic_starter.titles.required_update`. `starter:publish --tag=lang` skips an `assets/lang/en.json` that already exists unless you pass `--force`, so an existing app merges the new keys by hand from `assets/stubs/install/en.stub`. A missing key shows as the key itself.
 
 <a name="gotchas"></a>
 ## Gotchas
@@ -154,7 +259,8 @@ The copy lives under `magic_starter.releases.*`, `magic_starter.app_update.*` an
 | Expecting the web banner to read the backend | It compares the bundle's build number with `version.json`; only the store banner reads `GET releases`. |
 | Building every web deploy with the same build number | The banner cannot tell them apart. Pass a distinct `--build-number`. |
 | Expecting the iOS banner without an App Store id | Set `magic_starter.store_review.app_store_id`; without it the banner stays hidden and logs a warning. |
-| Testing the store banner from a debug build, TestFlight or a sideload | Only a release build installed from the App Store or Google Play checks. |
+| Testing the store banner or the required-update view from a debug build, TestFlight or a sideload | Only a release build installed from the App Store or Google Play checks. |
+| Registering `app_update.banner` or `app_update.required` without the type argument | The builder's parameter is `dynamic`. Name the type: `registerFor<MagicStarterUpdateOffer>(...)`. |
 | Using the banner in a custom layout | The shipped layout mounts it; a host layout places `MagicStarterAppUpdateBanner` itself. |
 
 <a name="related-documentation"></a>

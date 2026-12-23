@@ -7,9 +7,11 @@ import 'update_banner.recipe.dart';
 
 /// **Non-modal strip announcing that a newer version of the app is available.**
 ///
-/// An icon and a message that wraps, a primary action and a ghost dismiss
-/// button. Below `md:` the message and the buttons stack vertically; from `md:`
-/// up they share one row.
+/// An icon and a message that wraps, an action and a ghost dismiss button.
+/// [version] and [installed] add a small line under the message, and
+/// [actionIntent] lowers the action for a screen that already has its primary
+/// button. Below `md:` the message and the buttons stack vertically; from
+/// `md:` up they share one row.
 ///
 /// Presentation only: it holds no state, reads no storage, starts no timer and
 /// calls no `trans()`. The caller decides when it shows, supplies every string
@@ -33,10 +35,20 @@ class MSUpdateBanner extends StatelessWidget {
   /// What happened, already translated. Wraps instead of truncating.
   final String message;
 
-  /// Label of the primary button, already translated.
+  /// The version on offer, as it should read, for example `1.5.0`.
+  final String? version;
+
+  /// The version that is running, as it should read, for example
+  /// `yours 1.4.0`. Follows [version] on the same line.
+  final String? installed;
+
+  /// Label of the action button, already translated.
   final String actionLabel;
 
-  /// Tapped when the primary button is pressed.
+  /// Intent of the action button.
+  final ButtonIntent actionIntent;
+
+  /// Tapped when the action button is pressed.
   final VoidCallback onAction;
 
   /// Label of the ghost button, already translated.
@@ -52,7 +64,10 @@ class MSUpdateBanner extends StatelessWidget {
   const MSUpdateBanner({
     super.key,
     required this.message,
+    this.version,
+    this.installed,
     required this.actionLabel,
+    this.actionIntent = ButtonIntent.primary,
     required this.onAction,
     required this.dismissLabel,
     required this.onDismiss,
@@ -64,6 +79,7 @@ class MSUpdateBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final slots = updateBannerRecipe(variants: const <String, String>{});
+    final String versions = [?version, ?installed].join(' · ');
 
     return Semantics(
       liveRegion: true,
@@ -75,14 +91,21 @@ class MSUpdateBanner extends StatelessWidget {
             className: slots['body'],
             children: [
               WIcon(icon, className: slots['icon']),
-              WText(message, className: slots['message']),
+              WDiv(
+                className: slots['copy'],
+                children: [
+                  WText(message, className: slots['message']),
+                  if (versions.isNotEmpty)
+                    WText(versions, className: slots['versions']),
+                ],
+              ),
             ],
           ),
           WDiv(
             className: slots['actions'],
             children: [
               MSButton(
-                intent: ButtonIntent.primary,
+                intent: actionIntent,
                 size: ButtonSize.sm,
                 onPressed: onAction,
                 child: WText(actionLabel),

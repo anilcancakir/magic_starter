@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart'
 import 'package:magic/magic.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../configuration/magic_starter_config.dart';
+
 /// The build this app is running: its version, its build number and where it
 /// was installed from.
 ///
@@ -88,6 +90,26 @@ class MagicStarterAppBuild {
       TargetPlatform.iOS => info.installerStore == _appStoreInstaller,
       TargetPlatform.android => info.installerStore == _playStoreInstaller,
       _ => false,
+    };
+  }
+
+  /// The store page of the app [info] describes: the App Store page of
+  /// [MagicStarterConfig.storeReviewAppStoreId] on iOS, the Google Play page
+  /// of [PackageInfo.packageName] on Android.
+  ///
+  /// `null` on iOS without an App Store id, on tvOS, in a browser and on every
+  /// other platform.
+  static String? storeUrl(PackageInfo info) {
+    if (isWeb || MagicPlatform.isTvOS) return null;
+
+    final String? appStoreId = MagicStarterConfig.storeReviewAppStoreId();
+
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS when appStoreId != null =>
+        'https://apps.apple.com/app/id$appStoreId',
+      TargetPlatform.android =>
+        'https://play.google.com/store/apps/details?id=${info.packageName}',
+      _ => null,
     };
   }
 
