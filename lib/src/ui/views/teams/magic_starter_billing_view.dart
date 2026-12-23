@@ -309,15 +309,20 @@ class _MagicStarterBillingViewState
   /// cycle on sale only when no cycle is known keeps the discounted column in
   /// front of somebody who is not paying yet.
   ///
-  /// A cycle nothing here is sold on any more (a grandfathered quarterly price)
-  /// falls back to the SHORTEST one on sale, for the reason above: the longer
-  /// commitment is the customer's to pick.
+  /// A press outranks the customer's own cycle, and either one counts only while
+  /// something here is sold on it. A customer whose cycle is no longer sold (a
+  /// grandfathered quarterly price) opens on the SHORTEST one on sale, for the
+  /// reason above: the longer commitment is theirs to pick.
   BillingCycle get _cycle {
     final List<BillingCycle> offered = _offeredCycles;
-    final BillingCycle? chosen = _cycleOverride.value ?? controller.cycle;
-    if (chosen == null) return offered.lastOrNull ?? BillingCycle.annual;
+    final BillingCycle? pressed = _cycleOverride.value;
+    final BillingCycle? held = controller.cycle;
 
-    return offered.contains(chosen) ? chosen : offered.firstOrNull ?? chosen;
+    if (offered.isEmpty) return pressed ?? held ?? BillingCycle.annual;
+    if (pressed != null && offered.contains(pressed)) return pressed;
+    if (held == null) return offered.last;
+
+    return offered.contains(held) ? held : offered.first;
   }
 
   /// The cycle [plan] is actually SOLD on, which is [_cycle] except where that
@@ -2416,6 +2421,8 @@ class _MagicStarterBillingViewState
     // already-completed purchase, not a claim about the tier's position.
     final int? direction = _direction(plan);
     final bool isUpgrade = direction != null && direction > 0;
+    // Read before the request: the toggle can be pressed while it is out.
+    final String cycleLabel = _cycleLabel(_cycleFor(plan));
 
     try {
       await web.checkout(
@@ -2439,7 +2446,7 @@ class _MagicStarterBillingViewState
         ),
         trans(
           'magic_starter.billing.toast_change_description',
-          <String, dynamic>{'cycle': _cycleLabel(_cycleFor(plan))},
+          <String, dynamic>{'cycle': cycleLabel},
         ),
       );
     } on BillingException catch (error) {

@@ -175,6 +175,47 @@ void main() {
       expect(plan.productFor(BillingCycle.annual)?.key, 'pro_monthly');
     });
 
+    test(
+      'a cycle the tier lacks falls to the next shorter one, and to a longer '
+      'one only when there is nothing shorter',
+      () {
+        // Longest first, so the producer's order is never the answer by luck.
+        MagicStarterPlan soldOn(List<String> cycles) {
+          return MagicStarterPlan.fromMap(<String, dynamic>{
+            'id': 'pro',
+            'name': 'Pro',
+            'cycles': cycles,
+            'products': <dynamic>[
+              for (final String cycle in cycles)
+                <String, dynamic>{
+                  'key': 'pro_$cycle',
+                  'type': 'subscription',
+                  'tier': 'pro',
+                  'cycle': cycle,
+                },
+            ],
+          });
+        }
+
+        String? key(List<String> cycles, BillingCycle cycle) =>
+            soldOn(cycles).webProductFor(cycle)?.key;
+
+        expect(
+          key(<String>['annual', 'quarterly'], BillingCycle.monthly),
+          'pro_quarterly',
+        );
+        expect(
+          key(<String>['annual', 'monthly'], BillingCycle.quarterly),
+          'pro_monthly',
+        );
+        expect(
+          key(<String>['monthly', 'quarterly'], BillingCycle.annual),
+          'pro_quarterly',
+        );
+        expect(key(<String>['annual'], BillingCycle.quarterly), 'pro_annual');
+      },
+    );
+
     test('productFor never names a product the tier no longer sells', () {
       // The grandfathered product comes FIRST and matches the cycle, so a
       // resolver that read every product would hand it to a purchase.

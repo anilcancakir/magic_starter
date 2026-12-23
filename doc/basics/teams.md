@@ -114,6 +114,8 @@ On a store build the screen also hides its store purchase buttons and "Restore p
 
 ### The Billable Subject
 
+The toggle above the plans offers the billing cycles a plan is sold on here: monthly, quarterly and annual, or no toggle when only one is on sale. It opens on the customer's own cycle, or on the longest one for somebody who is not paying yet. A plan that lacks the selected cycle shows and sells its next shorter one.
+
 `magic_starter.billing.billable` names what a store purchase is billed to, and it mirrors `magic-starter-laravel`'s key of the same name. The two must agree:
 
 | Value | The store rail is identified as |
