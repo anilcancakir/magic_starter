@@ -5,6 +5,7 @@
 - [Introduction](#introduction)
 - [MagicStarterViewRegistry Class](#magicstarterviewregistry-class)
     - [Registering Views](#registering-views)
+    - [Registering Views That Take Data](#registering-views-that-take-data)
     - [Registering Layouts](#registering-layouts)
     - [Registering Modals](#registering-modals)
     - [Checking Existence](#checking-existence)
@@ -32,7 +33,7 @@ The registry lives at `lib/src/ui/magic_starter_view_registry.dart` and is held 
 <a name="magicstarterviewregistry-class"></a>
 ## MagicStarterViewRegistry Class
 
-The registry keeps four internal maps: view builders, layout builders, modal builders and slot builders. The builder typedefs:
+The registry keeps view builders (with and without data), layout builders, modal builders and slot builders. The builder typedefs:
 
 ```dart
 typedef MagicStarterViewBuilder = Widget Function();
@@ -49,6 +50,22 @@ void register(String key, MagicStarterViewBuilder builder)
 ```
 
 Stores a view builder under the key. A key that already exists is replaced.
+
+<a name="registering-views-that-take-data"></a>
+### Registering Views That Take Data
+
+```dart
+void registerFor<T>(String key, Widget Function(T data) builder)
+```
+
+Stores a builder for a view the starter hands data to. Name the type, which is what types the builder's parameter:
+
+| Key | Data | Without a registration |
+|:----|:-----|:-----------------------|
+| `app_update.banner` | `MagicStarterUpdateOffer` | The banner draws an `MSUpdateBanner` |
+| `app_update.required` | `MagicStarterRequiredUpdate` | The default `MagicStarterRequiredUpdateView` |
+
+See [Releases](../basics/releases.md#drawing-the-offer-yourself) for both. The keys are shared with `register()`: the last registration wins, and a view that needs none of the data can use `register()`.
 
 <a name="registering-layouts"></a>
 ### Registering Layouts
@@ -72,7 +89,7 @@ Stores a modal builder under the key. A key that already exists is replaced.
 ### Checking Existence
 
 ```dart
-bool has(String key)       // true when a view builder exists for key
+bool has(String key)       // true when a view builder exists for key, with data or without
 bool hasLayout(String key) // true when a layout builder exists for key
 bool hasModal(String key)  // true when a modal builder exists for key
 ```
@@ -84,11 +101,12 @@ bool hasModal(String key)  // true when a modal builder exists for key
 
 ```dart
 Widget make(String key)
+Widget makeFor<T>(String key, T data)
 Widget makeLayout(String key, {required Widget child})
 Widget makeModal(String key)
 ```
 
-All three throw a `StateError` when the key is not registered:
+`makeFor()` hands `data` to a `registerFor()` builder and builds a `register()` one without it. `make()` on a key registered with `registerFor()` throws, since it has no data to give. All four throw a `StateError` when the key is not registered:
 
 ```dart
 throw StateError('No view builder registered for key "$key".');

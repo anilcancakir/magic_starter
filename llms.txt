@@ -59,6 +59,7 @@ class AppServiceProvider extends ServiceProvider {
 - Billing checks out through Stripe on the web and through the App Store or Google Play on mobile, via `magic_payments`.
 - `store_review` (native review prompt, Rate us) runs on Android, iOS and macOS and is hidden on the web.
 - `app_update`: on the web the banner offers Reload when `version.json` names a new deploy; on a store-installed release build it offers Update when the backend's latest build is higher.
+- `required_update`: a store-installed release build below the backend's `minimum_build` is stopped at the `app_update.required` view, which no back, push or deep link leaves, until it is updated or the minimum drops.
 
 ## Rules for agents
 

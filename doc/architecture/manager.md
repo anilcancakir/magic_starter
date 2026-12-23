@@ -857,6 +857,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `settings.timezone` | `MagicStarterTimezoneView` | `hasTimezoneFeatures()` |
 | `settings.newsletter` | `MagicStarterNewsletterView` (Email & privacy) | `hasNewsletterFeatures()` or `hasAnalyticsFeatures()` |
 | `settings.changelog` | `MagicStarterChangelogView` | `hasReleasesFeatures()` |
+| `app_update.required` | `MagicStarterRequiredUpdateView` | `hasRequiredUpdateFeatures()` |
 | `settings.security.two_factor` | `MagicStarterTwoFactorView` | `hasTwoFactorFeatures()` |
 | `settings.security.sessions` | `MagicStarterSessionsView` | `hasSessionsFeatures()` |
 | `settings.security.connected_accounts` | `MagicStarterConnectedAccountsView` | `hasSocialLoginFeatures()` |
