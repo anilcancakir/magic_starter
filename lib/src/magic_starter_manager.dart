@@ -194,6 +194,7 @@ class MagicStarterManager {
   /// is on, calls `Auth.logout()` and navigates to the login route; running the
   /// hooks here too would release a push device twice.
   Future<void> signOut() async {
+    MagicStarterAuthController.dropVerification();
     final customLogout = onLogout;
 
     if (customLogout != null) {

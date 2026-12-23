@@ -237,11 +237,12 @@ An account the server still wants a proven address from waits at `/auth/verify-e
 |--------|--------------|
 | `verificationEmail` | The address the last link went to. |
 | `checkVerification()` | Reads the user from the server, puts it on `Auth` and answers whether nothing holds the account any more. A proven account goes on to the page it asked for. When the session is over the app goes to the login route and says `magic_starter.email_verification.notice_signed_out`: a proof given elsewhere can end a session and so can any other revocation, so it calls the address confirmed only if the link was opened. |
-| `resendVerification()` | Sends the mail again and answers whether one went out. |
+| `resendVerification()` | Sends the mail again and answers whether one went out. While `verificationResendCountdown` runs it asks for patience and sends nothing. |
 | `isVerificationMailSent` | Whether the last call sent a mail, until the next call or another account. |
 | `verificationResendCountdown` | Seconds until the next mail, started by a mail that went out and by a 429 (from its `Retry-After`, else `magic_starter.email_verification.resend_seconds`), by no other refusal. |
 | `changeVerificationEmail(email)` | Saves another address (`PUT /user/profile` with `email`), which the server mails a link to. Every refusal reads as `magic_starter.email_verification.notice_change_failed`; the page never shows the server's reason. Check the format before you call it. |
-| `signOutUnverified()` | Signs out through `MagicStarter.signOut()` and drops the answer of a call still out. |
+
+Sign out with `MagicStarter.signOut()`, which also drops the answer of a call still out.
 
 <a name="next"></a>
 ## Landing After Sign-In (`?next=`)

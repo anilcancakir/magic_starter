@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, internal;
 import 'package:flutter/services.dart' show TextInput;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
@@ -82,7 +82,10 @@ class MagicStarterAuthController extends MagicController
 
   bool _isVerificationMailSent = false;
 
-  /// Moves on [signOutUnverified] and on close, so an answer still out is
+  /// Whether the submission [_isSubmitting] stands for is the notice page's.
+  bool _isVerifying = false;
+
+  /// Moves on [dropVerification] and on close, so an answer still out is
   /// dropped instead of read as a session the server ended.
   int _verificationEpoch = 0;
 
@@ -745,45 +748,52 @@ class MagicStarterAuthController extends MagicController
   /// [verificationResendCountdown] starts from
   /// [MagicStarterConfig.verificationResendSeconds] once a mail went out, and
   /// on a 429 from its `Retry-After` when it names one. No other refusal
-  /// starts it, so the person can try again at once. An account the server
-  /// already holds as proven gets no mail; it goes on as from
-  /// [checkVerification].
-  Future<bool> resendVerification() => _submitVerification(
-    'resendVerification',
-    fallback: trans('magic_starter.email_verification.send_error'),
-    (int epoch) async {
-      final Object? userId = Auth.id();
-      final response = await Http.post('/email/verification-notification');
-      if (epoch != _verificationEpoch) return false;
-      if (await _sessionEnded(response, userId, epoch)) return false;
+  /// starts it, so the person can try again at once. While it runs, a call asks
+  /// for patience and sends nothing. An account the server already holds as
+  /// proven gets no mail; it goes on as from [checkVerification].
+  Future<bool> resendVerification() async {
+    if (verificationResendCountdown.value > 0) {
+      setError(tooManyRequestsMessage());
+      return false;
+    }
 
-      if (response.statusCode == 429) {
-        _holdVerificationMail(
-          _retryAfter(response.headers)?.inSeconds ??
-              MagicStarterConfig.verificationResendSeconds(),
-        );
-      }
-      if (!response.successful) {
-        handleApiError(
-          response,
-          fallback: refusalMessage(
+    return _submitVerification(
+      'resendVerification',
+      fallback: trans('magic_starter.email_verification.send_error'),
+      (int epoch) async {
+        final Object? userId = Auth.id();
+        final response = await Http.post('/email/verification-notification');
+        if (epoch != _verificationEpoch) return false;
+        if (await _sessionEnded(response, userId, epoch)) return false;
+
+        if (response.statusCode == 429) {
+          _holdVerificationMail(
+            _retryAfter(response.headers)?.inSeconds ??
+                MagicStarterConfig.verificationResendSeconds(),
+          );
+        }
+        if (!response.successful) {
+          handleApiError(
             response,
-            fallback: trans('magic_starter.email_verification.send_error'),
-          ),
-        );
-        return false;
-      }
-      if (response.statusCode == 200) {
-        await _continueVerified(epoch);
-        return false;
-      }
+            fallback: refusalMessage(
+              response,
+              fallback: trans('magic_starter.email_verification.send_error'),
+            ),
+          );
+          return false;
+        }
+        if (response.statusCode == 200) {
+          await _continueVerified(epoch);
+          return false;
+        }
 
-      _holdVerificationMail(MagicStarterConfig.verificationResendSeconds());
-      _isVerificationMailSent = true;
-      setSuccess(true);
-      return true;
-    },
-  );
+        _holdVerificationMail(MagicStarterConfig.verificationResendSeconds());
+        _isVerificationMailSent = true;
+        setSuccess(true);
+        return true;
+      },
+    );
+  }
 
   /// Asks the server whether the address is proven by now, puts the user it
   /// answers on `Auth`, and answers whether nothing holds the account any
@@ -842,16 +852,22 @@ class MagicStarterAuthController extends MagicController
     });
   }
 
-  /// Signs out from the notice page, dropping the answer of a call still out,
-  /// so the next sign-in need not wait for it.
-  Future<void> signOutUnverified() {
-    if (_isSubmitting) {
-      _verificationEpoch++;
-      _isSubmitting = false;
-      setEmpty();
-    }
+  /// Drops the answer of a notice page call still out, so the next sign-in need
+  /// not wait for it.
+  ///
+  /// Called by every sign-out the person asked for. Not by a listener of the
+  /// auth state, which cannot tell those from a 401 the call itself met.
+  @internal
+  static void dropVerification() {
+    if (!Magic.isRegistered<MagicStarterAuthController>()) return;
 
-    return MagicStarter.signOut();
+    final MagicStarterAuthController controller = instance;
+    if (!controller._isVerifying) return;
+
+    controller._verificationEpoch++;
+    controller._isVerifying = false;
+    controller._isSubmitting = false;
+    controller.setEmpty();
   }
 
   /// Whether [response] came back to a session that is over, or to another
@@ -882,6 +898,7 @@ class MagicStarterAuthController extends MagicController
   }) async {
     if (_isSubmitting || !Auth.check()) return false;
     _isSubmitting = true;
+    _isVerifying = true;
     _isVerificationMailSent = false;
     final int epoch = _verificationEpoch;
     setLoading();
@@ -894,7 +911,10 @@ class MagicStarterAuthController extends MagicController
       if (epoch == _verificationEpoch) setError(fallback);
       return false;
     } finally {
-      if (epoch == _verificationEpoch) _isSubmitting = false;
+      if (epoch == _verificationEpoch) {
+        _isSubmitting = false;
+        _isVerifying = false;
+      }
     }
   }
 
@@ -1012,6 +1032,8 @@ class MagicStarterAuthController extends MagicController
   /// 2. Stop notification services when the feature is active.
   /// 3. Clear authentication tokens and navigate to login.
   Future<void> logout() async {
+    dropVerification();
+
     // 1. Hooks first: a device release or a server-side revoke needs the token
     //    that step 3 drops. Never throws; see runBeforeLogoutHooks.
     await MagicStarter.manager.runBeforeLogoutHooks();

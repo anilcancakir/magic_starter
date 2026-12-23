@@ -400,31 +400,72 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
-  testWidgets('signing out during a slow check frees the next sign-in', (
-    tester,
-  ) async {
+  // Every way the starter ends a session on the person's word.
+  for (final (String how, Future<void> Function(WidgetTester tester) leave)
+      in <(String, Future<void> Function(WidgetTester))>[
+        ('the page\'s own link', (tester) => tester.tap(find.text('Logout'))),
+        ('another page\'s menu', (_) => MagicStarter.signOut()),
+        ('the controller', (_) => MagicStarterAuthController.instance.logout()),
+        (
+          'a deleted account',
+          (_) => MagicStarterProfileController.instance.doDeleteAccount(
+            proof: const <String, String>{'password': 'x'},
+          ),
+        ),
+      ]) {
+    testWidgets('signing out through $how during a slow check frees the next '
+        'sign-in', (tester) async {
+      await open(tester);
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      answers['GET /auth/user'] = () => answer.future;
+      answers['POST /user'] = () => Http.response(<String, dynamic>{});
+
+      await tester.tap(find.text(_confirm));
+      await tester.pump();
+      await leave(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final MagicStarterAuthController controller =
+          MagicStarterAuthController.instance;
+      answers['POST /auth/login'] = () => refusal(422, 'Wrong.');
+      await controller.doLogin(email: 'bo@example.com', password: 'x');
+      expect(requests(), contains('POST /auth/login'));
+      expect(controller.isError, isTrue);
+
+      // The late answer leaves the sign-in's own state alone.
+      answer.complete(refusal(401, 'Unauthenticated.'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(controller.isError, isTrue);
+      expect(find.text(_signedOut), findsNothing);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+    });
+  }
+
+  testWidgets('the controller keeps the wait whoever asks', (tester) async {
     await open(tester);
-    final Completer<MagicResponse> answer = Completer<MagicResponse>();
-    answers['GET /auth/user'] = () => answer.future;
-
-    await tester.tap(find.text(_confirm));
-    await tester.pump();
-    await tester.tap(find.text('Logout'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
     final MagicStarterAuthController controller =
         MagicStarterAuthController.instance;
-    answers['POST /auth/login'] = () => refusal(422, 'Wrong.');
-    await controller.doLogin(email: 'bo@example.com', password: 'x');
-    expect(requests(), contains('POST /auth/login'));
-    expect(controller.isError, isTrue);
+    answers['POST /email/verification-notification'] = () =>
+        Http.response(<String, dynamic>{'message': 'Sent.'}, 202);
 
-    // The late answer leaves the sign-in's own state alone.
-    answer.complete(refusal(401, 'Unauthenticated.'));
+    expect(await controller.resendVerification(), isTrue);
+    expect(await controller.resendVerification(), isFalse);
+    expect(await controller.changeVerificationEmail('ada@example.com'), false);
+
+    expect(requests(), <String>['POST /email/verification-notification']);
+    expect(countdown(), 60);
+    // Said, since the form that asked for the same address has no countdown.
+    expect(
+      controller.rxStatus.message,
+      'Too many attempts. Please wait a moment and try again.',
+    );
+
+    // Another address is another request, with no wait of its own.
+    answers['PUT /user/profile'] = () => user(account(email: 'b@example.com'));
+    answers['GET /auth/user'] = () => user(account(email: 'b@example.com'));
+    expect(await controller.changeVerificationEmail('b@example.com'), isTrue);
     await tester.pump(const Duration(milliseconds: 500));
-    expect(controller.isError, isTrue);
-    await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
   testWidgets('a proof given elsewhere goes on to the page asked for', (

@@ -124,7 +124,7 @@ await MagicStarterProfileController.instance.sendEmailVerification();
 final verified = MagicStarterProfileController.instance.isEmailVerified;
 ```
 
-`sendEmailVerification()` posts to `/email/verification-notification` and toasts on success. `isEmailVerified` reads `email_verified_at` from `Auth.user()` and is `true` only for a non-empty string. The mailed link is handled by the backend and the app's verify-email view; await `Auth.refreshUser()` to pull the new status. To hold an unproven account until then, see [EnsureEmailVerified](./middleware.md#ensureemailverified).
+`sendEmailVerification()` posts to `/email/verification-notification` and toasts on success. `isEmailVerified` reads `email_verified_at` from `Auth.user()` and is `true` only for a non-empty string. The mailed link is handled by the backend and the app's verify-email view; await `Auth.refreshUser()` to pull the new status. That needs a guard that implements `RefreshesUser`, as every guard extending `BaseGuard` does; with another guard it throws an `UnsupportedError`, so call `Auth.restore()` there. To hold an unproven account until then, see [EnsureEmailVerified](./middleware.md#ensureemailverified).
 
 <a name="sessions"></a>
 ## Sessions

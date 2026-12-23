@@ -279,7 +279,7 @@ class _MagicStarterVerifyEmailNoticeViewState
             trans('magic_starter.titles.support'),
             () => MagicRoute.to(MagicStarterConfig.supportRoute()),
           ),
-        _buildLink(context, trans('auth.logout'), controller.signOutUnverified),
+        _buildLink(context, trans('auth.logout'), MagicStarter.signOut),
         if (Gate.allows('starter.delete-account'))
           _buildLink(
             context,

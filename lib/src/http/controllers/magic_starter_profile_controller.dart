@@ -11,6 +11,7 @@ import '../../support/refusal_message.dart';
 import '../../support/social_failure_message.dart';
 import 'concerns/navigates_routes.dart';
 import 'concerns/stops_notification_services.dart';
+import 'magic_starter_auth_controller.dart';
 
 /// The one thing a refused account deletion offers to clear what blocks it.
 ///
@@ -524,6 +525,7 @@ class MagicStarterProfileController extends MagicController
       // 1. The token and the held user go first. The shipped guards end the
       //    session before they throw; a custom one has to do the same, or its
       //    user stays signed in.
+      MagicStarterAuthController.dropVerification();
       await _afterDeletion('sign-out', Auth.logout);
 
       // 2. With no page of the app's own, the toast is the only place the
