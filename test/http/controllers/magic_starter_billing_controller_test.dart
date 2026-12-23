@@ -199,6 +199,33 @@ class _FakeBilling
   ManageVia get store => ManageVia.appStore;
 }
 
+/// One undecoded catalogue row, as the backend answers it.
+List<Map<String, dynamic>> _planRow(String id) => <Map<String, dynamic>>[
+  <String, dynamic>{'id': id, 'name': id},
+];
+
+/// A fake whose every plans read is answered by hand, so a case decides the
+/// order two overlapping reads land in.
+class _QueuedPlansBilling extends _FakeBilling {
+  final List<Completer<List<Map<String, dynamic>>>> _reads =
+      <Completer<List<Map<String, dynamic>>>>[];
+
+  void answer(int read, List<Map<String, dynamic>> rows) =>
+      _reads[read].complete(rows);
+
+  void fail(int read) =>
+      _reads[read].completeError(const BillingException('catalogue down'));
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlans() {
+    final Completer<List<Map<String, dynamic>>> read =
+        Completer<List<Map<String, dynamic>>>();
+    _reads.add(read);
+
+    return read.future;
+  }
+}
+
 /// The consumer's copy table: it names `seats` and deliberately has no word for
 /// `requests_this_month`.
 ///
@@ -437,6 +464,165 @@ void main() {
       // The point of degrading: the other five reads still answered.
       expectPopulated(controller, except: _invoicesRead);
       controller.dispose();
+    });
+  });
+
+  group('MagicStarterBillingController, the state of the plans read', () {
+    late _QueuedPlansBilling queued;
+    late MagicStarterBillingController controller;
+
+    /// The state each notification found, repeats included.
+    late List<MagicStarterPlansState> seen;
+
+    setUp(() {
+      queued = _QueuedPlansBilling();
+      billing = queued;
+      controller = build();
+      seen = <MagicStarterPlansState>[];
+      controller.addListener(() => seen.add(controller.plansState));
+    });
+
+    tearDown(() => controller.dispose());
+
+    test('it is loading before the first read and while it runs', () async {
+      expect(controller.plansState, MagicStarterPlansState.loading);
+
+      final Future<void> read = controller.loadPlans();
+
+      expect(controller.plansState, MagicStarterPlansState.loading);
+      // Nothing moved, so nobody is told: a first load starts inside a mount,
+      // where a notification would land in the middle of a build.
+      expect(seen, isEmpty);
+
+      queued.answer(0, _planRow('tier-a'));
+      await read;
+    });
+
+    test('an answered read is ready, with plans or with none', () async {
+      final Future<void> first = controller.loadPlans();
+      queued.answer(0, _planRow('tier-a'));
+      await first;
+
+      expect(controller.plansState, MagicStarterPlansState.ready);
+      expect(controller.plans.single.id, 'tier-a');
+
+      final Future<void> second = controller.loadPlans();
+      queued.answer(1, const <Map<String, dynamic>>[]);
+      await second;
+
+      expect(controller.plansState, MagicStarterPlansState.ready);
+      expect(controller.plans, isEmpty);
+    });
+
+    test('a failed first read is failed, and listeners are told', () async {
+      final Future<void> read = controller.loadPlans();
+      queued.fail(0);
+      await read;
+
+      expect(controller.plansState, MagicStarterPlansState.failed);
+      expect(controller.plans, isEmpty);
+      expect(seen, <MagicStarterPlansState>[MagicStarterPlansState.failed]);
+    });
+
+    test('a failed re-read keeps the known plans, and a retry goes through '
+        'loading without dropping them', () async {
+      final Future<void> first = controller.loadPlans();
+      queued.answer(0, _planRow('tier-a'));
+      await first;
+
+      final Future<void> second = controller.loadPlans();
+      queued.fail(1);
+      await second;
+
+      expect(controller.plansState, MagicStarterPlansState.failed);
+      expect(controller.plans.single.id, 'tier-a');
+
+      final Future<void> retry = controller.loadPlans();
+
+      expect(controller.plansState, MagicStarterPlansState.loading);
+      expect(controller.plans.single.id, 'tier-a');
+
+      queued.answer(2, _planRow('tier-b'));
+      await retry;
+
+      expect(controller.plansState, MagicStarterPlansState.ready);
+      expect(controller.plans.single.id, 'tier-b');
+      expect(seen, <MagicStarterPlansState>[
+        MagicStarterPlansState.ready,
+        MagicStarterPlansState.loading,
+        MagicStarterPlansState.failed,
+        MagicStarterPlansState.loading,
+        MagicStarterPlansState.ready,
+      ]);
+    });
+
+    test('the late failure of an earlier read does not undo a newer '
+        'answer', () async {
+      final Future<void> earlier = controller.loadPlans();
+      final Future<void> newer = controller.loadPlans();
+      queued.answer(1, _planRow('tier-b'));
+      await newer;
+      queued.fail(0);
+      await earlier;
+
+      expect(controller.plansState, MagicStarterPlansState.ready);
+      expect(controller.plans.single.id, 'tier-b');
+    });
+
+    test(
+      'the late answer of an earlier read does not end a newer one',
+      () async {
+        final Future<void> earlier = controller.loadPlans();
+        final Future<void> newer = controller.loadPlans();
+        queued.answer(0, _planRow('tier-a'));
+        await earlier;
+
+        expect(controller.plansState, MagicStarterPlansState.loading);
+        expect(controller.plans, isEmpty);
+
+        queued.fail(1);
+        await newer;
+
+        expect(controller.plansState, MagicStarterPlansState.failed);
+      },
+    );
+
+    test('a session change is loading again, and the previous session\'s '
+        'answer changes nothing', () async {
+      // 1. A failed read, then a retry still in flight as the team switches.
+      final Future<void> first = controller.loadPlans();
+      queued.fail(0);
+      await first;
+      final Future<void> previous = controller.loadPlans();
+      final Future<void> resetting = controller.resetForSession();
+
+      expect(controller.plansState, MagicStarterPlansState.loading);
+
+      // 2. The old team's failure lands while the new team's read runs.
+      queued.fail(1);
+      await previous;
+      expect(controller.plansState, MagicStarterPlansState.loading);
+
+      // 3. Only the new team's own answer settles it.
+      queued.answer(2, _planRow('tier-b'));
+      await resetting;
+      expect(controller.plansState, MagicStarterPlansState.ready);
+      expect(controller.plans.single.id, 'tier-b');
+    });
+
+    test('a session change after a failure tells the listeners it is '
+        'loading', () async {
+      final Future<void> first = controller.loadPlans();
+      queued.fail(0);
+      await first;
+      seen.clear();
+
+      final Future<void> resetting = controller.resetForSession();
+
+      expect(seen, <MagicStarterPlansState>[MagicStarterPlansState.loading]);
+
+      queued.answer(1, _planRow('tier-a'));
+      await resetting;
     });
   });
 
@@ -1710,6 +1896,8 @@ void main() {
       expect(controller.pmLoading, isTrue);
       expect(controller.pmError, isFalse);
       expect(controller.storeFundedTeam, isNull);
+      expect(controller.holdsNothing, isFalse);
+      expect(controller.plansState, MagicStarterPlansState.loading);
 
       gate.complete();
       await resetting;
@@ -1952,6 +2140,24 @@ void main() {
       expect(controller.currentPlanId, isNull);
       controller.dispose();
     });
+
+    test(
+      'holdsNothing answers only once an entitlement read says so',
+      () async {
+        billing.entitlementPlan = null;
+        final MagicStarterBillingController controller = build();
+        expect(controller.holdsNothing, isFalse);
+
+        await controller.loadEntitlement();
+        expect(controller.holdsNothing, isTrue);
+
+        // A granting subscription the catalogue cannot name is held.
+        billing.entitlementStatus = PlanStatus.active;
+        await controller.loadEntitlement();
+        expect(controller.holdsNothing, isFalse);
+        controller.dispose();
+      },
+    );
 
     test('a session reset forgets that the team held nothing', () async {
       billing.entitlementPlan = null;

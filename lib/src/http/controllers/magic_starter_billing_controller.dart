@@ -134,6 +134,23 @@ enum MagicStarterStorePurchaseOutcome {
   abandoned,
 }
 
+/// Where the last read of [MagicStarterBillingController.plans] stands.
+///
+/// It describes the READ, never the list: the last known plans outlive a
+/// failed read and stay in place while a retry runs.
+enum MagicStarterPlansState {
+  /// No read has answered yet, or one is in flight.
+  loading,
+
+  /// The last read answered. An empty [MagicStarterBillingController.plans]
+  /// then means the backend sells nothing.
+  ready,
+
+  /// The last read failed. [MagicStarterBillingController.loadPlans] tries
+  /// again.
+  failed,
+}
+
 /// Backs the billing screen: six independent reads of what a customer is
 /// entitled to, what they have spent, and where they manage it.
 ///
@@ -325,6 +342,7 @@ class MagicStarterBillingController extends MagicController
   PlanStatus _planStatus = PlanStatus.none;
   DateTime? _trialEndsAt;
   List<MagicStarterPlan> _plans = const <MagicStarterPlan>[];
+  MagicStarterPlansState _plansState = MagicStarterPlansState.loading;
   List<UsageStat> _usage = const <UsageStat>[];
   MagicPaginator<Invoice>? _invoicePages;
   PaymentMethod? _paymentMethod;
@@ -502,9 +520,17 @@ class MagicStarterBillingController extends MagicController
 
   /// The plan catalogue, in the order the backend served it (cheapest first).
   ///
-  /// Empty until [loadPlans] resolves, and stays empty (last-known state) on a
-  /// failed read.
+  /// Empty until [loadPlans] resolves, and a failed read keeps what it held.
+  /// [plansState] says which of the three an empty list is: still loading,
+  /// nothing sold, or not readable.
   List<MagicStarterPlan> get plans => _plans;
+
+  /// Where the last [loadPlans] stands.
+  ///
+  /// Read it beside [plans]: a failed re-read, and the retry after it, keep the
+  /// last known plans, so a screen draws those first and lets the state decide
+  /// only what to say about them.
+  MagicStarterPlansState get plansState => _plansState;
 
   /// The campaign the backend offers this team, or `null` while none is known:
   /// before [loadCampaign] answers, when the backend answered none, when the
@@ -555,6 +581,11 @@ class MagicStarterBillingController extends MagicController
   /// outage to an all-null [PaymentMethod] with a 200, and
   /// [PaymentMethod.available] is its own answer to which of the two it was.
   PaymentMethod? get paymentMethod => _paymentMethod;
+
+  /// Whether the last entitlement read answered that nothing is held: no plan,
+  /// and a status that grants none. `false` before that read, and for a
+  /// subscription the catalogue cannot name.
+  bool get holdsNothing => _holdsNothing;
 
   /// Whether [loadPaymentMethod] is still in flight.
   ///
@@ -863,7 +894,7 @@ class MagicStarterBillingController extends MagicController
   ///
   /// A grandfathered product counts because a customer may still hold it, and
   /// restoring is how that subscription reaches the team. An empty catalogue
-  /// refuses nothing: it cannot be told apart from one still being read.
+  /// refuses nothing, whatever [plansState] says of it.
   bool _storeCannotTransact(StoreBillingService store) {
     if (_storeUnconfigured) return true;
     if (_plans.isEmpty) return false;
@@ -960,6 +991,7 @@ class MagicStarterBillingController extends MagicController
     _planStatus = PlanStatus.none;
     _trialEndsAt = null;
     _plans = const <MagicStarterPlan>[];
+    _plansState = MagicStarterPlansState.loading;
     _usage = const <UsageStat>[];
     _invoicePages?.dispose();
     _invoicePages = null;
@@ -1132,8 +1164,9 @@ class MagicStarterBillingController extends MagicController
   /// bullets and in-product caps are what the vendor sells rather than anything
   /// a payment rail understands, so the decode happens here.
   ///
-  /// Deliberate degradation on failure: [plans] stays empty, so the plan grid
-  /// renders its loading or empty state instead of crashing.
+  /// Deliberate degradation on failure: [plans] keeps what it held and
+  /// [plansState] turns [MagicStarterPlansState.failed]. Calling this again is
+  /// the retry, and it goes back to loading without dropping known plans.
   ///
   /// On a store build it then prices that catalogue through
   /// [loadStoreProducts], because the keys to ask the store about are the
@@ -1141,17 +1174,28 @@ class MagicStarterBillingController extends MagicController
   Future<void> loadPlans() async {
     final int session = _sessionGeneration;
     final int readToken = _latestRead.begin(_plansKey);
+    // Only on a change: the first load starts inside the view's mount, where a
+    // notification would land in the middle of a build.
+    if (_plansState != MagicStarterPlansState.loading) {
+      _plansState = MagicStarterPlansState.loading;
+      refreshUI();
+    }
+
     try {
       final List<Map<String, dynamic>> rows = await billing.getPlans();
       if (session != _sessionGeneration) return;
       if (!_latestRead.isCurrent(readToken, _plansKey)) return;
 
       _plans = rows.map(MagicStarterPlan.fromMap).toList();
+      _plansState = MagicStarterPlansState.ready;
       refreshUI();
       await loadStoreProducts();
     } catch (error) {
       if (session != _sessionGeneration) return;
       if (!_latestRead.isCurrent(readToken, _plansKey)) return;
+
+      _plansState = MagicStarterPlansState.failed;
+      refreshUI();
       _reportDegradation('getPlans', error);
     }
   }
