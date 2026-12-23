@@ -53,7 +53,9 @@ Future<void> confirmAndDeleteAccount(
   final immediately = await _chooseWhenToDelete(context);
   if (immediately == null || !context.mounted) return;
 
-  // 2. Both answers are gated by the same proof.
+  // 2. Both answers are gated by the same proof. An earlier refusal goes
+  //    first: a cancelled proof sends nothing that would replace it.
+  controller.clearErrors();
   final deleted = await confirmAndRun(
     context,
     controller,

@@ -707,6 +707,25 @@ void main() {
         await tester.pumpAndSettle();
       });
 
+      testWidgets('a guest with a password gets the password dialog alone', (
+        tester,
+      ) async {
+        mockGuard.setUser(
+          MagicStarterAuthUser.fromMap({
+            'id': 1,
+            'name': 'Guest',
+            'has_password': true,
+            'is_guest': true,
+          }),
+        );
+
+        await mountWithRouter(tester);
+        await openChoice(tester);
+
+        expect(find.byType(MSConfirmDialog), findsNothing);
+        expect(find.byType(MagicStarterPasswordConfirmDialog), findsOneWidget);
+      });
+
       test('the shipped sentence names the grace period', () {
         final stub = jsonDecode(
           File('assets/stubs/install/en.stub').readAsStringSync(),
@@ -803,6 +822,60 @@ void main() {
           expect(find.byType(MSDialog), findsNothing);
         },
       );
+
+      for (final bool reopened in <bool>[false, true]) {
+        testWidgets(
+          'a refusal is not shown again when the next attempt is cancelled'
+          '${reopened ? ' on a reopened screen' : ''}',
+          (tester) async {
+            Config.set('magic_starter.account.allow_immediate_deletion', false);
+            Config.set(
+              'magic_starter.account.deletion_url',
+              'https://example.com/account/delete',
+            );
+            mockDriver.mockResponse(
+              statusCode: 422,
+              data: {
+                'message': 'The server wording.',
+                'code': 'team_has_active_subscription',
+                'team_ids': ['t1'],
+                'team_providers': {'t1': 'stripe'},
+              },
+            );
+
+            await tester.pumpWidget(
+              wrap(const MagicStarterProfileSettingsView()),
+            );
+            await openChoice(tester);
+            await confirmWithPassword(tester, 'mysecretpass');
+            await tester.pumpAndSettle();
+            expect(actionButton('Open deletion page'), findsOneWidget);
+            await tester.tap(find.text('common.cancel'));
+            await tester.pumpAndSettle();
+
+            if (reopened) {
+              await tester.pumpWidget(const SizedBox());
+              await tester.pumpWidget(
+                wrap(const MagicStarterProfileSettingsView()),
+              );
+              await tester.pumpAndSettle();
+            }
+
+            mockDriver.lastMethod = null;
+            await openChoice(tester);
+            expect(
+              find.byType(MagicStarterPasswordConfirmDialog),
+              findsOneWidget,
+            );
+            await tester.tap(find.text('common.cancel'));
+            await tester.pumpAndSettle();
+
+            expect(mockDriver.lastMethod, isNull);
+            expect(actionButton('Open deletion page'), findsNothing);
+            expect(find.byType(MSDialog), findsNothing);
+          },
+        );
+      }
 
       testWidgets('stripe with no deletion_url offers no action', (
         tester,

@@ -1194,9 +1194,9 @@ class _MagicStarterProfileSettingsViewState
 
   /// Opens the app's own deletion page, or the shipped dialogs without one.
   ///
-  /// The proof depends on the account (a password, a two-factor code, a
-  /// provider re-authentication, or nothing for a guest), so the page does not
-  /// ask for a password up front; the dialog asks for whichever applies.
+  /// The proof the dialogs ask for depends on the account (a password, a
+  /// two-factor code, a provider re-authentication, or nothing for a guest), so
+  /// this view does not ask for a password up front.
   Future<void> _deleteAccount() => openAccountDeletion(context, controller);
 
   // -- Email Verification Section -----------------------------------------------

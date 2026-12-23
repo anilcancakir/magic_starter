@@ -240,6 +240,8 @@ The starter registers no route and no view for it: register the page behind the 
 | `doDeleteAccount(proof: ...)` | Your deletion page, with a proof it collected itself. |
 | `openAccountDeletion(context, controller)` | Any other screen of yours that offers the deletion: it opens the page, or the dialogs without one. |
 
+When `doDeleteAccount` answers `false`, show `controller.rxStatus.message`, and when `controller.refusalAction` is not `null` offer it as a button: its `label` is the text and `run()` opens the place where the user clears what blocked the deletion.
+
 A profile or sessions view you published earlier does not follow these keys: publish it again.
 
 <a name="two-factor"></a>

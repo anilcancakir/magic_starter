@@ -115,7 +115,8 @@ Map<String, dynamic> get magicStarterConfig => {
       'deletion_url': null,
       // False offers no "delete now", so a deletion always waits out the grace
       // period. It is about the screens only: the server still accepts an
-      // immediate deletion.
+      // immediate deletion. An app with its own language files adds
+      // magic_starter.profile.delete_account.scheduled_description first.
       'allow_immediate_deletion': true,
     },
   },
