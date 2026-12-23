@@ -37,7 +37,8 @@ import 'page_scaffold.recipe.dart';
 ///
 /// With [footer] set, the header and [children] scroll inside an expanded area
 /// and the footer sits below it, outside the scroll, in the same
-/// [MSPageContainer] width and edge margins. It clears the bottom safe area and
+/// [MSPageContainer] width and edge margins. [footerClassName] styles the area
+/// around it from edge to edge. It clears the bottom safe area and
 /// rides above the on-screen keyboard (`MediaQuery.viewInsets`), which is what
 /// a chat composer needs. A docked layout needs a bounded height, as the app
 /// shell provides; without [footer] the layout is the plain scroll view above.
@@ -99,6 +100,12 @@ class MSPageScaffold extends StatelessWidget {
   /// a bar the page invents for itself.
   final List<Widget>? actions;
 
+  /// Whether the header keeps its actions on the title's row at every width,
+  /// forwarded to [MSPageHeader].
+  ///
+  /// Null (the default) reads `MagicStarter.pageHeaderTheme.inlineActions`.
+  final bool? inlineActions;
+
   /// Optional back-affordance label forwarded to [MSPageHeader].
   ///
   /// When set alongside [backFallback], a `chevron_left` control appears in the
@@ -124,6 +131,15 @@ class MSPageScaffold extends StatelessWidget {
   /// safe area and stays above the keyboard. The container's top and bottom
   /// padding are zeroed, so the footer owns its own vertical breathing room.
   final Widget? footer;
+
+  /// Optional className of the full-width area around [footer].
+  ///
+  /// The area reaches both edges of the page and the bottom of the screen,
+  /// under the home indicator, while [footer] keeps the page's width and
+  /// margins. For a bar with a surface or a hairline of its own
+  /// (`bg-surface border-t border-color-border`). Null draws nothing there, and
+  /// without a [footer] it does nothing.
+  final String? footerClassName;
 
   /// An optional controller for the scrolling area.
   ///
@@ -178,9 +194,11 @@ class MSPageScaffold extends StatelessWidget {
     required this.children,
     this.subtitle,
     this.actions,
+    this.inlineActions,
     this.backLabel,
     this.backFallback,
     this.footer,
+    this.footerClassName,
     this.scrollController,
     this.largeTitle,
     this.scrollable = true,
@@ -202,6 +220,7 @@ class MSPageScaffold extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       actions: actions,
+      inlineActions: inlineActions,
       backLabel: backLabel,
       backFallback: backFallback,
       size: headerSize,
@@ -250,7 +269,7 @@ class MSPageScaffold extends StatelessWidget {
           : Column(
               children: [
                 Expanded(child: content),
-                _DockedFooter(child: footer!),
+                _DockedFooter(className: footerClassName, child: footer!),
               ],
             ),
     );
@@ -436,30 +455,38 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
 /// The footer slot of [MSPageScaffold]: page geometry, safe area, keyboard.
 @immutable
 class _DockedFooter extends StatelessWidget {
+  final String? className;
   final Widget child;
 
-  const _DockedFooter({required this.child});
+  const _DockedFooter({required this.className, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    // 1. Lift the footer by the keyboard. `MediaQuery.padding` already excludes
-    //    the inset the keyboard covers, so the safe area below never doubles it
+    // 1. Clear the home indicator when no keyboard covers it.
+    final Widget content = SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      // 2. Same width and edge margins as the page; the vertical padding is
+      //    zeroed (at every breakpoint the default geometry sets one) because
+      //    the footer is not a page section.
+      child: MSPageContainer(
+        className: 'pt-0 sm:pt-0 pb-0 sm:pb-0',
+        child: child,
+      ),
+    );
+
+    // 3. Lift the footer by the keyboard. `MediaQuery.padding` already excludes
+    //    the inset the keyboard covers, so the safe area above never doubles it
     //    and a Scaffold that resizes for the keyboard leaves nothing to add.
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      // 2. Clear the home indicator when no keyboard covers it.
-      child: SafeArea(
-        top: false,
-        left: false,
-        right: false,
-        // 3. Same width and edge margins as the page; the vertical padding is
-        //    zeroed (at every breakpoint the default geometry sets one) because
-        //    the footer is not a page section.
-        child: MSPageContainer(
-          className: 'pt-0 sm:pt-0 pb-0 sm:pb-0',
-          child: child,
-        ),
-      ),
+      child: className == null
+          ? content
+          : WDiv(
+              className: pageScaffoldFooterRecipe(className: className),
+              child: content,
+            ),
     );
   }
 }

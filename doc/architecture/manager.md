@@ -701,9 +701,8 @@ past the actions rather than shrinking. `line-clamp-2` on the title does not
 help, for the same reason `truncate` does not without a constrained box.
 
 `MSPageHeader.inlineActions` is `bool?` and defaults to this field, so a single
-screen can still opt out with `inlineActions: false`. `MSPageScaffold` does not
-expose the argument, which is why the theme is the only reachable switch for a
-scaffold consumer.
+screen can still opt in or out with the argument. `MSPageScaffold.inlineActions`
+hands the same choice to the header it builds.
 
 ### Large title
 

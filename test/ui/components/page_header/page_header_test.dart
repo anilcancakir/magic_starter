@@ -217,9 +217,7 @@ void main() {
     tester,
   ) async {
     // An app that themes the container into a row at every width has to be able
-    // to say so once. `MSPageScaffold` does not expose `inlineActions`, so
-    // before this the theme was the only half of the decision a scaffold
-    // consumer could set, and setting it alone is what overflows.
+    // to say so once, and setting the container alone is what overflows.
     MagicStarter.usePageHeaderTheme(
       const MagicStarterPageHeaderTheme(inlineActions: true),
     );

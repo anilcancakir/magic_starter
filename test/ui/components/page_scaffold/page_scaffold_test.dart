@@ -554,6 +554,75 @@ void main() {
       expect(controller.offset, greaterThan(0));
     });
 
+    testWidgets('footerClassName paints edge to edge and leaves the footer in '
+        'the page margins', (tester) async {
+      setViewport(tester);
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+
+      Future<Rect> footerRect({String? footerClassName}) async {
+        await tester.pumpWidget(
+          docked(
+            MSPageScaffold(
+              title: 'Thread',
+              footer: const SizedBox(
+                key: footerKey,
+                width: double.infinity,
+                height: 56,
+              ),
+              footerClassName: footerClassName,
+              children: messages(),
+            ),
+          ),
+        );
+
+        return tester.getRect(find.byKey(footerKey));
+      }
+
+      final Rect plain = await footerRect();
+      expect(plain.left, greaterThan(0));
+
+      final Rect styled = await footerRect(footerClassName: 'bg-red-500');
+
+      // The surface reaches both edges and the bottom, home indicator included.
+      expect(
+        tester.getRect(
+          find.byWidgetPredicate(
+            (Widget w) =>
+                w is WDiv && (w.className ?? '').contains('bg-red-500'),
+          ),
+        ),
+        Rect.fromLTRB(0, plain.top, phone.width, phone.height),
+      );
+      expect(styled, plain);
+    });
+
+    testWidgets('footerClassName ends at the keyboard', (tester) async {
+      setViewport(tester, keyboard: 300);
+
+      await tester.pumpWidget(
+        docked(
+          MSPageScaffold(
+            title: 'Thread',
+            footer: const SizedBox(key: footerKey, height: 56),
+            footerClassName: 'bg-red-500',
+            children: messages(),
+          ),
+        ),
+      );
+
+      expect(
+        tester
+            .getRect(
+              find.byWidgetPredicate(
+                (Widget w) =>
+                    w is WDiv && (w.className ?? '').contains('bg-red-500'),
+              ),
+            )
+            .bottom,
+        phone.height - 300,
+      );
+    });
+
     testWidgets('no footer leaves no docked layout in the tree', (
       tester,
     ) async {
@@ -571,6 +640,50 @@ void main() {
         ),
         findsNothing,
       );
+    });
+  });
+
+  group('PageScaffold inlineActions', () {
+    Future<Set<bool>> headerModes(
+      WidgetTester tester, {
+      bool? inlineActions,
+    }) async {
+      await tester.pumpWidget(
+        wrap(
+          MSPageScaffold(
+            title: 'Notifications',
+            actions: const [Text('Mark all')],
+            inlineActions: inlineActions,
+            children: const [Text('Body')],
+          ),
+        ),
+      );
+
+      return tester
+          .widgetList<MSPageHeader>(find.byType(MSPageHeader))
+          .map((MSPageHeader header) => header.isInline)
+          .toSet();
+    }
+
+    testWidgets('reaches the header', (tester) async {
+      expect(await headerModes(tester, inlineActions: true), {true});
+    });
+
+    testWidgets('opts one page out of an inline theme', (tester) async {
+      MagicStarter.usePageHeaderTheme(
+        const MagicStarterPageHeaderTheme(inlineActions: true),
+      );
+
+      expect(await headerModes(tester, inlineActions: false), {false});
+    });
+
+    testWidgets('left out, the theme decides', (tester) async {
+      expect(await headerModes(tester), {false});
+
+      MagicStarter.usePageHeaderTheme(
+        const MagicStarterPageHeaderTheme(inlineActions: true),
+      );
+      expect(await headerModes(tester), {true});
     });
   });
 
