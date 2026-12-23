@@ -1500,15 +1500,25 @@ void main() {
         expect(mockGuard.logoutCalled, isTrue);
       });
 
-      test('completes logout even when notification cleanup throws', () async {
+      test('completes logout when the push driver cannot be built', () async {
+        final FakeLogManager log = Log.fake();
+        addTearDown(Log.unfake);
         Config.set('magic_starter.features.notifications', true);
+        // The manager builds a registered driver on first use, outside the
+        // catch around its SDK calls, so this is what reaches the sign-out.
+        Notify.manager.forgetDrivers();
+        addTearDown(Notify.manager.forgetDrivers);
+        Notify.manager.extend('broken', () => throw StateError('no SDK here'));
+        Notify.startPolling();
 
-        // Logout should complete gracefully even if notification cleanup fails.
-        // Since we can't easily make Notify.stopPolling() throw, we verify
-        // the overall contract: Auth.logout() is called regardless.
         await controller.logout();
 
+        expect(Notify.manager.isPolling, isFalse);
         expect(mockGuard.logoutCalled, isTrue);
+        expect(
+          log.entries.map((entry) => entry.message),
+          contains(contains('the push release failed (StateError)')),
+        );
       });
 
       test('revokes the token server-side before clearing it', () async {

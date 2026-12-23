@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_payments/magic_payments.dart';
@@ -7,6 +9,7 @@ import '../../contracts/magic_starter_social_auth.dart';
 import '../../facades/magic_starter.dart';
 import '../../support/social_failure_message.dart';
 import 'concerns/navigates_routes.dart';
+import 'concerns/stops_notification_services.dart';
 
 /// The one thing a refused account deletion offers to clear what blocks it.
 ///
@@ -434,7 +437,7 @@ class MagicStarterProfileController extends MagicController
   ///
   /// The server schedules the deletion rather than running it and answers
   /// with a sentence that says how to cancel (sign in again within the grace
-  /// period). It is shown before the sign-out, since it is the only place the
+  /// period). It is toasted after the sign-out, since it is the only place the
   /// user learns the account is not gone yet, and the viewer goes to the login
   /// route.
   ///
@@ -448,6 +451,10 @@ class MagicStarterProfileController extends MagicController
   /// applies the same refusals and step-up, then purges now instead of after
   /// the grace period, and answers 202 with `data.immediate`. The key is
   /// absent otherwise.
+  ///
+  /// Answers `true` once the server accepted, even when the clean-up after it
+  /// throws; `false` is a refusal, no answer, or a 2xx that is not the API's
+  /// (see [_isDeletionAccepted]).
   Future<bool> doDeleteAccount({
     required Map<String, String> proof,
     bool immediately = false,
@@ -473,7 +480,18 @@ class MagicStarterProfileController extends MagicController
         );
         return false;
       }
+      if (!_isDeletionAccepted(response)) {
+        Log.warning(
+          '[MagicStarterProfileController.doDeleteAccount] '
+          'a ${response.statusCode} answer did not come from the API.',
+        );
+        setError(trans('profile.delete_failed'));
+        return false;
+      }
 
+      // The server said yes, so nothing below turns the answer into a failure:
+      // each step runs even when an earlier one threw.
+      //
       // No before-logout hooks here, unlike the other sign-out paths
       // (`MagicStarter.signOut`, `MagicStarterAuthController.logout`): the
       // server has already deleted every token for this user
@@ -483,27 +501,37 @@ class MagicStarterProfileController extends MagicController
       // logout this method already performs below. The push-state and
       // device rows a hook would otherwise release are cascade-deleted with
       // the account regardless.
-      final message = response.data?['message'];
+      final Map<String, String> query = _deletionQuery(response.data);
+      final String? message = query['message'];
       final String? page = MagicStarterConfig.accountDeletedRoute();
-      if (page == null && message is String && message.isNotEmpty) {
-        Magic.toast(message);
-      }
 
-      if (page == null) {
-        await Auth.logout();
-        navigateTo(MagicStarterConfig.loginRoute());
-      } else {
-        // A logout can throw with the session already ended (the platform
-        // refused a vault delete), and with no toast the page is then the only
-        // place the viewer learns what happened to the account.
-        try {
-          await Auth.logout();
-        } finally {
-          if (!Auth.check()) {
-            navigateTo(page, query: _deletionQuery(response.data));
-          }
-        }
+      // 1. The token and the held user go first. The shipped guards end the
+      //    session before they throw; a custom one has to do the same, or its
+      //    user stays signed in.
+      await _afterDeletion('sign-out', Auth.logout);
+
+      // 2. With no page of the app's own, the toast is the only place the
+      //    viewer learns that the account is not gone yet.
+      if (page == null && message != null) {
+        await _afterDeletion('toast', () => Magic.toast(message));
       }
+      await _afterDeletion('navigation', () {
+        if (page == null) {
+          navigateTo(MagicStarterConfig.loginRoute());
+        } else {
+          navigateTo(page, query: query);
+        }
+      });
+
+      // 3. The provider releases push only once the token has left the device,
+      //    which a refused storage delete prevents. Not awaited: a push SDK
+      //    that never answers must not keep this call open.
+      unawaited(
+        stopNotificationServices(
+          'MagicStarterProfileController.doDeleteAccount',
+        ),
+      );
+
       setSuccess(true);
       return true;
     } catch (e, stackTrace) {
@@ -514,6 +542,35 @@ class MagicStarterProfileController extends MagicController
       return false;
     } finally {
       _isSubmitting = false;
+    }
+  }
+
+  /// Whether a 2xx [response] is the API accepting the deletion: a JSON object,
+  /// or no body under 202 or 204. Anything else is a page someone between the
+  /// app and the API answered, and the account lives.
+  bool _isDeletionAccepted(MagicResponse response) {
+    final Object? body = response.data;
+    if (body is Map) return true;
+
+    final bool isEmpty = body == null || body == '';
+
+    return isEmpty &&
+        (response.statusCode == 202 || response.statusCode == 204);
+  }
+
+  /// Runs one [step] of the clean-up after an accepted deletion, logging what
+  /// it throws by type only, so the next step runs and the call still counts.
+  Future<void> _afterDeletion(
+    String step,
+    FutureOr<void> Function() run,
+  ) async {
+    try {
+      await run();
+    } catch (error, stackTrace) {
+      Log.error(
+        '[MagicStarterProfileController.doDeleteAccount] the $step failed '
+        '(${error.runtimeType}).\n$stackTrace',
+      );
     }
   }
 
