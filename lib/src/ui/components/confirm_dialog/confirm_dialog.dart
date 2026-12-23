@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
+import '../../theme/magic_starter_tokens.dart';
 import '../dialog/dialog.dart';
 import '../dialog/modal_presenter.dart';
 import 'confirm_dialog.recipe.dart';
@@ -29,6 +30,10 @@ enum ConfirmDialogVariant {
 /// async [onConfirm] callback with double-click protection via `_isLoading`.
 ///
 /// Returns `true` on confirm, `false` on cancel.
+///
+/// Opened with a keyboard, a mouse or a remote, the focus starts on Cancel, so
+/// a stray Enter never confirms, and Escape cancels unless [onConfirm] runs.
+/// Opened by touch nothing is focused.
 ///
 /// ### Example
 /// ```dart
@@ -101,6 +106,10 @@ class MSConfirmDialog extends StatefulWidget {
 class _ConfirmDialogState extends State<MSConfirmDialog> {
   bool _isLoading = false;
 
+  /// Whether focus shows on this device now; read once, for the opening only.
+  final bool _showsFocus =
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
   Future<void> _onConfirm() async {
     if (_isLoading) return;
 
@@ -130,34 +139,51 @@ class _ConfirmDialogState extends State<MSConfirmDialog> {
     final theme = MagicStarter.manager.modalTheme;
     final confirmLabel = widget.confirmLabel ?? trans('common.confirm');
     final cancelLabel = widget.cancelLabel ?? trans('common.cancel');
-    final confirmClassName = resolveConfirmButtonClassName(
-      widget.variant,
-      theme,
-    );
+    // The theme's own classes come last, so a ring it names wins.
+    final String ring =
+        'focus:ring-2 '
+        '${MagicStarterTokens.focusRing(context, fill: 'bg-primary')}';
+    final confirmClassName =
+        '$ring ${resolveConfirmButtonClassName(widget.variant, theme)}';
 
     // On the shared MSDialog shell, so the sheet presentation draws the sheet
     // panel here too. The empty body keeps the slot (and its padding) present.
-    return MSDialog(
-      title: widget.title,
-      description: widget.description,
-      body: const SizedBox.shrink(),
-      footerBuilder: (_) => WDiv(
-        className: 'flex flex-row justify-end gap-2 wrap',
-        children: [
-          WAnchor(
-            onTap: _isLoading ? null : _onCancel,
-            child: WDiv(
-              className: theme.secondaryButtonClassName,
-              child: WText(cancelLabel),
+    //
+    // The route takes no Escape itself: it is not dismissible, so that a tap
+    // beside the dialog answers nothing.
+    return Actions(
+      actions: <Type, Action<Intent>>{
+        DismissIntent: CallbackAction<DismissIntent>(
+          onInvoke: (_) {
+            _onCancel();
+
+            return null;
+          },
+        ),
+      },
+      child: MSDialog(
+        title: widget.title,
+        description: widget.description,
+        body: const SizedBox.shrink(),
+        footerBuilder: (_) => WDiv(
+          className: 'flex flex-row justify-end gap-2 wrap',
+          children: [
+            WAnchor(
+              autofocus: _showsFocus,
+              onTap: _isLoading ? null : _onCancel,
+              child: WDiv(
+                className: '$ring ${theme.secondaryButtonClassName}',
+                child: WText(cancelLabel),
+              ),
             ),
-          ),
-          WButton(
-            onTap: _isLoading ? null : _onConfirm,
-            isLoading: _isLoading,
-            className: confirmClassName,
-            child: WText(confirmLabel),
-          ),
-        ],
+            WButton(
+              onTap: _isLoading ? null : _onConfirm,
+              isLoading: _isLoading,
+              className: confirmClassName,
+              child: WText(confirmLabel),
+            ),
+          ],
+        ),
       ),
     );
   }
