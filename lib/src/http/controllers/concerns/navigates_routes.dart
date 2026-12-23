@@ -69,10 +69,9 @@ mixin NavigatesRoutes {
       return;
     }
 
-    // Home under a page pushed on it is gone back to. Otherwise it takes the
-    // spent page's place: [leaveFor] would go back to an earlier visit of home
-    // and drop every page opened since.
-    final String home = MagicStarterConfig.homeRoute();
+    // Home under a page pushed on it is gone back to, with the query it has
+    // now. Otherwise it takes the spent page's place: [leaveFor] would go back
+    // to an earlier visit of home and drop every page opened since.
     final Uri base = MagicRouter
         .instance
         .routerConfig
@@ -80,9 +79,9 @@ mixin NavigatesRoutes {
         .currentConfiguration
         .uri;
     if (_isHome(base)) {
-      leaveFor(home);
+      leaveFor(base.toString());
     } else {
-      MagicRoute.replace(home);
+      MagicRoute.replace(MagicStarterConfig.homeRoute());
     }
   }
 
@@ -92,7 +91,13 @@ mixin NavigatesRoutes {
   /// router's state is read rather than `currentPath`, which over a layout
   /// names the page beneath a pushed one.
   @protected
-  bool get isAtHome => _isHome(MagicRouter.instance.routerConfig.state.uri);
+  bool get isAtHome {
+    final GoRouter router = MagicRouter.instance.routerConfig;
+    // Without a page (a redirect that failed) reading the state throws.
+    if (router.routerDelegate.currentConfiguration.isEmpty) return false;
+
+    return _isHome(router.state.uri);
+  }
 
   /// Whether [location] is the home route, whatever its query and a slash at
   /// its end.
