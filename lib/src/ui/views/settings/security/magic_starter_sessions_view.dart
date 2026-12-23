@@ -11,7 +11,9 @@ import '../../../components/dialog/dialog.dart';
 import '../../../components/settings_row/index.dart';
 import '../../../components/page_scaffold/page_scaffold.dart';
 import '../../../components/settings_section/settings_section.dart';
+import '../../../theme/magic_starter_tokens.dart';
 import '../../../../support/confirms_identity.dart';
+import '../../../../support/refusal_message.dart';
 import '../../../../support/session_device_title.dart';
 
 /// Opens the app's own deletion page (`magic_starter.routes.account_deletion`),
@@ -62,6 +64,7 @@ Future<void> confirmAndDeleteAccount(
     title: trans('magic_starter.profile.delete_account.title'),
     description: _deletionDescription(),
     variant: ConfirmDialogVariant.danger,
+    drawnFields: const <String>{},
     action: (proof) =>
         controller.doDeleteAccount(proof: proof, immediately: immediately),
   );
@@ -222,6 +225,9 @@ class _MagicStarterSessionsViewState
   List<Map<String, dynamic>> _sessions = [];
   bool _sessionsLoading = false;
 
+  /// Why the sessions could not be read; an unread list is not an empty one.
+  String? _sessionsError;
+
   // -- Lifecycle -------------------------------------------------------------
 
   @override
@@ -263,6 +269,13 @@ class _MagicStarterSessionsViewState
     setState(() {
       _sessions = result ?? [];
       _sessionsLoading = false;
+      _sessionsError = result != null
+          ? null
+          : undrawnRefusal(
+              controller,
+              controller.rxStatus,
+              fallback: trans('profile.sessions_fetch_error'),
+            );
     });
   }
 
@@ -273,6 +286,7 @@ class _MagicStarterSessionsViewState
       context,
       controller,
       variant: ConfirmDialogVariant.danger,
+      drawnFields: const <String>{},
       action: (proof) => _trackLoading(
         _sessionActionLoading,
         () => controller.doRevokeSession(tokenId: tokenId, proof: proof),
@@ -291,6 +305,7 @@ class _MagicStarterSessionsViewState
       context,
       controller,
       variant: ConfirmDialogVariant.danger,
+      drawnFields: const <String>{},
       action: (proof) => _trackLoading(
         _sessionActionLoading,
         () => controller.doRevokeOtherSessions(proof: proof),
@@ -370,6 +385,23 @@ class _MagicStarterSessionsViewState
               className: 'text-fg-muted animate-spin text-2xl',
             ),
           ],
+        ),
+      ];
+    }
+
+    if (_sessionsError case final String error) {
+      final destructiveText = MagicStarterTokens.role(
+        WindTheme.maybeDataOf(context),
+        'text-destructive',
+      );
+
+      return [
+        WDiv(
+          className: 'px-5 py-6',
+          child: WText(
+            error,
+            className: 'text-sm $destructiveText text-center',
+          ),
         ),
       ];
     }

@@ -5,6 +5,7 @@ import '../../../../configuration/magic_starter_config.dart';
 import '../../../../facades/magic_starter.dart';
 import '../../../../http/controllers/magic_starter_profile_controller.dart';
 import '../../../../support/confirms_identity.dart';
+import '../../../../support/refusal_message.dart';
 import '../../../components/button/index.dart';
 import '../../../components/page_scaffold/page_scaffold.dart';
 import '../../../components/settings_section/settings_section.dart';
@@ -79,6 +80,8 @@ class _MagicStarterPasswordViewState
   bool get _hasPassword => Auth.user()?.get<bool>('has_password') ?? true;
 
   Future<void> _submitPassword() async {
+    if (controller.isSubmitting) return;
+
     setState(() => _error = null);
     if (!passwordForm.validate()) return;
 
@@ -101,9 +104,18 @@ class _MagicStarterPasswordViewState
     // A `password_not_set` refusal restores the user; rebuild so the page
     // shows the set-password form when the account turned out to have none.
     setState(() {
-      _error = success || controller.hasErrors
+      _error = success
           ? null
-          : controller.rxStatus.message;
+          : undrawnRefusal(
+              controller,
+              controller.rxStatus,
+              drawn: const <String>{
+                'current_password',
+                'password',
+                'password_confirmation',
+              },
+              fallback: trans('profile.password_update_failed'),
+            );
     });
   }
 
@@ -117,6 +129,7 @@ class _MagicStarterPasswordViewState
       context,
       controller,
       title: trans('profile.set_password'),
+      drawnFields: const <String>{'password', 'password_confirmation'},
       action: (proof) => passwordForm.process(
         () => controller.withoutNotifying(
           () => controller.doSetPassword(

@@ -6108,6 +6108,33 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('a long reason waits in a dialog', (tester) async {
+      Config.set('magic_starter.features.support', true);
+      final String reason = 'word ' * 100;
+      Http.fake(
+        (request) => Http.response(<String, dynamic>{
+          'code': 'feature_switched_off',
+          'message': reason,
+        }, 503),
+      );
+
+      await mountRouted(tester);
+      await tester.tap(
+        find.text(trans('magic_starter.billing.plan_button_contact')),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 20));
+
+      expect(find.text(reason), findsOneWidget);
+      expect(
+        find.text(trans('magic_starter.support.contact_sales_failed_title')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(trans('common.done')));
+      await tester.pumpAndSettle();
+      expect(find.text(reason), findsNothing);
+    });
+
     testWidgets('with support off it still toasts and records nothing', (
       tester,
     ) async {

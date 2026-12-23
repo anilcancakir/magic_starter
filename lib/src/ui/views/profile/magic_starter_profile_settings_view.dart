@@ -17,6 +17,7 @@ import '../../components/page_scaffold/page_scaffold.dart';
 import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_confirm_dialog.dart';
 import '../../../support/confirms_identity.dart';
+import '../../../support/refusal_message.dart';
 import '../../widgets/magic_starter_two_factor_modal.dart';
 import '../../../http/controllers/magic_starter_newsletter_controller.dart';
 import '../../widgets/magic_starter_timezone_select.dart';
@@ -69,6 +70,21 @@ class _MagicStarterProfileSettingsViewState
 
   /// Why the last password change failed, when no field says it.
   String? _passwordError;
+
+  /// Why the last photo upload or removal failed.
+  String? _photoError;
+
+  /// Why the last profile save was refused, when no field says it.
+  String? _profileError;
+
+  /// Why the last guest upgrade was refused, when no field says it.
+  String? _upgradeError;
+
+  /// Why the last verification mail was not sent.
+  String? _verificationError;
+
+  /// Why the sessions could not be read; an unread list is not an empty one.
+  String? _sessionsError;
 
   late final upgradeForm = MagicFormData({
     'email': '',
@@ -184,9 +200,22 @@ class _MagicStarterProfileSettingsViewState
     }
   }
 
+  Widget _buildError(String message, {String className = 'text-sm'}) {
+    final destructiveText = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-destructive',
+    );
+
+    return WText(message, className: '$className $destructiveText');
+  }
+
   Future<void> _submitProfile() async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _profileError = null);
     if (!profileForm.validate()) return;
-    await _trackLoading(
+
+    final bool saved = await _trackLoading(
       _profileSaveLoading,
       () => controller.withoutNotifying(
         () => controller.doUpdateProfile(
@@ -198,10 +227,28 @@ class _MagicStarterProfileSettingsViewState
         ),
       ),
     );
+    if (saved || !mounted) return;
+
     _rebuildIfValidationErrors();
+    setState(() {
+      _profileError = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        drawn: <String>{
+          'name',
+          if (Gate.allows('starter.update-email')) 'email',
+          if (MagicStarterConfig.hasExtendedProfileFeatures() &&
+              Gate.allows('starter.update-phone'))
+            'phone',
+        },
+        fallback: trans('profile.update_failed'),
+      );
+    });
   }
 
   Future<void> _submitPassword() async {
+    if (controller.isSubmitting) return;
+
     setState(() => _passwordError = null);
     if (!passwordForm.validate()) return;
 
@@ -218,9 +265,18 @@ class _MagicStarterProfileSettingsViewState
 
     _rebuildIfValidationErrors(passwordForm);
     setState(() {
-      _passwordError = success || controller.hasErrors
+      _passwordError = success
           ? null
-          : controller.rxStatus.message;
+          : undrawnRefusal(
+              controller,
+              controller.rxStatus,
+              drawn: const <String>{
+                'current_password',
+                'password',
+                'password_confirmation',
+              },
+              fallback: trans('profile.password_update_failed'),
+            );
     });
     if (success) {
       passwordForm.set('current_password', '');
@@ -240,6 +296,7 @@ class _MagicStarterProfileSettingsViewState
     await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       action: (proof) async {
         setupData = await _trackLoading(
           _twoFactorLoading,
@@ -258,6 +315,14 @@ class _MagicStarterProfileSettingsViewState
       context,
       setupData: setupData!,
       onConfirm: (code) => controller.doConfirmTwoFactor(code: code),
+      // An error on `code` is the one answer that means a wrong code.
+      refusal: () => controller.hasError('code')
+          ? null
+          : undrawnRefusal(
+              controller,
+              controller.rxStatus,
+              fallback: trans('profile.two_factor_confirm_failed'),
+            ),
     );
     if (!confirmed) return;
 
@@ -276,6 +341,7 @@ class _MagicStarterProfileSettingsViewState
     final success = await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       variant: ConfirmDialogVariant.warning,
       action: (proof) => _trackLoading(
         _twoFactorLoading,
@@ -297,6 +363,7 @@ class _MagicStarterProfileSettingsViewState
     await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       action: (proof) async {
         final codes = await _trackLoading(
           _twoFactorLoading,
@@ -316,6 +383,7 @@ class _MagicStarterProfileSettingsViewState
     await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       variant: ConfirmDialogVariant.warning,
       action: (proof) async {
         final codes = await _trackLoading(
@@ -343,6 +411,13 @@ class _MagicStarterProfileSettingsViewState
     setState(() {
       _sessions = result ?? [];
       _sessionsLoading = false;
+      _sessionsError = result != null
+          ? null
+          : undrawnRefusal(
+              controller,
+              controller.rxStatus,
+              fallback: trans('profile.sessions_fetch_error'),
+            );
     });
   }
 
@@ -352,6 +427,7 @@ class _MagicStarterProfileSettingsViewState
     final success = await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       variant: ConfirmDialogVariant.danger,
       action: (proof) => _trackLoading(
         _sessionActionLoading,
@@ -370,6 +446,7 @@ class _MagicStarterProfileSettingsViewState
     final success = await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       variant: ConfirmDialogVariant.danger,
       action: (proof) => _trackLoading(
         _sessionActionLoading,
@@ -479,7 +556,9 @@ class _MagicStarterProfileSettingsViewState
             ),
           ),
           WDiv(
-            className: 'flex flex-col gap-2 min-w-0',
+            // `sm:flex-1` bounds the column beside the avatar, so a long
+            // refusal under the buttons wraps instead of overflowing.
+            className: 'flex flex-col gap-2 min-w-0 sm:flex-1',
             children: [
               MagicBuilder<bool>(
                 listenable: _photoLoading,
@@ -507,6 +586,8 @@ class _MagicStarterProfileSettingsViewState
                 trans('profile.photo_requirements'),
                 className: 'text-xs text-fg-muted',
               ),
+              if (_photoError != null)
+                _buildError(_photoError!, className: 'text-xs'),
             ],
           ),
         ],
@@ -516,15 +597,38 @@ class _MagicStarterProfileSettingsViewState
 
   Future<void> _handlePhotoUpload() async {
     final file = await Pick.image();
-    if (file == null) return;
-    await _trackLoading(
-      _photoLoading,
+    if (file == null || !mounted) return;
+
+    await _writePhoto(
       () => controller.doUpdateProfilePhoto(file: file),
+      fallback: trans('profile.photo_update_failed'),
     );
   }
 
-  Future<void> _handlePhotoRemove() async {
-    await _trackLoading(_photoLoading, () => controller.doDeleteProfilePhoto());
+  Future<void> _handlePhotoRemove() => _writePhoto(
+    controller.doDeleteProfilePhoto,
+    fallback: trans('profile.photo_delete_failed'),
+  );
+
+  /// Sends a photo write and shows why it failed under the buttons.
+  Future<void> _writePhoto(
+    Future<bool> Function() send, {
+    required String fallback,
+  }) async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _photoError = null);
+    final bool done = await _trackLoading(_photoLoading, send);
+    if (done || !mounted) return;
+
+    setState(() {
+      _photoError = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        subject: 'photo',
+        fallback: fallback,
+      );
+    });
   }
 
   // -- Profile Section -------------------------------------------------------
@@ -591,6 +695,7 @@ class _MagicStarterProfileSettingsViewState
               className: formTheme.inputClassName,
               menuClassName: 'bg-surface-container-high border border-color-border rounded-xl shadow-xl',
             ),
+          if (_profileError != null) _buildError(_profileError!),
           WDiv(
             className: 'flex justify-end',
             children: [
@@ -613,10 +718,6 @@ class _MagicStarterProfileSettingsViewState
 
   Widget _buildPasswordSection() {
     final formTheme = MagicStarter.formTheme;
-    final destructiveText = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-destructive',
-    );
     return MagicForm(
       formData: passwordForm,
       child: MSCard(
@@ -663,8 +764,7 @@ class _MagicStarterProfileSettingsViewState
               labelClassName: formTheme.labelClassName,
               className: formTheme.inputClassName,
             ),
-            if (_passwordError != null)
-              WText(_passwordError!, className: 'text-sm $destructiveText'),
+            if (_passwordError != null) _buildError(_passwordError!),
             WDiv(
               className: 'flex justify-end',
               children: [
@@ -744,6 +844,7 @@ class _MagicStarterProfileSettingsViewState
               ),
             ],
           ),
+          if (_verificationError != null) _buildError(_verificationError!),
           MagicBuilder<bool>(
             listenable: _emailVerificationLoading,
             builder: (isLoading) => WDiv(
@@ -766,10 +867,22 @@ class _MagicStarterProfileSettingsViewState
 
   /// Sends email verification with isolated loading state.
   Future<void> _handleSendEmailVerification() async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _verificationError = null);
     await _trackLoading(
       _emailVerificationLoading,
       () => controller.sendEmailVerification(),
     );
+    if (!mounted || controller.isSuccess) return;
+
+    setState(() {
+      _verificationError = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        fallback: trans('magic_starter.email_verification.send_error'),
+      );
+    });
   }
 
   // -- Two-Factor Section ----------------------------------------------------
@@ -1033,6 +1146,8 @@ class _MagicStarterProfileSettingsViewState
                 ),
               ],
             )
+          else if (_sessionsError case final String error)
+            _buildError(error, className: 'text-sm text-center py-4')
           else if (_sessions.isEmpty)
             WText(
               trans('profile.no_active_sessions'),
@@ -1287,6 +1402,7 @@ class _MagicStarterProfileSettingsViewState
               labelClassName: formTheme.labelClassName,
               className: formTheme.inputClassName,
             ),
+            if (_upgradeError != null) _buildError(_upgradeError!),
             WDiv(
               className: 'flex justify-end',
               children: [
@@ -1308,7 +1424,11 @@ class _MagicStarterProfileSettingsViewState
 
   /// Submits the guest upgrade form — converts the guest to a full account.
   Future<void> _submitGuestUpgrade() async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _upgradeError = null);
     if (!upgradeForm.validate()) return;
+
     final success = await upgradeForm.process(
       () => controller.withoutNotifying(
         () => controller.doUpdateProfile(
@@ -1326,6 +1446,16 @@ class _MagicStarterProfileSettingsViewState
       Magic.reload();
       return;
     }
-    _rebuildIfValidationErrors();
+    if (!mounted) return;
+
+    _rebuildIfValidationErrors(upgradeForm);
+    setState(() {
+      _upgradeError = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        drawn: const <String>{'email', 'password', 'password_confirmation'},
+        fallback: trans('profile.update_failed'),
+      );
+    });
   }
 }

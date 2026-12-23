@@ -8,6 +8,7 @@ import '../../../components/button/index.dart';
 import '../../../components/page_scaffold/page_scaffold.dart';
 import '../../../components/settings_section/settings_section.dart';
 import '../../../../support/confirms_identity.dart';
+import '../../../../support/refusal_message.dart';
 import '../../../widgets/magic_starter_two_factor_modal.dart';
 import '../../../widgets/magic_starter_confirm_dialog.dart';
 
@@ -84,6 +85,7 @@ class _MagicStarterTwoFactorViewState
     await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       action: (proof) async {
         setupData = await _trackLoading(
           _twoFactorLoading,
@@ -102,6 +104,14 @@ class _MagicStarterTwoFactorViewState
       context,
       setupData: setupData!,
       onConfirm: (code) => controller.doConfirmTwoFactor(code: code),
+      // An error on `code` is the one answer that means a wrong code.
+      refusal: () => controller.hasError('code')
+          ? null
+          : undrawnRefusal(
+              controller,
+              controller.rxStatus,
+              fallback: trans('profile.two_factor_confirm_failed'),
+            ),
     );
     if (!confirmed) return;
 
@@ -120,6 +130,7 @@ class _MagicStarterTwoFactorViewState
     final success = await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       variant: ConfirmDialogVariant.warning,
       action: (proof) => _trackLoading(
         _twoFactorLoading,
@@ -141,6 +152,7 @@ class _MagicStarterTwoFactorViewState
     await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       action: (proof) async {
         final codes = await _trackLoading(
           _twoFactorLoading,
@@ -160,6 +172,7 @@ class _MagicStarterTwoFactorViewState
     await confirmAndRun(
       context,
       controller,
+      drawnFields: const <String>{},
       variant: ConfirmDialogVariant.warning,
       action: (proof) async {
         final codes = await _trackLoading(

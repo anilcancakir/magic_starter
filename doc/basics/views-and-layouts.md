@@ -758,6 +758,8 @@ final enabled = await MagicStarterTwoFactorModal.show(
 );
 ```
 
+A refused code reads `profile.two_factor.invalid_code`. Pass `refusal`, a callback read right after `onConfirm` answered `false`, to show another reason (offline, throttled); it answers `null` for a code that is wrong.
+
 The other widgets a host can place:
 
 | Widget | What it is |

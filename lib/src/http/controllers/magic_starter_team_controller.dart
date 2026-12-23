@@ -44,6 +44,20 @@ class MagicStarterTeamController extends MagicController
   /// answer; null otherwise.
   String? invitationMaskedEmail;
 
+  /// Whether a write is in flight. Every write refuses to start while one is,
+  /// answering false without sending, so a caller that reports a false as a
+  /// failure checks this first.
+  bool get isSubmitting => _isSubmitting;
+
+  /// Why the last read of [members] failed, or null when it did not. A list
+  /// that could not be read is not an empty one.
+  String? get membersError => _membersError;
+  String? _membersError;
+
+  /// Why the last read of [invitations] failed, or null when it did not.
+  String? get invitationsError => _invitationsError;
+  String? _invitationsError;
+
   /// Count of currently mounted [MagicStarterTeamSettingsView] instances.
   ///
   /// [resetForSession] only refetches [members] and [invitations] while this
@@ -126,6 +140,8 @@ class MagicStarterTeamController extends MagicController
       return;
     }
     _loadingMembersFor = teamId;
+    _membersError = null;
+    _invitationsError = null;
     final int token = _memberReads.begin();
     if (quietStart) {
       setState(null, status: const RxStatus.loading(), notify: false);
@@ -140,7 +156,6 @@ class MagicStarterTeamController extends MagicController
       if (!_memberReads.isCurrent(token)) return;
       final membersResponse = results[0];
       final invitationsResponse = results[1];
-      var hasFailure = false;
       if (membersResponse.successful) {
         final data = membersResponse['data'];
         if (data is List) {
@@ -150,7 +165,10 @@ class MagicStarterTeamController extends MagicController
               .toList();
         }
       } else {
-        hasFailure = true;
+        _membersError = refusalMessage(
+          membersResponse,
+          fallback: trans('errors.unexpected'),
+        );
       }
       if (invitationsResponse.successful) {
         final data = invitationsResponse['data'];
@@ -160,10 +178,13 @@ class MagicStarterTeamController extends MagicController
               .toList();
         }
       } else {
-        hasFailure = true;
+        _invitationsError = refusalMessage(
+          invitationsResponse,
+          fallback: trans('errors.unexpected'),
+        );
       }
-      if (hasFailure) {
-        setError(trans('errors.unexpected'));
+      if (_membersError ?? _invitationsError case final String error) {
+        setError(error);
       } else {
         setSuccess(true);
       }
@@ -171,7 +192,11 @@ class MagicStarterTeamController extends MagicController
       Log.error(
         '[MagicStarterTeamController.loadMembersAndInvitations] $e\n$stackTrace',
       );
-      if (_memberReads.isCurrent(token)) setError(trans('errors.unexpected'));
+      if (_memberReads.isCurrent(token)) {
+        _membersError = trans('errors.unexpected');
+        _invitationsError = trans('errors.unexpected');
+        setError(trans('errors.unexpected'));
+      }
     } finally {
       if (_memberReads.isCurrent(token)) _loadingMembersFor = null;
     }
@@ -908,6 +933,8 @@ class MagicStarterTeamController extends MagicController
     _memberReads.invalidate();
     _loadingMembersFor = null;
     _membersTeamId = null;
+    _membersError = null;
+    _invitationsError = null;
     members.value = [];
     invitations.value = [];
     currentTeamId.value = MagicStarter.teamResolver?.currentTeam()?.id;

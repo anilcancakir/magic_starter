@@ -4,9 +4,12 @@ import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
+import '../../../http/controllers/magic_starter_team_controller.dart';
 import '../../../models/magic_starter_team.dart';
 import '../../../magic_starter_manager.dart';
+import '../../../support/announce_refusal.dart';
 import '../../../support/control_name.dart';
+import '../../../support/refusal_message.dart';
 
 /// Team selector widget.
 ///
@@ -102,6 +105,28 @@ class MSTeamSelector extends StatelessWidget {
     );
   }
 
+  /// Switches through the host's `onSwitch` and says why when the starter's
+  /// own switch was refused.
+  ///
+  /// `onSwitch` is typed `Future<void>`, but one that returns
+  /// `MagicStarter.switchTeam` completes with its answer. Any other value
+  /// means the host switches its own way and reports a failure itself.
+  Future<void> _switchTo(
+    Object? teamId,
+    MagicStarterTeamResolverConfig resolver,
+  ) async {
+    final Future<Object?> switching = resolver.onSwitch(teamId);
+    if (await switching != false) return;
+
+    final controller = MagicStarterTeamController.instance;
+    // No error means another write held the controller: nothing was sent.
+    if (!controller.isError) return;
+
+    await announceRefusal(
+      nonBlank(controller.rxStatus.message) ?? trans('teams.switch_failed'),
+    );
+  }
+
   Widget _buildTeamList(
     List<MagicStarterTeam> teams,
     MagicStarterTeam? currentTeam,
@@ -126,7 +151,7 @@ class MSTeamSelector extends StatelessWidget {
           return WAnchor(
             onTap: () {
               close();
-              if (!isActive) resolver.onSwitch(team.id);
+              if (!isActive) _switchTo(team.id, resolver);
             },
             child: WDiv(
               states: {if (isActive) 'active'},

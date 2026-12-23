@@ -1285,12 +1285,21 @@ void main() {
       expect(find.text('A second line'), findsOneWidget);
     });
 
-    for (final (String shape, String reason) in <(String, String)>[
-      ('500 characters', 'word ' * 100),
-      ('20 line breaks', 'line\n' * 20),
-    ]) {
+    for (final (String shape, String reason, String draft, double scale)
+        in <(String, String, String, double)>[
+          ('500 characters', 'word ' * 100, 'Hello?', 1),
+          ('20 line breaks', 'line\n' * 20, 'Hello?', 1),
+          (
+            '500 characters under a five-line draft at 2.0',
+            'word ' * 100,
+            'one\ntwo\nthree\nfour\nfive',
+            2,
+          ),
+        ]) {
       testWidgets('a refusal of $shape leaves the composer usable above the '
           'keyboard', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
         fakeBackend({
           'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
           'POST /support/conversations/7/messages': (_) =>
@@ -1303,7 +1312,7 @@ void main() {
         tester.view.viewInsets = const FakeViewPadding(bottom: 300);
         await tester.pumpAndSettle();
 
-        await tester.enterText(find.byType(EditableText).last, 'Hello?');
+        await tester.enterText(find.byType(EditableText).last, draft);
         final send = find.byKey(const ValueKey<String>('support-send'));
         await tester.tap(send);
         await tester.pumpAndSettle();
@@ -1321,6 +1330,40 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.getRect(text).bottom, lessThanOrEqualTo(667 - 300));
+      });
+    }
+
+    for (final (String name, Map<String, List<String>> errors, String sentence)
+        in <(String, Map<String, List<String>>, String)>[
+          (
+            'a blank error gives way to the next one',
+            {
+              'body': [''],
+              'attachments.0': ['Too large.'],
+            },
+            'Too large.',
+          ),
+          (
+            'an error on a field with no place reads the generic sentence',
+            {
+              'client_context.locale': ['The locale is invalid.'],
+            },
+            'magic_starter.support.reply_error',
+          ),
+        ]) {
+      testWidgets('a refused reply: $name', (tester) async {
+        fakeBackend({
+          'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
+          'POST /support/conversations/7/messages': (_) =>
+              Http.response(<String, dynamic>{'errors': errors}, 422),
+        });
+        await mount(tester, at: '/support/7');
+
+        await tester.enterText(find.byType(EditableText).last, 'Hello?');
+        await tester.tap(find.byKey(const ValueKey<String>('support-send')));
+        await tester.pumpAndSettle();
+
+        expect(find.text(trans(sentence)), findsOneWidget);
       });
     }
 

@@ -158,6 +158,9 @@ export 'src/ui/components/header_action/index.dart';
 export 'src/ui/components/key_value_editor/index.dart';
 export 'src/ui/components/string_value_list/index.dart';
 export 'src/ui/components/switch_row/index.dart';
+// Published views read these two.
+export 'src/support/announce_refusal.dart' show announceRefusal;
+export 'src/support/refusal_message.dart' show undrawnRefusal;
 export 'src/support/confirms_identity.dart';
 export 'src/support/control_name.dart';
 export 'src/support/masked_email.dart';

@@ -7,6 +7,8 @@ import '../http/controllers/magic_starter_profile_controller.dart';
 import '../ui/components/confirm_dialog/confirm_dialog.dart';
 import '../ui/widgets/magic_starter_password_confirm_dialog.dart';
 import '../ui/widgets/magic_starter_step_up_dialog.dart';
+import 'announce_refusal.dart';
+import 'refusal_message.dart';
 
 /// Asks the signed-in user to prove who is calling, with the proof the
 /// backend accepts for that account, and answers it as request fields.
@@ -25,7 +27,8 @@ import '../ui/widgets/magic_starter_step_up_dialog.dart';
 /// With [attempt], each proof the user gives is handed to it before the
 /// dialog closes: a returned error string is shown inline and the dialog
 /// stays open for the next, fresh proof; `null` accepts it. A guest has no
-/// dialog to show an error in, so a refusal there is a toast. [accepts]
+/// dialog to show an error in, so a refusal there is a toast, or a dialog of
+/// its own when it is too long for one. [accepts]
 /// narrows the step-up dialog to the proofs the server takes.
 Future<Map<String, String>?> confirmIdentity(
   BuildContext context, {
@@ -43,7 +46,7 @@ Future<Map<String, String>?> confirmIdentity(
     final error = await attempt?.call(const <String, String>{});
     if (error == null) return const <String, String>{};
 
-    _toastRefusal(error);
+    await announceRefusal(nonBlank(error) ?? trans('common.error_occurred'));
     return null;
   }
 
@@ -80,13 +83,6 @@ Future<Map<String, String>?> confirmIdentity(
   return confirmed ? proof : null;
 }
 
-/// Shows [message] for 60 ms per character, between 2 and 15 seconds: a reason
-/// staff wrote may run to 500 characters, and a toast cannot be opened again.
-void _toastRefusal(String message) => Magic.toast(
-  message,
-  duration: Duration(milliseconds: (message.length * 60).clamp(2000, 15000)),
-);
-
 /// Confirms identity, then runs a gated [action] with the proof, inside the
 /// confirmation dialog.
 ///
@@ -97,7 +93,11 @@ void _toastRefusal(String message) => Magic.toast(
 /// Any other refusal (a 422 on the new password, `password_already_set`,
 /// `owns_shared_teams`, `subscription_active`) is not something a new proof
 /// fixes: the dialog closes, the controller's error is kept, and a refusal
-/// with no field errors to show is announced with a toast.
+/// the page does not show is announced: a toast, or a dialog the person closes
+/// when it is too long for one.
+///
+/// [drawnFields] names the fields the page draws, so an error on any other one
+/// is announced. Without it every field error counts as drawn.
 ///
 /// [action] calls a gated controller method with the proof and answers
 /// whether it succeeded; it keeps whatever the call returned. Resolves to
@@ -110,9 +110,11 @@ Future<bool> confirmAndRun(
   ConfirmDialogVariant variant = ConfirmDialogVariant.primary,
   String? title,
   String? description,
+  Set<String>? drawnFields,
 }) async {
   final accepts = ValueNotifier<List<String>?>(null);
   var succeeded = false;
+  String? undrawn;
 
   try {
     await confirmIdentity(
@@ -122,6 +124,7 @@ Future<bool> confirmAndRun(
       description: description,
       accepts: accepts,
       attempt: (proof) async {
+        undrawn = null;
         succeeded = await action(proof);
         if (succeeded) return null;
 
@@ -133,12 +136,19 @@ Future<bool> confirmAndRun(
             controller.stepUpAccepts != null ||
             proof.keys.any(controller.hasError);
         if (!proofRefused) {
-          // Nothing on the pages that call this renders the controller's
-          // error, so a refusal without field errors would pass unseen.
-          final message = controller.rxStatus.message;
-          if (message != null && controller.validationErrors.isEmpty) {
-            _toastRefusal(message);
+          // Nothing reported, nothing to announce: another write held the
+          // controller, or the action said it itself.
+          if (controller.rxStatus.message == null && !controller.hasErrors) {
+            return null;
           }
+
+          // Announced below: the dialog that asked for the proof closes first.
+          undrawn = undrawnRefusal(
+            controller,
+            controller.rxStatus,
+            drawn: drawnFields ?? controller.validationErrors.keys.toSet(),
+            fallback: trans('common.error_occurred'),
+          );
 
           return null;
         }
@@ -146,12 +156,25 @@ Future<bool> confirmAndRun(
         // 2. Read before clearing: clearing the errors clears the refusal.
         accepts.value = controller.stepUpAccepts ?? accepts.value;
         final message =
-            controller.rxStatus.message ?? trans('common.error_occurred');
+            nonBlank(controller.rxStatus.message) ??
+            proof.keys
+                .map((field) => nonBlank(controller.getError(field)))
+                .nonNulls
+                .firstOrNull ??
+            trans('common.error_occurred');
         controller.clearErrors();
 
         return message;
       },
     );
+
+    if (undrawn case final String message) {
+      // A refusal with a way out is shown again next to it (see
+      // [confirmAndDeleteAccount]), so it takes no dialog of its own here.
+      controller.refusalAction == null
+          ? await announceRefusal(message)
+          : Magic.toast(message);
+    }
 
     return succeeded;
   } finally {

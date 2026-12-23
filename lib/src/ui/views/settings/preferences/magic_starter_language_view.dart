@@ -4,9 +4,11 @@ import 'package:magic/magic.dart';
 import '../../../../configuration/magic_starter_config.dart';
 import '../../../../facades/magic_starter.dart';
 import '../../../../http/controllers/magic_starter_profile_controller.dart';
+import '../../../../support/refusal_message.dart';
 import '../../../components/button/index.dart';
 import '../../../components/page_scaffold/index.dart';
 import '../../../components/settings_section/index.dart';
+import '../../../theme/magic_starter_tokens.dart';
 
 /// Language settings sub-page — locale selector persisted to the profile.
 ///
@@ -40,6 +42,9 @@ class _MagicStarterLanguageViewState
   /// loading flag (mirrors the source view's per-section notifier pattern).
   final ValueNotifier<bool> _saveLoading = ValueNotifier<bool>(false);
 
+  /// Why the last save was refused, shown above the button.
+  String? _error;
+
   @override
   void onInit() {
     final user = Auth.user();
@@ -70,10 +75,14 @@ class _MagicStarterLanguageViewState
   /// Carries `name`/`email` from the current user since `doUpdateProfile`
   /// requires them; the controller restores auth state on success.
   Future<void> _submit() async {
+    if (controller.isSubmitting) return;
+
+    setState(() => _error = null);
     final user = Auth.user();
+    final bool saved;
     _saveLoading.value = true;
     try {
-      await controller.withoutNotifying(
+      saved = await controller.withoutNotifying(
         () => controller.doUpdateProfile(
           name: user?.get<String>('name') ?? '',
           email: user?.get<String>('email') ?? '',
@@ -83,11 +92,26 @@ class _MagicStarterLanguageViewState
     } finally {
       _saveLoading.value = false;
     }
+    if (saved || !mounted) return;
+
+    setState(() {
+      _error = undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        subject: 'locale',
+        fallback: trans('profile.update_failed'),
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final formTheme = MagicStarter.formTheme;
+
+    final destructiveText = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-destructive',
+    );
 
     return MSPageScaffold(
       title: trans('profile.language_label'),
@@ -115,6 +139,8 @@ class _MagicStarterLanguageViewState
             ),
           ],
         ),
+        if (_error != null)
+          WText(_error!, className: 'text-sm $destructiveText px-1'),
         // Save action sits BELOW the card (outside the grouped section).
         WDiv(
           className: 'flex justify-end',

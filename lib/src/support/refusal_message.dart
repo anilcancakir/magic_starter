@@ -2,11 +2,45 @@ import 'package:magic/magic.dart';
 
 import 'control_name.dart';
 
-/// The first field error of [response] that says something: a blank one shows
-/// as nothing under its field.
-String? firstFieldSentence(MagicResponse response) => response.errorsList
-    .where((sentence) => sentence.trim().isNotEmpty)
-    .firstOrNull;
+/// The field errors of [response] that say something: a blank one shows as
+/// nothing under its field, and hides the next text.
+Map<String, List<String>> fieldSentences(MagicResponse response) => {
+  for (final MapEntry(key: field, value: sentences) in response.errors.entries)
+    if (sentences.map(nonBlank).nonNulls.toList() case final said
+        when said.isNotEmpty)
+      field: said,
+};
+
+/// The first field error of [response] that says something.
+String? firstFieldSentence(MagicResponse response) =>
+    response.errorsList.map(nonBlank).nonNulls.firstOrNull;
+
+/// [sentence], or null when it says nothing.
+String? nonBlank(String? sentence) =>
+    sentence == null || sentence.trim().isEmpty ? null : sentence;
+
+/// What a page says about a refused write or read that its fields do not:
+/// null when one of the [drawn] fields shows an error of its own.
+///
+/// Only a drawn field with a sentence counts, since a blank error and one on
+/// a field the page has no place for show nothing. [subject] is a field that
+/// stands for the whole write (`photo`, `team`), so its error is said here.
+/// Never blank: [fallback] is the page's own sentence.
+String? undrawnRefusal(
+  ValidatesRequests controller,
+  RxStatus status, {
+  Set<String> drawn = const <String>{},
+  String? subject,
+  required String fallback,
+}) {
+  if (drawn.any((field) => nonBlank(controller.getError(field)) != null)) {
+    return null;
+  }
+
+  return (subject == null ? null : nonBlank(controller.getError(subject))) ??
+      nonBlank(status.message) ??
+      fallback;
+}
 
 /// The sentence to show for a refused [response], [fallback] when the server
 /// wrote none for the person.

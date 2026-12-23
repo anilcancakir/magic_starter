@@ -161,7 +161,8 @@ class _MagicStarterSupportThreadMessagesState
           ? null
           : supportController.getError('rating') ??
                 supportController.getError('comment') ??
-                supportController.writeError;
+                supportController.writeError ??
+                trans('magic_starter.support.rating_error');
     }
 
     return saved;
@@ -417,11 +418,22 @@ class _MagicStarterSupportComposerState
     return KeyEventResult.handled;
   }
 
-  /// Why the last reply was refused, or null.
-  String? get _error =>
-      supportController.getError('body') ??
-      magicStarterSupportAttachmentError(supportController) ??
-      (widget.ratingError?.value == null ? supportController.writeError : null);
+  /// Why the last reply was refused, or null. An error on a field the composer
+  /// has no place for (`client_context.*`) shows the generic sentence.
+  String? get _error {
+    final String? placed =
+        supportController.getError('body') ??
+        magicStarterSupportAttachmentError(supportController);
+    if (placed != null) return placed;
+    if (widget.ratingError?.value != null) return null;
+
+    final bool unplaced = supportController.validationErrors.keys.any(
+      (key) => key != 'rating' && key != 'comment',
+    );
+
+    return supportController.writeError ??
+        (unplaced ? trans('magic_starter.support.reply_error') : null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -500,7 +512,9 @@ class _MagicStarterSupportComposerState
       controller: _reply,
       type: InputType.multiline,
       minLines: 1,
-      maxLines: 5,
+      // The keyboard leaves a phone no room for a long draft and the error
+      // under it, so the draft scrolls in fewer lines while one shows.
+      maxLines: _error == null ? 5 : 2,
       placeholder: trans('magic_starter.support.reply_placeholder'),
       className:
           '''

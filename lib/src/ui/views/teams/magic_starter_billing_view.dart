@@ -12,6 +12,7 @@ import '../../../http/controllers/magic_starter_billing_controller.dart';
 import '../../../http/controllers/magic_starter_support_controller.dart';
 import '../../../models/magic_starter_campaign.dart';
 import '../../../models/magic_starter_plan.dart';
+import '../../../support/announce_refusal.dart';
 import '../../../support/plan_upgrade.dart';
 import '../../../support/reduce_motion.dart';
 import '../../components/badge/index.dart';
@@ -2432,9 +2433,9 @@ class _MagicStarterBillingViewState
     );
 
     if (conversation == null) {
-      Magic.error(
-        trans('magic_starter.support.contact_sales_failed_title'),
+      await announceRefusal(
         support.writeError ?? trans('magic_starter.support.create_error'),
+        title: trans('magic_starter.support.contact_sales_failed_title'),
       );
 
       return;

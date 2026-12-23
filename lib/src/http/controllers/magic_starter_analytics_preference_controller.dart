@@ -130,8 +130,9 @@ class MagicStarterAnalyticsPreferenceController extends MagicController
 
   /// Saves the account's choice; [optedOut] true stops sharing usage data.
   ///
-  /// A refused or failed save applies nothing on this device and sets
-  /// `magic_starter.analytics.update_error`.
+  /// A refused or failed save applies nothing on this device and sets the
+  /// error state: why the server refused it (see [refusalMessage]), or
+  /// `magic_starter.analytics.update_error` when it did not say.
   Future<void> updateAnalyticsPreference({required bool optedOut}) async {
     if (_isSubmitting) return;
     _isSubmitting = true;

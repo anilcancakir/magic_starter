@@ -145,7 +145,7 @@ class MagicStarterFeedbackController extends MagicController
       if (!response.successful) {
         if (response.isValidationError &&
             firstFieldSentence(response) != null) {
-          setErrorsFromResponse(response);
+          setErrorsFromMap(fieldSentences(response));
         } else {
           _writeError = refusalMessage(
             response,
