@@ -418,6 +418,42 @@ void main() {
       });
     }
 
+    testWidgets(
+      'a password try the form itself stops clears the last refusal',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 4000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(wrap(const MagicStarterProfileSettingsView()));
+        mockDriver.nextResponse = Http.failure(MagicNetworkFailure.connection);
+
+        final current = find.widgetWithText(
+          WFormInput,
+          'attributes.current_password',
+        );
+        await tester.enterText(current, 'old-secret-123');
+        for (final String field in <String>[
+          'attributes.new_password',
+          'attributes.password_confirmation',
+        ]) {
+          await tester.enterText(
+            find.widgetWithText(WFormInput, field),
+            'new-secret-123',
+          );
+        }
+        final submit = find.widgetWithText(MSButton, 'profile.update_password');
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(find.text('errors.network_error'), findsOneWidget);
+
+        await tester.enterText(current, '');
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+
+        expect(find.text('errors.network_error'), findsNothing);
+      },
+    );
+
     group('password eye names', () {
       // A tall surface keeps every form on screen, so the taps land.
       void useTallView(WidgetTester tester) {

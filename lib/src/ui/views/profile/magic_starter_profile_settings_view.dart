@@ -202,8 +202,9 @@ class _MagicStarterProfileSettingsViewState
   }
 
   Future<void> _submitPassword() async {
-    if (!passwordForm.validate()) return;
     setState(() => _passwordError = null);
+    if (!passwordForm.validate()) return;
+
     final success = await passwordForm.process(
       () => controller.withoutNotifying(
         () => controller.doUpdatePassword(

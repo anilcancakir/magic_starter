@@ -79,8 +79,9 @@ class _MagicStarterPasswordViewState
   bool get _hasPassword => Auth.user()?.get<bool>('has_password') ?? true;
 
   Future<void> _submitPassword() async {
-    if (!passwordForm.validate()) return;
     setState(() => _error = null);
+    if (!passwordForm.validate()) return;
+
     final success = await passwordForm.process(
       () => controller.withoutNotifying(
         () => controller.doUpdatePassword(
@@ -107,8 +108,8 @@ class _MagicStarterPasswordViewState
   }
 
   Future<void> _submitSetPassword() async {
-    if (!passwordForm.validate()) return;
     setState(() => _error = null);
+    if (!passwordForm.validate()) return;
 
     // The form only spins while a request is in flight, not while the
     // confirmation dialog waits for the user.
@@ -176,6 +177,9 @@ class _MagicStarterPasswordViewState
                     children: [
                       if (hasPassword)
                         WFormInput(
+                          // Keyed, so the fields below keep their own state
+                          // when the page moves on to the set form.
+                          key: const ValueKey<String>('current-password'),
                           controller: passwordForm['current_password'],
                           label: trans('attributes.current_password'),
                           type: _obscureCurrent
