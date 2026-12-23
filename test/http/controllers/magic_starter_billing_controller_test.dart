@@ -445,6 +445,18 @@ void main() {
       controller.dispose();
     });
 
+    test('a failed invoices read logs the raw error', () async {
+      final FakeLogManager log = Log.fake();
+      addTearDown(Log.unfake);
+      billing.failInvoices = true;
+      final MagicStarterBillingController controller = build();
+
+      await controller.loadInvoices();
+
+      expect(log.entries.single.message, contains('invoices read failed'));
+      controller.dispose();
+    });
+
     test('an Error out of the invoices read does not escape either', () async {
       // The test above cannot see this: it throws a `BillingException`, and the
       // paginator catches `on Exception` and parks it on `error`, so the read

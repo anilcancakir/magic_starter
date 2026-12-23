@@ -674,7 +674,7 @@ void main() {
       (401, 'The code is invalid.'),
       (404, 'No account holds this address.'),
       (409, 'Confirm this address first.'),
-      (429, 'Too many attempts.'),
+      (429, 'Wait 30 seconds.'),
     ]) {
       test('verifyOtp: a $status shows the server message on the code '
           'step', () async {

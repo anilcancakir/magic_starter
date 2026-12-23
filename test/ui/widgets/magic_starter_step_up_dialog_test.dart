@@ -522,18 +522,61 @@ void main() {
         tester,
       ) async {
         signInAs(_user(codeChannel: 'email'));
-        fakeBackend(
-          send: Http.response({'message': 'Too many attempts.'}, 429),
-        );
+        fakeBackend(send: Http.response({'message': 'Wait 30 seconds.'}, 429));
 
         await open(tester);
         await tester.tap(sendButton);
         await tester.pumpAndSettle();
 
-        expect(find.text('Too many attempts.'), findsOneWidget);
+        expect(find.text('Wait 30 seconds.'), findsOneWidget);
         expect(sendButton, findsOneWidget);
         expect(find.byType(WFormInput), findsNothing);
       });
+
+      for (final (String name, MagicResponse answer)
+          in <(String, MagicResponse)>[
+            ('no connection', Http.failure(MagicNetworkFailure.connection)),
+            ('a timeout', Http.failure(MagicNetworkFailure.timeout)),
+            ('a 500', Http.response({'message': 'Server Error'}, 500)),
+            (
+              "the framework's 429",
+              Http.response({'message': 'Too Many Attempts.'}, 429),
+            ),
+          ]) {
+        testWidgets(
+          "$name shows the dialog's own sentence, never the raw one",
+          (tester) async {
+            signInAs(_user(codeChannel: 'email'));
+            fakeBackend(send: answer);
+
+            await open(tester);
+            await tester.tap(sendButton);
+            await tester.pumpAndSettle();
+
+            expect(
+              find.text('Failed to send verification code. Please try again.'),
+              findsOneWidget,
+            );
+          },
+        );
+      }
+
+      for (final int status in <int>[403, 409, 422]) {
+        testWidgets('a sentence the server wrote with a $status is shown', (
+          tester,
+        ) async {
+          signInAs(_user(codeChannel: 'email'));
+          fakeBackend(
+            send: Http.response({'message': 'Ask your admin first.'}, status),
+          );
+
+          await open(tester);
+          await tester.tap(sendButton);
+          await tester.pumpAndSettle();
+
+          expect(find.text('Ask your admin first.'), findsOneWidget);
+        });
+      }
 
       testWidgets('a wrong code shows inline, keeps the field and never '
           'reaches the action', (tester) async {

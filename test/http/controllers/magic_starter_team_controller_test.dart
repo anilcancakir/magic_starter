@@ -1149,6 +1149,28 @@ void main() {
         );
       });
 
+      test("403 wrong_email with the framework's own sentence shows the "
+          'translated one', () async {
+        mockDriver.stubResponse(
+          '/invitations/abc123/accept',
+          statusCode: 403,
+          data: {
+            'code': 'wrong_email',
+            'message': 'This action is unauthorized.',
+          },
+        );
+
+        await controller.doAcceptInvitation(
+          token: 'abc123',
+          confirmEmailMismatch: true,
+        );
+
+        expect(
+          controller.rxStatus.message,
+          trans('teams.invitation_wrong_email'),
+        );
+      });
+
       test('410 marks the invitation expired', () async {
         mockDriver.stubResponse(
           '/invitations/abc123/accept',

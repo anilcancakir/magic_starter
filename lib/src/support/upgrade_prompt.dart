@@ -18,7 +18,7 @@ import 'plan_upgrade.dart';
 /// ```dart
 /// if (!response.successful) {
 ///   if (UpgradePrompt.showIfGated(response)) return null;
-///   Magic.error(title, response.errorMessage ?? fallback);
+///   Magic.error(title, response.userMessage ?? fallback);
 ///   return null;
 /// }
 /// ```

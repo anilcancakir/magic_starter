@@ -490,6 +490,45 @@ void main() {
           expect(controller.lastLoginFailure, MagicStarterLoginFailure.network);
         });
 
+        for (final (String name, MagicResponse answer, String sentence)
+            in <(String, MagicResponse, String)>[
+              (
+                'no connection',
+                Http.failure(MagicNetworkFailure.connection),
+                'errors.network_error',
+              ),
+              (
+                'a timeout',
+                Http.failure(MagicNetworkFailure.timeout),
+                'errors.network_error',
+              ),
+              (
+                'a 500',
+                Http.response({'message': 'Server Error'}, 500),
+                'errors.unexpected',
+              ),
+              // No catalogue is loaded, so this is magic's English default for
+              // `magic.too_many_requests`.
+              (
+                "the framework's 429",
+                Http.response({'message': 'Too Many Attempts.'}, 429),
+                'Too many attempts. Please wait a moment and try again.',
+              ),
+              (
+                "the framework's 401",
+                Http.response({'message': 'Unauthenticated.'}, 401),
+                'auth.login_failed',
+              ),
+            ]) {
+          test('$name shows a sentence of its own kind', () async {
+            mockDriver.nextResponse = answer;
+
+            await controller.doLogin(email: 'a@b.com', password: 'secret');
+
+            expect(controller.rxStatus.message, sentence);
+          });
+        }
+
         test('a 2xx the client cannot use is server', () async {
           mockDriver.mockResponse(statusCode: 200, data: {'unexpected': true});
 
@@ -542,9 +581,16 @@ void main() {
         }
 
         test('a 401 whose error body cannot be formatted stays credentials', () async {
-          // handleApiError reads `message` as a String; a malformed one throws
-          // after the status was already classified.
-          mockDriver.mockResponse(statusCode: 401, data: {'message': 123});
+          // handleApiError reads `errors` as lists of strings; a malformed one
+          // throws after the status was already classified.
+          mockDriver.mockResponse(
+            statusCode: 401,
+            data: {
+              'errors': {
+                'email': [123],
+              },
+            },
+          );
 
           await controller.doLogin(email: 'a@b.com', password: 'secret');
 

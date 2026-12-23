@@ -33,9 +33,11 @@ dependencies:
   # `MagicMiddleware.redirectTargetFor`, through which `EnsureAuthenticated`
   # records the intended url with its query. 1.9.0 is the first release with
   # `MagicRoute.group(clipBehavior:)`, through which the guest shell stops
-  # clipping the focus rings on the card's edge. 1.10.0 is what this release is
-  # tested on.
-  magic: ^1.10.0
+  # clipping the focus rings on the card's edge. 1.12.0 is the first release
+  # with `MagicResponse.userMessage`, which the step-up dialog, the feedback
+  # card, the support forms and a refused invitation show, and with
+  # `MagicPaginator.exception`, which a failed invoices read logs.
+  magic: ^1.12.0
   # Two majors: 2.0.0 changes only `Pick.directory()`, and this package calls
   # `Pick.files` and `Pick.image`.
   magic_picker: ">=1.0.0 <3.0.0"

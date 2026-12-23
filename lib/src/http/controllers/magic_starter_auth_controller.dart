@@ -172,11 +172,12 @@ class MagicStarterAuthController extends MagicController
       final response = await Http.post('/auth/login', data: payload);
 
       if (!response.successful) {
-        _lastLoginFailure = _loginFailureForStatus(response.statusCode);
-        if (_lastLoginFailure == MagicStarterLoginFailure.throttled) {
+        final kind = _loginFailureForStatus(response.statusCode);
+        _lastLoginFailure = kind;
+        if (kind == MagicStarterLoginFailure.throttled) {
           _lastLoginRetryAfter = _retryAfter(response.headers);
         }
-        handleApiError(response, fallback: trans('auth.login_failed'));
+        handleApiError(response, fallback: _loginFallback(kind));
         return;
       }
 
@@ -228,6 +229,18 @@ class MagicStarterAuthController extends MagicController
         422 => MagicStarterLoginFailure.validation,
         429 => MagicStarterLoginFailure.throttled,
         _ => MagicStarterLoginFailure.server,
+      };
+
+  /// The sentence of a refusal that carries none; only one about the
+  /// credentials may name them. Null for a throttled attempt: [handleApiError]
+  /// then says to wait (`magic.too_many_requests`).
+  static String? _loginFallback(MagicStarterLoginFailure kind) =>
+      switch (kind) {
+        MagicStarterLoginFailure.credentials ||
+        MagicStarterLoginFailure.validation => trans('auth.login_failed'),
+        MagicStarterLoginFailure.throttled => null,
+        MagicStarterLoginFailure.network => trans('errors.network_error'),
+        _ => trans('errors.unexpected'),
       };
 
   /// Reads `Retry-After` as whole seconds or an HTTP date. Header names ignore

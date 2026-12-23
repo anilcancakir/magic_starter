@@ -229,7 +229,7 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
       final response = await Http.post(path, data: data);
       if (response.successful) return response;
 
-      error = response.firstError ?? trans(fallback);
+      error = response.userMessage ?? trans(fallback);
     } catch (e, stackTrace) {
       Log.error('[MagicStarterStepUpDialog._post] $path $e\n$stackTrace');
       error = trans('errors.unexpected');

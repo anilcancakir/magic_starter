@@ -218,6 +218,37 @@ void main() {
       expect(controller.writeError, isNotNull);
     });
 
+    for (final (String name, MagicResponse answer) in <(String, MagicResponse)>[
+      ('no connection', Http.failure(MagicNetworkFailure.connection)),
+      ('a timeout', Http.failure(MagicNetworkFailure.timeout)),
+      ('a 500', Http.response({'message': 'Server Error'}, 500)),
+      (
+        "the framework's 429",
+        Http.response({'message': 'Too Many Attempts.'}, 429),
+      ),
+    ]) {
+      test("$name shows the card's own sentence, never the raw one", () async {
+        Http.fake((_) => answer);
+
+        expect(await controller.submit(2), isFalse);
+        expect(
+          controller.writeError,
+          trans('magic_starter.support.feedback_error'),
+        );
+      });
+    }
+
+    for (final int status in <int>[403, 409, 422]) {
+      test('a sentence the server wrote with a $status is shown', () async {
+        Http.fake(
+          (_) => Http.response({'message': 'You answered today.'}, status),
+        );
+
+        expect(await controller.submit(2), isFalse);
+        expect(controller.writeError, 'You answered today.');
+      });
+    }
+
     test('resetForSession drops the previous user eligibility', () async {
       Http.fake((request) {
         if (request.method == 'GET') {

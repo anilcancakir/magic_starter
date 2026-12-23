@@ -814,7 +814,7 @@ class MagicStarterTeamController extends MagicController
 
     if (response.statusCode == 403 && code == 'wrong_email') {
       invitationIssue = MagicStarterInvitationIssue.wrongEmail;
-      setError(response.errorMessage ?? trans('teams.invitation_wrong_email'));
+      setError(response.userMessage ?? trans('teams.invitation_wrong_email'));
       return;
     }
 

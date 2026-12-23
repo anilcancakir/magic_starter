@@ -1313,6 +1313,38 @@ void main() {
       expect(await controller.sendMessage(7, 'Any update?'), isTrue);
     });
 
+    for (final (String name, MagicResponse answer) in <(String, MagicResponse)>[
+      ('no connection', Http.failure(MagicNetworkFailure.connection)),
+      ('a timeout', Http.failure(MagicNetworkFailure.timeout)),
+      ('a 500', Http.response({'message': 'Server Error'}, 500)),
+      (
+        "the framework's 429",
+        Http.response({'message': 'Too Many Attempts.'}, 429),
+      ),
+    ]) {
+      test("$name shows the form's own sentence, never the raw one", () async {
+        Http.fake((_) => answer);
+
+        expect(
+          await controller.createConversation(body: 'Hi', source: 'in_app'),
+          isNull,
+        );
+        expect(
+          controller.writeError,
+          trans('magic_starter.support.create_error'),
+        );
+      });
+    }
+
+    for (final int status in <int>[403, 409, 422]) {
+      test('a sentence the server wrote with a $status is shown', () async {
+        Http.fake((_) => Http.response({'message': 'It is closed.'}, status));
+
+        expect(await controller.sendMessage(7, 'Any update?'), isFalse);
+        expect(controller.writeError, 'It is closed.');
+      });
+    }
+
     test('refuses more files than the limit before any request', () async {
       final fake = Http.fake((request) => Http.response());
 

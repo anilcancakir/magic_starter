@@ -141,11 +141,11 @@ class MagicStarterFeedbackController extends MagicController
       if (generation != _sessionGeneration) return false;
 
       if (!response.successful) {
-        if (response.isValidationError) {
+        if (response.isValidationError && response.errors.isNotEmpty) {
           setErrorsFromResponse(response);
         } else {
           _writeError =
-              response.firstError ??
+              response.userMessage ??
               trans('magic_starter.support.feedback_error');
         }
 

@@ -693,10 +693,10 @@ class MagicStarterSupportController extends MagicController
       // 3. Record why the backend said no.
       if (response.notFound) {
         if (thread != null) _markThreadNotFound(thread.toString());
-      } else if (response.isValidationError) {
+      } else if (response.isValidationError && response.errors.isNotEmpty) {
         setErrorsFromResponse(response);
       } else {
-        _writeError = response.firstError ?? trans(fallbackKey);
+        _writeError = response.userMessage ?? trans(fallbackKey);
       }
 
       return null;
