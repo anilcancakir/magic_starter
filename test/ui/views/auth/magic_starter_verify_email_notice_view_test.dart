@@ -456,6 +456,38 @@ void main() {
     expect(MagicRouter.instance.hasIntendedUrl, isFalse);
   });
 
+  testWidgets('back goes home at once when the page before it is held too', (
+    tester,
+  ) async {
+    MagicRoute.page(
+      '/settings',
+      () => const Text('settings'),
+    ).middleware(<String>['auth', 'verified']);
+    await open(
+      tester,
+      location: '/',
+      start: () async {
+        Auth.manager.guard().setUser(
+          MagicStarterAuthUser.fromMap(account(required: false)),
+        );
+      },
+    );
+    MagicRoute.to('/plans');
+    await tester.pumpAndSettle();
+    expect(find.text('plans'), findsOneWidget);
+
+    // The server asks for a proof only from here on.
+    answers['GET /auth/user'] = () => user(account());
+    await Auth.refreshUser();
+    MagicRoute.to('/settings');
+    await tester.pumpAndSettle();
+    expect(path(), MagicStarterConfig.verifyEmailNoticeRoute());
+
+    await press(tester, 'Back');
+
+    expect(find.text('home'), findsOneWidget);
+  });
+
   testWidgets('back goes home when the held page was opened directly', (
     tester,
   ) async {

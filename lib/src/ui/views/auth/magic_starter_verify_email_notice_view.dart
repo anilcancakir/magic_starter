@@ -92,10 +92,11 @@ class _MagicStarterVerifyEmailNoticeViewState
     setState(() => _isChanging = !_isChanging);
   }
 
-  /// Gives up on the held page, so a later way home does not end there.
+  /// Gives up on the held page, so a later way home does not end there. Goes
+  /// home rather than one page back, since that page may be held too.
   void _back() {
     MagicRouter.instance.pullIntendedUrl();
-    MagicRoute.back(fallback: MagicStarterConfig.homeRoute());
+    controller.leaveFor(MagicStarterConfig.homeRoute());
   }
 
   Future<void> _deleteAccount() => openAccountDeletion(

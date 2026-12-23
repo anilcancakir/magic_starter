@@ -526,6 +526,17 @@ Key the detail per item, as above: side by side, the list keeps its scroll offse
 
 Pass the same `breakpoint` to both calls when the master-detail does not split at `lg`. The scaffold's bottom padding still sits under the columns; `containerClassName: 'pb-0'` drops it.
 
+A `footer` is docked below the scroll in the page's own width and margins. Give it a surface or a hairline that runs from edge to edge with `footerClassName`, which styles the area around it, the strip under the home indicator included:
+
+```dart
+MSPageScaffold(
+  title: trans('messages.title'),
+  footer: const MessageComposer(),
+  footerClassName: 'bg-surface-container border-t border-color-border pt-3 pb-3',
+  children: messages,
+)
+```
+
 `MSPageContainer` is the geometry alone: width cap, edge margins, vertical rhythm and a horizontal safe-area guard. Reach for it when the page brings its own header or scrolls its own way, which is the usual shape in a host app:
 
 ```dart
