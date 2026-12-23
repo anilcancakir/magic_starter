@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MSPageScaffold` takes `inlineActions` and `footerClassName`** ([#419](https://github.com/anilcancakir/magic_starter/issues/419)). `inlineActions` is handed to the page header, so one page can keep its actions beside the title, or opt out of a theme that does. `footerClassName` styles the area around the docked footer from edge to edge, the strip under the home indicator included, while the footer keeps the page's width and margins: `bg-surface-container border-t border-color-border` draws a bar whose hairline no longer stops at the margins. A page that sets neither looks as before.
+
 ## [2.0.0] - 2026-12-23
 
 ### BREAKING

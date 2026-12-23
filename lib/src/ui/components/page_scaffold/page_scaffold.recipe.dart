@@ -17,6 +17,12 @@ String pageScaffoldSurfaceRecipe() {
   return const WindRecipe(base: 'w-full min-h-full bg-surface')();
 }
 
+/// Returns the className of the area around the docked footer: the full page
+/// width, then the caller's [className].
+String pageScaffoldFooterRecipe({String? className}) {
+  return const WindRecipe(base: 'w-full')(className: className);
+}
+
 /// Returns the className for the children area (the page sections column).
 ///
 /// `mt-6` separates the children from the header. `flex flex-col gap-6`
