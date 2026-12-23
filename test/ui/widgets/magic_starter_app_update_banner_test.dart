@@ -5,6 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
+import 'package:magic_starter/magic_starter.dart'
+    show
+        MSUpdateBanner,
+        MagicStarter,
+        MagicStarterUpdateOffer,
+        setUpMagicStarterForTests;
 import 'package:magic_starter/src/support/app_build.dart';
 import 'package:magic_starter/src/ui/widgets/magic_starter_app_update_banner.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -81,14 +87,20 @@ void main() {
     );
   }
 
-  void releasesFeed({int? ios = 15, int? android = 15}) {
+  void releasesFeed({
+    int? ios = 15,
+    int? android = 15,
+    int? minimumIos,
+    List<Map<String, dynamic>> releases = const <Map<String, dynamic>>[],
+  }) {
     Http.fake((request) {
       requests.add(request.url);
 
       return Http.response(<String, dynamic>{
-        'data': <Object>[],
+        'data': releases,
         'meta': <String, dynamic>{
           'latest_build': <String, dynamic>{'ios': ios, 'android': android},
+          'minimum_build': <String, dynamic>{'ios': minimumIos},
         },
       });
     });
@@ -706,6 +718,106 @@ void main() {
       expect(releaseRequests(), 0);
       await finish(tester);
     });
+  });
+
+  group('a registered app_update.banner view', () {
+    final List<MagicStarterUpdateOffer> offers = <MagicStarterUpdateOffer>[];
+
+    setUp(() {
+      offers.clear();
+      setUpMagicStarterForTests();
+      MagicStarter.view.registerFor<MagicStarterUpdateOffer>(
+        MagicStarterAppUpdateBanner.viewKey,
+        (offer) {
+          offers.add(offer);
+
+          return Column(
+            children: [
+              Text('${offer.version} over ${offer.installed}'),
+              TextButton(onPressed: offer.update, child: const Text('Get it')),
+              TextButton(onPressed: offer.later, child: const Text('Not now')),
+            ],
+          );
+        },
+      );
+    });
+
+    void onAnIphone() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      MagicStarterAppBuild.debugIsWebOverride = false;
+      MagicStarterAppBuild.debugReleaseModeOverride = true;
+      Config.set('magic_starter.store_review.app_store_id', '123');
+      installed(installerStore: 'com.apple');
+    }
+
+    testWidgets('replaces the default and names both versions', (tester) async {
+      onAnIphone();
+      releasesFeed(
+        releases: <Map<String, dynamic>>[
+          <String, dynamic>{'version': '1.6.0', 'android_build': 15},
+          <String, dynamic>{'version': '1.5.0', 'ios_build': 15},
+        ],
+      );
+
+      await mount(tester);
+
+      expect(find.byType(MSUpdateBanner), findsNothing);
+      expect(find.text('1.5.0 over 1.4.0'), findsOneWidget);
+      expect(offers.last.reloads, isFalse);
+
+      await tester.tap(find.text('Get it'));
+      await tester.pump();
+      expect(launched, <String>['https://apps.apple.com/app/id123']);
+      await finish(tester);
+    });
+
+    testWidgets('its later stores the build and hides the offer', (
+      tester,
+    ) async {
+      onAnIphone();
+
+      await mount(tester);
+      expect(find.text('null over 1.4.0'), findsOneWidget);
+      await tester.tap(find.text('Not now'));
+      await tester.pump();
+
+      expect(await Vault.get(_dismissedKey), '15');
+      expect(find.text('Not now'), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('its update reloads the page on the web', (tester) async {
+      MagicStarterAppBuild.debugIsWebOverride = true;
+
+      await mount(tester);
+      await tester.pump(_delay);
+
+      expect(find.text('null over 1.4.0'), findsOneWidget);
+      expect(offers.last.reloads, isTrue);
+      await tester.tap(find.text('Get it'));
+      expect(reloads, 1);
+      await finish(tester);
+    });
+  });
+
+  testWidgets('a dismissal that could not be stored holds across a remount', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    MagicStarterAppBuild.debugIsWebOverride = false;
+    MagicStarterAppBuild.debugReleaseModeOverride = true;
+    Config.set('magic_starter.store_review.app_store_id', '123');
+    installed(installerStore: 'com.apple');
+
+    await mount(tester);
+    await tester.tap(later);
+    await tester.pump();
+    await Vault.delete(_dismissedKey);
+    await tester.pumpWidget(const SizedBox());
+    await mount(tester);
+
+    expect(update, findsNothing);
+    await finish(tester);
   });
 
   testWidgets('a desktop build starts nothing', (tester) async {

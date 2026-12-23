@@ -21,6 +21,7 @@ export 'src/models/magic_starter_plan.dart';
 export 'src/models/magic_starter_campaign.dart';
 export 'src/models/magic_starter_support_conversation.dart';
 export 'src/models/magic_starter_release.dart';
+export 'src/models/magic_starter_update_offer.dart';
 export 'src/http/controllers/magic_starter_profile_controller.dart';
 export 'src/http/controllers/magic_starter_team_controller.dart';
 export 'src/http/controllers/magic_starter_otp_controller.dart';
@@ -165,9 +166,9 @@ export 'src/support/magic_starter_onboarding.dart';
 export 'src/support/store_review.dart';
 export 'src/support/app_build.dart';
 
-/// `MagicStarterAppBuild.info()`, `label()` and `isStoreInstall()` take or
-/// answer a `PackageInfo`, so an adopter can name it without adding
-/// package_info_plus to their own pubspec.
+/// `MagicStarterAppBuild.info()`, `label()`, `isStoreInstall()` and
+/// `storeUrl()` take or answer a `PackageInfo`, so an adopter can name it
+/// without adding package_info_plus to their own pubspec.
 export 'package:package_info_plus/package_info_plus.dart' show PackageInfo;
 
 export 'src/support/support_client_context.dart';

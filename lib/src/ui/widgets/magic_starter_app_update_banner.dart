@@ -1,14 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, visibleForTesting;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../configuration/magic_starter_config.dart';
-import '../../http/controllers/magic_starter_releases_controller.dart';
+import '../../facades/magic_starter.dart';
+import '../../models/magic_starter_update_offer.dart';
 import '../../support/app_build.dart';
+import '../../support/store_release_check.dart';
 import '../../support/web_deploy.dart';
 import '../components/update_banner/update_banner.dart';
 
@@ -34,6 +35,13 @@ import '../components/update_banner/update_banner.dart';
 /// the offered build under [dismissedBuildKey], so the banner returns only for
 /// a newer build. It never reloads on its own and never opens a dialog.
 ///
+/// ## Drawing the offer
+///
+/// The offer is an [MSUpdateBanner] unless the host registers a view of its
+/// own under [viewKey]; that one receives a [MagicStarterUpdateOffer] with the
+/// versions and both callbacks. When the offer shows is decided here either
+/// way.
+///
 /// ## Session memory
 ///
 /// What the banner has learned lives for the app session, not for one mounted
@@ -52,8 +60,11 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
   /// Creates a [MagicStarterAppUpdateBanner].
   const MagicStarterAppUpdateBanner({super.key});
 
+  /// The `MagicStarter.view` key a host registers to draw the offer itself.
+  static const String viewKey = 'app_update.banner';
+
   /// The least time between two checks, and the web's polling period.
-  static const Duration checkInterval = Duration(minutes: 15);
+  static const Duration checkInterval = StoreReleaseCheck.interval;
 
   /// How long a newly deployed web build waits before it is revealed.
   static const Duration revealDelay = Duration(seconds: 60);
@@ -74,10 +85,11 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
   @visibleForTesting
   static Future<bool> Function(String url)? debugLaunchUrl;
 
-  /// Runs for [checkInterval] after a check starts; a resume or a mount while
-  /// it runs is not due. A timer rather than a clock reading, so the interval
-  /// follows the same time source as every other timer here. Shared by every
-  /// banner and never cancelled by one being disposed.
+  /// Runs for [checkInterval] after a web check starts; a resume or a mount
+  /// while it runs is not due. A timer rather than a clock reading, so the
+  /// interval follows the same time source as every other timer here. Shared by
+  /// every banner and never cancelled by one being disposed. The store check
+  /// has its own in [StoreReleaseCheck].
   static Timer? _cooldown;
 
   /// The web build a reveal is counting down for, or was revealed for: a
@@ -88,10 +100,16 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
   /// itself belongs to a mounted banner; the next one restarts it.
   static bool _revealPending = false;
 
-  /// The build the banner is offering, or `null` while it is hidden.
-  static final ValueNotifier<String?> _visibleBuild = ValueNotifier<String?>(
-    null,
-  );
+  /// The build the banner is offering and its version when known, or `null`
+  /// while it is hidden.
+  static final ValueNotifier<({String build, String? version})?> _visible =
+      ValueNotifier<({String build, String? version})?>(null);
+
+  /// The version that is running, once a check has read it.
+  static String? _installedVersion;
+
+  /// The build declined this session, which holds even when storing it failed.
+  static String? _declinedBuild;
 
   /// Where "Update" goes on a store install.
   static String? _storeUrl;
@@ -101,7 +119,7 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
   /// for the rest of the session.
   static bool _storeInert = false;
 
-  /// Clears every test seam and the session memory, cancelling the cooldown.
+  /// Clears every test seam and the session memory, cancelling both cooldowns.
   @visibleForTesting
   static void resetForTesting() {
     debugFetchDeployedBuild = null;
@@ -112,9 +130,12 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
     _cooldown = null;
     _announcedBuild = null;
     _revealPending = false;
-    _visibleBuild.value = null;
+    _visible.value = null;
+    _installedVersion = null;
+    _declinedBuild = null;
     _storeUrl = null;
     _storeInert = false;
+    StoreReleaseCheck.resetForTesting();
   }
 
   @override
@@ -147,6 +168,8 @@ class _MagicStarterAppUpdateBannerState
         MagicStarterAppUpdateBanner.checkInterval,
         (_) => _check(),
       );
+    } else {
+      StoreReleaseCheck.reading.addListener(_check);
     }
 
     // 2. Finish a reveal an earlier banner was counting down for.
@@ -166,6 +189,7 @@ class _MagicStarterAppUpdateBannerState
     _poll?.cancel();
     _reveal?.cancel();
     _lifecycle?.dispose();
+    StoreReleaseCheck.reading.removeListener(_check);
     super.dispose();
   }
 
@@ -173,53 +197,65 @@ class _MagicStarterAppUpdateBannerState
   Widget build(BuildContext context) {
     if (_mode == _Mode.inert) return const SizedBox.shrink();
 
-    return ValueListenableBuilder<String?>(
-      valueListenable: MagicStarterAppUpdateBanner._visibleBuild,
-      builder: (context, build, _) {
-        if (build == null) return const SizedBox.shrink();
+    return ValueListenableBuilder<({String build, String? version})?>(
+      valueListenable: MagicStarterAppUpdateBanner._visible,
+      builder: (context, visible, _) {
+        if (visible == null) return const SizedBox.shrink();
 
         final bool web = _mode == _Mode.web;
-
-        return MSUpdateBanner(
-          message: trans(
-            web
-                ? 'magic_starter.app_update.message_web'
-                : 'magic_starter.app_update.message_store',
-          ),
-          actionLabel: trans(
-            web
-                ? 'magic_starter.app_update.reload'
-                : 'magic_starter.app_update.update',
-          ),
-          onAction: web ? _reload : _openStore,
-          dismissLabel: trans('magic_starter.app_update.later'),
-          onDismiss: () => _dismiss(build),
+        final offer = MagicStarterUpdateOffer(
+          version: visible.version,
+          installed: MagicStarterAppUpdateBanner._installedVersion,
+          reloads: web,
+          update: web ? _reload : _openStore,
+          later: () => _dismiss(visible.build),
         );
+
+        return MagicStarter.view.has(MagicStarterAppUpdateBanner.viewKey)
+            ? MagicStarter.view.makeFor(
+                MagicStarterAppUpdateBanner.viewKey,
+                offer,
+              )
+            : _buildDefault(offer);
       },
     );
   }
 
-  /// Web on the web; iOS and Android only in a release build, since a debug or
-  /// profile build is never the one a store would replace, and only until the
-  /// session has found the install unable to take a store update. Never on
-  /// tvOS, which reports as iOS: it has no store update to offer, and its
-  /// platform may not implement the package info the store check reads.
+  Widget _buildDefault(MagicStarterUpdateOffer offer) {
+    return MSUpdateBanner(
+      message: trans(
+        offer.reloads
+            ? 'magic_starter.app_update.message_web'
+            : 'magic_starter.app_update.message_store',
+      ),
+      actionLabel: trans(
+        offer.reloads
+            ? 'magic_starter.app_update.reload'
+            : 'magic_starter.app_update.update',
+      ),
+      onAction: offer.update,
+      dismissLabel: trans('magic_starter.app_update.later'),
+      onDismiss: offer.later,
+    );
+  }
+
+  /// Web on the web; a store check only where [StoreReleaseCheck] can run, and
+  /// only until the session has found the install unable to take a store
+  /// update.
   static _Mode _pickMode() {
     if (!MagicStarterConfig.hasAppUpdateFeatures()) return _Mode.inert;
     if (MagicPlatform.isTvOS) return _Mode.inert;
     if (MagicStarterAppBuild.isWeb) return _Mode.web;
 
-    final bool mobile =
-        defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.android;
-
-    return mobile &&
-            MagicStarterAppBuild.isReleaseMode &&
+    return StoreReleaseCheck.isSupported &&
             !MagicStarterAppUpdateBanner._storeInert
         ? _Mode.mobile
         : _Mode.inert;
   }
 
+  /// Checks unless the web's cooldown runs. The store check is never held
+  /// back here: [StoreReleaseCheck] spaces its own requests, and a read
+  /// another asker made is one this banner has yet to look at.
   void _checkIfDue() {
     if (MagicStarterAppUpdateBanner._cooldown?.isActive ?? false) return;
 
@@ -230,14 +266,13 @@ class _MagicStarterAppUpdateBannerState
     if (_mode == _Mode.inert || _checking) return;
 
     _checking = true;
-    MagicStarterAppUpdateBanner._cooldown?.cancel();
-    MagicStarterAppUpdateBanner._cooldown = Timer(
-      MagicStarterAppUpdateBanner.checkInterval,
-      () {},
-    );
-
     try {
       if (_mode == _Mode.web) {
+        MagicStarterAppUpdateBanner._cooldown?.cancel();
+        MagicStarterAppUpdateBanner._cooldown = Timer(
+          MagicStarterAppUpdateBanner.checkInterval,
+          () {},
+        );
         await _checkWeb();
       } else {
         await _checkStore();
@@ -253,8 +288,9 @@ class _MagicStarterAppUpdateBannerState
 
   Future<void> _checkWeb() async {
     // 1. Both sides must name a build; an empty one is never a difference.
-    final String running =
-        (await MagicStarterAppBuild.info())?.buildNumber ?? '';
+    final PackageInfo? info = await MagicStarterAppBuild.info();
+    _rememberInstalled(info);
+    final String running = info?.buildNumber ?? '';
     final String deployed =
         await (MagicStarterAppUpdateBanner.debugFetchDeployedBuild ??
             fetchDeployedBuildNumber)() ??
@@ -275,7 +311,7 @@ class _MagicStarterAppUpdateBannerState
       }
       return;
     }
-    if (deployed == await _dismissedBuild()) return;
+    if (await _isDeclined(deployed)) return;
 
     // 4. Wait out a rollout before bothering anyone.
     MagicStarterAppUpdateBanner._announcedBuild = deployed;
@@ -293,7 +329,10 @@ class _MagicStarterAppUpdateBannerState
     _reveal = Timer(MagicStarterAppUpdateBanner.revealDelay, () {
       _reveal = null;
       MagicStarterAppUpdateBanner._revealPending = false;
-      MagicStarterAppUpdateBanner._visibleBuild.value = build;
+      MagicStarterAppUpdateBanner._visible.value = (
+        build: build,
+        version: null,
+      );
     });
   }
 
@@ -304,7 +343,7 @@ class _MagicStarterAppUpdateBannerState
     _reveal = null;
     MagicStarterAppUpdateBanner._announcedBuild = null;
     MagicStarterAppUpdateBanner._revealPending = false;
-    MagicStarterAppUpdateBanner._visibleBuild.value = null;
+    MagicStarterAppUpdateBanner._visible.value = null;
   }
 
   Future<void> _checkStore() async {
@@ -317,9 +356,8 @@ class _MagicStarterAppUpdateBannerState
     }
 
     // 2. iOS cannot link to its listing without the App Store id.
-    final bool ios = defaultTargetPlatform == TargetPlatform.iOS;
-    final String? appStoreId = MagicStarterConfig.storeReviewAppStoreId();
-    if (ios && appStoreId == null) {
+    final String? storeUrl = MagicStarterAppBuild.storeUrl(info);
+    if (storeUrl == null) {
       Log.warning(
         '[MagicStarterAppUpdateBanner] magic_starter.store_review.app_store_id '
         'is not set; the iOS update banner stays hidden.',
@@ -329,20 +367,28 @@ class _MagicStarterAppUpdateBannerState
     }
 
     // 3. Compare build numbers; an unknown side is never "newer".
-    final int? installed = int.tryParse(info.buildNumber);
-    if (installed == null) return;
-
-    final feed = await MagicStarterReleasesController.readFeed();
-    final int? latest = ios ? feed?.latestIosBuild : feed?.latestAndroidBuild;
-    if (latest == null || latest <= installed) return;
+    await StoreReleaseCheck.runIfDue();
+    final StoreReleaseReading? reading = StoreReleaseCheck.reading.value;
+    final int? latest = reading?.latestBuild;
+    if (reading == null || latest == null) return;
+    if (latest <= reading.installedBuild) return;
 
     final String build = '$latest';
-    if (build == await _dismissedBuild()) return;
+    if (await _isDeclined(build)) return;
 
-    MagicStarterAppUpdateBanner._storeUrl = ios
-        ? 'https://apps.apple.com/app/id$appStoreId'
-        : 'https://play.google.com/store/apps/details?id=${info.packageName}';
-    MagicStarterAppUpdateBanner._visibleBuild.value = build;
+    _rememberInstalled(info);
+    MagicStarterAppUpdateBanner._storeUrl = storeUrl;
+    MagicStarterAppUpdateBanner._visible.value = (
+      build: build,
+      version: reading.versionOf(latest),
+    );
+  }
+
+  void _rememberInstalled(PackageInfo? info) {
+    final String version = info?.version ?? '';
+    MagicStarterAppUpdateBanner._installedVersion = version.isEmpty
+        ? null
+        : version;
   }
 
   void _goInert() {
@@ -350,8 +396,13 @@ class _MagicStarterAppUpdateBannerState
     _mode = _Mode.inert;
   }
 
-  Future<String?> _dismissedBuild() {
-    return Vault.get(MagicStarterAppUpdateBanner.dismissedBuildKey);
+  Future<bool> _isDeclined(String build) async {
+    final String? stored = await Vault.get(
+      MagicStarterAppUpdateBanner.dismissedBuildKey,
+    );
+
+    return build == stored ||
+        build == MagicStarterAppUpdateBanner._declinedBuild;
   }
 
   void _reload() {
@@ -373,7 +424,8 @@ class _MagicStarterAppUpdateBannerState
   /// brings it back. Hidden first, so a remount during the write does not
   /// offer it again; a failed write still keeps it hidden for this session.
   Future<void> _dismiss(String build) async {
-    MagicStarterAppUpdateBanner._visibleBuild.value = null;
+    MagicStarterAppUpdateBanner._declinedBuild = build;
+    MagicStarterAppUpdateBanner._visible.value = null;
 
     try {
       await Vault.put(MagicStarterAppUpdateBanner.dismissedBuildKey, build);
