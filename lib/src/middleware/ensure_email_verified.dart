@@ -29,42 +29,41 @@ import '../facades/magic_starter.dart';
 class EnsureEmailVerified extends MagicMiddleware {
   @override
   String? redirectTargetFor(Uri uri, String location) {
-    if (!Auth.check()) return null;
-    if (!MagicStarter.requiresEmailVerification()) {
-      _forgetArrival();
-      return null;
-    }
+    if (!Auth.check() || !MagicStarter.requiresEmailVerification()) return null;
     if (_staysOpen(location)) return null;
 
-    MagicRouter.instance.setIntendedUrl(uri.toString());
+    // The guest redirect sends a finished sign-in home, which must not replace
+    // the link the visitor came for.
+    final MagicRouter router = MagicRouter.instance;
+    final bool isSentHome =
+        location == _encoded(MagicStarterConfig.homeRoute()) &&
+        router.hasIntendedUrl;
+    if (!isSentHome) router.setIntendedUrl(uri.toString());
 
     return MagicStarterConfig.verifyEmailNoticeRoute();
   }
 
-  /// Drops the intended url once the page it names is showing, which
-  /// `RedirectIfEmailVerified` left in place.
-  static void _forgetArrival() {
-    final MagicRouter router = MagicRouter.instance;
-    final String? asked = router.pullIntendedUrl();
-    if (asked == null) return;
-    if (Uri.tryParse(asked)?.path == router.currentPath) return;
+  /// [path] as the router reports a location: percent-encoded.
+  static String _encoded(String path) => Uri(path: path).path;
 
-    router.setIntendedUrl(asked);
-  }
-
-  /// The starter's pages under the auth prefix. Named one by one: an app may
-  /// share the prefix with pages of its own, or set an empty one.
-  static const List<String> _authPages = <String>[
+  /// The pages the starter registers under the auth prefix. Named one by one,
+  /// and only while their feature is on: an app may have pages of its own under
+  /// the prefix.
+  static List<String> _authPages() => <String>[
     '/login',
-    '/register',
     '/forgot-password',
     '/reset-password',
-    '/two-factor-challenge',
-    '/otp',
-    '/device',
-    '/device/approve',
     '/verify-email',
-    '/handoff',
+    if (MagicStarterConfig.hasRegistrationFeatures()) '/register',
+    if (MagicStarterConfig.hasTwoFactorFeatures()) '/two-factor-challenge',
+    if (MagicStarterConfig.hasPhoneOtpFeatures() ||
+        MagicStarterConfig.hasEmailOtpFeatures())
+      '/otp',
+    if (MagicStarterConfig.hasDeviceCodeFeatures()) ...<String>[
+      '/device',
+      '/device/approve',
+    ],
+    if (MagicStarterConfig.hasHandoffFeatures()) '/handoff',
   ];
 
   /// Whether [location] is one a held account may open. The notice route is
@@ -73,14 +72,14 @@ class EnsureEmailVerified extends MagicMiddleware {
     if (MagicStarterConfig.isRequiredUpdateRoute(location)) return true;
 
     final String support = MagicStarterConfig.supportRoute();
-    // Percent-encoded, as the router reports a location.
-    final String auth = Uri(path: MagicStarterConfig.authPrefix()).path;
+    final String auth = MagicStarterConfig.authPrefix();
+    final String? deletion = MagicStarterConfig.accountDeletionRoute();
 
     return location == support ||
         location.startsWith('$support/') ||
-        location == MagicStarterConfig.loginRoute() ||
         location == MagicStarterConfig.verifyEmailNoticeRoute() ||
-        location == MagicStarterConfig.accountDeletionRoute() ||
-        _authPages.any((String page) => location == '$auth$page');
+        location == _encoded(MagicStarterConfig.loginRoute()) ||
+        (deletion != null && location == _encoded(deletion)) ||
+        _authPages().any((String page) => location == _encoded('$auth$page'));
   }
 }

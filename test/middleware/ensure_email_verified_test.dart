@@ -3,6 +3,8 @@ import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const String gated = '/settings/profile';
   final String notice = MagicStarterConfig.verifyEmailNoticeRoute();
 
@@ -99,8 +101,67 @@ void main() {
     });
   });
 
+  test('keeps the link a gated home would replace', () {
+    signIn({'requires_email_verification': true});
+
+    expect(redirect(EnsureEmailVerified(), '/plans?x=1'), notice);
+    // The guest redirect sends a finished sign-in home, over the held link.
+    expect(redirect(EnsureEmailVerified(), '/'), notice);
+    expect(MagicRouter.instance.pullIntendedUrl(), '/plans?x=1');
+
+    expect(redirect(EnsureEmailVerified(), '/'), notice);
+    expect(MagicRouter.instance.pullIntendedUrl(), '/');
+  });
+
+  test('compares the app\'s own paths as the router reports them', () {
+    Config.set('magic_starter.routes.account_deletion', '/hesabı-sil');
+    Config.set('magic_starter.routes.login', '/giriş');
+    addTearDown(() => Config.set('magic_starter.routes.login', null));
+    signIn({'requires_email_verification': true});
+
+    for (final String open in <String>['/hesabı-sil', '/giriş']) {
+      expect(
+        redirect(EnsureEmailVerified(), Uri(path: open).path),
+        isNull,
+        reason: open,
+      );
+    }
+  });
+
+  test('holds an app page at the path of a sign-in page that is off', () {
+    signIn({'requires_email_verification': true});
+
+    for (final String page in <String>[
+      'register',
+      'two-factor-challenge',
+      'otp',
+      'device',
+      'device/approve',
+      'handoff',
+    ]) {
+      expect(
+        redirect(EnsureEmailVerified(), '/auth/$page'),
+        notice,
+        reason: page,
+      );
+    }
+    for (final String page in <String>['forgot-password', 'reset-password']) {
+      expect(redirect(EnsureEmailVerified(), '/auth/$page'), isNull);
+    }
+  });
+
   for (final String prefix in <String>['', '/account', '/hesabım']) {
     test('holds an app page beside the auth pages under "$prefix"', () {
+      for (final String feature in <String>[
+        'registration',
+        'two_factor',
+        'email_otp',
+        'device_code',
+        'handoff',
+      ]) {
+        Config.set('magic_starter.features.$feature', true);
+        addTearDown(() => Config.set('magic_starter.features.$feature', null));
+      }
       Config.set('magic_starter.routes.auth_prefix', prefix);
       addTearDown(() => Config.set('magic_starter.routes.auth_prefix', null));
       signIn({'requires_email_verification': true});

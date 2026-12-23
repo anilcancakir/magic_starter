@@ -137,6 +137,8 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(390, 844),
     Future<void> Function()? start,
+    List<String> homeMiddleware = const <String>[],
+    Widget? app,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -147,23 +149,20 @@ void main() {
     }, MagicStarterAuthUser.fromMap(account()));
     await start?.call();
     registerMagicStarterAuthRoutes();
-    MagicRoute.page('/', () => const Text('home'));
+    MagicRoute.page('/', () => const Text('home')).middleware(homeMiddleware);
     MagicRoute.page(
       '/plans',
       () => const Text('plans'),
     ).middleware(<String>['auth', 'verified']);
-    MagicRoute.page(
-      '/more',
-      () => const Text('more'),
-    ).middleware(<String>['auth', 'verified']);
     MagicRouter.instance.setInitialLocation('/plans');
 
     await tester.pumpWidget(
-      MaterialApp.router(
-        routerConfig: MagicRouter.instance.routerConfig,
-        builder: (context, child) =>
-            WindTheme(data: WindThemeData(), child: child!),
-      ),
+      app ??
+          MaterialApp.router(
+            routerConfig: MagicRouter.instance.routerConfig,
+            builder: (context, child) =>
+                WindTheme(data: WindThemeData(), child: child!),
+          ),
     );
     await tester.pumpAndSettle();
     // The countdown outlives the page, as the server's limit does.
@@ -439,9 +438,48 @@ void main() {
 
     expect(find.text('plans'), findsOneWidget);
 
-    // Arrived, so the next page opened lets go of it.
-    MagicRoute.to('/more');
+    // Arrived, so a later way home does not come back here.
+    expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+  });
+
+  testWidgets('the reload for a changed user does not lose the page asked '
+      'for', (tester) async {
+    await open(tester, app: MagicApplication(windTheme: WindThemeData()));
+    expect(path(), MagicStarterConfig.verifyEmailNoticeRoute());
+
+    // What the starter's provider does once a restore changed the user.
+    answers['GET /auth/user'] = () => user(account(required: false));
+    await Auth.refreshUser();
+    Magic.reload();
     await tester.pumpAndSettle();
+
+    expect(find.text('plans'), findsOneWidget);
+    expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+  });
+
+  testWidgets('a visitor who signs in unproven under a gated home still gets '
+      'to the link they came for', (tester) async {
+    await open(
+      tester,
+      start: Auth.logout,
+      homeMiddleware: <String>['verified'],
+    );
+    expect(path(), MagicStarterConfig.loginRoute());
+
+    answers['POST /auth/login'] = () => Http.response(<String, dynamic>{
+      'data': <String, dynamic>{'token': 'token-2', 'user': account()},
+    });
+    await MagicStarterAuthController.instance.doLogin(
+      email: 'ada@example.com',
+      password: 'secret-123',
+    );
+    await tester.pumpAndSettle();
+    expect(path(), MagicStarterConfig.verifyEmailNoticeRoute());
+
+    answers['GET /auth/user'] = () => user(account(required: false));
+    await press(tester, _confirm);
+
+    expect(find.text('plans'), findsOneWidget);
     expect(MagicRouter.instance.hasIntendedUrl, isFalse);
   });
 

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../configuration/magic_starter_config.dart';
@@ -20,9 +21,9 @@ class RedirectIfEmailVerified extends MagicMiddleware {
 
   /// Where a proven account goes from the notice page.
   ///
-  /// Leaves the intended url in place, since the router can ask more than once
-  /// before it has moved: the starter reloads the app for a changed user.
-  /// `EnsureEmailVerified` drops it after the arrival.
+  /// Leaves the intended url in place until the router has left the notice
+  /// page, since it can ask more than once before that: the starter reloads the
+  /// app for a changed user.
   static String target() {
     final MagicRouter router = MagicRouter.instance;
     final String? asked = router.pullIntendedUrl();
@@ -36,6 +37,45 @@ class RedirectIfEmailVerified extends MagicMiddleware {
       return MagicStarterConfig.homeRoute();
     }
 
+    _forgetOnArrival(asked!);
+
     return intended;
+  }
+
+  /// The router whose next page drops the intended url, or `null`.
+  static GoRouter? _watched;
+
+  static void _forgetOnArrival(String asked) {
+    // No page yet: reading the router now would build it.
+    if (MagicRouter.instance.navigatorKey.currentContext == null) return;
+
+    final GoRouter router = MagicRouter.instance.routerConfig;
+    if (identical(_watched, router)) return;
+    _watched = router;
+
+    bool hasArrived = false;
+    late final VoidCallback arrive;
+    // After the frame: the router reports its new address only then, and a
+    // reload reads that address again.
+    arrive = () => WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (hasArrived) return;
+
+      final RouteMatchList shown = router.routerDelegate.currentConfiguration;
+      if (shown.isEmpty ||
+          shown.uri.path == MagicStarterConfig.verifyEmailNoticeRoute()) {
+        return;
+      }
+
+      hasArrived = true;
+      router.routerDelegate.removeListener(arrive);
+      _watched = null;
+
+      // A guard may have held another page meanwhile.
+      final String? held = MagicRouter.instance.pullIntendedUrl();
+      if (held != null && held != asked) {
+        MagicRouter.instance.setIntendedUrl(held);
+      }
+    });
+    router.routerDelegate.addListener(arrive);
   }
 }
