@@ -1157,6 +1157,97 @@ void main() {
       );
     });
 
+    const Key logo = ValueKey('qr-logo');
+
+    testWidgets('draws the widget of its centre builder in the mark box, at '
+        'error correction H', (tester) async {
+      MagicStarter.useDeviceTheme(
+        MagicStarterDeviceTheme(
+          qrCenterClassName: 'qr-mark',
+          qrCenterBuilder: (context) =>
+              const SizedBox(key: logo, width: 16, height: 16),
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(levelOf(tester), QrErrorCorrectLevel.H);
+      final Finder mark = find.descendant(
+        of: box('qr-mark'),
+        matching: find.byKey(logo),
+      );
+      expect(mark, findsOneWidget);
+      expect(tester.getSize(mark), const Size(16, 16));
+      expect(
+        tester.getCenter(mark),
+        offsetMoreOrLessEquals(tester.getCenter(find.byType(PrettyQrView))),
+      );
+    });
+
+    testWidgets('draws the centre builder instead of the glyph', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        MagicStarterDeviceTheme(
+          qrCenterIcon: Icons.play_arrow,
+          qrCenterBuilder: (context) =>
+              const SizedBox(key: logo, width: 16, height: 16),
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(find.byKey(logo), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (Widget widget) => widget is WIcon && widget.icon == Icons.play_arrow,
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('holds a large centre widget to the glyph\'s box, so it covers '
+        'no more of the code', (tester) async {
+      MagicStarter.useDeviceTheme(
+        MagicStarterDeviceTheme(
+          qrCenterBuilder: (context) =>
+              const SizedBox(key: logo, width: 200, height: 200),
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(tester.getSize(find.byKey(logo)), const Size(24, 24));
+      expect(
+        tester.getSize(box('p-2 rounded-lg bg-white dark:bg-white')),
+        const Size(40, 40),
+      );
+    });
+
+    testWidgets('keeps the centre mark out of the screen reader\'s tree', (
+      tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      MagicStarter.useDeviceTheme(
+        MagicStarterDeviceTheme(
+          qrCenterBuilder: (context) => Semantics(
+            label: 'Brand mark',
+            child: const SizedBox(key: logo, width: 16, height: 16),
+          ),
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(find.byKey(logo), findsOneWidget);
+      expect(find.bySemanticsLabel('Brand mark'), findsNothing);
+      semantics.dispose();
+    });
+
     testWidgets('stacks the countdown under the waiting line by default', (
       tester,
     ) async {

@@ -1419,6 +1419,7 @@ MagicStarterDeviceTheme _mergeDevice(_WindMerge<MagicStarterDeviceTheme> m) {
     qrCenterIcon: m.pick((t) => t.qrCenterIcon),
     qrCenterClassName: m.pick((t) => t.qrCenterClassName),
     qrCenterIconClassName: m.pick((t) => t.qrCenterIconClassName),
+    qrCenterBuilder: m.pick((t) => t.qrCenterBuilder),
     statusLayout: m.pick((t) => t.statusLayout),
     actionButtonIntent: m.pick((t) => t.actionButtonIntent),
     actionButtonFill: m.pick((t) => t.actionButtonFill),

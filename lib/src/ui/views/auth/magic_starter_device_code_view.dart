@@ -291,10 +291,10 @@ class _MagicStarterDeviceCodeViewState
   // A centre mark hides modules, so the code carries level H, which reads
   // with up to 30 percent of it covered, instead of M.
   Widget _buildQr(MagicStarterDeviceTheme theme, bool compact) {
-    final IconData? centre = theme.qrCenterIcon;
+    final Widget? mark = _buildQrMark(theme);
     final Widget code = PrettyQrView.data(
       data: controller.verificationUriComplete!,
-      errorCorrectLevel: centre == null
+      errorCorrectLevel: mark == null
           ? QrErrorCorrectLevel.M
           : QrErrorCorrectLevel.H,
     );
@@ -307,26 +307,41 @@ class _MagicStarterDeviceCodeViewState
       child: WDiv(
         className:
             theme.qrSizeClassName ?? (compact ? 'w-32 h-32' : 'w-44 h-44'),
-        child: centre == null
+        child: mark == null
             ? code
             : Stack(
                 fit: StackFit.expand,
                 children: [
                   code,
-                  Center(
-                    child: WDiv(
-                      className:
-                          theme.qrCenterClassName ??
-                          'p-2 rounded-lg bg-white dark:bg-white',
-                      child: WIcon(
-                        centre,
-                        className:
-                            theme.qrCenterIconClassName ??
-                            'text-2xl text-gray-900 dark:text-gray-900',
-                      ),
-                    ),
-                  ),
+                  Center(child: mark),
                 ],
+              ),
+      ),
+    );
+  }
+
+  /// The brand mark over the QR code in its box, or null when the theme sets
+  /// none. A builder's widget is held to the default glyph's size, so it can
+  /// never cover more of the code than the glyph does.
+  Widget? _buildQrMark(MagicStarterDeviceTheme theme) {
+    final WidgetBuilder? builder = theme.qrCenterBuilder;
+    final IconData? icon = theme.qrCenterIcon;
+    if (builder == null && icon == null) return null;
+
+    return ExcludeSemantics(
+      child: WDiv(
+        className:
+            theme.qrCenterClassName ?? 'p-2 rounded-lg bg-white dark:bg-white',
+        child: builder != null
+            ? WDiv(
+                className: 'max-w-[24px] max-h-[24px]',
+                child: Builder(builder: builder),
+              )
+            : WIcon(
+                icon!,
+                className:
+                    theme.qrCenterIconClassName ??
+                    'text-2xl text-gray-900 dark:text-gray-900',
               ),
       ),
     );

@@ -2662,6 +2662,19 @@ class MagicStarterDeviceTheme {
   /// white ground in both modes.
   final String? qrCenterIconClassName;
 
+  /// A widget drawn over the centre of the QR code as the brand mark, for a
+  /// logo that is an image or a drawing and not a glyph. It sits in the
+  /// [qrCenterClassName] box, wins over [qrCenterIcon], and raises the code's
+  /// error correction from M to H as the glyph does.
+  ///
+  /// It is held to 24 by 24 logical pixels, the size of the default glyph, so
+  /// the box covers no more of the code than with [qrCenterIcon]; a larger
+  /// widget has to shrink to fit, as an image with a `fit` does. It is
+  /// decoration: a screen reader does not reach it.
+  ///
+  /// Null, the default, draws [qrCenterIcon].
+  final Widget Function(BuildContext context)? qrCenterBuilder;
+
   /// How the code screen lays out its waiting line (when [showWaitingLine]) and
   /// its countdown.
   ///
@@ -2885,6 +2898,7 @@ class MagicStarterDeviceTheme {
     this.qrCenterIcon,
     this.qrCenterClassName,
     this.qrCenterIconClassName,
+    this.qrCenterBuilder,
     this.statusLayout = MagicStarterDeviceStatusLayout.stacked,
     this.actionButtonIntent = ButtonIntent.secondary,
     this.actionButtonFill = true,
@@ -2955,6 +2969,7 @@ class MagicStarterDeviceTheme {
     IconData? qrCenterIcon,
     String? qrCenterClassName,
     String? qrCenterIconClassName,
+    Widget Function(BuildContext context)? qrCenterBuilder,
     MagicStarterDeviceStatusLayout? statusLayout,
     ButtonIntent? actionButtonIntent,
     bool? actionButtonFill,
@@ -3025,6 +3040,7 @@ class MagicStarterDeviceTheme {
       qrCenterClassName: qrCenterClassName ?? this.qrCenterClassName,
       qrCenterIconClassName:
           qrCenterIconClassName ?? this.qrCenterIconClassName,
+      qrCenterBuilder: qrCenterBuilder ?? this.qrCenterBuilder,
       statusLayout: statusLayout ?? this.statusLayout,
       actionButtonIntent: actionButtonIntent ?? this.actionButtonIntent,
       actionButtonFill: actionButtonFill ?? this.actionButtonFill,

@@ -2476,6 +2476,11 @@ void main() {
             (t) => t.copyWith(qrCenterIconClassName: 'changed'),
           ),
           field(
+            'qrCenterBuilder',
+            (t) => t.qrCenterBuilder,
+            (t) => t.copyWith(qrCenterBuilder: _changedBuilder),
+          ),
+          field(
             'statusLayout',
             (t) => t.statusLayout,
             (t) => t.copyWith(
@@ -2658,6 +2663,7 @@ void main() {
           qrCenterIcon: Icons.play_arrow,
           qrCenterClassName: 'device-qr-center',
           qrCenterIconClassName: 'device-qr-center-icon',
+          qrCenterBuilder: _originalQrCenter,
           statusLayout: MagicStarterDeviceStatusLayout.row,
           actionButtonIntent: ButtonIntent.ghost,
           actionButtonFill: false,
@@ -2715,6 +2721,7 @@ void main() {
         expect(theme.decisionRowBreakpoint, isNull);
         expect(theme.approveColumnsBreakpoint, isNull);
         expect(theme.approveAside, isNull);
+        expect(theme.qrCenterBuilder, isNull);
         expect(theme.showApprovedDetail, isFalse);
       });
     });
@@ -3098,6 +3105,8 @@ const _changedIntentSizes = {
 };
 
 Widget _originalAside(BuildContext context) => const SizedBox();
+
+Widget _originalQrCenter(BuildContext context) => const SizedBox();
 
 const _changedFactIcons = {MagicStarterDeviceFact.issued: Icons.mail_outline};
 
