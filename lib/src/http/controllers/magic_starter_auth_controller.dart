@@ -620,8 +620,12 @@ class MagicStarterAuthController extends MagicController
   ///
   /// The backend mails `/auth/verify-email?id=&hash=&expires=&signature=`; the
   /// four values are replayed as `GET /email/verify/{id}/{hash}`, whose
-  /// `signed` middleware checks them against the API host. A signed-in user is
-  /// restored afterwards so `email_verified_at` reaches the profile.
+  /// `signed` middleware checks them against the API host.
+  ///
+  /// A signed-in user is read again before this completes, so the session holds
+  /// the proven address. The server may answer that read with a 401, because
+  /// proving an address can end the account's sessions. This still succeeds
+  /// then, with nobody signed in.
   Future<void> doVerifyEmail({
     required String id,
     required String hash,
@@ -647,9 +651,7 @@ class MagicStarterAuthController extends MagicController
         return;
       }
 
-      if (await Auth.hasToken()) {
-        await Auth.restore();
-      }
+      if (await Auth.hasToken()) await _readUserAgain();
 
       setSuccess(true);
     } catch (e, stackTrace) {
@@ -658,6 +660,20 @@ class MagicStarterAuthController extends MagicController
     } finally {
       _isSubmitting = false;
     }
+  }
+
+  /// Reads the signed-in user from the server and waits for the answer, which
+  /// `Auth.restore()` does not when a user is cached. Answers whether one was
+  /// applied; a 401 or a 403 has signed out by then.
+  ///
+  /// A guard of the app's own need not implement [RefreshesUser]; its
+  /// `restore()` is the only read it has.
+  Future<bool> _readUserAgain() async {
+    if (Auth.guard() is RefreshesUser) return await Auth.refreshUser() != null;
+
+    await Auth.restore();
+
+    return Auth.check();
   }
 
   /// Completes the two-factor authentication challenge.

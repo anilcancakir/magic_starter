@@ -43,6 +43,7 @@ All notable changes to this project will be documented in this file.
 - **A refused account deletion is not shown again when the next attempt is cancelled.** Cancelling the identity dialog brought back the previous refusal, although nothing had been sent, even after leaving the screen. (`lib/src/ui/views/settings/security/magic_starter_sessions_view.dart`)
 - **The toast after a web checkout names the cycle that was bought.** It read the toggle once the request had answered, so a press in between changed the word. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
 - **On the web, the card of a plan held on a product that is no longer sold shows the price the customer pays.** It showed the price on sale today, which contradicted the renewal line above it. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
+- **The session holds the verified user as soon as the mailed link was answered** ([#417](https://github.com/anilcancakir/magic_starter/issues/417)). `doVerifyEmail` completed while the user was still being read, so the next page saw an unverified account. (`lib/src/http/controllers/magic_starter_auth_controller.dart`)
 
 ## [1.15.0] - 2026-12-23
 
