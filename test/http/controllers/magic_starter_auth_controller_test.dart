@@ -744,6 +744,79 @@ void main() {
     });
 
     // ---------------------------------------------------------------------
+    // lastLoginFailure across the other auth calls
+    // ---------------------------------------------------------------------
+
+    group('lastLoginFailure across the other auth calls', () {
+      for (final (String name, Future<void> Function() call)
+          in <(String, Future<void> Function())>[
+            (
+              'doRegister',
+              () => controller.doRegister(
+                name: 'Ada',
+                email: 'ada@example.com',
+                password: 'secret123',
+                passwordConfirmation: 'secret123',
+              ),
+            ),
+            (
+              'doForgotPassword',
+              () => controller.doForgotPassword(email: 'ada@example.com'),
+            ),
+            (
+              'doResetPassword',
+              () => controller.doResetPassword(
+                token: 'reset-token',
+                email: 'ada@example.com',
+                password: 'secret123',
+                passwordConfirmation: 'secret123',
+              ),
+            ),
+            (
+              'doTwoFactorChallenge',
+              () => controller.doTwoFactorChallenge(
+                twoFactorToken: 'tok',
+                code: '123456',
+              ),
+            ),
+          ]) {
+        test('$name drops the kind and wait of a failed login', () async {
+          mockDriver.mockResponse(
+            statusCode: 429,
+            data: {'message': 'Too many attempts'},
+            headers: {'retry-after': '42'},
+          );
+          await controller.doLogin(email: 'ada@example.com', password: 'wrong');
+          expect(
+            controller.lastLoginFailure,
+            MagicStarterLoginFailure.throttled,
+          );
+          expect(controller.lastLoginRetryAfter, const Duration(seconds: 42));
+
+          final seen = <(MagicStarterLoginFailure?, Duration?)>[];
+          controller.addListener(
+            () => seen.add((
+              controller.lastLoginFailure,
+              controller.lastLoginRetryAfter,
+            )),
+          );
+          mockDriver.mockResponse(
+            statusCode: 422,
+            data: {'message': 'Refused'},
+          );
+
+          await call();
+
+          expect(controller.isError, isTrue);
+          expect(controller.lastLoginFailure, isNull);
+          expect(controller.lastLoginRetryAfter, isNull);
+          expect(seen, isNotEmpty);
+          expect(seen, everyElement((null, null)));
+        });
+      }
+    });
+
+    // ---------------------------------------------------------------------
     // two factor intercept
     // ---------------------------------------------------------------------
 
@@ -938,6 +1011,32 @@ void main() {
         expect(controller.isSuccess, isTrue);
         // Auth.login should not have been called (no token/user).
         expect(mockGuard.lastLoginData, isNull);
+      });
+
+      test('a given name is sent', () async {
+        mockDriver.mockResponse(statusCode: 200);
+
+        await controller.doRegister(
+          name: 'Bob',
+          email: 'bob@example.com',
+          password: 'secret123',
+          passwordConfirmation: 'secret123',
+        );
+
+        expect(mockDriver.lastData?['name'], equals('Bob'));
+      });
+
+      test('a null name sends no name key', () async {
+        mockDriver.mockResponse(statusCode: 200);
+
+        await controller.doRegister(
+          email: 'bob@example.com',
+          password: 'secret123',
+          passwordConfirmation: 'secret123',
+        );
+
+        expect((mockDriver.lastData as Map).containsKey('name'), isFalse);
+        expect(mockDriver.lastData?['email'], equals('bob@example.com'));
       });
 
       group('through an invitation', () {
@@ -1206,6 +1305,101 @@ void main() {
         );
 
         expect(controller.isSuccess, isFalse);
+      });
+    });
+
+    // ---------------------------------------------------------------------
+    // checkResetToken
+    // ---------------------------------------------------------------------
+
+    group('checkResetToken', () {
+      Future<bool?> check() => controller.checkResetToken(
+        token: 'reset-token-abc',
+        email: 'alice@example.com',
+      );
+
+      test('posts the token and the email', () async {
+        mockDriver.mockResponse(statusCode: 204);
+
+        await check();
+
+        expect(mockDriver.lastMethod, 'POST');
+        expect(mockDriver.lastUrl, '/auth/reset-password/check');
+        expect(mockDriver.lastData, {
+          'token': 'reset-token-abc',
+          'email': 'alice@example.com',
+        });
+      });
+
+      for (final (int statusCode, bool? answer) in <(int, bool?)>[
+        (204, true),
+        (422, false),
+        // Anything else says nothing about the link: an older backend, a
+        // limiter, a broken server, no network, an unexpected 2xx.
+        (404, null),
+        (429, null),
+        (500, null),
+        (0, null),
+        (200, null),
+      ]) {
+        test('a $statusCode answers $answer and touches no state', () async {
+          var notified = 0;
+          controller.addListener(() => notified++);
+          mockDriver.mockResponse(
+            statusCode: statusCode,
+            data: {
+              'message': 'Refused',
+              'errors': {
+                'email': ['Not this one'],
+              },
+            },
+          );
+
+          final Future<bool?> pending = check();
+
+          expect(controller.isLoading, isFalse);
+          expect(await pending, answer);
+          expect(controller.isError, isFalse);
+          expect(controller.isSuccess, isFalse);
+          expect(controller.hasErrors, isFalse);
+          expect(notified, 0);
+        });
+      }
+
+      test('a thrown request answers null and touches no state', () async {
+        mockDriver.nextError = const SocketException('offline');
+        var notified = 0;
+        controller.addListener(() => notified++);
+
+        expect(await check(), isNull);
+        expect(controller.isError, isFalse);
+        expect(notified, 0);
+      });
+
+      test('leaves the error of an earlier call in place', () async {
+        mockDriver.mockResponse(
+          statusCode: 422,
+          data: {
+            'message': 'Invalid token',
+            'errors': {
+              'email': ['Unknown address'],
+            },
+          },
+        );
+        await controller.doResetPassword(
+          token: 'expired-token',
+          email: 'alice@example.com',
+          password: 'newpassword',
+          passwordConfirmation: 'newpassword',
+        );
+        final String? message = controller.rxStatus.message;
+        mockDriver.mockResponse(statusCode: 204);
+
+        await check();
+
+        expect(controller.isError, isTrue);
+        expect(controller.rxStatus.message, message);
+        expect(controller.getError('email'), 'Unknown address');
       });
     });
 

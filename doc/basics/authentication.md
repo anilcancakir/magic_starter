@@ -77,7 +77,7 @@ The login flow has three possible outcomes:
 
 A `_isSubmitting` guard prevents double-submit: concurrent calls to `doLogin()` are silently discarded.
 
-A host that overrides the `auth.login` view reads why a sign-in failed from `MagicStarterAuthController.lastLoginFailure`, a `MagicStarterLoginFailure?`. It is `null` until an attempt fails and is cleared when the next attempt starts, so a successful sign-in leaves it `null`; it is set before the error state notifies, so a listener that sees the error sees its kind. A social sign-in (`doSocialSignIn`) shares that error state, so it clears the field as it starts and never leaves a password kind behind a provider's refusal. The kind and the field errors left by a `doLogin` made while the provider is open are cleared the same way once the social flow ends in an error or a session; a cancelled flow keeps them, since that error is still on screen. A call dropped by the double-submit guard changes nothing.
+A host that overrides the `auth.login` view reads why a sign-in failed from `MagicStarterAuthController.lastLoginFailure`, a `MagicStarterLoginFailure?`. It is `null` until an attempt fails and is cleared when the next attempt starts, so a successful sign-in leaves it `null`; it is set before the error state notifies, so a listener that sees the error sees its kind. `doRegister`, `doForgotPassword`, `doResetPassword`, `doTwoFactorChallenge` and a social sign-in (`doSocialSignIn`) share that error state, so each clears the field as it starts and never leaves a password kind behind their error. The kind and the field errors left by a `doLogin` made while the provider is open are cleared the same way once the social flow ends in an error or a session; a cancelled flow keeps them, since that error is still on screen. A call dropped by the double-submit guard changes nothing.
 
 For a throttled attempt, `lastLoginRetryAfter` is a `Duration?` read from the 429's `Retry-After` header, so a view can say how long to wait. It accepts whole seconds or an HTTP date (measured against the clock when the answer arrives, never negative), and is `null` when the header is missing or unreadable, or the number is negative. It is set and cleared with `lastLoginFailure` and does not count down, so a view that shows a countdown runs its own timer. The default sign-in view shows no countdown. A web client reads the header only when the API lists `Retry-After` in the CORS `exposed_headers`; otherwise the value is `null`.
 
@@ -133,6 +133,8 @@ await MagicStarterAuthController.instance.doRegister(
   subscribeNewsletter: form.value<bool>('subscribe_newsletter'),
 );
 ```
+
+`name` is optional: an app whose sign-up asks for no name leaves it out, and the request then carries no `name` key. The backend refuses that by default: `magic-starter-laravel` accepts it once `MAGIC_STARTER_REGISTRATION_REQUIRES_NAME` is `false` (`registration.requires_name`), and answers a 422 otherwise. `MagicStarterRegisterView` asks for a name and sends it.
 
 When the `newsletter` feature is active and `subscribeNewsletter` is `true`, the payload includes `subscribe_newsletter: true`.
 
@@ -256,6 +258,25 @@ await MagicStarterAuthController.instance.doResetPassword(
 ```
 
 On success, the controller sets success state and the view turns into a confirmation: the success mark, the `auth.password_reset_success` message and a link back to login, without the form's title and subtitle. The link takes focus when the page shows, so a TV remote has a stop to press Select on.
+
+A custom `auth.reset_password` view can ask whether the link still works before it shows the form. `checkResetToken` posts `{token, email}` to `POST /auth/reset-password/check`, which does not consume the token:
+
+```dart
+final bool? usable = await MagicStarterAuthController.instance.checkResetToken(
+  token: _token!,
+  email: _email!,
+);
+```
+
+| Answer | When | What the page shows |
+|:-------|:-----|:--------------------|
+| `true` | 204 | The form |
+| `false` | 422 | That the link no longer works |
+| `null` | Anything else: the 404 of a backend without the route, a 429, a 5xx, no network | The form; the reset itself still validates the token |
+
+The call leaves the controller's state, field errors and loading state alone, so the page keeps its own flag while it waits. The shipped view does not call it.
+
+Call it once, when the page opens. The backend counts the link request, the check and the reset together, three a minute per IP and email, so a check on every rebuild leaves the reset itself with a 429.
 
 <a name="two-factor-authentication"></a>
 ## Two-Factor Authentication
@@ -549,7 +570,7 @@ Authentication features are controlled by these configuration toggles. All defau
 
 | Controller | Singleton | Key Methods |
 |-----------|----------|-------------|
-| `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`, `lastLoginRetryAfter`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
+| `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`, `lastLoginRetryAfter`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `checkResetToken()`, `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
 | `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |

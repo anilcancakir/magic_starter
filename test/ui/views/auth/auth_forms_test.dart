@@ -18,7 +18,7 @@ class _RecordingAuth extends MagicStarterAuthController {
 
   @override
   Future<void> doRegister({
-    required String name,
+    String? name,
     String? email,
     String? phone,
     String? invitation,
