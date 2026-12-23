@@ -855,8 +855,8 @@ class MagicStarterPageHeaderTheme {
   ///
   /// Putting the flag here means the app states the layout intent once, beside
   /// the container class that requires it, instead of remembering to pass an
-  /// argument on every screen. [MSPageScaffold] does not forward the widget
-  /// parameter at all, so a consumer using the scaffold had no way to reach it.
+  /// argument on every screen. [MSPageHeader] and [MSPageScaffold] take the
+  /// argument for one screen that differs.
   final bool inlineActions;
 
   /// Whether every [MSPageHeader] and [MSPageScaffold] uses the large-title
