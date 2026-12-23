@@ -2213,6 +2213,22 @@ void main() {
     Future<bool> delete() =>
         controller.doDeleteAccount(proof: {'password': 'mysecretpass'});
 
+    /// Boots the provider, which declares the account once a driver arrives,
+    /// on a push manager that belongs to this test.
+    ///
+    /// Both outlive a test. The clock of a test that is over never runs again,
+    /// so a future the manager kept from it holds up the next sign-out, and a
+    /// provider listener left from it answers the new driver with a
+    /// declaration that overtakes this test's and never completes. Call it in
+    /// the test body, not in `setUp`, which runs outside that clock.
+    Future<void> bootWithNotifications() async {
+      Notify.manager.forgetDrivers();
+      addTearDown(Notify.manager.forgetDrivers);
+      final provider = MagicStarterServiceProvider(MagicApp.instance);
+      provider.register();
+      await provider.boot();
+    }
+
     Map<String, String> landedQuery() =>
         Uri.parse(MagicRouter.instance.currentLocation!).queryParameters;
 
@@ -2501,12 +2517,9 @@ void main() {
       addTearDown(
         () => Config.set('magic_starter.features.notifications', false),
       );
-      await Notify.logoutPush();
       addTearDown(Notify.stopPolling);
       await useStorage({'auth_token'});
-      final provider = MagicStarterServiceProvider(MagicApp.instance);
-      provider.register();
-      await provider.boot();
+      await bootWithNotifications();
       answer({'message': sentence}, 202);
       await pumpApp(tester);
       Notify.startPolling();
@@ -2568,12 +2581,12 @@ void main() {
       );
       final Completer<void> gate = Completer<void>();
       final StubPushDriver driver = StubPushDriver(() => gate.future);
-      await Notify.logoutPush();
+      await bootWithNotifications();
       Notify.manager.setPushDriver(driver);
-      await Notify.initializePush('user_1');
       answer({'message': sentence}, 202);
       await pumpApp(tester);
       Notify.startPolling();
+      expect(driver.externalId, 'user_1');
 
       bool? deleted;
       unawaited(delete().then((value) => deleted = value));
