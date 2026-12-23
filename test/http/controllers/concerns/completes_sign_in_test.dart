@@ -406,6 +406,29 @@ void main() {
         controller.dispose();
       });
 
+      testWidgets('the two-factor challenge ends on the page', (tester) async {
+        MagicRoute.group(
+          middleware: ['guest'],
+          routes: () => MagicRoute.page(
+            MagicStarterConfig.twoFactorChallengeRoute(),
+            () => const Text('challenge'),
+          ),
+        );
+        Http.fake((request) => Http.response(_cancelledDeletionBody(), 200));
+        final controller = MagicStarterAuthController();
+        addTearDown(controller.dispose);
+        await pumpRoutes(tester, MagicStarterConfig.twoFactorChallengeRoute());
+
+        await controller.doTwoFactorChallenge(
+          twoFactorToken: 'challenge',
+          code: '123456',
+        );
+        await tester.pumpAndSettle();
+
+        expect(Auth.check(), isTrue);
+        expectOnlyThePage(tester);
+      });
+
       testWidgets('the one-time code sign-in ends on the page after the guest '
           'redirect closed its screen mid-login', (tester) async {
         Config.set('magic_starter.features.phone_otp', true);
