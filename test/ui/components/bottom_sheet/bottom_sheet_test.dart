@@ -818,6 +818,19 @@ void main() {
       });
     }
 
+    testWidgets('a drag down still closes the sheet', (tester) async {
+      await openSheet(
+        tester,
+        const FakeAccessibilityFeatures(reduceMotion: true),
+      );
+
+      await tester.drag(find.text('Title'), const Offset(0, 400));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Last line'), findsNothing);
+    });
+
     testWidgets('a sheet still slides in when nobody asked for less motion', (
       tester,
     ) async {

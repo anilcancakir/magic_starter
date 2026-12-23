@@ -3074,9 +3074,8 @@ class MagicStarterDeviceTheme {
 /// Theme configuration for the settings list: [MSSettingsSection],
 /// [MSSettingsRow] and [MSSettingsNavRow].
 ///
-/// Every field is a className and defaults to the string the component drew
-/// before this theme existed, so a host that sets nothing sees no change. A
-/// string replaces its slot whole, so a host sizes per device with variants
+/// Every field is a className with a default. A string replaces its slot
+/// whole, so a host sizes per device with variants
 /// (`'min-h-14 px-5 tv:min-h-[68px] tv:px-7'`). [MagicStarter.useWindTheme]
 /// derives nothing here and keeps a field the host set.
 ///
@@ -3094,6 +3093,7 @@ class MagicStarterDeviceTheme {
 ///     sectionRadiusClassName: 'rounded-lg tv:rounded-xl',
 ///     sectionCaptionClassName:
 ///         'text-xs tv:text-lg font-medium uppercase text-fg-muted px-1',
+///     sectionFooterClassName: 'text-xs tv:text-lg text-fg-muted px-1',
 ///     rowSizeClassName: 'min-h-14 px-5 py-3 tv:min-h-[68px] tv:px-7',
 ///     rowTitleClassName: 'text-base tv:text-2xl font-medium',
 ///     rowSelectedClassName: 'bg-primary-container',
