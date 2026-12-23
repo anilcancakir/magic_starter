@@ -66,8 +66,13 @@ abstract final class UnfinishedSignOut {
 
   static bool get _hasCache => Magic.bound('cache');
 
-  static Future<bool> _isPending() async =>
-      _hasCache ? Cache.has(_key) : await Vault.get(_key) != null;
+  /// An app that binds neither store cannot have left a reminder.
+  static Future<bool> _isPending() async {
+    if (_hasCache) return Cache.has(_key);
+    if (!Magic.bound('vault')) return false;
+
+    return await Vault.get(_key) != null;
+  }
 
   static Future<void> _write() =>
       _hasCache ? Cache.put(_key, true, ttl: _lifetime) : Vault.put(_key, '1');
