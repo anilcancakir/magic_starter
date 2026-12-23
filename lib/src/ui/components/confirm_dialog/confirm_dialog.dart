@@ -31,9 +31,9 @@ enum ConfirmDialogVariant {
 ///
 /// Returns `true` on confirm, `false` on cancel.
 ///
-/// Opened with a keyboard, a mouse or a remote, the focus starts on Cancel, so
-/// a stray Enter never confirms, and Escape cancels unless [onConfirm] runs.
-/// Opened by touch nothing is focused.
+/// While focus shows (`FocusManager.highlightMode` is traditional) it starts on
+/// Cancel, so a stray Enter never confirms; after a touch no button is focused.
+/// Escape cancels either way, unless [onConfirm] runs.
 ///
 /// ### Example
 /// ```dart
@@ -161,28 +161,35 @@ class _ConfirmDialogState extends State<MSConfirmDialog> {
           },
         ),
       },
-      child: MSDialog(
-        title: widget.title,
-        description: widget.description,
-        body: const SizedBox.shrink(),
-        footerBuilder: (_) => WDiv(
-          className: 'flex flex-row justify-end gap-2 wrap',
-          children: [
-            WAnchor(
-              autofocus: _showsFocus,
-              onTap: _isLoading ? null : _onCancel,
-              child: WDiv(
-                className: '$ring ${theme.secondaryButtonClassName}',
-                child: WText(cancelLabel),
+      // Holds the focus where no button does, or a key would never pass the
+      // action above. It draws nothing and is no stop.
+      child: Focus(
+        autofocus: !_showsFocus,
+        skipTraversal: true,
+        includeSemantics: false,
+        child: MSDialog(
+          title: widget.title,
+          description: widget.description,
+          body: const SizedBox.shrink(),
+          footerBuilder: (_) => WDiv(
+            className: 'flex flex-row justify-end gap-2 wrap',
+            children: [
+              WAnchor(
+                autofocus: _showsFocus,
+                onTap: _isLoading ? null : _onCancel,
+                child: WDiv(
+                  className: '$ring ${theme.secondaryButtonClassName}',
+                  child: WText(cancelLabel),
+                ),
               ),
-            ),
-            WButton(
-              onTap: _isLoading ? null : _onConfirm,
-              isLoading: _isLoading,
-              className: confirmClassName,
-              child: WText(confirmLabel),
-            ),
-          ],
+              WButton(
+                onTap: _isLoading ? null : _onConfirm,
+                isLoading: _isLoading,
+                className: confirmClassName,
+                child: WText(confirmLabel),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -31,7 +31,12 @@ class _Opener {
     required this.confirmed,
     required this.cancelled,
     required this.dismissedValue,
+    this.escapeCancels = false,
   });
+
+  /// Whether Escape answers as Cancel does while idle, on an opener that is not
+  /// [dismissible]: a question with nothing typed in it to lose.
+  final bool escapeCancels;
 
   bool get dismissible => dismissedValue != null;
 }
@@ -89,6 +94,7 @@ final List<_Opener> _openers = [
     confirmed: true,
     cancelled: false,
     dismissedValue: null,
+    escapeCancels: true,
   ),
   _Opener(
     name: 'MagicStarterConfirmDialog.show',
@@ -98,6 +104,7 @@ final List<_Opener> _openers = [
     confirmed: true,
     cancelled: false,
     dismissedValue: null,
+    escapeCancels: true,
   ),
   _Opener(
     name: 'MagicStarterPasswordConfirmDialog.show',
@@ -1054,21 +1061,28 @@ void main() {
           },
         );
 
-        testWidgets(
-          '${presentation.name}: Escape leaves an idle ${opener.name} open',
-          (tester) async {
-            setSize(tester, const Size(400, 900));
-            usePresentation(presentation);
-            Object? result = #unset;
+        testWidgets('${presentation.name}: Escape '
+            '${opener.escapeCancels ? 'cancels' : 'leaves open'} an idle '
+            '${opener.name}', (tester) async {
+          setSize(tester, const Size(400, 900));
+          usePresentation(presentation);
+          Object? result = #unset;
 
-            await pumpOpener(tester, opener.open, (v) => result = v);
-            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-            await tester.pumpAndSettle();
+          await pumpOpener(tester, opener.open, (v) => result = v);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
 
-            expect(result, #unset);
-            sheet ? expectSheet() : expectDialog();
-          },
-        );
+          if (opener.escapeCancels) {
+            expect(result, opener.cancelled);
+            expect(find.byType(BottomSheet), findsNothing);
+            expect(find.byType(Dialog), findsNothing);
+
+            return;
+          }
+
+          expect(result, #unset);
+          sheet ? expectSheet() : expectDialog();
+        });
       }
     }
   });

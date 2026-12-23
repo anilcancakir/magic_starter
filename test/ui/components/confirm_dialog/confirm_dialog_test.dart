@@ -164,15 +164,14 @@ void main() {
   group('ConfirmDialog with a keyboard or a remote', () {
     bool? answer;
 
-    /// Whether the control with [label] in it, and no other, has the focus.
+    /// Whether the button with [label] on it has the focus.
     bool focusHolds(String label) {
-      final Element focused =
-          FocusManager.instance.primaryFocus!.context! as Element;
-      final Finder control = find.byElementPredicate((e) => e == focused);
+      final WAnchor? button = FocusManager.instance.primaryFocus!.context!
+          .findAncestorWidgetOfExactType<WAnchor>();
 
-      return FocusManager.instance.primaryFocus is! FocusScopeNode &&
+      return button != null &&
           find
-              .descendant(of: control, matching: find.text(label))
+              .descendant(of: find.byWidget(button), matching: find.text(label))
               .evaluate()
               .isNotEmpty;
     }
@@ -266,17 +265,27 @@ void main() {
       expect(answer, isTrue);
     });
 
-    testWidgets('a touch opens it with no ring', (tester) async {
+    testWidgets('a touch opens it with no ring, and Escape still answers no', (
+      tester,
+    ) async {
       await open(tester);
       Navigator.of(tester.element(find.byType(MSConfirmDialog))).pop();
       await tester.pumpAndSettle();
       FocusManager.instance.highlightStrategy =
           FocusHighlightStrategy.alwaysTouch;
+      answer = null;
 
       await tester.tap(find.text('Show'));
       await tester.pumpAndSettle();
 
-      expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+      expect(focusHolds('common.cancel'), isFalse);
+      expect(focusHolds('common.confirm'), isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(answer, isFalse);
+      expect(find.byType(MSConfirmDialog), findsNothing);
     });
   });
 
