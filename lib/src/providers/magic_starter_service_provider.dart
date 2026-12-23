@@ -92,11 +92,19 @@ class _CallOnLoginHook extends MagicListener<AuthLogin> {
 /// record. The claim does network work and runs unawaited:
 /// `EventDispatcher.dispatch` awaits every listener, so awaiting it here would
 /// hold `Auth.login` for a round trip.
+///
+/// After a sign-out that did not finish, the record may be the one that
+/// sign-out should have dropped, so it is dropped here and nothing is claimed.
 class _RecordOrClaimGuest extends MagicListener<AuthLogin> {
   @override
   Future<void> handle(AuthLogin event) async {
     if (event.user.get<bool>('is_guest') == true) {
       await MagicStarterGuestClaim.instance.record(event.user);
+      return;
+    }
+
+    if (await UnfinishedSignOut.isPending()) {
+      await MagicStarterGuestClaim.forget();
       return;
     }
 
@@ -189,10 +197,6 @@ class MagicStarterServiceProvider extends ServiceProvider {
     // Register event listener to call the host's onLogin hook on sign-in.
     EventDispatcher.instance.register(AuthLogin, [() => _CallOnLoginHook()]);
 
-    EventDispatcher.instance.register(AuthLogin, [
-      () => _ForgetUnfinishedSignOut(),
-    ]);
-
     // Read at register time: `Magic.init` loads config before any provider
     // registers, and a feature that is off must leave no listener behind.
     if (MagicStarterConfig.hasGuestAuthFeatures()) {
@@ -201,6 +205,11 @@ class MagicStarterServiceProvider extends ServiceProvider {
         ..register(AuthRestored, [() => _ClaimGuestOnRestore()])
         ..register(AuthLogout, [() => _ForgetGuestOnLogout()]);
     }
+
+    // After the guest listener, which reads what this one clears.
+    EventDispatcher.instance.register(AuthLogin, [
+      () => _ForgetUnfinishedSignOut(),
+    ]);
 
     // The flag alone decides registration. The host's `applyAnalyticsOptOut`
     // hook is read when an event arrives, and `boot()` refuses a missing one.

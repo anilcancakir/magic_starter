@@ -10,6 +10,9 @@ import 'control_name.dart';
 abstract final class UnfinishedSignOut {
   static const String _key = 'magic_starter.sign_out_unfinished';
 
+  static const String _left = '1';
+  static const String _done = '0';
+
   /// Long enough to outlive any gap between two starts. A cache write without
   /// a lifetime takes the store's own, an hour in the shipped config.
   static const Duration _lifetime = Duration(days: 3650);
@@ -96,14 +99,18 @@ abstract final class UnfinishedSignOut {
     if (_hasCache) return Cache.has(_key);
     if (!Magic.bound('vault')) return false;
 
-    return await Vault.get(_key) != null;
+    return await Vault.get(_key) == _left;
   }
 
-  static Future<void> _write() =>
-      _hasCache ? Cache.put(_key, true, ttl: _lifetime) : Vault.put(_key, '1');
+  static Future<void> _write() => _hasCache
+      ? Cache.put(_key, true, ttl: _lifetime)
+      : Vault.put(_key, _left);
 
+  /// Overwrites the reminder in the vault instead of deleting it: a delete the
+  /// vault refuses is what left it there, and a reminder that stays signs the
+  /// person out at every start.
   static Future<void> _forget() =>
-      _hasCache ? Cache.forget(_key) : Vault.delete(_key);
+      _hasCache ? Cache.forget(_key) : Vault.put(_key, _done);
 
   /// Runs [step], and answers whether it did not throw.
   static Future<bool> _guarded(String step, Future<void> Function() run) async {

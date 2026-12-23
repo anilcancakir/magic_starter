@@ -178,10 +178,11 @@ class MagicStarterGuestClaim {
   /// the record and a claim still out for the previous one settles as
   /// [GuestClaimOutcome.none] without touching whatever is recorded next.
   ///
-  /// A keychain refusal is logged at error level, not thrown: the sign-out
-  /// that called this has already happened. It is not harmless, though. The
-  /// surviving record is an unclaimed guest's live token, and the next account
-  /// to sign in on this device would claim that guest's rows.
+  /// A keychain that refuses the delete is logged at error level, not thrown:
+  /// the sign-out that called this has already happened. The token is then
+  /// overwritten with an empty one, which no claim reads as a record. When that
+  /// is refused too, the next account to sign in on this device may claim the
+  /// guest's rows.
   static Future<void> forget() async {
     final MagicStarterGuestClaim? claim = _instance;
     if (claim != null) {
@@ -192,6 +193,15 @@ class MagicStarterGuestClaim {
     try {
       await Vault.delete(tokenKey);
       await Vault.delete(userKey);
+    } on MagicVaultException catch (error) {
+      Log.error('[MagicStarter] could not delete the guest record: $error');
+      await _blankRecord();
+    }
+  }
+
+  static Future<void> _blankRecord() async {
+    try {
+      await Vault.put(tokenKey, '');
     } on MagicVaultException catch (error) {
       Log.error(
         '[MagicStarter] could not forget the guest record; the next account '
@@ -230,7 +240,7 @@ class MagicStarterGuestClaim {
       final String? guestToken = await Vault.get(tokenKey);
       final String? guestId = await Vault.get(userKey);
 
-      if (guestToken == null || session != _session) {
+      if (guestToken == null || guestToken.isEmpty || session != _session) {
         return GuestClaimOutcome.none;
       }
 

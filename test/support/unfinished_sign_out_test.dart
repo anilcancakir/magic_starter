@@ -423,18 +423,91 @@ void main() {
 
       expect(await vault.get('auth_token'), 'account-token');
     });
+
+    testWidgets('leaves that person alone at every start, without a cache and '
+        'with a reminder that cannot be deleted', (tester) async {
+      Cache.unfake();
+      await bootProvider();
+      vault.failing.add('magic_starter.sign_out_unfinished');
+      await leaveUnfinished(tester);
+      await signIn();
+
+      for (int start = 1; start <= 3; start++) {
+        await startAgain();
+
+        expect(Auth.check(), isTrue, reason: 'start $start');
+      }
+    });
   });
+
+  for (final bool canOverwrite in [true, false]) {
+    testWidgets('a handoff over a guest whose sign-out did not finish claims '
+        'nothing, with a record that can be overwritten: $canOverwrite', (
+      tester,
+    ) async {
+      Config.set('magic_starter.features.guest_auth', true);
+      final claimApi = FakeNetworkDriver();
+      MagicStarterGuestClaim.instance = MagicStarterGuestClaim(
+        driver: () => claimApi,
+      );
+      addTearDown(() => MagicStarterGuestClaim.instance = null);
+      final handoff = MagicStarterHandoffController(
+        driver: () => FakeNetworkDriver(
+          stubs: (_) => Http.response({
+            'data': {
+              'token': 'handed-token',
+              'user': {'id': 2, 'name': 'Bob', 'email': 'bob@example.com'},
+            },
+          }),
+        ),
+      );
+      const record = [
+        MagicStarterGuestClaim.tokenKey,
+        MagicStarterGuestClaim.userKey,
+      ];
+
+      await bootProvider();
+      await Auth.login({
+        'token': 'guest-token',
+      }, MagicStarterAuthUser.fromMap({'id': 9, 'is_guest': true}));
+      expect(await vault.get(record.first), 'guest-token');
+      await pumpApp(tester);
+      Http.fake((_) => Http.response({'message': 'Down.'}, 500));
+      vault.failing.addAll(['auth_token', ...record]);
+      if (!canOverwrite) vault.readOnly.addAll(record);
+
+      await handoff.handOff(code: 'code');
+      await handoff.confirm();
+      await letNoticeGo(tester);
+
+      expect(Auth.id(), 2);
+      claimApi.assertNothingSent();
+
+      if (canOverwrite) {
+        await startAgain();
+        await Event.dispatch(AuthRestored(Auth.user()!, changed: false));
+        await tester.pumpAndSettle();
+        expect(Auth.id(), 2);
+        claimApi.assertNothingSent();
+      }
+    });
+  }
 }
 
 /// Storage that refuses to delete the keys in [failing].
 class _RefusingVault extends FakeVaultService {
   final Set<String> failing = {};
 
+  /// Keys that take no write.
+  final Set<String> readOnly = {};
+
   bool refusesWrites = false;
 
   @override
   Future<void> put(String key, String value) async {
-    if (refusesWrites) throw MagicVaultException('the keychain is locked');
+    if (refusesWrites || readOnly.contains(key)) {
+      throw MagicVaultException('the keychain is locked');
+    }
 
     return super.put(key, value);
   }
