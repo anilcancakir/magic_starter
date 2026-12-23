@@ -623,6 +623,33 @@ void main() {
       );
     });
 
+    testWidgets('the footer keeps its state when footerClassName comes and '
+        'goes', (tester) async {
+      setViewport(tester);
+
+      Future<State> footerState(String? footerClassName) async {
+        await tester.pumpWidget(
+          docked(
+            MSPageScaffold(
+              title: 'Thread',
+              footer: StatefulBuilder(
+                key: footerKey,
+                builder: (_, _) => const SizedBox(height: 56),
+              ),
+              footerClassName: footerClassName,
+              children: messages(),
+            ),
+          ),
+        );
+
+        return tester.state(find.byKey(footerKey));
+      }
+
+      final State first = await footerState(null);
+      expect(await footerState('bg-red-500'), same(first));
+      expect(await footerState(null), same(first));
+    });
+
     testWidgets('no footer leaves no docked layout in the tree', (
       tester,
     ) async {

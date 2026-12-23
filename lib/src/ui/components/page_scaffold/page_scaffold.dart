@@ -454,16 +454,26 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
 
 /// The footer slot of [MSPageScaffold]: page geometry, safe area, keyboard.
 @immutable
-class _DockedFooter extends StatelessWidget {
+class _DockedFooter extends StatefulWidget {
   final String? className;
   final Widget child;
 
   const _DockedFooter({required this.className, required this.child});
 
   @override
+  State<_DockedFooter> createState() => _DockedFooterState();
+}
+
+class _DockedFooterState extends State<_DockedFooter> {
+  /// Moves the footer along when the area around it comes or goes, so a
+  /// composer keeps its text and focus.
+  final GlobalKey _contentKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
     // 1. Clear the home indicator when no keyboard covers it.
     final Widget content = SafeArea(
+      key: _contentKey,
       top: false,
       left: false,
       right: false,
@@ -472,7 +482,7 @@ class _DockedFooter extends StatelessWidget {
       //    the footer is not a page section.
       child: MSPageContainer(
         className: 'pt-0 sm:pt-0 pb-0 sm:pb-0',
-        child: child,
+        child: widget.child,
       ),
     );
 
@@ -481,10 +491,10 @@ class _DockedFooter extends StatelessWidget {
     //    and a Scaffold that resizes for the keyboard leaves nothing to add.
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: className == null
+      child: widget.className == null
           ? content
           : WDiv(
-              className: pageScaffoldFooterRecipe(className: className),
+              className: pageScaffoldFooterRecipe(className: widget.className),
               child: content,
             ),
     );
