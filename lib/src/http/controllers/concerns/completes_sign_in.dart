@@ -19,7 +19,11 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// `data`) opens the challenge with its `two_factor_token`, which has to be
   /// a non-empty string (the backend requires it to answer). A session
   /// (`data.token` and `data.user`) is logged in, announced with a toast when
-  /// `data.deletion_cancelled` is true, and sent home. With [saveCredentials]
+  /// `data.deletion_cancelled` is true, and sent home. With
+  /// `magic_starter.routes.deletion_cancelled` set, such a sign-in opens that
+  /// page instead of home and shows no toast, leaving the intended url for a
+  /// later navigation; a sign-in that does not navigate keeps the toast, since
+  /// nothing else would tell the viewer. With [saveCredentials]
   /// true, which only the email and password sign-in passes, the platform is
   /// told before the login starts that the typed credentials worked, so a
   /// password manager or the OS keychain offers to save them; a login that then
@@ -79,10 +83,17 @@ mixin CompletesSignIn on NavigatesRoutes {
           TextInput.finishAutofillContext(shouldSave: true);
         }
         await Auth.login({'token': token}, MagicStarter.createUser(user));
+        final bool wanted = stillWanted == null || stillWanted();
         if (data['deletion_cancelled'] == true) {
+          final String? page = MagicStarterConfig.deletionCancelledRoute();
+          if (page != null && navigate && wanted) {
+            navigateTo(page);
+
+            return true;
+          }
           Magic.toast(trans('social.deletion_cancelled'));
         }
-        if (stillWanted != null && !stillWanted()) return true;
+        if (!wanted) return true;
     }
 
     // 3. Home, or wherever the user was headed before login.

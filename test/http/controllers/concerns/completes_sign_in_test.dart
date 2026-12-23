@@ -1,6 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide EventDispatcher;
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 import 'package:magic_starter/src/http/controllers/concerns/completes_sign_in.dart';
@@ -29,6 +31,25 @@ Map<String, dynamic> _sessionBody() {
       'user': {'id': 7, 'name': 'Alice'},
     },
   };
+}
+
+/// A session answer of a sign-in that cancelled a scheduled deletion.
+Map<String, dynamic> _cancelledDeletionBody() {
+  final Map<String, dynamic> body = _sessionBody();
+  (body['data'] as Map<String, dynamic>)['deletion_cancelled'] = true;
+
+  return body;
+}
+
+/// Keeps `Auth.login` pending, so frames run while the session already exists,
+/// as they do while a real guard writes its cache.
+class _HoldLogin extends MagicListener<AuthLogin> {
+  _HoldLogin(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<void> handle(AuthLogin event) => gate.future;
 }
 
 void main() {
@@ -200,6 +221,231 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
       expect(MagicRouter.instance.currentPath, '/');
+    });
+  });
+
+  group('CompletesSignIn.completeSignIn with a deletion_cancelled route', () {
+    const String page = '/welcome-back';
+    const String toast = 'social.deletion_cancelled';
+
+    setUp(() {
+      Config.set('magic_starter.routes.deletion_cancelled', page);
+    });
+
+    /// Mounts a router on `/monitors`, so staying put and going home differ.
+    Future<void> pumpApp(WidgetTester tester) async {
+      MagicRoute.page(page, () => const Text('welcome back'));
+      await pumpRouterAwayFromHome(tester);
+    }
+
+    testWidgets('lands on the page without a toast', (tester) async {
+      await pumpApp(tester);
+
+      final concluded = await _TestHost().completeSignIn(
+        _cancelledDeletionBody(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(concluded, isTrue);
+      expect(Auth.check(), isTrue);
+      expect(MagicRouter.instance.currentPath, page);
+      expect(find.text(toast), findsNothing);
+    });
+
+    testWidgets('leaves the intended url for a later sign-in', (tester) async {
+      await pumpApp(tester);
+      MagicRouter.instance.setIntendedUrl('/monitors');
+
+      await _TestHost().completeSignIn(_cancelledDeletionBody());
+      await tester.pumpAndSettle();
+
+      expect(MagicRouter.instance.currentPath, page);
+      expect(MagicRouter.instance.pullIntendedUrl(), '/monitors');
+    });
+
+    testWidgets('a sign-in that cancelled nothing goes home', (tester) async {
+      await pumpApp(tester);
+
+      await _TestHost().completeSignIn(_sessionBody());
+      await tester.pumpAndSettle();
+
+      expect(MagicRouter.instance.currentPath, '/');
+      expect(find.text(toast), findsNothing);
+    });
+
+    testWidgets('a two-factor answer opens the challenge', (tester) async {
+      MagicRoute.page(
+        MagicStarterConfig.twoFactorChallengeRoute(),
+        () => const Text('challenge'),
+      );
+      await pumpApp(tester);
+
+      await _TestHost().completeSignIn({
+        'data': {
+          'two_factor': true,
+          'two_factor_token': 'challenge',
+          'deletion_cancelled': true,
+        },
+      });
+      await tester.pumpAndSettle();
+
+      expect(
+        MagicRouter.instance.currentPath,
+        MagicStarterConfig.twoFactorChallengeRoute(),
+      );
+      expect(Auth.check(), isFalse);
+    });
+
+    testWidgets('navigate false stays put and keeps the toast', (tester) async {
+      await pumpApp(tester);
+
+      await _TestHost().completeSignIn(
+        _cancelledDeletionBody(),
+        navigate: false,
+      );
+      await tester.pump();
+
+      expect(find.text(toast), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(MagicRouter.instance.currentPath, '/monitors');
+    });
+
+    testWidgets('a withdrawn sign-in stays put and keeps the toast', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+
+      await _TestHost().completeSignIn(
+        _cancelledDeletionBody(),
+        stillWanted: () => false,
+      );
+      await tester.pump();
+
+      expect(find.text(toast), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(MagicRouter.instance.currentPath, '/monitors');
+    });
+
+    group('behind the guest middleware', () {
+      setUp(() {
+        Kernel.registerAll({'guest': () => RedirectIfAuthenticated()});
+      });
+
+      tearDown(() {
+        EventDispatcher.instance.clear();
+        Kernel.flush();
+        Http.unfake();
+      });
+
+      /// Holds `Auth.login` until the answer is completed. Called from a test
+      /// body: a completer made in `setUp` lives outside the fake async zone,
+      /// where no pump ever runs its callbacks.
+      Completer<void> holdLogin() {
+        final Completer<void> gate = Completer<void>();
+        Event.listen<AuthLogin>(() => _HoldLogin(gate));
+
+        return gate;
+      }
+
+      Future<void> pumpRoutes(WidgetTester tester, String location) async {
+        MagicRoute.page('/', () => const Text('home'));
+        MagicRoute.page(page, () => const Text('welcome back'));
+        MagicRouter.instance.setInitialLocation(location);
+
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerConfig: MagicRouter.instance.routerConfig,
+            builder: (context, child) =>
+                WindTheme(data: WindThemeData(), child: child!),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      void expectOnlyThePage(WidgetTester tester) {
+        final router = MagicRouter.instance.routerConfig;
+
+        expect(MagicRouter.instance.currentPath, page);
+        expect(find.text('welcome back'), findsOneWidget);
+        expect(
+          router.routerDelegate.currentConfiguration.matches,
+          hasLength(1),
+        );
+        expect(router.canPop(), isFalse);
+        expect(find.text(toast), findsNothing);
+      }
+
+      testWidgets('the password sign-in ends on the page after the guest '
+          'redirect moved home first', (tester) async {
+        MagicRoute.group(
+          middleware: ['guest'],
+          routes: () => MagicRoute.page(
+            MagicStarterConfig.loginRoute(),
+            () => const Text('login'),
+          ),
+        );
+        Http.fake((request) => Http.response(_cancelledDeletionBody(), 200));
+        final controller = MagicStarterAuthController();
+        final Completer<void> gate = holdLogin();
+        await pumpRoutes(tester, MagicStarterConfig.loginRoute());
+
+        final Future<void> signIn = controller.doLogin(
+          email: 'ada@example.com',
+          password: 'secret',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('home'), findsOneWidget);
+
+        gate.complete();
+        await signIn;
+        await tester.pumpAndSettle();
+
+        expect(controller.isError, isFalse);
+        expectOnlyThePage(tester);
+        controller.dispose();
+      });
+
+      testWidgets('a one-time code screen the redirect closed mid-login keeps '
+          'the toast, as a withdrawn sign-in does', (tester) async {
+        Config.set('magic_starter.features.phone_otp', true);
+        Http.fake((request) => Http.response(_cancelledDeletionBody(), 200));
+        registerMagicStarterAuthRoutes();
+        final Completer<void> gate = holdLogin();
+        await pumpRoutes(tester, '${MagicStarterConfig.authPrefix()}/otp');
+        final controller = MagicStarterOtpController.instance;
+
+        final Future<void> signIn = controller.verifyOtp(
+          phone: '+905301234567',
+          code: '123456',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('home'), findsOneWidget);
+
+        gate.complete();
+        await signIn;
+        await tester.pump();
+
+        expect(Auth.check(), isTrue);
+        expect(find.text(toast), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(MagicRouter.instance.currentPath, '/');
+      });
+
+      testWidgets('the one-time code sign-in ends on the page when its screen '
+          'is still open', (tester) async {
+        Config.set('magic_starter.features.phone_otp', true);
+        Http.fake((request) => Http.response(_cancelledDeletionBody(), 200));
+        await pumpRoutes(tester, '/');
+        final controller = MagicStarterOtpController.instance;
+
+        await controller.verifyOtp(phone: '+905301234567', code: '123456');
+        await tester.pumpAndSettle();
+
+        expectOnlyThePage(tester);
+      });
     });
   });
 
