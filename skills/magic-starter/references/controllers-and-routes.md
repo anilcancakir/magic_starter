@@ -31,6 +31,7 @@ A controller of your own follows the same shape: [State Management](https://anil
 |:---------|:------|:-----------------|
 | `registerMagicStarterAuthRoutes()` | `guest` middleware, `layout.guest`, prefix `routes.auth_prefix` | `/auth/login`, `/auth/forgot-password`, `/auth/reset-password`; `/auth/register` (`registration`), `/auth/two-factor-challenge` (`two_factor`), `/auth/otp` (`phone_otp` or `email_otp`), `/auth/device` (`device_code`) |
 | (same function, own groups) | outside `guest` | `/auth/verify-email` (`email_verification`), `/auth/handoff` (`handoff`) |
+| (same function, own group) | `auth`, `RedirectIfEmailVerified`, `layout.guest` | `routes.verify_email_notice` (`/auth/verify-email-notice`, `email_verification`) |
 | (same function, own group) | `auth`, `layout.guest` | `/auth/device/approve?code=` (`device_code`) |
 | `registerMagicStarterProfileRoutes()` | `auth`, `layout.app` | `/settings` (hub), `/settings/profile`, `/settings/appearance`, `/settings/security/password`; `/settings/language`, `/settings/timezone`, `/settings/newsletter`, `/settings/changelog`, `/settings/security/two-factor`, `/settings/security/sessions`, `/settings/security/connected-accounts` behind their toggles |
 | `registerMagicStarterTeamRoutes()` | `auth`, `layout.app`; no-op without `teams` | `/teams/create`, `/teams/settings` |
@@ -44,7 +45,8 @@ Build a link with the matching `MagicStarterConfig.*Route()` (`settingsHubRoute(
 
 - `EnsureAuthenticated` (`auth`): a signed-out visitor, or a guest account opening the device approval page while `device_code` is on, goes to `routes.login`, and the link, query included, is recorded with `MagicRouter.setIntendedUrl` (not for the guest-only auth routes themselves). The redirect runs before the page builds.
 - `RedirectIfAuthenticated` (`guest`): a signed-in account goes to `routes.home`; a guest session (`is_guest`) is let through, since the auth pages are where it becomes an account.
-- `starter:install` registers a subclass of each from `lib/app/middleware/`. An app installed with 1.11.6 or earlier has `handle`-based copies there, which redirect after the build, record no intended URL and do not let a guest through.
+- `EnsureEmailVerified` (`verified`, registered by the provider unless the app has one): an account the server sends `requires_email_verification: true` for goes to the notice page, and the link is recorded as the intended URL. On the profile, team and notification groups only with `email_verification.gate_routes`; support, sign-in, the mailed link and `routes.account_deletion` stay open. The notice page is `MagicStarterAuthController`'s: `verificationEmail`, `checkVerification()` (a 401 means the proof ended the session: login route and a sentence), `resendVerification()`, `verificationResendCountdown`, `changeVerificationEmail(email)` (one sentence for every refusal), `signOutUnverified()`.
+- `starter:install` registers a subclass of `EnsureAuthenticated` and `RedirectIfAuthenticated` from `lib/app/middleware/`. An app installed with 1.11.6 or earlier has `handle`-based copies there, which redirect after the build, record no intended URL and do not let a guest through.
 
 ## What the provider wires
 

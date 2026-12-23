@@ -35,6 +35,10 @@ class _MagicStarterVerifyEmailViewState
 
   bool _started = false;
 
+  /// Whether the reader was signed in when the link opened: a session that is
+  /// gone afterwards was ended by the verification.
+  bool _wasSignedIn = false;
+
   /// The `id` the link verifies, kept to tell a reader signed in as someone
   /// else that the address is verified without calling it theirs.
   String _linkUserId = '';
@@ -58,6 +62,7 @@ class _MagicStarterVerifyEmailViewState
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    _wasSignedIn = Auth.check();
 
     final MagicRouter router = MagicRouter.instance;
     final Map<String, String> link = {
@@ -93,11 +98,13 @@ class _MagicStarterVerifyEmailViewState
           icon: _iconCheck,
           iconClassName: 'text-[32px] text-green-600 dark:text-green-400',
           badgeClassName: 'bg-green-50 dark:bg-green-900/20',
-          message: trans(
-            _verifiesSomeoneElse
-                ? 'magic_starter.email_verification.verify_success_other'
-                : 'magic_starter.email_verification.verify_success',
-          ),
+          message: _wasSignedIn && !Auth.check()
+              ? controller.verifiedAndSignedOut
+              : trans(
+                  _verifiesSomeoneElse
+                      ? 'magic_starter.email_verification.verify_success_other'
+                      : 'magic_starter.email_verification.verify_success',
+                ),
         ),
         onLoading: _buildVerifying(),
         onError: (message) => _buildOutcome(

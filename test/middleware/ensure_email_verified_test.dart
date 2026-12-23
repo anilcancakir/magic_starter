@@ -1,0 +1,161 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic/magic.dart';
+import 'package:magic_starter/magic_starter.dart';
+
+void main() {
+  const String gated = '/settings/profile';
+  final String notice = MagicStarterConfig.verifyEmailNoticeRoute();
+
+  setUp(() {
+    MagicApp.reset();
+    Magic.flush();
+    MagicRouter.reset();
+    Config.set('magic_starter.features.email_verification', true);
+  });
+
+  tearDown(() {
+    Auth.unfake();
+    MagicRouter.reset();
+    for (final String key in <String>[
+      'magic_starter.features.email_verification',
+      'magic_starter.features.required_update',
+      'magic_starter.routes.account_deletion',
+      'magic_starter.routes.verify_email_notice',
+      'magic_starter.email_verification.gate_routes',
+    ]) {
+      Config.set(key, null);
+    }
+  });
+
+  void signIn(Map<String, dynamic> attributes) => Auth.fake(
+    user: MagicStarterAuthUser.fromMap(<String, dynamic>{
+      'id': 1,
+      'email': 'ada@example.com',
+      ...attributes,
+    }),
+  );
+
+  String? redirect(MagicMiddleware middleware, String url) {
+    final Uri uri = Uri.parse(url);
+
+    return middleware.redirectTargetFor(uri, uri.path);
+  }
+
+  group('EnsureEmailVerified', () {
+    test('sends an account that has to prove its address to the notice page, '
+        'and keeps the page it asked for', () {
+      signIn({'requires_email_verification': true});
+
+      expect(redirect(EnsureEmailVerified(), '$gated?tab=2'), notice);
+      expect(MagicRouter.instance.pullIntendedUrl(), '$gated?tab=2');
+    });
+
+    for (final (String who, Map<String, dynamic> attributes)
+        in <(String, Map<String, dynamic>)>[
+          ('a proven account', {'requires_email_verification': false}),
+          (
+            'a user of a server without the flag, whatever else it sends',
+            {'email_verified_at': null},
+          ),
+        ]) {
+      test('lets $who through', () {
+        signIn(attributes);
+
+        expect(redirect(EnsureEmailVerified(), gated), isNull);
+        expect(MagicRouter.instance.pullIntendedUrl(), isNull);
+      });
+    }
+
+    test('leaves a signed-out visitor to the auth guard', () {
+      Auth.fake();
+
+      expect(redirect(EnsureEmailVerified(), gated), isNull);
+    });
+
+    test('holds nobody while email_verification is off', () {
+      Config.set('magic_starter.features.email_verification', false);
+      signIn({'requires_email_verification': true});
+
+      expect(redirect(EnsureEmailVerified(), gated), isNull);
+    });
+
+    test('leaves support, deletion, sign-in and the notice page open', () {
+      Config.set('magic_starter.routes.account_deletion', '/delete-me');
+      Config.set('magic_starter.features.required_update', true);
+      signIn({'requires_email_verification': true});
+
+      for (final String open in <String>[
+        notice,
+        '/auth/verify-email',
+        '/auth/login',
+        '/support',
+        '/support/7',
+        '/delete-me',
+        MagicStarterConfig.requiredUpdateRoute(),
+      ]) {
+        expect(redirect(EnsureEmailVerified(), open), isNull, reason: open);
+      }
+      expect(redirect(EnsureEmailVerified(), '/supporters'), notice);
+    });
+  });
+
+  group('RedirectIfEmailVerified', () {
+    test('sends an account with nothing to prove home', () {
+      signIn({'requires_email_verification': false});
+
+      expect(
+        redirect(RedirectIfEmailVerified(), notice),
+        MagicStarterConfig.homeRoute(),
+      );
+    });
+
+    test('keeps an account that has to prove its address', () {
+      signIn({'requires_email_verification': true});
+
+      expect(redirect(RedirectIfEmailVerified(), notice), isNull);
+    });
+  });
+
+  group('the alias', () {
+    test('is registered by the provider and leaves the app its own', () {
+      addTearDown(Kernel.flush);
+      Kernel.flush();
+      MagicStarterServiceProvider(MagicApp.instance).register();
+      expect(Kernel.resolve('verified'), isA<EnsureEmailVerified>());
+
+      Kernel.register('verified', RedirectIfAuthenticated.new);
+      MagicStarterServiceProvider(MagicApp.instance).register();
+      expect(Kernel.resolve('verified'), isA<RedirectIfAuthenticated>());
+    });
+  });
+
+  group('the starter\'s own pages', () {
+    List<RouteDefinition> registered() {
+      MagicRouter.reset();
+      registerMagicStarterProfileRoutes();
+      registerMagicStarterSupportRoutes();
+
+      return <RouteDefinition>[
+        for (final layout in MagicRouter.instance.mergedLayouts)
+          ...layout.children,
+      ];
+    }
+
+    List<dynamic> middlewareOf(String path) =>
+        registered().singleWhere((route) => route.fullPath == path).middlewares;
+
+    test('name the guard only with gate_routes on, support never', () {
+      Config.set('magic_starter.features.support', true);
+      addTearDown(() => Config.set('magic_starter.features.support', null));
+
+      expect(middlewareOf('/settings'), <String>['auth']);
+
+      Config.set('magic_starter.email_verification.gate_routes', true);
+      expect(middlewareOf('/settings'), <String>['auth', 'verified']);
+      expect(middlewareOf('/support'), <String>['auth']);
+
+      Config.set('magic_starter.features.email_verification', false);
+      expect(middlewareOf('/settings'), <String>['auth']);
+    });
+  });
+}

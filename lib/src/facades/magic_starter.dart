@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:magic/magic.dart';
 
+import '../configuration/magic_starter_config.dart';
 import '../configuration/magic_starter_theme.dart';
 import '../contracts/magic_starter_social_auth.dart';
 import '../http/magic_starter_guest_claim.dart';
@@ -334,6 +335,17 @@ class MagicStarter {
   /// [useUserModel] registered. `false` with nobody signed in and for a user
   /// without the flag.
   static bool isGuest() => Auth.user()?.get<bool>('is_guest') ?? false;
+
+  /// Whether the signed-in user has to prove their email address before the
+  /// app lets them on.
+  ///
+  /// The server decides: this reads the `requires_email_verification` flag
+  /// `magic-starter-laravel` sends with the user. `false` with nobody signed
+  /// in, for a user without the flag (an older server) and while the
+  /// `email_verification` feature is off.
+  static bool requiresEmailVerification() =>
+      MagicStarterConfig.hasEmailVerificationFeatures() &&
+      (Auth.user()?.get<bool>('requires_email_verification') ?? false);
 
   /// Switch the active team and answer whether the backend accepted it.
   ///

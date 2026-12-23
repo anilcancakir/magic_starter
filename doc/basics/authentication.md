@@ -8,6 +8,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
 - [Registration](#registration)
 - [Forgot Password](#forgot-password)
 - [Verify Email](#verify-email)
+  - [The Notice Page](#verify-email-notice)
 - [Landing After Sign-In](#next)
 - [Sign-In Handoff](#handoff)
 - [Device-Code Sign-In](#device-code)
@@ -224,6 +225,22 @@ See [Manager](../architecture/manager.md#auth-theme) for the defaults and a tele
 Registered with `magic_starter.features.email_verification`. The verification mail of `magic-starter-laravel` opens `/auth/verify-email?id=...&hash=...&expires=...&signature=...`. `MagicStarterVerifyEmailView` reads the four query parameters once in `didChangeDependencies` and calls `doVerifyEmail`, which replays them as `GET /email/verify/{id}/{hash}?expires=...&signature=...`; the API's `signed` middleware checks them against its own host. On success a signed-in user is restored so `email_verified_at` lands, and the page offers Continue (home) or Back to Sign In. Any refusal (a bad or expired signature, a changed address), and any link whose `id` is not key-shaped or whose `hash` is not a sha1, shows `magic_starter.email_verification.verify_failed`; the malformed link is never sent. A reader signed in as a different user sees `verify_success_other` instead of the second-person copy.
 
 The route sits outside the `guest` group: the link is opened signed in as often as signed out, and `guest` would send a signed-in reader home before the link was replayed.
+
+Proving an address can end the account's sessions on the server. The page then says that the address is confirmed and offers the sign-in.
+
+<a name="verify-email-notice"></a>
+### The Notice Page
+
+An account the server still wants a proven address from waits at `/auth/verify-email-notice` when it opens a page behind the `verified` middleware (see [Middleware](./middleware.md#ensureemailverified)). `MagicStarterVerifyEmailNoticeView` shows the address the link went to and offers a check, the mail again, another address, signing out and deleting the account. Replace it under `auth.verify_email_notice`; its slots are `header` and `footer`. It is driven by `MagicStarterAuthController`:
+
+| Member | What it does |
+|--------|--------------|
+| `verificationEmail` | The address the last link went to. |
+| `checkVerification()` | Reads the user from the server, puts it on `Auth` and answers whether nothing holds the account any more. A proven account goes on to the page it asked for. When the answer is a 401 the app goes to the login route and says that the address is confirmed and how to sign in again: with a mailed code while `features.email_otp` is on, or by resetting the password. |
+| `resendVerification()` | Sends the mail again and answers whether one went out. |
+| `verificationResendCountdown` | Seconds until the next mail, started by a mail that went out and by a 429 (from its `Retry-After`, else `magic_starter.email_verification.resend_seconds`), by no other refusal. |
+| `changeVerificationEmail(email)` | Saves another address (`PUT /user/profile` with `email`), which the server mails a link to. Every refusal reads as `magic_starter.email_verification.notice_change_failed`, so the page never says whether an address is in use. Check the format before you call it. |
+| `signOutUnverified()` | Signs out through `MagicStarter.signOut()`. |
 
 <a name="next"></a>
 ## Landing After Sign-In (`?next=`)
@@ -617,6 +634,7 @@ All views extend `MagicStatefulView<ControllerType>` and are registered in the v
 | `auth.forgot_password` | `MagicStarterForgotPasswordView` | `layout.guest` |
 | `auth.reset_password` | `MagicStarterResetPasswordView` | `layout.guest` |
 | `auth.verify_email` | `MagicStarterVerifyEmailView` | `layout.guest` |
+| `auth.verify_email_notice` | `MagicStarterVerifyEmailNoticeView` | `layout.guest` |
 | `auth.two_factor_challenge` | `MagicStarterTwoFactorChallengeView` | `layout.guest` |
 | `auth.otp_verify` | `MagicStarterOtpVerifyView` | `layout.guest` |
 | `auth.handoff` | `MagicStarterHandoffView` | `layout.guest` |

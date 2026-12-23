@@ -376,6 +376,10 @@ void main() {
         'lib/src/ui/views/auth/magic_starter_verify_email_view.dart',
         'verify_email',
       );
+      createPluginFile(
+        'lib/src/ui/views/auth/magic_starter_verify_email_notice_view.dart',
+        'verify_email_notice',
+      );
 
       await _runPublish(command, tag: 'views:auth');
 

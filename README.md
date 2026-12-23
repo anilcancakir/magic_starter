@@ -105,7 +105,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle th
 | Toggle | Turns on |
 |--------|----------|
 | `registration` | The register route. |
-| `email_verification` | The verify-email page and resend. |
+| `email_verification` | The verify-email page and resend, and the notice page an unproven account waits at behind the `verified` middleware (`email_verification.gate_routes` puts it on the starter's own pages). |
 | `two_factor` | Two-factor setup, the challenge screen and recovery codes. |
 | `phone_otp` | The phone one-time code sign-in. |
 | `email_otp` | The email one-time code sign-in. |
@@ -168,6 +168,7 @@ void registerStarter() {
 | `registerMagicStarterTeamRoutes()`, `registerMagicStarterNotificationRoutes()`, `registerMagicStarterSupportRoutes()` | No-ops while `teams`, `notifications` or `support` is off. |
 | `EnsureAuthenticated` | Sends a signed-out visitor, or a guest account opening the device approval page while `device_code` is on, to `routes.login` and remembers where they were going. |
 | `RedirectIfAuthenticated` | Sends a signed-in visitor to `routes.home`; a guest session is let through. |
+| `EnsureEmailVerified` | Alias `verified`, registered by the provider. Sends an account the server wants a proven address from to `routes.verify_email_notice`. |
 
 Failure mode: an `auth` or `guest` alias nobody registered is unresolvable, and magic's `Kernel.resolveAll` throws `StateError` for it. `starter:install` writes both into `lib/app/kernel.dart`.
 

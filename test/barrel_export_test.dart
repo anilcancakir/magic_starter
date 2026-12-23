@@ -64,7 +64,9 @@ void main() {
       expect(GuestClaimOutcome.values, hasLength(4));
     });
 
-    test('both middlewares are reachable and construct', () {
+    test('the middlewares are reachable and construct', () {
+      expect(EnsureEmailVerified(), isA<MagicMiddleware>());
+      expect(RedirectIfEmailVerified(), isA<MagicMiddleware>());
       expect(EnsureAuthenticated(), isA<MagicMiddleware>());
       expect(RedirectIfAuthenticated(), isA<MagicMiddleware>());
     });

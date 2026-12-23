@@ -49,7 +49,7 @@ MagicStarter.view.registerLayout('layout.app', (child) => MyAppShell(child: chil
 | View keys | Registered when |
 |:----------|:----------------|
 | `auth.login`, `auth.register`, `auth.forgot_password`, `auth.reset_password` | Always |
-| `auth.verify_email` | `email_verification` |
+| `auth.verify_email`, `auth.verify_email_notice` | `email_verification` |
 | `auth.two_factor_challenge` | `two_factor` |
 | `auth.otp_verify` | `phone_otp` or `email_otp` |
 | `auth.handoff` | `handoff` |

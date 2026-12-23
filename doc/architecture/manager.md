@@ -847,7 +847,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | Key | View | Registered when |
 |:----|:-----|:----------------|
 | `auth.login`, `auth.register`, `auth.forgot_password`, `auth.reset_password` | `MagicStarterLoginView`, `MagicStarterRegisterView`, `MagicStarterForgotPasswordView`, `MagicStarterResetPasswordView` | Always |
-| `auth.verify_email` | `MagicStarterVerifyEmailView` | `hasEmailVerificationFeatures()` |
+| `auth.verify_email`, `auth.verify_email_notice` | `MagicStarterVerifyEmailView`, `MagicStarterVerifyEmailNoticeView` | `hasEmailVerificationFeatures()` |
 | `auth.two_factor_challenge` | `MagicStarterTwoFactorChallengeView` | `hasTwoFactorFeatures()` |
 | `auth.handoff` | `MagicStarterHandoffView` | `hasHandoffFeatures()` |
 | `auth.device_code`, `auth.device_approve` | `MagicStarterDeviceCodeView`, `MagicStarterDeviceApproveView` | `hasDeviceCodeFeatures()` |
@@ -904,6 +904,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `MagicStarter.beforeLogout(hook)` | Adds a before-logout hook |
 | `MagicStarter.signOut()` | `manager.signOut()`: the hooks once, then `onLogout` or `MagicStarterAuthController.instance.logout()` |
 | `MagicStarter.isGuest()` | `Auth.user()?.get<bool>('is_guest') ?? false` |
+| `MagicStarter.requiresEmailVerification()` | The user's `requires_email_verification`, `false` without the field and while `email_verification` is off |
 | `MagicStarter.useLogin(callback)` | `manager.onLogin = callback` |
 | `MagicStarter.useGuestClaimed(callback)` | `manager.onGuestClaimed = callback` |
 | `MagicStarter.useSocialAuth(socialAuth)` | `manager.socialAuth = socialAuth` |
