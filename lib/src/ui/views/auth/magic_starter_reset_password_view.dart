@@ -4,6 +4,7 @@ import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart'
     show ButtonSize, MSButton, MagicStarterPasswordToggle;
 
+import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
@@ -110,7 +111,7 @@ class _MagicStarterResetPasswordViewState
           ),
           const WSpacer(className: 'h-2'),
           WAnchor(
-            onTap: () => MagicRoute.to('/auth/login'),
+            onTap: () => MagicRoute.backTo(MagicStarterConfig.loginRoute()),
             // The only control on the page: a remote has nothing focused until
             // an arrow key otherwise.
             autofocus: true,

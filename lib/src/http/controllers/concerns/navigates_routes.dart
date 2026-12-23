@@ -20,6 +20,17 @@ mixin NavigatesRoutes {
     MagicRoute.to(path, query: query);
   }
 
+  /// Navigate to [path] and leave the page being left out of the history.
+  ///
+  /// For a page that is spent once it has answered, such as a form that was
+  /// taken or a link that expired: Back must not reopen it. No-ops without a
+  /// navigator context, as [navigateTo] does.
+  void leaveFor(String path) {
+    if (MagicRouter.instance.navigatorKey.currentContext == null) return;
+
+    MagicRoute.backTo(path);
+  }
+
   /// Navigate to wherever a signed-in user should land after authenticating.
   ///
   /// This is the ONLY post-auth navigation seam: every controller action

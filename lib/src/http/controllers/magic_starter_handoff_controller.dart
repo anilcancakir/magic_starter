@@ -137,7 +137,7 @@ class MagicStarterHandoffController extends MagicController
     }
     if (body == null) {
       Magic.toast(trans('magic_starter.handoff.expired'));
-      navigateTo(
+      leaveFor(
         Auth.check()
             ? MagicStarterConfig.homeRoute()
             : MagicStarterConfig.loginRoute(),
