@@ -31,6 +31,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'store_review': {{ feature_store_review }},
       'releases': {{ feature_releases }},
       'app_update': {{ feature_app_update }},
+      'required_update': {{ feature_required_update }},
       'handoff': {{ feature_handoff }},
       'device_code': {{ feature_device_code }},
       'device_code_signed_in': {{ feature_device_code_signed_in }},
@@ -60,6 +61,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'profile_prefix': '/settings',
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
+      'required_update': '/required-update',
       // Your own pages, which you register; null keeps the toast. Opened
       // signed out after an account deletion was accepted, so never behind
       // `auth`.

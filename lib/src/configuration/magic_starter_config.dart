@@ -48,6 +48,7 @@ class MagicStarterConfig {
   static const bool _defaultStoreReview = false;
   static const bool _defaultReleases = false;
   static const bool _defaultAppUpdate = false;
+  static const bool _defaultRequiredUpdate = false;
   static const bool _defaultHandoff = false;
   static const bool _defaultDeviceCode = false;
   static const bool _defaultDeviceCodeSignedIn = false;
@@ -108,6 +109,7 @@ class MagicStarterConfig {
   static const String _defaultProfilePrefix = '/settings';
   static const String _defaultNotificationsPrefix = '/notifications';
   static const String _defaultBillingRoute = '/teams/billing';
+  static const String _defaultRequiredUpdateRoute = '/required-update';
 
   // -- HTTP Configuration --
   static const int _defaultRequestTimeoutSeconds = 30;
@@ -356,6 +358,16 @@ class MagicStarterConfig {
           _defaultAppUpdate,
         ) ??
         _defaultAppUpdate;
+  }
+
+  /// Returns whether a store build below the backend's minimum is stopped at
+  /// the required-update view (`magic_starter.features.required_update`).
+  static bool hasRequiredUpdateFeatures() {
+    return Config.get<bool>(
+          'magic_starter.features.required_update',
+          _defaultRequiredUpdate,
+        ) ??
+        _defaultRequiredUpdate;
   }
 
   /// Returns whether the sign-in handoff page (`/auth/handoff`) is enabled
@@ -668,6 +680,31 @@ class MagicStarterConfig {
         ) ??
         _defaultNotificationsPrefix;
   }
+
+  /// Returns the route an app below the backend's minimum build is stopped at
+  /// (e.g. `/required-update`).
+  ///
+  /// Percent-encoded, as the router reports a location and matches a route
+  /// against it: a configured `/güncelle` would match neither otherwise, and
+  /// the gate would stop nobody.
+  static String requiredUpdateRoute() {
+    final String route =
+        Config.get<String>(
+          'magic_starter.routes.required_update',
+          _defaultRequiredUpdateRoute,
+        ) ??
+        _defaultRequiredUpdateRoute;
+
+    return Uri(path: route).path;
+  }
+
+  /// Returns whether [location] is the page an unsupported build is stopped at,
+  /// `false` for every location while the feature is off.
+  ///
+  /// A global middleware that redirects lets this location through, or it and
+  /// the gate send the app to each other for good.
+  static bool isRequiredUpdateRoute(String location) =>
+      hasRequiredUpdateFeatures() && location == requiredUpdateRoute();
 
   // -- HTTP Configuration --
 

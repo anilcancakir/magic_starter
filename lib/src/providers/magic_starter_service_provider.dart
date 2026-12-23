@@ -12,6 +12,7 @@ import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/magic_starter_guest_claim.dart';
 import '../magic_starter_manager.dart';
 import '../support/app_build.dart';
+import '../support/required_update_gate.dart';
 import '../ui/components/dialog/modal_presenter.dart';
 
 /// Reloads the app when `Auth.restore()`'s background user sync CHANGED the
@@ -200,6 +201,10 @@ class MagicStarterServiceProvider extends ServiceProvider {
         ..register(AuthLogout, [() => _ForgetAnalyticsPreferenceOnLogout()]);
     }
 
+    if (MagicStarterConfig.hasRequiredUpdateFeatures()) {
+      RequiredUpdateGate.install();
+    }
+
     // Declared at register time rather than in `boot()`, which is what this
     // provider used to do. `Magic.init` calls every provider's `register()`
     // before any provider's `boot()`, and the app's own
@@ -261,6 +266,12 @@ class MagicStarterServiceProvider extends ServiceProvider {
         (MagicStarterConfig.hasAppUpdateFeatures() ||
             MagicStarterConfig.hasReleasesFeatures())) {
       unawaited(MagicStarterAppBuild.prime());
+    }
+
+    // Not awaited: the app starts while the feed is read, and the gate closes
+    // when the answer says so.
+    if (MagicStarterConfig.hasRequiredUpdateFeatures()) {
+      RequiredUpdateGate.start();
     }
 
     _forgetIntendedUrlOnSignOut();

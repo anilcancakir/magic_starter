@@ -33,6 +33,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'store_review': false,
       'releases': false,
       'app_update': false,
+      'required_update': false,
       'handoff': false,
       'device_code': false,
       'device_code_signed_in': false,
@@ -51,6 +52,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'profile_prefix': '/settings',
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
+      'required_update': '/required-update',
       // Your own pages; null keeps the toast. account_deleted is opened signed
       // out (never behind `auth`) after an account deletion was accepted,
       // deletion_cancelled signed in (never behind `guest`) after a sign-in

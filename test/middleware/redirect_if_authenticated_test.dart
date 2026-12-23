@@ -33,6 +33,21 @@ void main() {
   });
 
   group('RedirectIfAuthenticated.redirectTarget', () {
+    test('leaves the required-update route alone while the feature is on', () {
+      Auth.fake(user: _fakeUser());
+      final middleware = RedirectIfAuthenticated();
+      final String route = MagicStarterConfig.requiredUpdateRoute();
+      addTearDown(
+        () => Config.set('magic_starter.features.required_update', false),
+      );
+
+      Config.set('magic_starter.features.required_update', true);
+      expect(middleware.redirectTarget(route), isNull);
+
+      Config.set('magic_starter.features.required_update', false);
+      expect(middleware.redirectTarget(route), MagicStarterConfig.homeRoute());
+    });
+
     test('redirects an authenticated navigation to the home route', () {
       Auth.fake(user: _fakeUser());
       final middleware = RedirectIfAuthenticated();

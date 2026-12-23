@@ -123,6 +123,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle th
 | `support`, `support_csat`, `support_feedback`, `support_attachments`, `support_client_context`, `support_chat` | The support desk and its options; every option needs `support`. |
 | `store_review` | The native review prompt and the Rate us item; Android, iOS and macOS, never on the web. |
 | `releases`, `app_update` | A "What's new" page and version caption; an update banner (a new web deploy from `version.json`, a newer store build). |
+| `required_update` | A screen that stops a store build below the backend's minimum until it is updated. |
 
 Failure modes:
 

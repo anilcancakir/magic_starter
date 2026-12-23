@@ -79,6 +79,74 @@ void main() {
     });
 
     // -------------------------------------------------------------------------
+    // registerFor() + makeFor()
+    // -------------------------------------------------------------------------
+
+    group('registerFor() + makeFor()', () {
+      test('hands the data to the registered builder', () {
+        registry.registerFor<String>(
+          'offer',
+          (String version) => SizedBox(key: ValueKey<String>(version)),
+        );
+
+        expect(registry.has('offer'), isTrue);
+        expect(
+          registry.makeFor<String>('offer', '1.5.0').key,
+          const ValueKey<String>('1.5.0'),
+        );
+      });
+
+      test('the last registration of a key wins, with or without data', () {
+        const plain = SizedBox(key: Key('plain'));
+        const withData = SizedBox(key: Key('data'));
+
+        registry.registerFor<String>('offer', (_) => withData);
+        registry.register('offer', () => plain);
+        expect(registry.makeFor<String>('offer', '1.5.0'), same(plain));
+
+        registry.registerFor<String>('offer', (_) => withData);
+        expect(registry.makeFor<String>('offer', '1.5.0'), same(withData));
+      });
+
+      test('makeFor() names the key and both types when they differ', () {
+        registry.registerFor<int>('offer', (_) => const SizedBox());
+
+        expect(
+          () => registry.makeFor<String>('offer', '1.5.0'),
+          throwsA(
+            isA<StateError>().having(
+              (StateError e) => e.message,
+              'message',
+              allOf(contains('"offer"'), contains('int'), contains('String')),
+            ),
+          ),
+        );
+      });
+
+      test('make() refuses a key whose builder needs data', () {
+        registry.registerFor<String>('offer', (_) => const SizedBox());
+
+        expect(() => registry.make('offer'), throwsA(isA<StateError>()));
+      });
+
+      test('makeFor() throws for an unregistered key and after clear()', () {
+        expect(
+          () => registry.makeFor<String>('missing', ''),
+          throwsA(isA<StateError>()),
+        );
+
+        registry.registerFor<String>('offer', (_) => const SizedBox());
+        registry.clear();
+
+        expect(registry.has('offer'), isFalse);
+        expect(
+          () => registry.makeFor<String>('offer', ''),
+          throwsA(isA<StateError>()),
+        );
+      });
+    });
+
+    // -------------------------------------------------------------------------
     // makeLayout()
     // -------------------------------------------------------------------------
 

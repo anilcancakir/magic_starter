@@ -153,6 +153,31 @@ void main() {
       expect(const MagicStarterAppUpdateBanner(), isA<Widget>());
     });
 
+    test(
+      'what an update offer and a required-update view take is reachable',
+      () {
+        const required = MagicStarterRequiredUpdate(
+          installedBuild: 14,
+          minimumBuild: 15,
+        );
+
+        expect(
+          const MagicStarterRequiredUpdateView(required: required),
+          isA<Widget>(),
+        );
+        expect(
+          MagicStarterUpdateOffer(
+            version: '1.5.0',
+            installed: '1.4.0',
+            reloads: false,
+            update: () {},
+            later: () {},
+          ).version,
+          '1.5.0',
+        );
+      },
+    );
+
     test('the changelog view is reachable', () {
       expect(const MagicStarterChangelogView(), isA<Widget>());
     });

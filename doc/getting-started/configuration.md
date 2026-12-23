@@ -58,6 +58,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'store_review': false,
       'releases': false,
       'app_update': false,
+      'required_update': false,
       'handoff': false,
       'device_code': false,
       'device_code_signed_in': false,
@@ -85,6 +86,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'profile_prefix': '/settings',
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
+      'required_update': '/required-update',
       'account_deleted': null,
       'deletion_cancelled': null,
     },
@@ -155,6 +157,7 @@ Each toggle controls whether routes are registered, views are put in the registr
 | `store_review` | `false` | The native store review prompt. |
 | `releases` | `false` | The "What's new" changelog page (`/settings/changelog`) and the version caption, read from the backend's `GET releases`. Needs `Features::releases()` on `magic-starter-laravel`; see [Releases](../basics/releases.md). |
 | `app_update` | `false` | `MagicStarterAppUpdateBanner` in the app layout: Reload when a new web deploy appears in `version.json`, Update when the store has a newer build. The store path reads `GET releases`; see [Releases](../basics/releases.md). |
+| `required_update` | `false` | Stops a store build below the backend's `minimum_build` at a full-screen view until it is updated. Reads `GET releases`; see [Required Update](../basics/releases.md#required-update). |
 | `handoff` | `false` | The sign-in handoff page `/auth/handoff?code=&next=`: it trades a one-time code for a session, after asking "Sign in as ...?", and opens `next`. See [Sign-in handoff](../basics/authentication.md#handoff). |
 | `device_code` | `false` | Device-code sign-in: `/auth/device` shows a code and a QR code on a device that cannot type in, and `/auth/device/approve?code=` lets a signed-in phone approve it. Needs `Features::deviceCode()` on `magic-starter-laravel`. See [Device-Code Sign-In](../basics/device-code-sign-in.md). |
 | `device_code_signed_in` | `false` | With `device_code` on, an approval shows "Signed in as" with a **Continue** button on the TV screen before the session concludes. See [Theming the Screens](../basics/device-code-sign-in.md#theming-the-screens). |
@@ -189,6 +192,7 @@ The `routes` block controls the URL paths the starter registers:
   'profile_prefix': '/settings',
   'notifications_prefix': '/notifications',
   'billing': '/teams/billing',
+  'required_update': '/required-update',
   'account_deleted': null,
   'deletion_cancelled': null,
 },
@@ -203,6 +207,7 @@ The `routes` block controls the URL paths the starter registers:
 | `profile_prefix` | `'/settings'` | Prefix of the settings hub and its sub-pages. |
 | `notifications_prefix` | `'/notifications'` | The notifications list page. |
 | `billing` | `'/teams/billing'` | The billing page, also where the upgrade prompts send the user. |
+| `required_update` | `'/required-update'` | Where a build below the backend's minimum is stopped, with `features.required_update` on. |
 | `account_deleted` | `null` | Your own page after an account deletion was accepted, see [Delete Account](../basics/profile.md#delete-account). Unset or blank: the server's sentence as a toast, then the login route. |
 | `deletion_cancelled` | `null` | Your own page when a sign-in cancelled a scheduled deletion, see [Cancelled deletion](../basics/authentication.md#cancelled-deletion). Unset or blank: a toast, then home. |
 

@@ -61,6 +61,7 @@ abstract class MagicStarterConfigHelper {
     'store_review',
     'releases',
     'app_update',
+    'required_update',
     'handoff',
     'device_code',
     'device_code_signed_in',
