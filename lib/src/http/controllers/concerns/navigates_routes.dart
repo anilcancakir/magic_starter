@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show protected;
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_config.dart';
@@ -47,6 +48,10 @@ mixin NavigatesRoutes {
   /// defence in depth: `setIntendedUrl` is only ever called with a router
   /// location internally, so this guards against a value that should not
   /// be reachable rather than one that is.
+  ///
+  /// The page being left is spent, so it stays out of the history, and Back
+  /// goes to the page before it. A viewer who came straight to a link that
+  /// needed the sign-in has no page before it, as if they had been signed in.
   void navigateHome() {
     if (MagicRouter.instance.navigatorKey.currentContext == null) return;
 
@@ -59,11 +64,49 @@ mixin NavigatesRoutes {
         intended != null &&
         intended.startsWith('/') &&
         !intended.startsWith('//');
-    final String target = hasValidIntent
-        ? intended
-        : MagicStarterConfig.homeRoute();
+    if (hasValidIntent) {
+      leaveFor(intended);
+      return;
+    }
 
-    navigateTo(target);
+    // Home under a page pushed on it is gone back to, with the query it has
+    // now. Otherwise it takes the spent page's place: [leaveFor] would go back
+    // to an earlier visit of home and drop every page opened since.
+    final Uri base = MagicRouter
+        .instance
+        .routerConfig
+        .routerDelegate
+        .currentConfiguration
+        .uri;
+    if (_isHome(base)) {
+      leaveFor(base.toString());
+    } else {
+      MagicRoute.replace(MagicStarterConfig.homeRoute());
+    }
+  }
+
+  /// Whether the page on top is [MagicStarterConfig.homeRoute].
+  ///
+  /// A home route that redirects is not seen: the page it leads to is. The
+  /// router's state is read rather than `currentPath`, which over a layout
+  /// names the page beneath a pushed one.
+  @protected
+  bool get isAtHome {
+    final GoRouter router = MagicRouter.instance.routerConfig;
+    // Without a page (a redirect that failed) reading the state throws.
+    if (router.routerDelegate.currentConfiguration.isEmpty) return false;
+
+    return _isHome(router.state.uri);
+  }
+
+  /// Whether [location] is the home route, whatever its query and a slash at
+  /// its end.
+  bool _isHome(Uri location) {
+    String path(Uri uri) => uri.path.length > 1 && uri.path.endsWith('/')
+        ? uri.path.substring(0, uri.path.length - 1)
+        : uri.path;
+
+    return path(location) == path(Uri.parse(MagicStarterConfig.homeRoute()));
   }
 
   /// Drops the stored intended url when its path is [path], and keeps any
