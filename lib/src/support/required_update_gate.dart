@@ -6,6 +6,7 @@ import 'package:magic/magic.dart';
 import '../configuration/magic_starter_config.dart';
 import '../facades/magic_starter.dart';
 import '../http/controllers/concerns/navigates_routes.dart';
+import '../middleware/ensure_authenticated.dart';
 import '../middleware/redirect_to_required_update.dart';
 import '../models/magic_starter_required_update.dart';
 import 'app_build.dart';
@@ -147,10 +148,14 @@ abstract final class RequiredUpdateGate {
     final MagicRouter router = MagicRouter.instance;
     if (router.navigatorKey.currentContext == null) return;
 
-    // A visitor waiting at the sign-in page is on the way to the url that is
-    // already held.
-    if (_hasPage && (Auth.check() || !router.hasIntendedUrl)) {
-      hold(router.routerConfig.state.uri);
+    // A visitor on a sign-in page is on the way to the url that is already
+    // held. Anywhere else the open page is newer than it.
+    if (_hasPage) {
+      final GoRouterState page = router.routerConfig.state;
+      final bool signingIn =
+          page.matchedLocation == MagicStarterConfig.loginRoute() ||
+          EnsureAuthenticated.isGuestRoute(page.matchedLocation);
+      if (!signingIn || !router.hasIntendedUrl) hold(page.uri);
     }
     _watchStack();
     _replaceStack();
@@ -185,8 +190,9 @@ abstract final class RequiredUpdateGate {
 
   static bool _isAtGate() =>
       _hasPage &&
-      MagicRouter.instance.routerConfig.state.matchedLocation ==
-          MagicStarterConfig.requiredUpdateRoute();
+      MagicStarterConfig.isRequiredUpdateRoute(
+        MagicRouter.instance.routerConfig.state.matchedLocation,
+      );
 
   /// Through go_router itself: `MagicRoute.to` would record the page being
   /// left in the history and could push instead of replacing.

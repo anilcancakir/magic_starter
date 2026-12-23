@@ -683,12 +683,19 @@ class MagicStarterConfig {
 
   /// Returns the route an app below the backend's minimum build is stopped at
   /// (e.g. `/required-update`).
+  ///
+  /// Percent-encoded, as the router reports a location and matches a route
+  /// against it: a configured `/güncelle` would match neither otherwise, and
+  /// the gate would stop nobody.
   static String requiredUpdateRoute() {
-    return Config.get<String>(
+    final String route =
+        Config.get<String>(
           'magic_starter.routes.required_update',
           _defaultRequiredUpdateRoute,
         ) ??
         _defaultRequiredUpdateRoute;
+
+    return Uri(path: route).path;
   }
 
   /// Returns whether [location] is the page an unsupported build is stopped at,

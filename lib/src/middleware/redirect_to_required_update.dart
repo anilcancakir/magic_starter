@@ -13,15 +13,15 @@ import '../support/required_update_gate.dart';
 class RedirectToRequiredUpdate extends MagicMiddleware {
   @override
   String? redirectTargetFor(Uri uri, String location) {
-    final String gate = MagicStarterConfig.requiredUpdateRoute();
+    final bool atGate = MagicStarterConfig.isRequiredUpdateRoute(location);
 
     if (!RequiredUpdateGate.isClosed) {
-      return location == gate ? MagicStarterConfig.homeRoute() : null;
+      return atGate ? MagicStarterConfig.homeRoute() : null;
     }
-    if (location == gate) return null;
+    if (atGate) return null;
 
     RequiredUpdateGate.hold(uri);
 
-    return gate;
+    return MagicStarterConfig.requiredUpdateRoute();
   }
 }

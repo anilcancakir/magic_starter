@@ -543,6 +543,69 @@ void main() {
     }
   });
 
+  group('a signed-out visitor who had a url held before the gate closed', () {
+    Future<void> closeAndOpenAt(WidgetTester tester, String page) async {
+      onIos();
+      feed();
+      await boot();
+      MagicRoute.page(
+        MagicStarterConfig.loginRoute(),
+        () => const Text('login'),
+      );
+      MagicRoute.page('/auth/register', () => const Text('register'));
+      await mount(tester);
+      MagicRoute.to(page);
+      await tester.pumpAndSettle();
+      MagicRouter.instance.setIntendedUrl('/detail');
+
+      feed(ios: 15);
+      await resumeLater(tester);
+      expectOnlyTheGate();
+      feed();
+      await resumeLater(tester);
+    }
+
+    testWidgets('continues on the public page that was open', (tester) async {
+      await closeAndOpenAt(tester, '/inbox');
+
+      expect(find.text('inbox'), findsOneWidget);
+      await finish(tester);
+    });
+
+    for (final String page in <String>['/auth/login', '/auth/register']) {
+      testWidgets('keeps the held url on $page', (tester) async {
+        await closeAndOpenAt(tester, page);
+
+        expect(find.text('detail'), findsOneWidget);
+        await finish(tester);
+      });
+    }
+  });
+
+  for (final String route in <String>['/güncelle', '/too old']) {
+    testWidgets('gates at "$route" and opens again', (tester) async {
+      onIos();
+      Config.set('magic_starter.routes.required_update', route);
+      Kernel.addGlobal(EnsureAuthenticated.new);
+      Auth.fake();
+      feed(ios: 15);
+      await boot();
+      MagicRoute.page(
+        MagicStarterConfig.loginRoute(),
+        () => const Text('login'),
+      );
+      await mount(tester);
+      expect(tester.takeException(), isNull);
+      expectOnlyTheGate();
+
+      feed();
+      await resumeLater(tester);
+      expect(gate, findsNothing);
+      expect(find.text('login'), findsOneWidget);
+      await finish(tester);
+    });
+  }
+
   group('when the store has nothing newer than the installed build', () {
     for (final int latest in <int>[14, 13]) {
       testWidgets('a minimum above it does not gate, latest $latest', (

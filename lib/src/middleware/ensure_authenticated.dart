@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show internal;
 import 'package:magic/magic.dart';
 
 import '../configuration/magic_starter_config.dart';
@@ -58,7 +59,7 @@ class EnsureAuthenticated extends MagicMiddleware {
     final String login = MagicStarterConfig.loginRoute();
     if (location == login) return null;
 
-    if (!_isGuestRoute(location)) {
+    if (!isGuestRoute(location)) {
       MagicRouter.instance.setIntendedUrl(uri.toString());
     }
 
@@ -94,7 +95,8 @@ class EnsureAuthenticated extends MagicMiddleware {
   /// The device-code TV screen counts only while `device_code` is on: with it
   /// off the starter registers nothing there, and a host may use the path for
   /// a protected page of its own.
-  bool _isGuestRoute(String location) {
+  @internal
+  static bool isGuestRoute(String location) {
     if (MagicStarterConfig.hasDeviceCodeFeatures() &&
         location == MagicStarterConfig.deviceCodeRoute()) {
       return true;
