@@ -2662,6 +2662,23 @@ class MagicStarterDeviceTheme {
   /// white ground in both modes.
   final String? qrCenterIconClassName;
 
+  /// A widget drawn over the centre of the QR code as the brand mark, for a
+  /// logo that is an image or a drawing and not a glyph. It sits in the
+  /// [qrCenterClassName] box, wins over [qrCenterIcon], and raises the code's
+  /// error correction from M to H as the glyph does.
+  ///
+  /// It takes at most 24/128 of the code's drawn width (24 logical pixels at
+  /// 128, 33 at 176, 54 at 288), and less in a smaller box. A larger widget is
+  /// scaled down to that. A widget that expands to fill (a `double.infinity`
+  /// size, an `Expanded`) has no size to scale from and fails to lay out, so
+  /// give it its own size.
+  ///
+  /// The box is white in dark mode too, while the builder's context says dark:
+  /// draw the mark dark. It is decoration: a screen reader does not reach it.
+  ///
+  /// Null, the default, draws [qrCenterIcon].
+  final Widget Function(BuildContext context)? qrCenterBuilder;
+
   /// How the code screen lays out its waiting line (when [showWaitingLine]) and
   /// its countdown.
   ///
@@ -2885,6 +2902,7 @@ class MagicStarterDeviceTheme {
     this.qrCenterIcon,
     this.qrCenterClassName,
     this.qrCenterIconClassName,
+    this.qrCenterBuilder,
     this.statusLayout = MagicStarterDeviceStatusLayout.stacked,
     this.actionButtonIntent = ButtonIntent.secondary,
     this.actionButtonFill = true,
@@ -2955,6 +2973,7 @@ class MagicStarterDeviceTheme {
     IconData? qrCenterIcon,
     String? qrCenterClassName,
     String? qrCenterIconClassName,
+    Widget Function(BuildContext context)? qrCenterBuilder,
     MagicStarterDeviceStatusLayout? statusLayout,
     ButtonIntent? actionButtonIntent,
     bool? actionButtonFill,
@@ -3025,6 +3044,7 @@ class MagicStarterDeviceTheme {
       qrCenterClassName: qrCenterClassName ?? this.qrCenterClassName,
       qrCenterIconClassName:
           qrCenterIconClassName ?? this.qrCenterIconClassName,
+      qrCenterBuilder: qrCenterBuilder ?? this.qrCenterBuilder,
       statusLayout: statusLayout ?? this.statusLayout,
       actionButtonIntent: actionButtonIntent ?? this.actionButtonIntent,
       actionButtonFill: actionButtonFill ?? this.actionButtonFill,
