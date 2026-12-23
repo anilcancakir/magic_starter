@@ -1,11 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart'
-    show
-        TargetPlatform,
-        ValueNotifier,
-        defaultTargetPlatform,
-        visibleForTesting;
+    show TargetPlatform, ValueNotifier, defaultTargetPlatform;
 import 'package:magic/magic.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -127,9 +123,8 @@ abstract final class StoreReleaseCheck {
     );
   }
 
-  /// Clears the session memory and cancels the cooldown.
-  @visibleForTesting
-  static void resetForTesting() {
+  /// Forgets the session and cancels the cooldown.
+  static void reset() {
     _cooldown?.cancel();
     _cooldown = null;
     _notFromStore = false;

@@ -393,6 +393,14 @@
         "title": "Delete Account"
       }
     },
+    "required_update": {
+      "button": "Update now",
+      "description": "This version of the app is no longer supported. Update it from the store to continue.",
+      "installed": "Installed version",
+      "required": "Minimum version",
+      "store_failed": "The store could not be opened. Open the App Store or Google Play on this device and update the app there.",
+      "title": "Update required"
+    },
     "releases": {
       "empty_description": "Release notes appear here when a new version ships.",
       "empty_title": "No releases yet",
@@ -527,6 +535,7 @@
       "password": "Password",
       "profile": "Profile",
       "register": "Create Account",
+      "required_update": "Update Required",
       "reset_password": "Reset Password",
       "sessions": "Active Sessions",
       "settings": "Settings",

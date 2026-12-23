@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -34,6 +33,9 @@ import '../components/update_banner/update_banner.dart';
 /// [checkInterval], and on the web also every [checkInterval]. "Later" stores
 /// the offered build under [dismissedBuildKey], so the banner returns only for
 /// a newer build. It never reloads on its own and never opens a dialog.
+///
+/// With `magic_starter.features.required_update` on, a build below the
+/// backend's minimum gets no offer: the required-update view asks instead.
 ///
 /// ## Drawing the offer
 ///
@@ -135,7 +137,7 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
     _declinedBuild = null;
     _storeUrl = null;
     _storeInert = false;
-    StoreReleaseCheck.resetForTesting();
+    StoreReleaseCheck.reset();
   }
 
   @override
@@ -369,8 +371,15 @@ class _MagicStarterAppUpdateBannerState
     // 3. Compare build numbers; an unknown side is never "newer".
     await StoreReleaseCheck.runIfDue();
     final StoreReleaseReading? reading = StoreReleaseCheck.reading.value;
-    final int? latest = reading?.latestBuild;
-    if (reading == null || latest == null) return;
+    if (reading == null) return;
+    if (MagicStarterConfig.hasRequiredUpdateFeatures() &&
+        reading.isBelowMinimum) {
+      MagicStarterAppUpdateBanner._visible.value = null;
+      return;
+    }
+
+    final int? latest = reading.latestBuild;
+    if (latest == null) return;
     if (latest <= reading.installedBuild) return;
 
     final String build = '$latest';

@@ -33,6 +33,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'store_review': false,
       'releases': false,
       'app_update': false,
+      'required_update': false,
       'handoff': false,
       'device_code': false,
       'device_code_signed_in': false,
@@ -51,6 +52,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'profile_prefix': '/settings',
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
+      'required_update': '/required-update',
     },
     // Required when the billing feature is on: Stripe rejects a relative
     // successUrl, cancelUrl or portal returnUrl, and the failure is only

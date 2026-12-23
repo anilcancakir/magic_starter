@@ -181,12 +181,13 @@ class MagicStarterReleaseFeed {
   final int? latestAndroidBuild;
 
   /// The lowest iOS build the operator still supports, or `null` for no
-  /// minimum. The backend only reports it; comparing it with the installed
-  /// build is the app's job.
+  /// minimum. The backend only reports it; with
+  /// `magic_starter.features.required_update` on, an App Store install below
+  /// it is stopped at the required-update view.
   final int? minimumIosBuild;
 
   /// The lowest Android build the operator still supports, or `null` for no
-  /// minimum.
+  /// minimum. Enforced for a Google Play install as [minimumIosBuild] is.
   final int? minimumAndroidBuild;
 
   const MagicStarterReleaseFeed({
