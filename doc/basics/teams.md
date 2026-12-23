@@ -7,6 +7,7 @@ Create teams, switch between them, invite members and manage team settings throu
 - [Creating Teams](#creating-teams)
 - [Team Switching](#team-switching)
 - [Billing](#billing)
+    - [Reading the Plans](#reading-the-plans)
     - [The Billable Subject](#the-billable-subject)
     - [Price Format](#price-format)
     - [Free Trials](#free-trials)
@@ -110,7 +111,21 @@ Pass `MagicStarter.switchTeam` as the resolver's `onSwitch` so the team selector
 
 The billing screen (`teams.billing`, with the `billing` feature) sells plans through `magic_payments`: Stripe on the web, the store on mobile. It needs `magic_starter.billing.web_origin`, an absolute url, for the web rail. Unset or empty, the screen hides the web checkout button; a relative value reaches Stripe, which refuses it, and the error is only logged.
 
-On a store build the screen also hides its store purchase buttons and "Restore purchases" while the store cannot transact: when the catalogue names no product (grandfathered ones included) with an id in that store, or when the store refuses the price read as `notConfigured`. That code covers a blank `payments.revenuecat.public_sdk_key` and any store configuration error RevenueCat reports, a slow StoreKit fetch included, so the controls come back as soon as a later price read succeeds (a language switch or a reload reads again). A store build can therefore ship before its store is set up and show no control that only fails. An empty catalogue hides nothing, since it cannot be told apart from one still loading.
+On a store build the screen also hides its store purchase buttons and "Restore purchases" while the store cannot transact: when the catalogue names no product (grandfathered ones included) with an id in that store, or when the store refuses the price read as `notConfigured`. That code covers a blank `payments.revenuecat.public_sdk_key` and any store configuration error RevenueCat reports, a slow StoreKit fetch included, so the controls come back as soon as a later price read succeeds (a language switch or a reload reads again). A store build can therefore ship before its store is set up and show no control that only fails. An empty catalogue hides nothing.
+
+### Reading the Plans
+
+`MagicStarterBillingController.plansState` says where the last read of `plans` stands. A page of your own that draws the plans reads it beside the list, because an empty list alone cannot say which of the three it is:
+
+| `plansState` | Meaning | What the billing screen shows |
+|:-------------|:--------|:------------------------------|
+| `MagicStarterPlansState.loading` | No answer yet, or a read is in flight | The known plans, or skeletons when there are none |
+| `MagicStarterPlansState.ready` | The last read answered | The plans, or "No plans are available right now." when the catalogue is empty |
+| `MagicStarterPlansState.failed` | The last read failed, for any reason | The known plans under a notice with a retry, or an error with a retry when there are none |
+
+`loadPlans()` is the retry. It goes back to `loading`, keeps the known plans, and notifies the controller's listeners on every change of state. Retry from a user's tap, never from a listener, `initState` or `build`: a listener would answer each failure with another read. A team switch or a sign-in drops the plans and starts at `loading` again.
+
+The entitlement is a separate read. `entitlementError` is `true` when its last one failed, and the current-plan card then offers its own retry (`loadEntitlement()`). `holdsNothing` is `true` once a read answered that no plan is held; a paused plan is not that, since its store or Stripe bills it again.
 
 ### The Billable Subject
 

@@ -15,11 +15,13 @@ import 'package:magic/magic.dart';
 ///
 /// ### Slot structure
 /// ```
-/// root    - full-width strip (stacked below md, one row from md)
-/// body    - icon + message row, takes the free width and may shrink
-/// icon    - leading glyph, tinted with the primary role
-/// message - text-sm fg, flexes and wraps
-/// actions - primary + ghost button row
+/// root     - full-width strip (stacked below md, one row from md)
+/// body     - icon + copy row, takes the free width and may shrink
+/// icon     - leading glyph, tinted with the primary role
+/// copy     - message over the versions, flexes
+/// message  - text-sm fg, wraps
+/// versions - text-xs muted, wraps
+/// actions  - action + ghost button row
 /// ```
 const WindSlotRecipe updateBannerRecipe = WindSlotRecipe(
   slots: {
@@ -28,7 +30,9 @@ const WindSlotRecipe updateBannerRecipe = WindSlotRecipe(
         'px-4 py-3 border-b border-color-border bg-primary-container',
     'body': 'flex flex-row items-start md:items-center gap-3 md:flex-1 min-w-0',
     'icon': 'text-primary text-lg',
-    'message': 'flex-1 min-w-0 text-sm font-medium text-fg',
+    'copy': 'flex-1 min-w-0 flex flex-col gap-0.5',
+    'message': 'text-sm font-medium text-fg',
+    'versions': 'text-xs text-fg-muted',
     'actions': 'flex flex-row items-center gap-2',
   },
 );

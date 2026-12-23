@@ -13,6 +13,11 @@ typedef MagicStarterSlotBuilder = Widget Function(BuildContext context);
 class MagicStarterViewRegistry {
   final Map<String, MagicStarterViewBuilder> _builders =
       <String, MagicStarterViewBuilder>{};
+
+  /// Builders that take data, behind a cast to the type they were registered
+  /// with. A key lives here or in [_builders], never in both.
+  final Map<String, Widget Function(Object? data)> _dataBuilders =
+      <String, Widget Function(Object? data)>{};
   final Map<String, MagicStarterLayoutBuilder> _layouts =
       <String, MagicStarterLayoutBuilder>{};
   final Map<String, MagicStarterModalBuilder> _modals =
@@ -24,7 +29,37 @@ class MagicStarterViewRegistry {
 
   /// Register a builder under the given key.
   void register(String key, MagicStarterViewBuilder builder) {
+    _dataBuilders.remove(key);
     _builders[key] = builder;
+  }
+
+  /// Register a builder for a view the starter hands data to.
+  ///
+  /// [T] is the type documented for [key], and naming it is what gives the
+  /// builder's parameter its type:
+  ///
+  /// ```dart
+  /// MagicStarter.view.registerFor<MagicStarterUpdateOffer>(
+  ///   'app_update.banner',
+  ///   (offer) => MyUpdateCard(offer: offer),
+  /// );
+  /// ```
+  ///
+  /// It shares its keys with [register]: the last registration wins, and a
+  /// view that needs no data can use either. A type other than the documented
+  /// one throws a [StateError] when the view is built.
+  void registerFor<T>(String key, Widget Function(T data) builder) {
+    _builders.remove(key);
+    _dataBuilders[key] = (Object? data) {
+      if (data is! T) {
+        throw StateError(
+          'The view builder for key "$key" is registered for $T, but the view '
+          'is given ${data.runtimeType}.',
+        );
+      }
+
+      return builder(data);
+    };
   }
 
   /// Register a layout builder under the given key.
@@ -32,23 +67,39 @@ class MagicStarterViewRegistry {
     _layouts[key] = builder;
   }
 
-  /// Returns true when a builder exists for [key].
-  bool has(String key) => _builders.containsKey(key);
+  /// Returns true when a builder exists for [key], with data or without.
+  bool has(String key) =>
+      _builders.containsKey(key) || _dataBuilders.containsKey(key);
 
   /// Returns true when a layout builder exists for [key].
   bool hasLayout(String key) => _layouts.containsKey(key);
 
   /// Build a widget by [key].
   ///
-  /// Throws [StateError] when the key is not registered.
+  /// Throws [StateError] when the key is not registered, or was registered
+  /// with [registerFor] and needs [makeFor].
   Widget make(String key) {
     final builder = _builders[key];
 
     if (builder == null) {
-      throw StateError('No view builder registered for key "$key".');
+      throw StateError(
+        _dataBuilders.containsKey(key)
+            ? 'The view builder for key "$key" takes data; use makeFor().'
+            : 'No view builder registered for key "$key".',
+      );
     }
 
     return builder();
+  }
+
+  /// Build a widget by [key], handing [data] to a builder registered with
+  /// [registerFor].
+  ///
+  /// Throws [StateError] when the key is not registered.
+  Widget makeFor<T>(String key, T data) {
+    final builder = _dataBuilders[key];
+
+    return builder == null ? make(key) : builder(data);
   }
 
   /// Build a layout by [key] wrapping [child].
@@ -138,6 +189,7 @@ class MagicStarterViewRegistry {
   /// Remove all builders (useful for tests).
   void clear() {
     _builders.clear();
+    _dataBuilders.clear();
     _layouts.clear();
     _modals.clear();
     _slots.clear();

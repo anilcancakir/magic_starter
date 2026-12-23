@@ -3955,6 +3955,294 @@ void main() {
     });
   });
 
+  group('the plans read says which of its states it is in', () {
+    Finder inCurrentPlanCard(Finder matching) =>
+        find.descendant(of: find.byType(MSCard).first, matching: matching);
+    Finder retry() => find.text(trans('magic_starter.releases.retry'));
+    Finder failure() =>
+        find.text(trans('magic_starter.billing.plans_fetch_error'));
+
+    testWidgets('a failed read with no plans offers a retry that loads them', (
+      tester,
+    ) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..failPlans = true;
+      await mount(tester, billing, isOwner: true);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(MSErrorState), findsOneWidget);
+      expect(failure(), findsOneWidget);
+      expect(find.byType(MSSkeleton), findsNothing);
+      // The held tier is known, so the card names it instead of shimmering.
+      expect(
+        inCurrentPlanCard(
+          find.text(
+            trans(
+              'magic_starter.billing.plan_unavailable_text',
+              <String, dynamic>{'id': 'pro'},
+            ),
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // The retry is a read: the skeletons stand in until it answers.
+      billing
+        ..failPlans = false
+        ..plansGate = Completer<void>();
+      await tester.tap(retry());
+      await tester.pump();
+      expect(find.byType(MSErrorState), findsNothing);
+      expect(find.byType(MSSkeleton), findsWidgets);
+
+      billing.plansGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Business'), findsOneWidget);
+      expect(find.byType(MSSkeleton), findsNothing);
+    });
+
+    testWidgets('a retry re-reads an entitlement that failed with the plans', (
+      tester,
+    ) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..failPlans = true
+        ..failEntitlement = true;
+      await mount(tester, billing, isOwner: true);
+
+      billing
+        ..failPlans = false
+        ..failEntitlement = false;
+      await tester.tap(retry());
+      await tester.pumpAndSettle();
+
+      expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsNothing);
+      expect(inCurrentPlanCard(find.text('Pro')), findsOneWidget);
+    });
+
+    testWidgets('the current-plan card offers the retry when the entitlement '
+        'alone could not be read', (tester) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..failEntitlement = true;
+      await mount(tester, billing, isOwner: true);
+
+      expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsNothing);
+      expect(
+        inCurrentPlanCard(
+          find.text(trans('magic_starter.billing.plan_fetch_error')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Business'), findsOneWidget);
+      final int plansReads = billing.plansReads;
+
+      // The tap shows on the card at once, before the read answers.
+      billing
+        ..failEntitlement = false
+        ..entitlementGate = Completer<void>();
+      await tester.tap(inCurrentPlanCard(retry()));
+      await tester.pump();
+      expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsWidgets);
+      expect(retry(), findsNothing);
+
+      billing.entitlementGate!.complete();
+      await tester.pumpAndSettle();
+      expect(inCurrentPlanCard(find.text('Pro')), findsOneWidget);
+      expect(billing.plansReads, plansReads);
+    });
+
+    testWidgets('two taps on the retry before a frame read the plans once', (
+      tester,
+    ) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..failPlans = true;
+      await mount(tester, billing, isOwner: true);
+      final int before = billing.plansReads;
+
+      billing.plansGate = Completer<void>();
+      await tester.tap(retry());
+      await tester.tap(retry());
+      expect(billing.plansReads, before + 1);
+
+      billing.plansGate!.complete();
+      await tester.pumpAndSettle();
+    });
+
+    for (final String via in <String>['play_store', 'portal']) {
+      for (final (String catalogue, List<Map<String, dynamic>> rows)
+          in <(String, List<Map<String, dynamic>>)>[
+            ('a free first tier', _planWireRows),
+            ('an empty catalogue', const <Map<String, dynamic>>[]),
+          ]) {
+        testWidgets('a paused plan managed by $via reads as paused over '
+            '$catalogue', (tester) async {
+          await mount(
+            tester,
+            _FlakyPlansBillingService(manageVia: via)
+              ..rows = rows
+              ..plan = null
+              ..planStatus = 'paused',
+            isOwner: true,
+          );
+
+          expect(
+            inCurrentPlanCard(
+              find.text(trans('magic_starter.billing.renewal_paused')),
+            ),
+            findsOneWidget,
+          );
+          for (final String key in <String>[
+            'renewal_free',
+            'renewal_unbilled',
+          ]) {
+            expect(
+              find.text(trans('magic_starter.billing.$key')),
+              findsNothing,
+              reason: key,
+            );
+          }
+          expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsNothing);
+          // The floor stays the current tier; only its line changes.
+          expect(
+            inCurrentPlanCard(find.text('Free')),
+            rows.isEmpty ? findsNothing : findsOneWidget,
+          );
+        });
+      }
+    }
+
+    for (final bool failed in <bool>[false, true]) {
+      testWidgets('opening the screen after a session reset ended '
+          '${failed ? 'failed' : 'ready'} notifies nobody mid-build', (
+        tester,
+      ) async {
+        final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+          ..failPlans = failed;
+        final MagicStarterBillingController controller = Magic.put(
+          MagicStarterBillingController(
+            usageCopy: _usageCopy,
+            formatNumber: _formatNumber,
+            billingService: billing,
+          ),
+        );
+        final ValueNotifier<bool> open = ValueNotifier<bool>(false);
+        addTearDown(open.dispose);
+        await tester.binding.setSurfaceSize(const Size(1280, 12000));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        // 1. The banner listens from the layout, before the screen exists.
+        await tester.pumpWidget(
+          wrap(
+            Column(
+              children: <Widget>[
+                const MagicStarterCampaignBanner(),
+                Expanded(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: open,
+                    builder: (_, bool show, _) => show
+                        ? MagicStarter.view.make('teams.billing')
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 2. A sign-in resets the session, which reads everything while the
+        //    controller has never backed a view.
+        await controller.resetForSession();
+        await tester.pump();
+        expect(controller.initialized, isFalse);
+
+        // 3. Opening the screen runs its first load inside the mount.
+        open.value = true;
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a failed re-read keeps the known plans and says so above '
+        'them, on a phone too', (tester) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService();
+      await mount(
+        tester,
+        billing,
+        isOwner: true,
+        surface: const Size(375, 12000),
+      );
+
+      billing.failPlans = true;
+      await Magic.find<MagicStarterBillingController>().loadPlans();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Business'), findsOneWidget);
+      expect(failure(), findsOneWidget);
+      expect(retry(), findsOneWidget);
+      expect(find.byType(MSErrorState), findsNothing);
+      expect(
+        tester.getTopLeft(failure()).dy,
+        lessThan(tester.getTopLeft(find.text('Business')).dy),
+      );
+
+      billing
+        ..failPlans = false
+        ..plansGate = Completer<void>();
+      await tester.tap(retry());
+      await tester.pump();
+      expect(failure(), findsNothing);
+      expect(find.text('Business'), findsOneWidget);
+      expect(find.byType(MSSkeleton), findsNothing);
+
+      billing.plansGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Business'), findsOneWidget);
+    });
+
+    testWidgets('a catalogue that sells nothing says so, with no retry and no '
+        'skeleton', (tester) async {
+      await mount(
+        tester,
+        _FlakyPlansBillingService()
+          ..rows = const <Map<String, dynamic>>[]
+          ..plan = null,
+        isOwner: true,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(MSEmptyState), findsOneWidget);
+      expect(
+        find.text(trans('magic_starter.billing.plans_empty_title')),
+        findsOneWidget,
+      );
+      expect(retry(), findsNothing);
+      expect(find.byType(MSSkeleton), findsNothing);
+      expect(
+        inCurrentPlanCard(
+          find.text(trans('magic_starter.billing.renewal_unbilled')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('magic_starter.'), findsNothing);
+    });
+
+    testWidgets('a read still in flight keeps its skeletons', (tester) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..plansGate = Completer<void>();
+      await mount(tester, billing, isOwner: true);
+
+      expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsWidgets);
+      expect(find.byType(MSErrorState), findsNothing);
+      expect(find.byType(MSEmptyState), findsNothing);
+
+      billing.plansGate!.complete();
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('a held tier the catalogue no longer serves renders as unknown', () {
     testWidgets('the current-plan card names the held tier id instead of the '
         "catalogue's cheapest plan", (tester) async {
@@ -7110,6 +7398,57 @@ void main() {
       );
     });
   });
+}
+
+/// A web build whose plans and entitlement reads can fail, wait, or answer an
+/// empty catalogue, and change between two reads of one mount.
+class _FlakyPlansBillingService extends _RailBillingService {
+  _FlakyPlansBillingService({super.manageVia});
+
+  bool failPlans = false;
+  bool failEntitlement = false;
+
+  /// Held open to keep a plans read in flight.
+  Completer<void>? plansGate;
+
+  /// Held open to keep an entitlement read in flight.
+  Completer<void>? entitlementGate;
+
+  /// How many times the plans were asked for.
+  int plansReads = 0;
+
+  List<Map<String, dynamic>> rows = _planWireRows;
+
+  /// The held tier; `null` is a team no rail bills.
+  String? plan = 'pro';
+
+  /// The wire status of a team with no [plan].
+  String planStatus = 'none';
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlans() async {
+    plansReads++;
+    await plansGate?.future;
+    if (failPlans) throw const BillingException('catalogue read failed');
+
+    return rows;
+  }
+
+  @override
+  Future<BillingEntitlement> currentEntitlement() async {
+    await entitlementGate?.future;
+    if (failEntitlement) {
+      throw const BillingException('entitlement read failed');
+    }
+    if (plan != null) return super.currentEntitlement();
+
+    return BillingEntitlement.fromMap(<String, dynamic>{
+      'plan': null,
+      'plan_status': planStatus,
+      'provider': 'none',
+      'manage_via': manageVia,
+    });
+  }
 }
 
 /// Answers the catalogue and the usage the way the backend does per request:

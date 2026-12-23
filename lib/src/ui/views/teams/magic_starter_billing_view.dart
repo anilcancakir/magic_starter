@@ -18,6 +18,8 @@ import '../../components/badge/index.dart';
 import '../../components/button/index.dart';
 import '../../components/card/index.dart';
 import '../../components/confirm_dialog/index.dart';
+import '../../components/empty_state/index.dart';
+import '../../components/error_state/index.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
 import '../../components/segmented_control/index.dart';
 import '../../components/skeleton/index.dart';
@@ -231,6 +233,10 @@ class _MagicStarterBillingViewState
 
   /// The glyph rendered on the store-managed and owner-only statements.
   static const IconData _infoIcon = Icons.info_outline;
+
+  /// The glyphs of a plans section with no plan to show.
+  static const IconData _plansErrorIcon = Icons.error_outline;
+  static const IconData _plansEmptyIcon = Icons.sell_outlined;
 
   /// The short month names [_formatDate] indexes by `DateTime.month`.
   ///
@@ -614,7 +620,14 @@ class _MagicStarterBillingViewState
   /// [MagicStarterBillingController.currentPlanId] the catalogue no longer
   /// serves gets [_buildHeldPlanUnavailableNotice] instead of a real plan's
   /// name: the defect that replaces showed a grandfathered customer another
-  /// tier's name, price and features as their own.
+  /// tier's name, price and features as their own. A plans read that failed or
+  /// answered nothing gets the same notice, and a team that holds nothing on a
+  /// catalogue with no free tier is told no subscription is active: neither is
+  /// going to resolve, so neither may shimmer. A paused plan arrives with no
+  /// tier either, and is said to be paused rather than absent, since its rail
+  /// bills it again. An entitlement that could not be read
+  /// offers a retry, unless the plans section below already carries the one
+  /// that re-reads both.
   ///
   /// The dunning notice and the usage grid are SIBLINGS of that three-way
   /// branch rather than children of any arm, because neither depends on the
@@ -629,7 +642,15 @@ class _MagicStarterBillingViewState
   /// sentence would claim a charge and a date that are not the next event.
   Widget _buildCurrentPlanCard() {
     final String? planId = controller.currentPlanId;
-    final bool resolving = controller.plans.isEmpty || planId == null;
+    final bool plansPending =
+        controller.plans.isEmpty &&
+        controller.plansState == MagicStarterPlansState.loading;
+    final bool paused =
+        planId == null && controller.planStatus == PlanStatus.paused;
+    final bool unresolved =
+        planId == null && !paused && !controller.holdsNothing;
+    final bool resolving =
+        plansPending || (unresolved && !controller.entitlementError);
     final MagicStarterPlan? current = _current;
     final DateTime? trialEnd = controller.trialEnd;
     final String destructiveText = MagicStarterTokens.role(
@@ -648,6 +669,22 @@ class _MagicStarterBillingViewState
                 MSSkeleton(shape: SkeletonShape.text, width: 160, height: 20),
                 MSSkeleton(height: 16, width: 220),
               ],
+            )
+          else if (unresolved)
+            _buildStatementTile(
+              trans('magic_starter.billing.plan_fetch_error'),
+              action: controller.plansState == MagicStarterPlansState.failed
+                  ? null
+                  : _retryButton(_retryEntitlement),
+            )
+          else if (planId == null)
+            WText(
+              trans(
+                paused
+                    ? 'magic_starter.billing.renewal_paused'
+                    : 'magic_starter.billing.renewal_unbilled',
+              ),
+              className: 'text-sm text-fg-muted',
             )
           else if (current == null)
             _buildHeldPlanUnavailableNotice(planId)
@@ -781,7 +818,11 @@ class _MagicStarterBillingViewState
     );
   }
 
-  /// The one line under the current plan's name, in its five states.
+  /// The one line under the current plan's name, in its six states.
+  ///
+  /// A PAUSED plan comes first, because it arrives with no tier and so sits on
+  /// the floor: "free forever" would deny a subscription its rail resumes and
+  /// bills by itself.
   ///
   /// A FREE plan never renews and carries no payment method, so it reads "free
   /// forever" rather than a renewal line whose date is a neutral placeholder.
@@ -822,6 +863,10 @@ class _MagicStarterBillingViewState
   /// purpose: "pending" and "there is none" are different answers, and only the
   /// second one is settled.
   String _renewalLine(MagicStarterPlan current) {
+    if (controller.planStatus == PlanStatus.paused) {
+      return trans('magic_starter.billing.renewal_paused');
+    }
+
     if (_isFloor(current)) {
       return trans('magic_starter.billing.renewal_free');
     }
@@ -984,8 +1029,9 @@ class _MagicStarterBillingViewState
   // ---------------------------------------------------------------------------
 
   /// Builds the tier-comparison section: a centred heading and cycle toggle,
-  /// then a grid of one card per catalogue row (a skeleton grid while the
-  /// catalogue is still empty).
+  /// then a grid of one card per catalogue row. With no row to show,
+  /// [_buildPlansPlaceholder] says why. A failed re-read keeps the known rows
+  /// under a notice with the retry.
   ///
   /// A known non-owner gets one notice here rather than the same sentence
   /// repeated on every card: the grid stays fully readable (comparing tiers is
@@ -1036,16 +1082,13 @@ class _MagicStarterBillingViewState
           ],
         ),
         if (controller.plans.isEmpty)
-          const WDiv(
-            className: 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4',
-            children: <Widget>[
-              MSSkeleton(height: 280),
-              MSSkeleton(height: 280),
-              MSSkeleton(height: 280),
-              MSSkeleton(height: 280),
-            ],
-          )
-        else
+          _buildPlansPlaceholder()
+        else ...<Widget>[
+          if (controller.plansState == MagicStarterPlansState.failed)
+            _buildStatementTile(
+              trans('magic_starter.billing.plans_fetch_error'),
+              action: _retryButton(_retryPlans),
+            ),
           WDiv(
             className: 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4',
             children: <Widget>[
@@ -1053,6 +1096,7 @@ class _MagicStarterBillingViewState
                 _buildPlanCard(plan),
             ],
           ),
+        ],
         // Restore sits behind the same gate as the purchase, not behind the
         // store rail alone. Restoring hands a subscription this store account
         // owns to whichever team the rail is currently identified as, so on a
@@ -1074,6 +1118,65 @@ class _MagicStarterBillingViewState
           ),
       ],
     );
+  }
+
+  /// What stands in for the plan grid while there is no plan to show: a
+  /// skeleton grid only while a read is in flight, so it always ends.
+  Widget _buildPlansPlaceholder() {
+    return switch (controller.plansState) {
+      MagicStarterPlansState.loading => const WDiv(
+        className: 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4',
+        children: <Widget>[
+          MSSkeleton(height: 280),
+          MSSkeleton(height: 280),
+          MSSkeleton(height: 280),
+          MSSkeleton(height: 280),
+        ],
+      ),
+      MagicStarterPlansState.ready => MSEmptyState(
+        icon: _plansEmptyIcon,
+        title: trans('magic_starter.billing.plans_empty_title'),
+      ),
+      MagicStarterPlansState.failed => MSErrorState(
+        icon: _plansErrorIcon,
+        title: trans('magic_starter.billing.plans_fetch_error'),
+        action: _retryButton(_retryPlans),
+      ),
+    };
+  }
+
+  MSButton _retryButton(VoidCallback onPressed) {
+    return MSButton(
+      intent: ButtonIntent.secondary,
+      size: ButtonSize.sm,
+      onPressed: onPressed,
+      child: WText(
+        trans('magic_starter.releases.retry'),
+        className: 'text-center',
+      ),
+    );
+  }
+
+  /// Reads the plans again, and the entitlement too when it never resolved.
+  ///
+  /// One outage fails both reads, and the plans alone would come back with no
+  /// held tier to compare them to. A second tap that lands before the button
+  /// has gone starts nothing.
+  void _retryPlans() {
+    if (controller.plansState == MagicStarterPlansState.loading) return;
+
+    unawaited(controller.loadPlans());
+    if (!controller.entitlementLoaded) unawaited(controller.loadEntitlement());
+  }
+
+  /// Reads the entitlement again, for a tap on the current-plan card.
+  ///
+  /// The repaint is this screen's own, because the controller clears
+  /// [MagicStarterBillingController.entitlementError] without notifying.
+  void _retryEntitlement() {
+    if (!controller.entitlementError) return;
+
+    setState(() => unawaited(controller.loadEntitlement()));
   }
 
   /// Builds one plan card: name and tagline, the price for the selected cycle,
@@ -1774,7 +1877,8 @@ class _MagicStarterBillingViewState
   }
 
   /// Builds the tinted informational tile the store statement, the owner-only
-  /// notice and the cross-team refusal share.
+  /// notice, the cross-team refusal and the failed plans and entitlement reads
+  /// share, the last two with a retry as their [action].
   ///
   /// Tokens from the 17-role alias contract, not an `info` family: the contract
   /// names no informational role, and a shared component that reached for a
@@ -1783,14 +1887,15 @@ class _MagicStarterBillingViewState
   /// no registry component for a one-line notice either: `MSEmptyState` and
   /// `MSErrorState` both want a title, a glyph and an action, and `MSUpgradeNudge`
   /// names a tier and offers an upgrade, which is a different sentence.
-  Widget _buildStatementTile(String statement) {
+  Widget _buildStatementTile(String statement, {Widget? action}) {
     return WDiv(
       className:
-          'flex flex-row items-start gap-2 rounded-md '
-          'bg-surface-container-high p-2.5',
+          'flex flex-row ${action == null ? 'items-start' : 'items-center'} '
+          'gap-2 rounded-md bg-surface-container-high p-2.5',
       children: <Widget>[
         WIcon(_infoIcon, className: 'text-sm text-fg-muted'),
         WText(statement, className: 'flex-1 text-xs leading-relaxed text-fg'),
+        ?action,
       ],
     );
   }

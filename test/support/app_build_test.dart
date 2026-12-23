@@ -143,6 +143,56 @@ void main() {
     });
   });
 
+  group('storeUrl', () {
+    test('is the App Store link of the configured id on iOS', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      Config.set('magic_starter.store_review.app_store_id', '123');
+
+      expect(
+        MagicStarterAppBuild.storeUrl(_package()),
+        'https://apps.apple.com/app/id123',
+      );
+    });
+
+    test('is null on iOS without an App Store id', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+
+      expect(MagicStarterAppBuild.storeUrl(_package()), isNull);
+    });
+
+    test('is the Play link of the package on Android', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+
+      expect(
+        MagicStarterAppBuild.storeUrl(_package()),
+        'https://play.google.com/store/apps/details?id=com.example.app',
+      );
+    });
+
+    test('is null on tvOS, in a browser and on every other platform', () {
+      Config.set('magic_starter.store_review.app_store_id', '123');
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      MagicPlatform.debugTvOSOverride = true;
+      expect(MagicStarterAppBuild.storeUrl(_package()), isNull);
+      MagicPlatform.debugTvOSOverride = null;
+
+      MagicStarterAppBuild.debugIsWebOverride = true;
+      expect(MagicStarterAppBuild.storeUrl(_package()), isNull);
+      MagicStarterAppBuild.debugIsWebOverride = null;
+
+      for (final TargetPlatform platform in <TargetPlatform>[
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+        TargetPlatform.fuchsia,
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
+        expect(MagicStarterAppBuild.storeUrl(_package()), isNull);
+      }
+    });
+  });
+
   group('platform seams', () {
     test('isWeb follows the override and falls back to kIsWeb', () {
       expect(MagicStarterAppBuild.isWeb, kIsWeb);

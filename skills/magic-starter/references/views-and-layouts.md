@@ -24,6 +24,8 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `settings.timezone` | `timezones` | `MagicStarterTimezoneView` |
 | `settings.newsletter` | `newsletter` or `analytics` | `MagicStarterNewsletterView` (the Email & privacy page; the analytics switch shows with `analytics` on, and `boot()` requires the host's `applyAnalyticsOptOut` hook) |
 | `settings.changelog` | `releases` | `MagicStarterChangelogView` |
+| `app_update.required` | `required_update` | `MagicStarterRequiredUpdateView`; `registerFor<MagicStarterRequiredUpdate>` (installed and minimum build and version, `storeUrl`, `openStore()`, which answers `false` when the store did not open) |
+| `app_update.banner` | never by default | `MSUpdateBanner` while nothing is registered; `registerFor<MagicStarterUpdateOffer>` (`version`, `installed`, `reloads`, `update`, `later`) |
 | `settings.security.two_factor` | `two_factor` | `MagicStarterTwoFactorView` |
 | `settings.security.sessions` | `sessions` | `MagicStarterSessionsView` |
 | `settings.security.connected_accounts` | `social_login` | `MagicStarterConnectedAccountsView` |

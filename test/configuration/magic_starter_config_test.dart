@@ -69,6 +69,10 @@ void main() {
         expect(MagicStarterConfig.hasAppUpdateFeatures(), isFalse);
       });
 
+      test('hasRequiredUpdateFeatures() returns false by default', () {
+        expect(MagicStarterConfig.hasRequiredUpdateFeatures(), isFalse);
+      });
+
       test('hasHandoffFeatures() returns false by default', () {
         expect(MagicStarterConfig.hasHandoffFeatures(), isFalse);
       });
@@ -291,6 +295,20 @@ void main() {
         Config.set('magic_starter.features.app_update', true);
 
         expect(MagicStarterConfig.hasAppUpdateFeatures(), isTrue);
+      });
+
+      test('hasRequiredUpdateFeatures() returns true when config is set', () {
+        Config.set('magic_starter.features.required_update', true);
+
+        expect(MagicStarterConfig.hasRequiredUpdateFeatures(), isTrue);
+      });
+
+      test('requiredUpdateRoute() follows routes.required_update', () {
+        expect(MagicStarterConfig.requiredUpdateRoute(), '/required-update');
+
+        Config.set('magic_starter.routes.required_update', '/too-old');
+
+        expect(MagicStarterConfig.requiredUpdateRoute(), '/too-old');
       });
 
       test('hasHandoffFeatures() returns true when config is set', () {
