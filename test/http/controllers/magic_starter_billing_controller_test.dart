@@ -2493,6 +2493,198 @@ void main() {
       expect(controller.awaitingProductKey, isNull);
       controller.dispose();
     });
+
+    testWidgets('no poll and no read releases a purchase whose sheet is still '
+        'up', (tester) async {
+      final _WaitStoreBilling store = _WaitStoreBilling()
+        ..sheet = Completer<void>();
+      final MagicStarterBillingController controller = await loaded(
+        store,
+        isOwnerReader: () => true,
+        storeFundedTeamReader: () async => null,
+      );
+      final MagicStarterEntitlementSnapshot before =
+          controller.entitlementSnapshot;
+      unawaited(
+        controller.purchaseInStoreAndWait(_product(controller, 'pro_annual')),
+      );
+      expect(controller.awaitedPurchaseReported, isFalse);
+
+      // A screen opened again polls the whole window out under the sheet.
+      bool? moved;
+      unawaited(
+        controller
+            .awaitEntitlementChange(before)
+            .then((bool value) => moved = value),
+      );
+      await tester.pump(const Duration(seconds: 60));
+      expect(moved, isFalse);
+      expect(controller.awaitingProductKey, 'pro_annual');
+      expect(controller.canPurchaseViaStore, isFalse);
+
+      // The same product arrives another way: still this sheet's to end.
+      store.heldProduct = 'pro_annual';
+      await controller.loadEntitlement();
+      expect(controller.awaitingProductKey, 'pro_annual');
+
+      store.sheet!.complete();
+      await tester.pump();
+      expect(controller.awaitedPurchaseReported, isTrue);
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.awaitingProductKey, isNull);
+      controller.dispose();
+    });
+
+    testWidgets('reports a completed and a pending purchase, never a '
+        'dismissed, a refused or a deferred one', (tester) async {
+      for (final (
+            String ending,
+            bool bought,
+            BillingErrorCode? code,
+            StoreChangeTiming? timing,
+            bool reported,
+          )
+          in <(String, bool, BillingErrorCode?, StoreChangeTiming?, bool)>[
+            ('confirmed', true, null, null, true),
+            ('pending', true, BillingErrorCode.pending, null, true),
+            ('dismissed', false, null, null, false),
+            ('refused', true, BillingErrorCode.store, null, false),
+            ('deferred', true, null, StoreChangeTiming.atRenewal, false),
+          ]) {
+        final _WaitStoreBilling store = _WaitStoreBilling(
+          purchaseResult: bought,
+          purchaseError: code == null
+              ? null
+              : BillingException(ending, code: code),
+        )..changeTiming = timing;
+        final MagicStarterBillingController controller = await loaded(
+          store,
+          isOwnerReader: () => true,
+          storeFundedTeamReader: () async => null,
+        );
+        final List<bool> told = <bool>[];
+        controller.addListener(
+          () => told.add(controller.awaitedPurchaseReported),
+        );
+
+        unawaited(
+          controller
+              .purchaseInStoreAndWait(_product(controller, 'pro_annual'))
+              .then<void>(
+                (MagicStarterStorePurchaseOutcome _) {},
+                onError: (Object _) {},
+              ),
+        );
+        await tester.pump();
+
+        expect(told, reported ? contains(true) : everyElement(isFalse));
+        expect(
+          controller.awaitingProductKey,
+          reported ? 'pro_annual' : isNull,
+          reason: ending,
+        );
+        controller.dispose();
+      }
+    });
+
+    testWidgets('a sheet that outlives its session holds nothing for the next '
+        'one', (tester) async {
+      for (final BillingException? error in <BillingException?>[
+        null,
+        const BillingException('ask', code: BillingErrorCode.pending),
+      ]) {
+        final _WaitStoreBilling store = _WaitStoreBilling(purchaseError: error)
+          ..sheet = Completer<void>();
+        final MagicStarterBillingController controller = await loaded(
+          store,
+          isOwnerReader: () => true,
+          storeFundedTeamReader: () async => null,
+        );
+        MagicStarterStorePurchaseOutcome? outcome;
+        unawaited(
+          controller
+              .purchaseInStoreAndWait(_product(controller, 'pro_annual'))
+              .then<void>(
+                (MagicStarterStorePurchaseOutcome value) => outcome = value,
+                onError: (Object _) {},
+              ),
+        );
+        await controller.resetForSession();
+        final int reads = store.entitlementReads;
+
+        store.sheet!.complete();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(controller.awaitedPurchaseReported, isFalse);
+        expect(store.entitlementReads, reads);
+        if (error == null) {
+          expect(outcome, MagicStarterStorePurchaseOutcome.abandoned);
+        }
+        controller.dispose();
+      }
+    });
+
+    testWidgets('two waits share one poll, and both are answered', (
+      tester,
+    ) async {
+      final _WaitStoreBilling store = _WaitStoreBilling();
+      final MagicStarterBillingController controller = await loaded(
+        store,
+        isOwnerReader: () => true,
+        storeFundedTeamReader: () async => null,
+      );
+      final MagicStarterEntitlementSnapshot before =
+          controller.entitlementSnapshot;
+      MagicStarterStorePurchaseOutcome? outcome;
+      unawaited(
+        controller
+            .purchaseInStoreAndWait(_product(controller, 'pro_annual'))
+            .then((MagicStarterStorePurchaseOutcome value) => outcome = value),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      bool? moved;
+      unawaited(
+        controller
+            .awaitEntitlementChange(before)
+            .then((bool value) => moved = value),
+      );
+      final int reads = store.entitlementReads;
+
+      // The second starts the gaps over, and the first reads on those.
+      await tester.pump(const Duration(seconds: 1));
+      expect(store.entitlementReads, reads + 1);
+      store.heldProduct = 'pro_annual';
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(store.entitlementReads, reads + 2);
+      expect(outcome, MagicStarterStorePurchaseOutcome.confirmed);
+      expect(moved, isTrue);
+      await tester.pump(const Duration(seconds: 60));
+      expect(store.entitlementReads, reads + 2);
+      controller.dispose();
+    });
+
+    testWidgets('cancelling stops every wait at once', (tester) async {
+      final _WaitStoreBilling store = _WaitStoreBilling();
+      final MagicStarterBillingController controller = await loaded(
+        store,
+        isOwnerReader: () => true,
+        storeFundedTeamReader: () async => null,
+      );
+      final MagicStarterEntitlementSnapshot before =
+          controller.entitlementSnapshot;
+      final List<bool> answers = <bool>[];
+      unawaited(controller.awaitEntitlementChange(before).then(answers.add));
+      unawaited(controller.awaitEntitlementChange(before).then(answers.add));
+      final int reads = store.entitlementReads;
+
+      controller.cancelWait();
+      await tester.pump(const Duration(seconds: 60));
+
+      expect(answers, <bool>[false, false]);
+      expect(store.entitlementReads, reads);
+      controller.dispose();
+    });
   });
 }
 
@@ -2745,6 +2937,9 @@ class _StorePurchaseBilling extends _GateBilling with _StoreRailStubs {
   /// Every context passed to [purchase], in call order.
   final List<PurchaseContext?> contexts = <PurchaseContext?>[];
 
+  /// Holds the store's sheet open until a case completes it.
+  Completer<void>? sheet;
+
   /// When the rail says the last purchase takes effect, set by a case.
   StoreChangeTiming? changeTiming;
 
@@ -2778,6 +2973,7 @@ class _StorePurchaseBilling extends _GateBilling with _StoreRailStubs {
   Future<bool> purchase(String productKey, {PurchaseContext? context}) async {
     purchasedKeys.add(productKey);
     contexts.add(context);
+    await sheet?.future;
     final BillingException? error = purchaseError;
     if (error != null) throw error;
 

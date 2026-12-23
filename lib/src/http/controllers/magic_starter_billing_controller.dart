@@ -102,6 +102,12 @@ typedef MagicStarterEntitlementSnapshot = ({
   DateTime? currentPeriodEnd,
 });
 
+/// Somebody waiting for the entitlement to differ from [before].
+typedef _EntitlementWaiter = ({
+  MagicStarterEntitlementSnapshot before,
+  Completer<MagicStarterStorePurchaseOutcome> answer,
+});
+
 /// How a store purchase ended, for the screen to report.
 ///
 /// An exception is NOT an outcome: a rail failure is thrown by
@@ -352,8 +358,12 @@ class MagicStarterBillingController extends MagicController
   /// pairs with its own usage read.
   bool _entitlementRead = false;
 
-  /// Bumped by [cancelWait], so a poll that was inside a read when it was
-  /// cancelled can tell on resuming that it no longer has anyone to answer to.
+  /// Everybody waiting for the entitlement to move, each from its own
+  /// baseline. One poll reads for all of them.
+  final List<_EntitlementWaiter> _waiters = <_EntitlementWaiter>[];
+
+  /// Bumped when a poll is stopped or replaced, so one that was inside a read
+  /// can tell on resuming that it is no longer the one that answers.
   int _waitEpoch = 0;
   Timer? _waitTimer;
   Completer<bool>? _waitSleep;
@@ -592,12 +602,23 @@ class MagicStarterBillingController extends MagicController
   /// authority, so between the two a second tap would be a second charge;
   /// [canPurchaseViaStore] refuses for as long as this is set.
   ///
-  /// Bounded, so it can never hold the gate shut for the session. It clears on
-  /// the first entitlement read that names the product OR differs from the
-  /// pre-sheet snapshot (a Play purchase the producer names only by its bare
-  /// store id decodes with no product key at all), when [_waitWindow] runs out
-  /// after the store reported, and on a session reset.
+  /// Bounded, so it can never hold the gate shut for the session. A purchase
+  /// the store has not reported ([awaitedPurchaseReported]) is its sheet's to
+  /// end, and no read or poll clears it. A reported one clears on the first
+  /// entitlement read that names the product OR differs from the pre-sheet
+  /// snapshot (a Play purchase the producer names only by its bare store id
+  /// decodes with no product key at all) and when [_waitWindow] runs out. A
+  /// session reset clears either.
   String? get awaitingProductKey => _awaitingProductKey;
+
+  /// Whether the store has reported the purchase [awaitingProductKey] names,
+  /// completed or pending.
+  ///
+  /// `false` while its sheet is still up, which may yet be dismissed, refused
+  /// or deferred to the renewal, so a screen opened again meanwhile must not
+  /// say that anything was bought. It never turns `true` for one of those: the
+  /// key clears instead. Listeners are told when it changes.
+  bool get awaitedPurchaseReported => _awaitingBaseline != null;
 
   /// What the store charges for each catalogue product, keyed by catalogue key.
   ///
@@ -1076,10 +1097,9 @@ class MagicStarterBillingController extends MagicController
         provider: entitlement.provider,
         currentPeriodEnd: entitlement.currentPeriodEnd,
       );
-      if (_awaitingProductKey != null &&
+      if (awaitedPurchaseReported &&
           (entitlement.productKey == _awaitingProductKey ||
-              (_awaitingBaseline != null &&
-                  _entitlementSnapshot != _awaitingBaseline))) {
+              _entitlementSnapshot != _awaitingBaseline)) {
         _endAwaiting();
       }
       // A null plan with a status that still grants is a subscription the
@@ -1383,9 +1403,10 @@ class MagicStarterBillingController extends MagicController
   ///
   /// A completed or pending purchase is held in [awaitingProductKey] until the
   /// entitlement moves or [_waitWindow] runs out (see [awaitingProductKey]). A
-  /// dismissed sheet (`false`) or a failure leaves nothing to wait for. The
-  /// entitlement is NOT re-read here: the caller does that after telling the
-  /// customer, so the toast is not held up by a read.
+  /// dismissed sheet (`false`), a failure, or a change the rail says applies at
+  /// renewal ([StoreBillingService.lastChangeTiming]) leaves nothing to wait
+  /// for. The entitlement is NOT re-read here: the caller does that after
+  /// telling the customer, so the toast is not held up by a read.
   ///
   /// Throws [UnsupportedPlatformException] in a build with no store rail.
   Future<bool> purchaseInStore(MagicStarterProduct product) async {
@@ -1405,6 +1426,7 @@ class MagicStarterBillingController extends MagicController
     // 1. Hold the gate shut BEFORE the sheet opens, so a tap racing this one
     //    cannot start a second purchase while the first is still in flight.
     //    The baseline is taken now, while the answer cannot have moved yet.
+    final int session = _sessionGeneration;
     final MagicStarterEntitlementSnapshot before = _entitlementSnapshot;
     _awaitingProductKey = product.key;
     refreshUI();
@@ -1415,9 +1437,12 @@ class MagicStarterBillingController extends MagicController
         context: purchaseContext,
       );
 
-      // 2. A dismissed sheet bought nothing, so there is nothing to wait for;
-      //    a reported one waits, but only for so long.
-      if (bought) {
+      // 2. A dismissed sheet bought nothing, and a change deferred to the
+      //    renewal moves nothing now, so there is nothing to wait for; any
+      //    other purchase waits, but only for so long. A session that ended
+      //    under the sheet took its wait with it.
+      if (session != _sessionGeneration) return bought;
+      if (bought && store.lastChangeTiming != StoreChangeTiming.atRenewal) {
         _startWaitWindow(before);
       } else {
         _clearAwaiting();
@@ -1427,6 +1452,7 @@ class MagicStarterBillingController extends MagicController
     } catch (error) {
       // 3. A pending purchase may still settle into a charge, so it waits on
       //    the same bounded terms; every other failure released the money path.
+      if (session != _sessionGeneration) rethrow;
       if (_isPending(error)) {
         _startWaitWindow(before);
       } else {
@@ -1448,9 +1474,10 @@ class MagicStarterBillingController extends MagicController
   ///    the purchase rather than only when the window runs out.
   /// 3. When the rail says the change applies at renewal
   ///    ([StoreBillingService.lastChangeTiming]), the entitlement is NOT
-  ///    expected to move and polling would only run out the clock. The wait
-  ///    flag is released and the screen reports the pre-sheet period end. The
-  ///    rail's answer is the only one asked: it knows what the store will do,
+  ///    expected to move and polling would only run out the clock.
+  ///    [purchaseInStore] has released the wait flag, and the screen reports
+  ///    the pre-sheet period end. The rail's answer is the only one asked: it
+  ///    knows what the store will do,
   ///    and a guess from the catalogue's tier order told a customer their plan
   ///    changed later when the store changed it now.
   /// 4. Anything else, an unknown timing included, polls on [_pollBackoff]
@@ -1461,6 +1488,7 @@ class MagicStarterBillingController extends MagicController
     // 1. What the backend said BEFORE the sheet. A purchase already waiting is
     //    refused by [purchaseInStore] with the same pending code a store
     //    reports, and that refusal must not start a second poll.
+    final int session = _sessionGeneration;
     final MagicStarterEntitlementSnapshot before = _entitlementSnapshot;
     final bool alreadyWaiting = _awaitingProductKey != null;
 
@@ -1469,17 +1497,20 @@ class MagicStarterBillingController extends MagicController
     try {
       bought = await purchaseInStore(product);
     } catch (error) {
-      if (!alreadyWaiting && _isPending(error)) {
+      if (!alreadyWaiting &&
+          _isPending(error) &&
+          session == _sessionGeneration) {
         unawaited(_awaitEntitlementChange(before));
       }
       rethrow;
     }
     if (!bought) return MagicStarterStorePurchaseOutcome.dismissed;
+    if (session != _sessionGeneration) {
+      return MagicStarterStorePurchaseOutcome.abandoned;
+    }
 
     // 3. Nothing to poll for.
     if (storeRail?.lastChangeTiming == StoreChangeTiming.atRenewal) {
-      _clearAwaiting();
-
       return MagicStarterStorePurchaseOutcome.deferred;
     }
 
@@ -1487,7 +1518,7 @@ class MagicStarterBillingController extends MagicController
     return _awaitEntitlementChange(before);
   }
 
-  /// Stops a running wait and releases whoever is awaiting it with
+  /// Stops the running poll and releases everybody awaiting it with
   /// [MagicStarterStorePurchaseOutcome.abandoned].
   ///
   /// Called when the screen closes and on a session switch, so that no poll
@@ -1496,6 +1527,12 @@ class MagicStarterBillingController extends MagicController
   /// store charged, so the gate stays shut on the terms [awaitingProductKey]
   /// describes, the [_waitWindow] included.
   void cancelWait() {
+    _stopPoll();
+    _answerWaiters(MagicStarterStorePurchaseOutcome.abandoned);
+  }
+
+  /// Stops the poll and leaves its waiters waiting.
+  void _stopPoll() {
     _waitEpoch++;
     _waitTimer?.cancel();
     _waitTimer = null;
@@ -1521,6 +1558,10 @@ class MagicStarterBillingController extends MagicController
   /// new tier, so the read straight after a swap still names the old one.
   /// `false` when [_waitWindow] ran out first, or when [cancelWait] stopped
   /// the wait because the screen closed or the session changed.
+  ///
+  /// One poll runs at a time. A wait that starts during another starts its
+  /// backoff over for both, so the earlier one may take longer than
+  /// [_waitWindow] to answer `false`.
   Future<bool> awaitEntitlementChange(
     MagicStarterEntitlementSnapshot before,
   ) async {
@@ -1530,35 +1571,60 @@ class MagicStarterBillingController extends MagicController
     return outcome == MagicStarterStorePurchaseOutcome.confirmed;
   }
 
-  /// Re-reads the entitlement on [_pollBackoff] until it differs from [before].
+  /// Waits for an entitlement that differs from [before] on the one poll.
   Future<MagicStarterStorePurchaseOutcome> _awaitEntitlementChange(
     MagicStarterEntitlementSnapshot before,
-  ) async {
+  ) {
+    final _EntitlementWaiter waiter = (
+      before: before,
+      answer: Completer<MagicStarterStorePurchaseOutcome>(),
+    );
+    _waiters.add(waiter);
+    _stopPoll();
+    unawaited(_poll());
+
+    return waiter.answer.future;
+  }
+
+  /// Re-reads the entitlement on [_pollBackoff] until no waiter is left.
+  ///
+  /// It never releases [awaitingProductKey] itself: the reads and
+  /// [_awaitingWindow] do, for a purchase the store has reported.
+  Future<void> _poll() async {
     final int epoch = _waitEpoch;
 
     for (final Duration delay in _pollBackoff) {
-      final bool elapsed = await _sleep(delay);
-      if (!elapsed) return MagicStarterStorePurchaseOutcome.abandoned;
+      if (!await _sleep(delay)) return;
 
       await loadEntitlement();
-      if (epoch != _waitEpoch) {
-        return MagicStarterStorePurchaseOutcome.abandoned;
-      }
+      if (epoch != _waitEpoch) return;
 
-      if (_entitlementSnapshot != before) {
-        if (_awaitingProductKey != null) _clearAwaiting();
-
-        return MagicStarterStorePurchaseOutcome.confirmed;
-      }
+      _answerWaiters(
+        MagicStarterStorePurchaseOutcome.confirmed,
+        where: (_EntitlementWaiter waiter) =>
+            waiter.before != _entitlementSnapshot,
+      );
+      if (_waiters.isEmpty) return;
     }
 
-    _clearAwaiting();
-
-    return MagicStarterStorePurchaseOutcome.processing;
+    _answerWaiters(MagicStarterStorePurchaseOutcome.processing);
   }
 
-  /// Waits [delay] on a timer [cancelWait] can stop, answering `true` when it
-  /// elapsed and `false` when it was cancelled.
+  /// Answers and forgets the waiters [where] picks, or all of them.
+  void _answerWaiters(
+    MagicStarterStorePurchaseOutcome outcome, {
+    bool Function(_EntitlementWaiter waiter)? where,
+  }) {
+    _waiters.removeWhere((_EntitlementWaiter waiter) {
+      if (where != null && !where(waiter)) return false;
+      waiter.answer.complete(outcome);
+
+      return true;
+    });
+  }
+
+  /// Waits [delay] on a timer [_stopPoll] can stop, answering `true` when it
+  /// elapsed and `false` when it was stopped.
   ///
   /// A `Future.delayed` would leave its timer behind when the screen closed.
   Future<bool> _sleep(Duration delay) {
@@ -1588,10 +1654,12 @@ class MagicStarterBillingController extends MagicController
 
   /// Starts the bounded part of a wait, once the store has reported: from here
   /// a read that differs from [before] ends it, and so does [_waitWindow].
+  /// Repaints, because [awaitedPurchaseReported] turns with it.
   void _startWaitWindow(MagicStarterEntitlementSnapshot before) {
     _awaitingBaseline = before;
     _awaitingWindow?.cancel();
     _awaitingWindow = Timer(_waitWindow, _clearAwaiting);
+    refreshUI();
   }
 
   /// Whether [error] is the store reporting a purchase that is still pending.
