@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### BREAKING
+
+- **`magic_payments` 2.0.0 is required.** It adds `BillingCycle.quarterly`, so an app with its own exhaustive `switch` over `BillingCycle` has to add the case, and an app that names `magic_payments` in its pubspec raises that to `^2.0.0`. (`pubspec.yaml`, `doc/getting-started/installation.md`)
+
+### Added
+
+- **The billing screen sells a plan every three months.** The cycle toggle, the price note, the renewal line, the plan change confirmation, the trial line and the store disclosure all name the quarterly cycle. An app with its own language files adds `plans_quarterly`, `plan_billing_quarterly`, `renewal_cycle_quarterly` and `store_disclosure_period_quarter` under `magic_starter.billing` before it sells one, or the screen shows the keys. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`, `assets/stubs/install/en.stub`)
+
+### Changed
+
+- **The cycle toggle on the web offers only the cycles a plan is sold on, as it already did in a store build.** It always offered monthly and annual, so a catalogue sold monthly only had an Annual option that changed nothing. With one cycle on sale, or before the plans have loaded, there is no toggle. It opens on the cycle the customer is billed on; on the longest one on sale for somebody who is not paying yet; and on the shortest one on sale when the customer's own cycle is no longer sold. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
+
 ## [1.15.0] - 2026-12-23
 
 ### Added
