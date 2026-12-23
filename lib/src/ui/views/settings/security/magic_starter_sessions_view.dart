@@ -11,7 +11,7 @@ import '../../../components/dialog/dialog.dart';
 import '../../../components/settings_row/index.dart';
 import '../../../components/page_scaffold/page_scaffold.dart';
 import '../../../components/settings_section/settings_section.dart';
-import '../../../theme/magic_starter_tokens.dart';
+import '../../../widgets/magic_starter_refusal_text.dart';
 import '../../../../support/confirms_identity.dart';
 import '../../../../support/refusal_message.dart';
 import '../../../../support/session_device_title.dart';
@@ -65,6 +65,8 @@ Future<void> confirmAndDeleteAccount(
     description: _deletionDescription(),
     variant: ConfirmDialogVariant.danger,
     drawnFields: const <String>{},
+    // Shown below, next to its way out.
+    showsRefusal: () => controller.refusalAction != null,
     action: (proof) =>
         controller.doDeleteAccount(proof: proof, immediately: immediately),
   );
@@ -390,17 +392,12 @@ class _MagicStarterSessionsViewState
     }
 
     if (_sessionsError case final String error) {
-      final destructiveText = MagicStarterTokens.role(
-        WindTheme.maybeDataOf(context),
-        'text-destructive',
-      );
-
       return [
         WDiv(
           className: 'px-5 py-6',
-          child: WText(
+          child: MagicStarterRefusalText(
             error,
-            className: 'text-sm $destructiveText text-center',
+            className: 'text-sm text-center',
           ),
         ),
       ];

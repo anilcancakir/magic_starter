@@ -6,6 +6,7 @@ import '../../facades/magic_starter.dart';
 import '../components/button/index.dart';
 import '../components/dialog/dialog.dart';
 import '../components/dialog/modal_presenter.dart';
+import 'magic_starter_refusal_text.dart';
 
 /// A multi-step wizard modal widget for Two-Factor Authentication (2FA) setup.
 ///
@@ -210,7 +211,11 @@ class _MagicStarterTwoFactorModalState
           ),
         ),
         if (_errorMessage != null)
-          WText(_errorMessage!, className: theme.errorClassName),
+          MagicStarterRefusalText(
+            _errorMessage!,
+            className: theme.errorClassName,
+            tone: '',
+          ),
       ],
     );
   }

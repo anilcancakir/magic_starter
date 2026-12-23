@@ -29,6 +29,9 @@ class _FakeGuard implements Guard {
   bool restoreCalled = false;
 
   @override
+  dynamic id() => _user.authIdentifier;
+
+  @override
   T? user<T extends Model>() => _user as T?;
 
   @override
@@ -414,6 +417,7 @@ void main() {
         MagicResponse answer, {
         bool guest = true,
         Set<String>? drawnFields,
+        Future<bool> Function(Map<String, String> proof)? action,
       }) async {
         signInAs({'has_password': !guest, 'is_guest': guest});
         driver.queue.add(answer);
@@ -429,8 +433,9 @@ void main() {
                   context,
                   controller,
                   drawnFields: drawnFields,
-                  action: (proof) =>
-                      controller.doRevokeOtherSessions(proof: proof),
+                  action:
+                      action ??
+                      (proof) => controller.doRevokeOtherSessions(proof: proof),
                 ),
                 child: const Text('go'),
               ),
@@ -509,6 +514,64 @@ void main() {
           expect(text, findsNothing);
         });
       }
+
+      testWidgets('a refusal with a way out waits in a dialog too', (
+        tester,
+      ) async {
+        Config.set(
+          'magic_starter.account.deletion_url',
+          'https://example.com/account/delete',
+        );
+        addTearDown(
+          () => Config.set('magic_starter.account.deletion_url', null),
+        );
+        final String reason = 'word ' * 36;
+
+        await refuse(
+          tester,
+          MagicResponse(
+            data: {
+              'code': 'team_has_active_subscription',
+              'team_ids': ['t1'],
+              'team_providers': {'t1': 'stripe'},
+            },
+            statusCode: 422,
+          ),
+          action: (proof) async {
+            final bool deleted = await controller.doDeleteAccount(proof: proof);
+            controller.setError(reason);
+
+            return deleted;
+          },
+        );
+        await tester.pumpAndSettle(const Duration(seconds: 20));
+
+        expect(controller.refusalAction, isNotNull);
+        expect(find.text(reason), findsOneWidget);
+        await tester.tap(find.text('common.done'));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('a refusal that ended the session is not announced', (
+        tester,
+      ) async {
+        await refuse(
+          tester,
+          switchedOff('Back at noon.'),
+          action: (proof) async {
+            final bool done = await controller.doRevokeOtherSessions(
+              proof: proof,
+            );
+            signInAs({'id': 9});
+
+            return done;
+          },
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.text('Back at noon.'), findsNothing);
+        await tester.pumpAndSettle(const Duration(seconds: 3));
+      });
 
       testWidgets('a blank message is never an empty toast', (tester) async {
         await refuse(

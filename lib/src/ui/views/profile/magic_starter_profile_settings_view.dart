@@ -14,8 +14,8 @@ import '../../components/button/index.dart';
 import '../../components/switch/switch.dart';
 import '../../components/card/card.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
-import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_confirm_dialog.dart';
+import '../../widgets/magic_starter_refusal_text.dart';
 import '../../../support/confirms_identity.dart';
 import '../../../support/refusal_message.dart';
 import '../../widgets/magic_starter_two_factor_modal.dart';
@@ -200,14 +200,8 @@ class _MagicStarterProfileSettingsViewState
     }
   }
 
-  Widget _buildError(String message, {String className = 'text-sm'}) {
-    final destructiveText = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-destructive',
-    );
-
-    return WText(message, className: '$className $destructiveText');
-  }
+  Widget _buildError(String message, {String className = 'text-sm'}) =>
+      MagicStarterRefusalText(message, className: className);
 
   Future<void> _submitProfile() async {
     if (controller.isSubmitting) return;
@@ -315,14 +309,18 @@ class _MagicStarterProfileSettingsViewState
       context,
       setupData: setupData!,
       onConfirm: (code) => controller.doConfirmTwoFactor(code: code),
-      // An error on `code` is the one answer that means a wrong code.
-      refusal: () => controller.hasError('code')
-          ? null
-          : undrawnRefusal(
-              controller,
-              controller.rxStatus,
-              fallback: trans('profile.two_factor_confirm_failed'),
-            ),
+      // The server also answers on `code` when two-factor is not set up, so
+      // its own sentence leads.
+      refusal: () => undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        subject: 'code',
+        fallback: trans(
+          controller.hasError('code')
+              ? 'profile.two_factor.invalid_code'
+              : 'profile.two_factor_confirm_failed',
+        ),
+      ),
     );
     if (!confirmed) return;
 

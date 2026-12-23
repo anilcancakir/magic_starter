@@ -230,7 +230,7 @@ void themeStarter(WindThemeData windTheme) {
 }
 ```
 
-Run a gated action with step-up proof from a view of your own:
+Run a gated action with step-up proof from a view of your own. A refusal the page does not draw is announced (a toast, or a dialog when it is long); `drawnFields` names the fields the page draws, and without it every field error counts as drawn:
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -245,6 +245,7 @@ Future<void> deleteAccount(BuildContext context) async {
     context,
     controller,
     variant: ConfirmDialogVariant.danger,
+    drawnFields: const <String>{}, // this page draws no field
     action: (proof) => controller.doDeleteAccount(proof: proof),
   );
 }

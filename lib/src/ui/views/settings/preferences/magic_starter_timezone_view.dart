@@ -7,7 +7,7 @@ import '../../../../support/refusal_message.dart';
 import '../../../components/button/index.dart';
 import '../../../components/page_scaffold/index.dart';
 import '../../../components/settings_section/index.dart';
-import '../../../theme/magic_starter_tokens.dart';
+import '../../../widgets/magic_starter_refusal_text.dart';
 import '../../../widgets/magic_starter_timezone_select.dart';
 
 /// Timezone settings sub-page — debounced timezone selector persisted to the
@@ -94,11 +94,6 @@ class _MagicStarterTimezoneViewState
 
   @override
   Widget build(BuildContext context) {
-    final destructiveText = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-destructive',
-    );
-
     return MSPageScaffold(
       title: trans('profile.timezone_label'),
       subtitle: trans('magic_starter.timezone.subtitle'),
@@ -121,7 +116,7 @@ class _MagicStarterTimezoneViewState
           ],
         ),
         if (_error != null)
-          WText(_error!, className: 'text-sm $destructiveText px-1'),
+          MagicStarterRefusalText(_error!, className: 'text-sm px-1'),
         // Save action sits BELOW the card (outside the grouped section).
         WDiv(
           className: 'flex justify-end',

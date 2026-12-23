@@ -10,8 +10,8 @@ import '../../../support/refusal_message.dart';
 import '../../components/button/index.dart';
 import '../../components/card/card.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
-import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_confirm_dialog.dart';
+import '../../widgets/magic_starter_refusal_text.dart';
 
 class MagicStarterTeamSettingsView
     extends MagicStatefulView<MagicStarterTeamController> {
@@ -253,14 +253,8 @@ class _MagicStarterTeamSettingsViewState
     return _buildError(refusal.message, className: className);
   }
 
-  Widget _buildError(String message, {String className = ''}) {
-    final destructiveText = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-destructive',
-    );
-
-    return WText(message, className: 'text-sm $destructiveText $className');
-  }
+  Widget _buildError(String message, {String className = ''}) =>
+      MagicStarterRefusalText(message, className: 'text-sm $className');
 
   // -- General Section --------------------------------------------------------
 

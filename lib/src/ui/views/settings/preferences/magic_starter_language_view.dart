@@ -8,7 +8,7 @@ import '../../../../support/refusal_message.dart';
 import '../../../components/button/index.dart';
 import '../../../components/page_scaffold/index.dart';
 import '../../../components/settings_section/index.dart';
-import '../../../theme/magic_starter_tokens.dart';
+import '../../../widgets/magic_starter_refusal_text.dart';
 
 /// Language settings sub-page — locale selector persisted to the profile.
 ///
@@ -108,11 +108,6 @@ class _MagicStarterLanguageViewState
   Widget build(BuildContext context) {
     final formTheme = MagicStarter.formTheme;
 
-    final destructiveText = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-destructive',
-    );
-
     return MSPageScaffold(
       title: trans('profile.language_label'),
       subtitle: trans('magic_starter.language.subtitle'),
@@ -140,7 +135,7 @@ class _MagicStarterLanguageViewState
           ],
         ),
         if (_error != null)
-          WText(_error!, className: 'text-sm $destructiveText px-1'),
+          MagicStarterRefusalText(_error!, className: 'text-sm px-1'),
         // Save action sits BELOW the card (outside the grouped section).
         WDiv(
           className: 'flex justify-end',

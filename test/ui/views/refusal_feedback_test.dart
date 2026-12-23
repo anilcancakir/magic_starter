@@ -25,6 +25,22 @@ typedef _Screen = ({
 void main() {
   final Map<String, MagicResponse> answers = <String, MagicResponse>{};
 
+  /// [sentence] on the screen once, where a screen reader speaks it as it
+  /// appears.
+  void expectSpoken(String sentence) {
+    expect(find.text(sentence), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text(sentence),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && widget.properties.liveRegion == true,
+        ),
+      ),
+      findsOneWidget,
+    );
+  }
+
   void signIn({bool guest = false}) {
     Auth.fake(
       user: MagicStarterAuthUser.fromMap(<String, dynamic>{
@@ -326,7 +342,7 @@ void main() {
 
         await screen.act(tester);
 
-        expect(find.text(sentence ?? screen.fallback), findsOneWidget);
+        expectSpoken(sentence ?? screen.fallback);
       });
     }
   }
@@ -422,6 +438,22 @@ void main() {
                     'code': <String>['Invalid code.'],
                   },
                 }, 422),
+                'Invalid code.',
+              ),
+              (
+                Http.response(<String, dynamic>{
+                  'errors': <String, dynamic>{
+                    'code': <String>['Two-factor has not been enabled.'],
+                  },
+                }, 422),
+                'Two-factor has not been enabled.',
+              ),
+              (
+                Http.response(<String, dynamic>{
+                  'errors': <String, dynamic>{
+                    'code': <String>[''],
+                  },
+                }, 422),
                 'profile.two_factor.invalid_code',
               ),
             ]) {
@@ -429,11 +461,10 @@ void main() {
           await tester.enterText(find.byType(EditableText).last, '123456');
           await tap(tester, find.text('common.confirm'));
 
-          expect(find.text(sentence), findsOneWidget);
-          expect(
-            find.text('profile.two_factor.invalid_code'),
-            answer.isValidationError ? findsOneWidget : findsNothing,
-          );
+          expectSpoken(sentence);
+          if (sentence != 'profile.two_factor.invalid_code') {
+            expect(find.text('profile.two_factor.invalid_code'), findsNothing);
+          }
         }
       });
     }
@@ -482,7 +513,10 @@ void main() {
   }
 
   /// Opens the selector on the first of two teams and taps the second.
-  Future<void> switchTeam(WidgetTester tester) async {
+  Future<void> switchTeam(
+    WidgetTester tester, {
+    Future<void> Function(Object? id)? onSwitch,
+  }) async {
     final List<MagicStarterTeam> teams = <MagicStarterTeam>[
       for (final (int id, String name) in <(int, String)>[
         (1, 'Acme'),
@@ -497,7 +531,7 @@ void main() {
     MagicStarter.useTeamResolver(
       currentTeam: () => teams.first,
       allTeams: () => teams,
-      onSwitch: (id) => MagicStarter.switchTeam('$id'),
+      onSwitch: onSwitch ?? (id) => MagicStarter.switchTeam('$id'),
     );
     await mount(tester, const MSTeamSelector());
 
@@ -513,6 +547,17 @@ void main() {
     await switchTeam(tester);
 
     expect(find.text('Back at noon.'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('a host switch that fails borrows no older reason', (
+    tester,
+  ) async {
+    MagicStarterTeamController.instance.setError('The name is taken.');
+
+    await switchTeam(tester, onSwitch: (_) async => false);
+
+    expect(find.text('The name is taken.'), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 

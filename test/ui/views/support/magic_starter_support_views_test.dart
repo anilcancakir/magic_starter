@@ -1367,6 +1367,32 @@ void main() {
       });
     }
 
+    testWidgets('an error of the create form is not the reply\'s', (
+      tester,
+    ) async {
+      fakeBackend({
+        'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
+        'POST /support/conversations': (_) => Http.response(<String, dynamic>{
+          'errors': <String, dynamic>{
+            'topic': <String>['Pick a topic.'],
+          },
+        }, 422),
+      });
+      await mount(tester, at: '/support/7');
+
+      await MagicStarterSupportController.instance.createConversation(
+        body: 'Hello?',
+        source: 'app',
+        surface: 'chat',
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(trans('magic_starter.support.reply_error')),
+        findsNothing,
+      );
+    });
+
     testWidgets('a 404 renders the not-found state and marks nothing seen', (
       tester,
     ) async {

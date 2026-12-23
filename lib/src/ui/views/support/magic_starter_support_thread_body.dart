@@ -13,6 +13,7 @@ import '../../../models/magic_starter_support_conversation.dart';
 import '../../components/form_field/index.dart';
 import '../../components/spinner/index.dart';
 import '../../theme/magic_starter_tokens.dart';
+import '../../widgets/magic_starter_refusal_text.dart';
 import 'magic_starter_support_attachments.dart';
 import 'magic_starter_support_message_bubble.dart';
 import 'magic_starter_support_rating.dart';
@@ -350,6 +351,10 @@ class _MagicStarterSupportComposerState
   /// saved must not spin the Send circle.
   bool _sending = false;
 
+  /// Whether the last reply was refused. The controller keeps one set of field
+  /// errors for every surface, so one alone does not say it is the reply's.
+  bool _refused = false;
+
   @override
   Future<List<MagicFile>> Function(List<String> extensions)?
   get pickFilesOverride => widget.pickFiles;
@@ -378,7 +383,10 @@ class _MagicStarterSupportComposerState
     if (body.isEmpty && files.isEmpty) return;
 
     widget.ratingError?.value = null;
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _refused = false;
+    });
     final bool sent;
     try {
       sent = await supportController.sendMessage(
@@ -387,6 +395,7 @@ class _MagicStarterSupportComposerState
         attachments: files,
         surface: widget.surface,
       );
+      _refused = !sent;
     } finally {
       // A reply whose answer fails to decode throws past the controller's own
       // guard; Send must not stay spinning and disabled after it.
@@ -427,9 +436,11 @@ class _MagicStarterSupportComposerState
     if (placed != null) return placed;
     if (widget.ratingError?.value != null) return null;
 
-    final bool unplaced = supportController.validationErrors.keys.any(
-      (key) => key != 'rating' && key != 'comment',
-    );
+    final bool unplaced =
+        _refused &&
+        supportController.validationErrors.keys.any(
+          (key) => key != 'rating' && key != 'comment',
+        );
 
     return supportController.writeError ??
         (unplaced ? trans('magic_starter.support.reply_error') : null);
@@ -457,7 +468,11 @@ class _MagicStarterSupportComposerState
           if (_error case final String error)
             WDiv(
               className: 'w-full max-h-16 overflow-y-auto',
-              child: WText(error, className: formFieldErrorClassName()),
+              child: MagicStarterRefusalText(
+                error,
+                className: '',
+                tone: formFieldErrorClassName(),
+              ),
             ),
           if (_enterSends)
             WText(

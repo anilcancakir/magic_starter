@@ -104,14 +104,18 @@ class _MagicStarterTwoFactorViewState
       context,
       setupData: setupData!,
       onConfirm: (code) => controller.doConfirmTwoFactor(code: code),
-      // An error on `code` is the one answer that means a wrong code.
-      refusal: () => controller.hasError('code')
-          ? null
-          : undrawnRefusal(
-              controller,
-              controller.rxStatus,
-              fallback: trans('profile.two_factor_confirm_failed'),
-            ),
+      // The server also answers on `code` when two-factor is not set up, so
+      // its own sentence leads.
+      refusal: () => undrawnRefusal(
+        controller,
+        controller.rxStatus,
+        subject: 'code',
+        fallback: trans(
+          controller.hasError('code')
+              ? 'profile.two_factor.invalid_code'
+              : 'profile.two_factor_confirm_failed',
+        ),
+      ),
     );
     if (!confirmed) return;
 

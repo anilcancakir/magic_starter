@@ -11,8 +11,8 @@ import '../../components/avatar/index.dart';
 import '../../components/button/index.dart';
 import '../../components/settings_section/index.dart';
 import '../../components/page_scaffold/index.dart';
-import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_password_toggle.dart';
+import '../../widgets/magic_starter_refusal_text.dart';
 
 /// Profile sub-page view (`profile.profile`).
 ///
@@ -154,14 +154,8 @@ class _MagicStarterProfileSubPageViewState
     }
   }
 
-  Widget _buildError(String message, {String size = 'text-sm'}) {
-    final destructiveText = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-destructive',
-    );
-
-    return WText(message, className: '$size $destructiveText');
-  }
+  Widget _buildError(String message, {String size = 'text-sm'}) =>
+      MagicStarterRefusalText(message, className: size);
 
   // -- Build -----------------------------------------------------------------
 

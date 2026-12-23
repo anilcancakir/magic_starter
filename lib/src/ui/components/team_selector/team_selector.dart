@@ -119,10 +119,13 @@ class MSTeamSelector extends StatelessWidget {
     // Another write holds the controller, so nothing is sent and an error it
     // carries belongs to something else.
     final bool busy = controller.isSubmitting;
+    final RxStatus before = controller.rxStatus;
     final Object? userId = Auth.id();
 
     final Future<Object?> switching = resolver.onSwitch(teamId);
     if (await switching != false || busy || !controller.isError) return;
+    // An older error says nothing about a switch the host made its own way.
+    if (identical(controller.rxStatus, before)) return;
     // The reason belongs to the person who asked, not to the next session.
     if (Auth.id() != userId) return;
 

@@ -94,10 +94,13 @@ Future<Map<String, String>?> confirmIdentity(
 /// `owns_shared_teams`, `subscription_active`) is not something a new proof
 /// fixes: the dialog closes, the controller's error is kept, and a refusal
 /// the page does not show is announced: a toast, or a dialog the person closes
-/// when it is too long for one.
+/// when it is too long for one. A refusal that ended the session (a 401) is
+/// not: it would stand over the sign-in page.
 ///
 /// [drawnFields] names the fields the page draws, so an error on any other one
-/// is announced. Without it every field error counts as drawn.
+/// is announced. Without it every field error counts as drawn. [showsRefusal]
+/// is read after a refusal: `true` means the caller shows it itself, so it is
+/// not announced.
 ///
 /// [action] calls a gated controller method with the proof and answers
 /// whether it succeeded; it keeps whatever the call returned. Resolves to
@@ -111,7 +114,9 @@ Future<bool> confirmAndRun(
   String? title,
   String? description,
   Set<String>? drawnFields,
+  bool Function()? showsRefusal,
 }) async {
+  final Object? userId = Auth.id();
   final accepts = ValueNotifier<List<String>?>(null);
   var succeeded = false;
   String? undrawn;
@@ -168,12 +173,9 @@ Future<bool> confirmAndRun(
       },
     );
 
-    if (undrawn case final String message) {
-      // A refusal with a way out is shown again next to it (see
-      // [confirmAndDeleteAccount]), so it takes no dialog of its own here.
-      controller.refusalAction == null
-          ? await announceRefusal(message)
-          : Magic.toast(message);
+    if (undrawn case final String message
+        when Auth.id() == userId && !(showsRefusal?.call() ?? false)) {
+      await announceRefusal(message);
     }
 
     return succeeded;

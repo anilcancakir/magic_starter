@@ -968,6 +968,16 @@ void main() {
             )
             .first;
         expect(tester.getRect(box).bottom, lessThanOrEqualTo(667 - 300));
+        expect(
+          find.ancestor(
+            of: find.text(reason),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics && widget.properties.liveRegion == true,
+            ),
+          ),
+          findsOneWidget,
+        );
       });
     }
 

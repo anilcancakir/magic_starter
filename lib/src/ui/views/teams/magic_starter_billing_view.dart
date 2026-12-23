@@ -2433,6 +2433,8 @@ class _MagicStarterBillingViewState
       body: trans('magic_starter.support.contact_sales_body', replace),
       source: 'contact_sales',
     );
+    // The person moved on, so neither the thread nor a refusal follows them.
+    if (!mounted) return;
 
     if (conversation == null) {
       if (Auth.id() != userId) return;

@@ -8,7 +8,7 @@ import '../../../support/refusal_message.dart';
 import '../../components/button/index.dart';
 import '../../components/card/card.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
-import '../../theme/magic_starter_tokens.dart';
+import '../../widgets/magic_starter_refusal_text.dart';
 
 class MagicStarterTeamCreateView
     extends MagicStatefulView<MagicStarterTeamController> {
@@ -85,10 +85,6 @@ class _MagicStarterTeamCreateViewState
 
   Widget _buildForm() {
     final formTheme = MagicStarter.formTheme;
-    final destructiveText = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-destructive',
-    );
 
     return MagicForm(
       formData: form,
@@ -103,8 +99,7 @@ class _MagicStarterTeamCreateViewState
               labelClassName: formTheme.labelClassName,
               className: formTheme.inputClassName,
             ),
-            if (_error != null)
-              WText(_error!, className: 'text-sm $destructiveText'),
+            if (_error != null) MagicStarterRefusalText(_error!),
             WDiv(
               className: 'flex justify-end',
               children: [
