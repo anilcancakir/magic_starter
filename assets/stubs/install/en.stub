@@ -394,6 +394,7 @@
         "guest_upgrade_title": "Account Upgrade Required",
         "option_immediate": "Delete now, permanently",
         "option_scheduled": "Delete after the grace period (cancel by signing in)",
+        "scheduled_description": "Your account and all its data are permanently deleted after a grace period. Signing in again before it ends cancels the deletion.",
         "title": "Delete Account"
       }
     },

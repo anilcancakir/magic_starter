@@ -21,7 +21,7 @@ import '../../../http/controllers/magic_starter_newsletter_controller.dart';
 import '../../widgets/magic_starter_timezone_select.dart';
 import '../../../support/session_device_title.dart';
 import '../settings/security/magic_starter_sessions_view.dart'
-    show confirmAndDeleteAccount;
+    show openAccountDeletion;
 
 /// Profile settings view --- multi-section page for managing user profile.
 ///
@@ -1168,7 +1168,11 @@ class _MagicStarterProfileSettingsViewState
         className: 'flex flex-col gap-4',
         children: [
           WText(
-            trans('magic_starter.profile.delete_account.description'),
+            trans(
+              MagicStarterConfig.allowsImmediateDeletion()
+                  ? 'magic_starter.profile.delete_account.description'
+                  : 'magic_starter.profile.delete_account.scheduled_description',
+            ),
             className: 'text-sm text-fg-muted',
           ),
           WDiv(
@@ -1176,7 +1180,7 @@ class _MagicStarterProfileSettingsViewState
             children: [
               MSButton(
                 intent: ButtonIntent.destructive,
-                onPressed: _confirmDeleteAccount,
+                onPressed: _deleteAccount,
                 child: WText(
                   trans('magic_starter.profile.delete_account.button'),
                 ),
@@ -1188,13 +1192,12 @@ class _MagicStarterProfileSettingsViewState
     );
   }
 
-  /// Asks how the account should go, then confirms identity and deletes it.
+  /// Opens the app's own deletion page, or the shipped dialogs without one.
   ///
-  /// The proof depends on the account (a password, a two-factor code, a
-  /// provider re-authentication, or nothing for a guest), so the page does not
-  /// ask for a password up front; the dialog asks for whichever applies.
-  Future<void> _confirmDeleteAccount() =>
-      confirmAndDeleteAccount(context, controller);
+  /// The proof the dialogs ask for depends on the account (a password, a
+  /// two-factor code, a provider re-authentication, or nothing for a guest), so
+  /// this view does not ask for a password up front.
+  Future<void> _deleteAccount() => openAccountDeletion(context, controller);
 
   // -- Email Verification Section -----------------------------------------------
 

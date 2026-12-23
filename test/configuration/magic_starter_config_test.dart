@@ -205,6 +205,11 @@ void main() {
       test('the deletion page routes are unset by default', () {
         expect(MagicStarterConfig.accountDeletedRoute(), isNull);
         expect(MagicStarterConfig.deletionCancelledRoute(), isNull);
+        expect(MagicStarterConfig.accountDeletionRoute(), isNull);
+      });
+
+      test('the immediate deletion is offered by default', () {
+        expect(MagicStarterConfig.allowsImmediateDeletion(), isTrue);
       });
     });
 
@@ -431,7 +436,12 @@ void main() {
       test('the deletion page routes return the configured values', () {
         Config.set('magic_starter.routes.account_deleted', '/account/deleted');
         Config.set('magic_starter.routes.deletion_cancelled', '/welcome-back');
+        Config.set('magic_starter.routes.account_deletion', '/account/delete');
 
+        expect(
+          MagicStarterConfig.accountDeletionRoute(),
+          equals('/account/delete'),
+        );
         expect(
           MagicStarterConfig.accountDeletedRoute(),
           equals('/account/deleted'),
@@ -446,10 +456,22 @@ void main() {
         for (final String? value in <String?>[null, '', '   ']) {
           Config.set('magic_starter.routes.account_deleted', value);
           Config.set('magic_starter.routes.deletion_cancelled', value);
+          Config.set('magic_starter.routes.account_deletion', value);
 
           expect(MagicStarterConfig.accountDeletedRoute(), isNull);
           expect(MagicStarterConfig.deletionCancelledRoute(), isNull);
+          expect(MagicStarterConfig.accountDeletionRoute(), isNull);
         }
+      });
+
+      test('allowsImmediateDeletion() is off only when set to false', () {
+        const String key = 'magic_starter.account.allow_immediate_deletion';
+
+        Config.set(key, false);
+        expect(MagicStarterConfig.allowsImmediateDeletion(), isFalse);
+
+        Config.set(key, null);
+        expect(MagicStarterConfig.allowsImmediateDeletion(), isTrue);
       });
 
       test('authPrefix() returns configured value', () {
