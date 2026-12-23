@@ -69,28 +69,39 @@ mixin NavigatesRoutes {
       return;
     }
 
-    // Home takes the spent page's place. Going back to an earlier visit of
-    // home, as [leaveFor] would, drops every page opened since.
-    if (!isAtHome) MagicRoute.replace(MagicStarterConfig.homeRoute());
+    // Home under a page pushed on it is gone back to. Otherwise it takes the
+    // spent page's place: [leaveFor] would go back to an earlier visit of home
+    // and drop every page opened since.
+    final String home = MagicStarterConfig.homeRoute();
+    final Uri base = MagicRouter
+        .instance
+        .routerConfig
+        .routerDelegate
+        .currentConfiguration
+        .uri;
+    if (_isHome(base)) {
+      leaveFor(home);
+    } else {
+      MagicRoute.replace(home);
+    }
   }
 
-  /// Whether the page on screen is [MagicStarterConfig.homeRoute].
+  /// Whether the page on top is [MagicStarterConfig.homeRoute].
   ///
-  /// A home route that redirects is not seen: the page it leads to is.
+  /// A home route that redirects is not seen: the page it leads to is. The
+  /// router's state is read rather than `currentPath`, which over a layout
+  /// names the page beneath a pushed one.
   @protected
-  bool get isAtHome {
-    String path(String location) {
-      final String path = Uri.parse(location).path;
+  bool get isAtHome => _isHome(MagicRouter.instance.routerConfig.state.uri);
 
-      return path.length > 1 && path.endsWith('/')
-          ? path.substring(0, path.length - 1)
-          : path;
-    }
+  /// Whether [location] is the home route, whatever its query and a slash at
+  /// its end.
+  bool _isHome(Uri location) {
+    String path(Uri uri) => uri.path.length > 1 && uri.path.endsWith('/')
+        ? uri.path.substring(0, uri.path.length - 1)
+        : uri.path;
 
-    final String? current = MagicRouter.instance.currentPath;
-
-    return current != null &&
-        path(current) == path(MagicStarterConfig.homeRoute());
+    return path(location) == path(Uri.parse(MagicStarterConfig.homeRoute()));
   }
 
   /// Drops the stored intended url when its path is [path], and keeps any

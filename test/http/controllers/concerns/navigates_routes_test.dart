@@ -99,6 +99,49 @@ void main() {
     );
   });
 
+  group('NavigatesRoutes.navigateHome over a page pushed on home', () {
+    for (final (String form, bool layout) in [
+      ('plain', false),
+      ('in a layout', true),
+    ]) {
+      testWidgets('goes back to home ($form)', (tester) async {
+        void pages() => MagicRoute.page('/', () => const Text('home-page'));
+
+        MagicRoute.page('/spent', () => const Text('spent-page'));
+
+        layout
+            ? MagicRoute.group(
+                layout: (Widget child) => Column(children: [child]),
+                routes: pages,
+              )
+            : pages();
+        await tester.pumpWidget(
+          MaterialApp.router(routerConfig: MagicRouter.instance.routerConfig),
+        );
+        await tester.pumpAndSettle();
+        MagicRoute.push('/spent');
+        await tester.pumpAndSettle();
+        expect(find.text('spent-page'), findsOneWidget);
+
+        _TestHost().navigateHome();
+        await tester.pumpAndSettle();
+
+        expect(find.text('home-page'), findsOneWidget);
+        expect(find.text('spent-page'), findsNothing);
+        expect(
+          MagicRouter
+              .instance
+              .routerConfig
+              .routerDelegate
+              .currentConfiguration
+              .matches,
+          hasLength(1),
+          reason: 'home is not stacked on home',
+        );
+      });
+    }
+  });
+
   group('MagicStarterNextPath', () {
     tearDown(() => MagicRouter.instance.pullIntendedUrl());
 
