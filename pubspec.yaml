@@ -50,9 +50,10 @@ dependencies:
   # before-logout hook. 1.0.0 renamed the CLI provider to
   # `MagicNotificationsDowelProvider` and moved Wind to `wind_kit`. 1.2.1 gives
   # `NotificationDropdown` the `semanticLabel` the app layout names its bell
-  # through. A floor must name a version pub.dev already has, or the package is
-  # unresolvable.
-  magic_notifications: ^1.2.1
+  # through. 1.3.1 keeps the push identity of a person who signs in while the
+  # sign-out before is still running, which 1.3.0 cleared. A floor must name a
+  # version pub.dev already has, or the package is unresolvable.
+  magic_notifications: ^1.3.1
   # Direct rather than transitive: `wind_kit` reaches this package through
   # `magic`, so without an entry here there is no floor to raise when this
   # package starts calling a new Wind API. `magic_starter_timezone_select.dart`
