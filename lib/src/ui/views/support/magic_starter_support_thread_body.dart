@@ -351,9 +351,10 @@ class _MagicStarterSupportComposerState
   /// saved must not spin the Send circle.
   bool _sending = false;
 
-  /// Whether the last reply was refused. The controller keeps one set of field
-  /// errors for every surface, so one alone does not say it is the reply's.
-  bool _refused = false;
+  /// The field errors the last refused reply left on the controller, which
+  /// keeps one set for every surface and replaces it with each write: another
+  /// set is another write's.
+  Map<String, String>? _replyErrors;
 
   @override
   Future<List<MagicFile>> Function(List<String> extensions)?
@@ -385,7 +386,7 @@ class _MagicStarterSupportComposerState
     widget.ratingError?.value = null;
     setState(() {
       _sending = true;
-      _refused = false;
+      _replyErrors = null;
     });
     final bool sent;
     try {
@@ -395,7 +396,7 @@ class _MagicStarterSupportComposerState
         attachments: files,
         surface: widget.surface,
       );
-      _refused = !sent;
+      if (!sent) _replyErrors = supportController.validationErrors;
     } finally {
       // A reply whose answer fails to decode throws past the controller's own
       // guard; Send must not stay spinning and disabled after it.
@@ -437,7 +438,7 @@ class _MagicStarterSupportComposerState
     if (widget.ratingError?.value != null) return null;
 
     final bool unplaced =
-        _refused &&
+        identical(supportController.validationErrors, _replyErrors) &&
         supportController.validationErrors.keys.any(
           (key) => key != 'rating' && key != 'comment',
         );
