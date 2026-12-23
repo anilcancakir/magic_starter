@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- **A sign-out whose storage refuses still leaves the page** ([#412](https://github.com/anilcancakir/magic_starter/issues/412)). When the device could not delete the token, `MagicStarterAuthController.logout()` and `MagicStarter.signOut()` threw into the button's handler and the old page stayed on the screen, signed out. Both now always land on the login route, log the error by its type, say that the sign-out on this device did not finish, and finish it the next time the app starts. A custom `onLogout` is covered as well; one that throws with the session still open signed nobody out, and its error reaches the caller as before. An app with its own language files adds `auth.logout_unfinished`; without it the message is in English.
+- **A sign-out whose storage refuses still leaves the page** ([#412](https://github.com/anilcancakir/magic_starter/issues/412)). When the device could not delete the token, `MagicStarterAuthController.logout()` and `MagicStarter.signOut()` threw into the button's handler and the old page stayed on the screen, signed out. Both now always land on the login route, log the error by its type, say that the sign-out on this device did not finish, and finish it the next time the app starts. A custom `onLogout` that lets the storage's `MagicVaultException` through is covered as well; any other error it throws, and one that left the session open, reaches the caller as before. An app with its own language files adds `auth.logout_unfinished`; without it the message is in English.
 
 ## [2.0.0] - 2026-12-23
 

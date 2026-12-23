@@ -192,6 +192,27 @@ void main() {
       expect(await vault.get('auth_token'), 'account-token');
     });
 
+    testWidgets('leaves an onLogout error that is not the storage\'s to its '
+        'caller', (tester) async {
+      MagicStarter.useLogout(() async {
+        await Auth.logout();
+        throw StateError('no network');
+      });
+      await signIn();
+      await pumpApp(tester);
+
+      await expectLater(MagicStarter.signOut(), throwsStateError);
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isFalse);
+      expect(find.textContaining(notice), findsNothing);
+
+      // No reminder, so a session that begins later is left alone.
+      await vault.put('auth_token', 'account-token');
+      await startAgain();
+      expect(await vault.get('auth_token'), 'account-token');
+    });
+
     testWidgets('still lands when the reminder cannot be written either', (
       tester,
     ) async {

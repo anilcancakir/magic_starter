@@ -194,9 +194,10 @@ class MagicStarterManager {
   /// is on, calls `Auth.logout()` and navigates to the login route; running the
   /// hooks here too would release a push device twice.
   ///
-  /// A callback that throws after its session ended still lands on the login
-  /// route, where the person is told, and the next start tries again. One that
-  /// throws with the session open signed nobody out, so its error is rethrown.
+  /// A callback whose storage refused ([MagicVaultException]) after its session
+  /// ended still lands on the login route, where the person is told, and the
+  /// next start tries again. Any other error is the callback's own and is
+  /// rethrown, and so is one that left the session open.
   Future<void> signOut() async {
     final customLogout = onLogout;
 
@@ -204,7 +205,7 @@ class MagicStarterManager {
       await runBeforeLogoutHooks();
       try {
         await customLogout();
-      } catch (error, stackTrace) {
+      } on MagicVaultException catch (error, stackTrace) {
         if (Auth.check()) rethrow;
 
         await UnfinishedSignOut.record(

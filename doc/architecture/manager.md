@@ -373,7 +373,7 @@ MagicStarter.useLogout(() async {
 
 When set, `MagicStarter.signOut()` calls this callback instead of `MagicStarterAuthController.instance.logout()`; the profile dropdown's logout item and the handoff's Continue over an open session both sign out through it. This is useful for apps that need to unregister push tokens, sign out of social providers, or perform other cleanup before navigating to the login screen.
 
-A callback that throws after `Auth.logout()` ended the session, as it does when the device's storage refuses to delete the token, still lands on the login route with a message, see [Logout](../basics/authentication.md#logout).
+When the device's storage refuses to delete the token, `Auth.logout()` ends the session and throws a `MagicVaultException`. Let it through: the person still lands on the login route with a message, see [Logout](../basics/authentication.md#logout). Any other error your callback throws reaches the caller of `signOut()`.
 
 Work that has to happen while the session token still works belongs in a before-logout hook, which runs ahead of both sign-out paths (`MagicStarter.signOut()`, ahead of a custom `onLogout`, and `MagicStarterAuthController.logout()`, ahead of `Auth.logout()`):
 

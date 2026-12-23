@@ -491,7 +491,7 @@ There are two sign-out entry points. The controller's ends in `Auth.logout()`, a
 await MagicStarter.signOut();
 ```
 
-A device's storage can refuse to delete the token. Both paths still end on the login route then: the error is logged by its type, a message (`auth.logout_unfinished`) says that the sign-out on this device did not finish, and `MagicStarterServiceProvider` tries again the next time the app starts, before anything reads the session the leftover token restored. The reminder for it is kept in the cache when one is bound and in `Vault` otherwise, and signing in drops it. List `CacheServiceProvider` before `MagicStarterServiceProvider`, or the reminder is not read at boot. An `onLogout` that throws with the session still open signed nobody out, so `MagicStarter.signOut()` hands its error to the caller.
+A device's storage can refuse to delete the token. Both paths still end on the login route then: the error is logged by its type, a message (`auth.logout_unfinished`) says that the sign-out on this device did not finish, and `MagicStarterServiceProvider` tries again the next time the app starts, before anything reads the session the leftover token restored. The reminder for it is kept in the cache when one is bound and in `Vault` otherwise, and signing in drops it. List `CacheServiceProvider` before `MagicStarterServiceProvider`, or the reminder is not read at boot. For an `onLogout` this covers the `MagicVaultException` of `Auth.logout()`; any other error, and one that left the session open, reaches the caller of `MagicStarter.signOut()`.
 
 `MagicStarter.isGuest()` answers whether the signed-in user is a guest session (`is_guest` on `Auth.user()`, whichever model `useUserModel()` registered); it is `false` with nobody signed in.
 
