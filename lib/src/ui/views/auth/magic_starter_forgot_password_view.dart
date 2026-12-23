@@ -48,6 +48,14 @@ class _MagicStarterForgotPasswordViewState
     form.dispose();
   }
 
+  /// Returns to the sign-in without this page's refusal: both read the same
+  /// controller, and a sign-in still mounted beneath would show it.
+  void _backToSignIn() {
+    controller.clearErrors();
+    controller.setEmpty();
+    MagicRoute.backTo(MagicStarterConfig.loginRoute());
+  }
+
   Future<void> _submit() async {
     if (!form.validate()) return;
     await controller.doForgotPassword(email: form.get('email'));
@@ -144,8 +152,7 @@ class _MagicStarterForgotPasswordViewState
             children: [
               WDiv(
                 child: MSButton(
-                  onPressed: () =>
-                      MagicRoute.to(MagicStarterConfig.loginRoute()),
+                  onPressed: _backToSignIn,
                   // A remote has nothing focused when the page replaces the
                   // form, so Select would do nothing until an arrow key.
                   autofocus: true,
@@ -262,7 +269,7 @@ class _MagicStarterForgotPasswordViewState
               ],
             ),
             WAnchor(
-              onTap: () => MagicRoute.to('/auth/login'),
+              onTap: _backToSignIn,
               // The gap above is part of the link, for a thumb.
               child: WDiv(
                 className: 'pt-6',

@@ -30,6 +30,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **Back leaves the sign-in pages in one step.** Every link between sign-in, sign-up and the password pages added a page to the history, so Back walked through each of them again. Sign-in and sign-up now take each other's place, and the links back to the sign-in return to it, so a password page is one step above it. A sign-up answered without a session, a used verification link and an expired handoff link are left out of the history too. The links follow `routes.auth_prefix` and `routes.login`. ([anilcancakir/watchools#485](https://github.com/anilcancakir/watchools/issues/485), `lib/src/ui/views/auth/`, `lib/src/http/controllers/concerns/navigates_routes.dart`)
 - **A sheet the starter opens comes and goes without its slide when the platform asks for less motion** (Reduce Motion on iOS, Remove animations on Android). Only the snap of an expandable sheet followed the setting. (`lib/src/ui/components/dialog/modal_presenter.dart`)
 - **A refused account deletion is not shown again when the next attempt is cancelled.** Cancelling the identity dialog brought back the previous refusal, although nothing had been sent, even after leaving the screen. (`lib/src/ui/views/settings/security/magic_starter_sessions_view.dart`)
 - **The toast after a web checkout names the cycle that was bought.** It read the toggle once the request had answered, so a press in between changed the word. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)

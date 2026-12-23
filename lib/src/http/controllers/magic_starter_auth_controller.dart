@@ -414,7 +414,7 @@ class MagicStarterAuthController extends MagicController
 
       // 5. No credentials returned, e.g. the email-verification flow.
       setSuccess(true);
-      navigateTo(MagicStarterConfig.loginRoute());
+      leaveFor(MagicStarterConfig.loginRoute());
     } catch (e, stackTrace) {
       Log.error('[MagicStarterAuthController.doRegister] $e\n$stackTrace');
       setError(trans('errors.unexpected'));

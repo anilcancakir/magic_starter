@@ -195,7 +195,7 @@ class _MagicStarterOtpVerifyViewState
               ),
             ],
             WAnchor(
-              onTap: () => MagicRoute.to('/auth/login'),
+              onTap: () => MagicRoute.backTo(MagicStarterConfig.loginRoute()),
               // The gap above is part of the link, for a thumb.
               child: WDiv(
                 className: 'flex flex-row justify-center pt-6',

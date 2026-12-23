@@ -155,7 +155,8 @@ class _MagicStarterVerifyEmailViewState
         ),
         const WSpacer(className: 'h-2'),
         MSButton(
-          onPressed: () => MagicRoute.to(
+          // The link is spent, so Back must not lead here again.
+          onPressed: () => MagicRoute.backTo(
             signedIn
                 ? MagicStarterConfig.homeRoute()
                 : MagicStarterConfig.loginRoute(),
