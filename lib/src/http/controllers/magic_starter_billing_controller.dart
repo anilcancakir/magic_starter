@@ -654,6 +654,11 @@ class MagicStarterBillingController extends MagicController
     };
   }
 
+  /// Whether a plan in [status] can still charge the customer: one that grants,
+  /// and a paused one, which its store resumes and bills by itself.
+  static bool _statusCharges(PlanStatus status) =>
+      status == PlanStatus.paused || _statusGrants(status);
+
   /// The catalogue facts a store purchase needs to tell an upgrade from a
   /// downgrade: the tiers in the catalogue's own order (cheapest first), the
   /// tier of every product key the rows list, and the tier of every store
@@ -767,7 +772,10 @@ class MagicStarterBillingController extends MagicController
   /// second must not open a parallel subscription, and unlike an upgrade WITHIN
   /// the store's own subscription group that would be a second charge); the
   /// OTHER store already charging this customer, for the same reason, because an
-  /// App Store subscription cannot be replaced from Google Play or the reverse;
+  /// App Store subscription cannot be replaced from Google Play or the reverse
+  /// (only while that plan can still charge, so a paused one refuses too: the
+  /// producer keeps naming the store after an expiry, and a lapsed customer may
+  /// buy wherever they are now);
   /// a purchase still waiting for the backend to confirm it (see
   /// [awaitingProductKey]); and another of the caller's teams already funded by
   /// a store account, which a second purchase would transfer rather than
@@ -819,7 +827,9 @@ class MagicStarterBillingController extends MagicController
 
     return isOwner != false &&
         _manageVia != ManageVia.portal &&
-        !(storeManaged && _manageVia != store.store) &&
+        !(storeManaged &&
+            _manageVia != store.store &&
+            _statusCharges(_planStatus)) &&
         storeCheckRegistered &&
         _storeFundedTeam == null &&
         !_storeCannotTransact(store);

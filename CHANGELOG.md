@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 
 - **A failed login's kind no longer survives into a register, a forgot password, a reset or a two-factor call.** `doRegister`, `doForgotPassword`, `doResetPassword` and `doTwoFactorChallenge` now clear `lastLoginFailure` and `lastLoginRetryAfter` before their first notification, so a custom `auth.login` view no longer reads `credentials` beside an error from one of them. A call dropped while another submission is in flight changes nothing. `lib/src/http/controllers/magic_starter_auth_controller.dart` (#382)
 - **A confirm dialog can be answered from a keyboard or a remote straight away (#388).** `MSConfirmDialog` opened with nothing focused, its buttons drew no ring in the stock theme, and Escape did nothing. The focus now starts on Cancel unless a touch opened it, so a stray Enter never confirms, both buttons ring, and Escape cancels except while `onConfirm` runs. A tap beside the dialog still answers nothing. `lib/src/ui/components/confirm_dialog/confirm_dialog.dart`
+- **A customer whose store plan lapsed can buy in the other store.** After an expiry the producer clears the plan but keeps the store on record, so `manage_via` still names it, and `offersStorePurchase` and `canPurchaseViaStore` refused every other store for good. They now refuse only while that plan can still charge (`trialing`, `active`, `past_due`, `grace`, and `paused`, which Google Play resumes by itself). `lib/src/http/controllers/magic_starter_billing_controller.dart`
 
 ## [1.14.1] - 2026-12-23
 

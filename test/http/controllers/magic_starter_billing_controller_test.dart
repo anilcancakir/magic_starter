@@ -1085,6 +1085,36 @@ void main() {
       playOnAppStore.dispose();
     });
 
+    test('a plan the OTHER store no longer charges refuses nothing', () async {
+      // The producer keeps the rail on record after an expiry, so `manage_via`
+      // still names the old store for a customer who holds nothing there. A
+      // paused Play plan resumes and bills by itself, so it still refuses.
+      for (final PlanStatus status in PlanStatus.values) {
+        final MagicStarterBillingController controller = await loaded(
+          _StoreGateBilling(
+            manageVia: ManageVia.appStore,
+            rail: ManageVia.playStore,
+            plan: null,
+            planStatus: status,
+          ),
+          isOwnerReader: () => true,
+          storeFundedTeamReader: () async => null,
+        );
+        final bool charges = <PlanStatus>{
+          PlanStatus.trialing,
+          PlanStatus.active,
+          PlanStatus.pastDue,
+          PlanStatus.grace,
+          PlanStatus.paused,
+        }.contains(status);
+
+        expect(controller.offersStorePurchase, !charges, reason: status.name);
+        expect(controller.canPurchaseViaStore, !charges, reason: status.name);
+
+        controller.dispose();
+      }
+    });
+
     test('selecting Pro annual buys pro_annual with the catalogue\'s tier '
         'order', () async {
       final _StorePurchaseBilling store = _StorePurchaseBilling();
@@ -2589,7 +2619,15 @@ class _GateBilling implements BillingService {
   _GateBilling({
     this.manageVia = ManageVia.none,
     this.resolveEntitlement = true,
+    this.plan = 'tier-b',
+    this.planStatus = PlanStatus.active,
   });
+
+  /// The tier the entitlement names, `null` for a customer who holds nothing.
+  final String? plan;
+
+  /// Where that tier stands, granting unless a case lets it lapse.
+  final PlanStatus planStatus;
 
   /// Where the server says management lives.
   final ManageVia manageVia;
@@ -2605,7 +2643,8 @@ class _GateBilling implements BillingService {
     }
 
     return BillingEntitlement(
-      plan: 'tier-b',
+      plan: plan,
+      planStatus: planStatus,
       manageVia: manageVia,
       raw: const <String, dynamic>{},
     );
@@ -2829,7 +2868,12 @@ class _CatalogueStoreBilling extends _GateBilling with _StoreRailStubs {
 
 /// A build that serves the STORE rail only, which is iOS and Android.
 class _StoreGateBilling extends _GateBilling with _StoreRailStubs {
-  _StoreGateBilling({super.manageVia, this.rail = ManageVia.appStore});
+  _StoreGateBilling({
+    super.manageVia,
+    super.plan,
+    super.planStatus,
+    this.rail = ManageVia.appStore,
+  });
 
   /// Which store this rail sells through, independent of [manageVia]: the two
   /// disagreeing is the cross-store case the store gate has to refuse.
