@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -157,6 +160,134 @@ void main() {
   // ---------------------------------------------------------------------------
   // Return values
   // ---------------------------------------------------------------------------
+
+  group('ConfirmDialog with a keyboard or a remote', () {
+    bool? answer;
+
+    /// Whether the button with [label] on it has the focus.
+    bool focusHolds(String label) {
+      final WAnchor? button = FocusManager.instance.primaryFocus!.context!
+          .findAncestorWidgetOfExactType<WAnchor>();
+
+      return button != null &&
+          find
+              .descendant(of: find.byWidget(button), matching: find.text(label))
+              .evaluate()
+              .isNotEmpty;
+    }
+
+    Future<void> open(
+      WidgetTester tester, {
+      Future<void> Function()? onConfirm,
+    }) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      answer = null;
+
+      await tester.pumpWidget(
+        wrap(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () async {
+                answer = await MSConfirmDialog.show(
+                  context,
+                  title: 'Delete?',
+                  variant: ConfirmDialogVariant.danger,
+                  onConfirm: onConfirm,
+                );
+              },
+              child: const Text('Show'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('opens on Cancel, with a ring, so Enter never confirms', (
+      tester,
+    ) async {
+      await open(tester);
+
+      final cancel = find.ancestor(
+        of: find.text('common.cancel'),
+        matching: find.byType(WAnchor),
+      );
+      expect(focusHolds('common.cancel'), isTrue);
+      expect(
+        tester
+            .widget<WDiv>(
+              find.descendant(of: cancel, matching: find.byType(WDiv)).first,
+            )
+            .className,
+        contains('focus:ring-2'),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(answer, isFalse);
+      expect(find.byType(MSConfirmDialog), findsNothing);
+    });
+
+    testWidgets('Escape answers no', (tester) async {
+      await open(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(answer, isFalse);
+      expect(find.byType(MSConfirmDialog), findsNothing);
+    });
+
+    testWidgets('Escape waits while the confirmed work runs', (tester) async {
+      final work = Completer<void>();
+      await open(tester, onConfirm: () => work.future);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(MSConfirmDialog), findsOneWidget);
+
+      work.complete();
+      await tester.pumpAndSettle();
+      expect(answer, isTrue);
+    });
+
+    testWidgets('a touch opens it with no ring, and Escape still answers no', (
+      tester,
+    ) async {
+      await open(tester);
+      Navigator.of(tester.element(find.byType(MSConfirmDialog))).pop();
+      await tester.pumpAndSettle();
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTouch;
+      answer = null;
+
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+
+      expect(focusHolds('common.cancel'), isFalse);
+      expect(focusHolds('common.confirm'), isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(answer, isFalse);
+      expect(find.byType(MSConfirmDialog), findsNothing);
+    });
+  });
 
   group('ConfirmDialog return values', () {
     testWidgets('returns false on cancel', (tester) async {

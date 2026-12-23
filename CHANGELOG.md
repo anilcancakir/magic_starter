@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - **A failed login's kind no longer survives into a register, a forgot password, a reset or a two-factor call.** `doRegister`, `doForgotPassword`, `doResetPassword` and `doTwoFactorChallenge` now clear `lastLoginFailure` and `lastLoginRetryAfter` before their first notification, so a custom `auth.login` view no longer reads `credentials` beside an error from one of them. A call dropped while another submission is in flight changes nothing. `lib/src/http/controllers/magic_starter_auth_controller.dart` (#382)
+- **A confirm dialog can be answered from a keyboard or a remote straight away (#388).** `MSConfirmDialog` opened with nothing focused, its buttons drew no ring in the stock theme, and Escape did nothing. The focus now starts on Cancel unless a touch opened it, so a stray Enter never confirms, both buttons ring, and Escape cancels except while `onConfirm` runs. A tap beside the dialog still answers nothing. `lib/src/ui/components/confirm_dialog/confirm_dialog.dart`
 
 ## [1.14.1] - 2026-12-23
 
