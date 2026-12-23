@@ -121,6 +121,7 @@ class MSTeamSelector extends StatelessWidget {
     final bool busy = controller.isSubmitting;
     final RxStatus before = controller.rxStatus;
     final Object? userId = Auth.id();
+    final String? page = MagicRouter.instance.currentPath;
 
     final Future<Object?> switching = resolver.onSwitch(teamId);
     if (await switching != false || busy || !controller.isError) return;
@@ -128,6 +129,9 @@ class MSTeamSelector extends StatelessWidget {
     if (identical(controller.rxStatus, before)) return;
     // The reason belongs to the person who asked, not to the next session.
     if (Auth.id() != userId) return;
+    // Nor to the page they opened meanwhile. Asked by path: the layout keeps
+    // the selector across pages, and a closed drawer takes it away on one.
+    if (MagicRouter.instance.currentPath != page) return;
 
     await announceRefusal(
       nonBlank(controller.rxStatus.message) ?? trans('teams.switch_failed'),

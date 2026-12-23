@@ -516,6 +516,7 @@ void main() {
   Future<void> switchTeam(
     WidgetTester tester, {
     Future<void> Function(Object? id)? onSwitch,
+    Future<void> Function()? mountSelector,
   }) async {
     final List<MagicStarterTeam> teams = <MagicStarterTeam>[
       for (final (int id, String name) in <(int, String)>[
@@ -533,7 +534,7 @@ void main() {
       allTeams: () => teams,
       onSwitch: onSwitch ?? (id) => MagicStarter.switchTeam('$id'),
     );
-    await mount(tester, const MSTeamSelector());
+    await (mountSelector?.call() ?? mount(tester, const MSTeamSelector()));
 
     await tap(tester, find.text('A'));
     await tester.tap(find.text('Beta'));
@@ -576,6 +577,55 @@ void main() {
     rename.complete(Http.response(<String, dynamic>{}, 500));
     await renaming;
     await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('a refused switch does not follow the person to the next page', (
+    tester,
+  ) async {
+    final Completer<MagicResponse> answer = Completer<MagicResponse>();
+    final String reason = 'word ' * 100;
+    Http.fake((_) => answer.future);
+    await switchTeam(
+      tester,
+      mountSelector: () async {
+        MagicRoute.group(
+          layout: (child) => Scaffold(
+            body: Column(
+              children: [
+                const MSTeamSelector(),
+                Expanded(child: child),
+              ],
+            ),
+          ),
+          routes: () {
+            MagicRoute.page('/first', () => const Text('first page'));
+            MagicRoute.page('/next', () => const Text('next page'));
+          },
+        );
+        MagicRouter.instance.setInitialLocation('/first');
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerConfig: MagicRouter.instance.routerConfig,
+            builder: (context, child) =>
+                WindTheme(data: WindThemeData(), child: child!),
+          ),
+        );
+        await tester.pumpAndSettle();
+      },
+    );
+
+    MagicRoute.to('/next');
+    await tester.pumpAndSettle();
+    answer.complete(
+      Http.response(<String, dynamic>{
+        'code': 'feature_switched_off',
+        'message': reason,
+      }, 503),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('next page'), findsOneWidget);
+    expect(find.text(reason), findsNothing);
   });
 
   testWidgets('a refusal of the session before is not announced to the next', (
