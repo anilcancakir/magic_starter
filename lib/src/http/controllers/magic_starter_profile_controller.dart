@@ -489,11 +489,20 @@ class MagicStarterProfileController extends MagicController
         Magic.toast(message);
       }
 
-      await Auth.logout();
       if (page == null) {
+        await Auth.logout();
         navigateTo(MagicStarterConfig.loginRoute());
       } else {
-        navigateTo(page, query: _deletionQuery(response.data));
+        // A logout can throw with the session already ended (the platform
+        // refused a vault delete), and with no toast the page is then the only
+        // place the viewer learns what happened to the account.
+        try {
+          await Auth.logout();
+        } finally {
+          if (!Auth.check()) {
+            navigateTo(page, query: _deletionQuery(response.data));
+          }
+        }
       }
       setSuccess(true);
       return true;

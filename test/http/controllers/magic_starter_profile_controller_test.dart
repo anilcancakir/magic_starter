@@ -2286,7 +2286,121 @@ void main() {
       expect(MagicRouter.instance.currentPath, page);
       expect(MagicRouter.instance.pullIntendedUrl(), '/teams');
     });
+
+    /// Signs the viewer in on [guard] in place of the fake.
+    void useGuard(Guard guard) {
+      Auth.unfake();
+      Magic.singleton('auth', () => AuthManager());
+      Auth.manager.forgetGuards();
+      Auth.manager.extend('mock', (_) => guard);
+      Config.set('auth.defaults.guard', 'mock');
+      Config.set('auth.guards', {
+        'mock': {'driver': 'mock'},
+      });
+      guard.setUser(MagicStarterAuthUser.fromMap({'id': 1, 'name': 'Ada'}));
+      addTearDown(Auth.manager.forgetGuards);
+    }
+
+    testWidgets('opens the page when the logout throws after the session '
+        'ended', (tester) async {
+      Log.fake();
+      addTearDown(Log.unfake);
+      useGuard(_ThrowingLogoutGuard(endsSession: true));
+      answer({'message': sentence}, 200);
+      await pumpApp(tester);
+
+      final bool deleted = await delete();
+      await tester.pumpAndSettle();
+
+      expectOnlyThePage();
+      expect(landedQuery(), {'message': sentence});
+      // The failure still reaches the caller.
+      expect(deleted, isFalse);
+      expect(controller.isError, isTrue);
+    });
+
+    testWidgets('stays when the logout throws with the session still open', (
+      tester,
+    ) async {
+      Log.fake();
+      addTearDown(Log.unfake);
+      useGuard(_ThrowingLogoutGuard(endsSession: false));
+      answer({'message': sentence}, 200);
+      await pumpApp(tester);
+
+      expect(await delete(), isFalse);
+      await tester.pumpAndSettle();
+
+      expect(MagicRouter.instance.currentPath, gated);
+      expect(controller.isError, isTrue);
+    });
+
+    testWidgets('a message with reserved and non-ASCII characters arrives '
+        'whole', (tester) async {
+      const String awkward =
+          'Sign in & keep it #1: 30 gün içinde a=b+c? %20 100% 日本';
+      answer({'message': awkward}, 200);
+      await pumpApp(tester);
+
+      await delete();
+      await tester.pumpAndSettle();
+
+      expect(landedQuery(), {'message': awkward});
+    });
+
+    testWidgets('with the provider booted, the next account lands home, not on '
+        'the page the deletion left', (tester) async {
+      Log.fake();
+      addTearDown(Log.unfake);
+      final provider = MagicStarterServiceProvider(MagicApp.instance);
+      provider.register();
+      await provider.boot();
+      answer({'message': sentence}, 200);
+      await pumpApp(tester);
+
+      await delete();
+      await tester.pumpAndSettle();
+      // The button the app's page offers.
+      MagicRoute.to(MagicStarterConfig.loginRoute());
+      await tester.pumpAndSettle();
+      answer({
+        'data': {
+          'token': 'next-token',
+          'user': {'id': 2, 'name': 'Grace'},
+        },
+      }, 200);
+      final MagicStarterAuthController auth = MagicStarterAuthController();
+      addTearDown(auth.dispose);
+      await auth.doLogin(email: 'grace@example.com', password: 'secret');
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isTrue);
+      expect(MagicRouter.instance.currentPath, MagicStarterConfig.homeRoute());
+    });
   });
+}
+
+/// A guard whose logout throws, as `BaseGuard` does when the vault refuses a
+/// delete: with [endsSession] the session is already gone by then.
+class _ThrowingLogoutGuard extends MockGuard {
+  _ThrowingLogoutGuard({required this.endsSession});
+
+  final bool endsSession;
+
+  final ValueNotifier<int> _state = ValueNotifier<int>(0);
+
+  @override
+  ValueNotifier<int> get stateNotifier => _state;
+
+  @override
+  Future<void> logout() async {
+    if (endsSession) {
+      await super.logout();
+      _state.value++;
+    }
+
+    throw StateError('The keychain is locked.');
+  }
 }
 
 /// Keeps `Auth.logout` pending, so the auth redirect runs before the
