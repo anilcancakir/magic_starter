@@ -131,10 +131,9 @@ class MSTeamSelector extends StatelessWidget {
     if (Auth.id() != userId) return;
     // Nor to the page they opened meanwhile. Asked by path: the layout keeps
     // the selector across pages, and a closed drawer takes it away on one.
-    if (MagicRouter.instance.currentPath != page) return;
-
     await announceRefusal(
       nonBlank(controller.rxStatus.message) ?? trans('teams.switch_failed'),
+      isPageOpen: MagicRouter.instance.currentPath == page,
     );
   }
 

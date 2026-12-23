@@ -579,54 +579,57 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
-  testWidgets('a refused switch does not follow the person to the next page', (
-    tester,
-  ) async {
-    final Completer<MagicResponse> answer = Completer<MagicResponse>();
-    final String reason = 'word ' * 100;
-    Http.fake((_) => answer.future);
-    await switchTeam(
-      tester,
-      mountSelector: () async {
-        MagicRoute.group(
-          layout: (child) => Scaffold(
-            body: Column(
-              children: [
-                const MSTeamSelector(),
-                Expanded(child: child),
-              ],
+  for (final bool long in <bool>[true, false]) {
+    testWidgets('a refused switch is ${long ? 'no dialog' : 'still a toast'} '
+        'on the next page', (tester) async {
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      final String reason = long ? 'word ' * 100 : 'Switched off.';
+      Http.fake((_) => answer.future);
+      await switchTeam(
+        tester,
+        mountSelector: () async {
+          MagicRoute.group(
+            layout: (child) => Scaffold(
+              body: Column(
+                children: [
+                  const MSTeamSelector(),
+                  Expanded(child: child),
+                ],
+              ),
             ),
-          ),
-          routes: () {
-            MagicRoute.page('/first', () => const Text('first page'));
-            MagicRoute.page('/next', () => const Text('next page'));
-          },
-        );
-        MagicRouter.instance.setInitialLocation('/first');
-        await tester.pumpWidget(
-          MaterialApp.router(
-            routerConfig: MagicRouter.instance.routerConfig,
-            builder: (context, child) =>
-                WindTheme(data: WindThemeData(), child: child!),
-          ),
-        );
-        await tester.pumpAndSettle();
-      },
-    );
+            routes: () {
+              MagicRoute.page('/first', () => const Text('first page'));
+              MagicRoute.page('/next', () => const Text('next page'));
+            },
+          );
+          MagicRouter.instance.setInitialLocation('/first');
+          await tester.pumpWidget(
+            MaterialApp.router(
+              routerConfig: MagicRouter.instance.routerConfig,
+              builder: (context, child) =>
+                  WindTheme(data: WindThemeData(), child: child!),
+            ),
+          );
+          await tester.pumpAndSettle();
+        },
+      );
 
-    MagicRoute.to('/next');
-    await tester.pumpAndSettle();
-    answer.complete(
-      Http.response(<String, dynamic>{
-        'code': 'feature_switched_off',
-        'message': reason,
-      }, 503),
-    );
-    await tester.pumpAndSettle();
+      MagicRoute.to('/next');
+      await tester.pumpAndSettle();
+      answer.complete(
+        Http.response(<String, dynamic>{
+          'code': 'feature_switched_off',
+          'message': reason,
+        }, 503),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('next page'), findsOneWidget);
-    expect(find.text(reason), findsNothing);
-  });
+      expect(find.text('next page'), findsOneWidget);
+      expect(find.text(reason), long ? findsNothing : findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+    });
+  }
 
   testWidgets('a refusal of the session before is not announced to the next', (
     tester,

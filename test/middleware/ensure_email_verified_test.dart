@@ -99,15 +99,55 @@ void main() {
     });
   });
 
-  group('RedirectIfEmailVerified', () {
-    test('sends an account with nothing to prove home', () {
-      signIn({'requires_email_verification': false});
+  for (final String prefix in <String>['', '/account', '/hesabım']) {
+    test('holds an app page beside the auth pages under "$prefix"', () {
+      Config.set('magic_starter.routes.auth_prefix', prefix);
+      addTearDown(() => Config.set('magic_starter.routes.auth_prefix', null));
+      signIn({'requires_email_verification': true});
+      final String at = Uri(path: prefix).path;
 
       expect(
-        redirect(RedirectIfEmailVerified(), notice),
-        MagicStarterConfig.homeRoute(),
+        redirect(EnsureEmailVerified(), '$at/plans'),
+        MagicStarterConfig.verifyEmailNoticeRoute(),
       );
+      for (final String open in <String>[
+        'login',
+        'register',
+        'forgot-password',
+        'reset-password',
+        'two-factor-challenge',
+        'otp',
+        'device',
+        'device/approve',
+        'verify-email',
+        'verify-email-notice',
+        'handoff',
+      ]) {
+        expect(
+          redirect(EnsureEmailVerified(), '$at/$open'),
+          isNull,
+          reason: open,
+        );
+      }
     });
+  }
+
+  group('RedirectIfEmailVerified', () {
+    for (final (String? intended, String target) in <(String?, String)>[
+      (null, MagicStarterConfig.homeRoute()),
+      ('$gated?tab=2', '$gated?tab=2'),
+      ('//elsewhere.example', MagicStarterConfig.homeRoute()),
+      (notice, MagicStarterConfig.homeRoute()),
+    ]) {
+      test('sends a proven account that asked for $intended to $target', () {
+        signIn({'requires_email_verification': false});
+        if (intended != null) MagicRouter.instance.setIntendedUrl(intended);
+
+        // The router asks again when the app reloads for the changed user.
+        expect(redirect(RedirectIfEmailVerified(), notice), target);
+        expect(redirect(RedirectIfEmailVerified(), notice), target);
+      });
+    }
 
     test('keeps an account that has to prove its address', () {
       signIn({'requires_email_verification': true});

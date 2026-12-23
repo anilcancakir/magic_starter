@@ -226,21 +226,21 @@ Registered with `magic_starter.features.email_verification`. The verification ma
 
 The route sits outside the `guest` group: the link is opened signed in as often as signed out, and `guest` would send a signed-in reader home before the link was replayed.
 
-Proving an address can end the account's sessions on the server. The page then says that the address is confirmed and offers the sign-in.
+Proving an address can end the account's sessions on the server. The page then says that the address is confirmed and how to sign in again: with a mailed code while `features.email_otp` is on, or by resetting the password.
 
 <a name="verify-email-notice"></a>
 ### The Notice Page
 
-An account the server still wants a proven address from waits at `/auth/verify-email-notice` when it opens a page behind the `verified` middleware (see [Middleware](./middleware.md#ensureemailverified)). `MagicStarterVerifyEmailNoticeView` shows the address the link went to and offers a check, the mail again, another address, signing out and deleting the account. Replace it under `auth.verify_email_notice`; its slots are `header` and `footer`. It is driven by `MagicStarterAuthController`:
+An account the server still wants a proven address from waits at `/auth/verify-email-notice` when it opens a page behind the `verified` middleware (see [Middleware](./middleware.md#ensureemailverified)). `MagicStarterVerifyEmailNoticeView` shows the address the link went to and offers a check, the mail again, another address, support while `features.support` is on, signing out and deleting the account. Replace it under `auth.verify_email_notice`; its slots are `header` and `footer`. It is driven by `MagicStarterAuthController`:
 
 | Member | What it does |
 |--------|--------------|
 | `verificationEmail` | The address the last link went to. |
-| `checkVerification()` | Reads the user from the server, puts it on `Auth` and answers whether nothing holds the account any more. A proven account goes on to the page it asked for. When the answer is a 401 the app goes to the login route and says that the address is confirmed and how to sign in again: with a mailed code while `features.email_otp` is on, or by resetting the password. |
+| `checkVerification()` | Reads the user from the server, puts it on `Auth` and answers whether nothing holds the account any more. A proven account goes on to the page it asked for. When the session is over the app goes to the login route and says `magic_starter.email_verification.notice_signed_out`: a proof given elsewhere can end a session and so can any other revocation, so it calls the address confirmed only if the link was opened. |
 | `resendVerification()` | Sends the mail again and answers whether one went out. |
 | `verificationResendCountdown` | Seconds until the next mail, started by a mail that went out and by a 429 (from its `Retry-After`, else `magic_starter.email_verification.resend_seconds`), by no other refusal. |
-| `changeVerificationEmail(email)` | Saves another address (`PUT /user/profile` with `email`), which the server mails a link to. Every refusal reads as `magic_starter.email_verification.notice_change_failed`, so the page never says whether an address is in use. Check the format before you call it. |
-| `signOutUnverified()` | Signs out through `MagicStarter.signOut()`. |
+| `changeVerificationEmail(email)` | Saves another address (`PUT /user/profile` with `email`), which the server mails a link to. Every refusal reads as `magic_starter.email_verification.notice_change_failed`; the page never shows the server's reason. Check the format before you call it. |
+| `signOutUnverified()` | Signs out through `MagicStarter.signOut()` and drops the answer of a call still out. |
 
 <a name="next"></a>
 ## Landing After Sign-In (`?next=`)

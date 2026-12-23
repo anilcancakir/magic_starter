@@ -29,7 +29,11 @@ import '../facades/magic_starter.dart';
 class EnsureEmailVerified extends MagicMiddleware {
   @override
   String? redirectTargetFor(Uri uri, String location) {
-    if (!Auth.check() || !MagicStarter.requiresEmailVerification()) return null;
+    if (!Auth.check()) return null;
+    if (!MagicStarter.requiresEmailVerification()) {
+      _forgetArrival();
+      return null;
+    }
     if (_staysOpen(location)) return null;
 
     MagicRouter.instance.setIntendedUrl(uri.toString());
@@ -37,18 +41,46 @@ class EnsureEmailVerified extends MagicMiddleware {
     return MagicStarterConfig.verifyEmailNoticeRoute();
   }
 
+  /// Drops the intended url once the page it names is showing, which
+  /// `RedirectIfEmailVerified` left in place.
+  static void _forgetArrival() {
+    final MagicRouter router = MagicRouter.instance;
+    final String? asked = router.pullIntendedUrl();
+    if (asked == null) return;
+    if (Uri.tryParse(asked)?.path == router.currentPath) return;
+
+    router.setIntendedUrl(asked);
+  }
+
+  /// The starter's pages under the auth prefix. Named one by one: an app may
+  /// share the prefix with pages of its own, or set an empty one.
+  static const List<String> _authPages = <String>[
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/two-factor-challenge',
+    '/otp',
+    '/device',
+    '/device/approve',
+    '/verify-email',
+    '/handoff',
+  ];
+
   /// Whether [location] is one a held account may open. The notice route is
   /// among them, or the redirect would loop.
   bool _staysOpen(String location) {
     if (MagicStarterConfig.isRequiredUpdateRoute(location)) return true;
 
     final String support = MagicStarterConfig.supportRoute();
+    // Percent-encoded, as the router reports a location.
+    final String auth = Uri(path: MagicStarterConfig.authPrefix()).path;
 
     return location == support ||
         location.startsWith('$support/') ||
         location == MagicStarterConfig.loginRoute() ||
-        location.startsWith('${MagicStarterConfig.authPrefix()}/') ||
         location == MagicStarterConfig.verifyEmailNoticeRoute() ||
-        location == MagicStarterConfig.accountDeletionRoute();
+        location == MagicStarterConfig.accountDeletionRoute() ||
+        _authPages.any((String page) => location == '$auth$page');
   }
 }

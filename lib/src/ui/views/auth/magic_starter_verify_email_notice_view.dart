@@ -20,7 +20,8 @@ enum _NoticeAction { check, resend, change }
 /// Names the address the link went to in full, because a mistyped one is the
 /// usual reason to stand here, and offers "I have confirmed it", the mail
 /// again behind [MagicStarterAuthController.verificationResendCountdown],
-/// another address, signing out and deleting the account.
+/// another address, support while that feature is on, signing out and deleting
+/// the account.
 class MagicStarterVerifyEmailNoticeView
     extends MagicStatefulView<MagicStarterAuthController> {
   const MagicStarterVerifyEmailNoticeView({super.key});
@@ -281,11 +282,17 @@ class _MagicStarterVerifyEmailNoticeViewState
     );
   }
 
-  /// The two ways out that need no proven address.
+  /// The ways out that need no proven address.
   Widget _buildLinks(BuildContext context) {
     return WDiv(
       className: 'flex flex-row wrap justify-center gap-x-6',
       children: [
+        if (MagicStarterConfig.hasSupportFeatures())
+          _buildLink(
+            context,
+            trans('magic_starter.titles.support'),
+            () => MagicRoute.to(MagicStarterConfig.supportRoute()),
+          ),
         _buildLink(context, trans('auth.logout'), controller.signOutUnverified),
         if (Gate.allows('starter.delete-account'))
           _buildLink(

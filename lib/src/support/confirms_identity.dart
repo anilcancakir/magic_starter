@@ -43,11 +43,15 @@ Future<Map<String, String>?> confirmIdentity(
 
   // 1. A guest has nothing to confirm with, and the backend lets it through.
   if (!hasPassword && MagicStarter.isGuest()) {
+    final Object? userId = Auth.id();
     final error = await attempt?.call(const <String, String>{});
     if (error == null) return const <String, String>{};
 
-    if (context.mounted) {
-      await announceRefusal(nonBlank(error) ?? trans('common.error_occurred'));
+    if (Auth.id() == userId) {
+      await announceRefusal(
+        nonBlank(error) ?? trans('common.error_occurred'),
+        isPageOpen: context.mounted,
+      );
     }
     return null;
   }
@@ -96,9 +100,8 @@ Future<Map<String, String>?> confirmIdentity(
 /// `owns_shared_teams`, `subscription_active`) is not something a new proof
 /// fixes: the dialog closes, the controller's error is kept, and a refusal
 /// the page does not show is announced: a toast, or a dialog the person closes
-/// when it is too long for one. A refusal that ended the session (a 401), or
-/// one that arrives after the page of [context] closed, is not: it would stand
-/// over a page it says nothing about.
+/// when it is too long for one. A refusal that ended the session (a 401) is
+/// not, nor is a long one that arrives after the page of [context] closed.
 ///
 /// [drawnFields] names the fields the page draws, so an error on any other one
 /// is announced. Without it every field error counts as drawn. [showsRefusal]
@@ -177,10 +180,9 @@ Future<bool> confirmAndRun(
     );
 
     if (undrawn case final String message
-        when context.mounted &&
-            Auth.id() == userId &&
-            !(showsRefusal?.call() ?? false)) {
-      await announceRefusal(message);
+        when Auth.id() == userId &&
+            !(context.mounted && (showsRefusal?.call() ?? false))) {
+      await announceRefusal(message, isPageOpen: context.mounted);
     }
 
     return succeeded;

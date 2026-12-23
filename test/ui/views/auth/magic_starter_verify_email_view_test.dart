@@ -202,6 +202,31 @@ void main() {
     expect(find.text(trans('auth.back_to_login')), findsOneWidget);
   });
 
+  testWidgets('someone else whose session is over is not told it is theirs', (
+    tester,
+  ) async {
+    Auth.fake().refreshUserUsing(() {
+      unawaited(Auth.logout());
+
+      return null;
+    });
+    await Auth.login({
+      'token': 'token-1',
+    }, MagicStarterAuthUser.fromMap({'id': 8}));
+    Http.fake((request) => Http.response(<String, dynamic>{'message': 'ok'}));
+
+    await mount(
+      tester,
+      location:
+          '/auth/verify-email?id=7&hash=${'a' * 40}&expires=99&signature=sig',
+    );
+
+    expect(
+      find.text(trans('magic_starter.email_verification.verify_success_other')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a reader signed in as someone else is not told it is theirs', (
     tester,
   ) async {

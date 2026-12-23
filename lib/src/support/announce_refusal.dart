@@ -19,13 +19,20 @@ const int _toastLineBreaks = 2;
 /// A short one is a toast, or an error snackbar under [title]
 /// when one is given, for 60 ms per character and never shorter than the
 /// host's `view.toast.duration` or `view.snackbar.duration`. A longer one is a
-/// dialog the person closes; the future completes then.
-Future<void> announceRefusal(String message, {String? title}) async {
+/// dialog the person closes; the future completes then. With [isPageOpen]
+/// `false`, the page that asked is gone, so a longer one is dropped: its dialog
+/// would stand over a page it says nothing about.
+Future<void> announceRefusal(
+  String message, {
+  String? title,
+  bool isPageOpen = true,
+}) async {
   final BuildContext? context =
       MagicRouter.instance.navigatorKey.currentContext;
   final bool long =
       message.length > _toastCharacters ||
       '\n'.allMatches(message).length > _toastLineBreaks;
+  if (long && !isPageOpen) return;
   if (long && context != null) return _showInDialog(context, message, title);
 
   final int reading = message.length * 60;

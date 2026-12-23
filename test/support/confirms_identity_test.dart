@@ -523,10 +523,16 @@ void main() {
         });
       }
 
-      for (final bool guest in <bool>[true, false]) {
-        testWidgets('a long refusal does not follow the person to the next '
-            'page (${guest ? 'guest' : 'password'})', (tester) async {
-          final String reason = 'word ' * 100;
+      for (final (bool guest, bool long) in <(bool, bool)>[
+        (true, true),
+        (false, true),
+        (true, false),
+        (false, false),
+      ]) {
+        testWidgets('a refusal that finds its page closed is '
+            '${long ? 'not a dialog over the next one' : 'still a toast'} '
+            '(${guest ? 'guest' : 'password'})', (tester) async {
+          final String reason = long ? 'word ' * 100 : 'Switched off.';
           final Completer<void> answered = Completer<void>();
           final ValueNotifier<bool> left = ValueNotifier<bool>(false);
           addTearDown(left.dispose);
@@ -552,10 +558,12 @@ void main() {
           left.value = true;
           await tester.pump();
           answered.complete();
-          await tester.pumpAndSettle();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
 
           expect(find.text('next page'), findsOneWidget);
-          expect(find.text(reason), findsNothing);
+          expect(find.text(reason), long ? findsNothing : findsOneWidget);
+          await tester.pumpAndSettle(const Duration(seconds: 10));
         });
       }
 

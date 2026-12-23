@@ -35,9 +35,9 @@ class _MagicStarterVerifyEmailViewState
 
   bool _started = false;
 
-  /// Whether the reader was signed in when the link opened: a session that is
-  /// gone afterwards was ended by the verification.
-  bool _wasSignedIn = false;
+  /// Who was signed in when the link opened: the verification can end the
+  /// session, and `Auth` no longer knows by then.
+  Object? _readerId;
 
   /// The `id` the link verifies, kept to tell a reader signed in as someone
   /// else that the address is verified without calling it theirs.
@@ -62,7 +62,7 @@ class _MagicStarterVerifyEmailViewState
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    _wasSignedIn = Auth.check();
+    _readerId = Auth.id();
 
     final MagicRouter router = MagicRouter.instance;
     final Map<String, String> link = {
@@ -98,13 +98,7 @@ class _MagicStarterVerifyEmailViewState
           icon: _iconCheck,
           iconClassName: 'text-[32px] text-green-600 dark:text-green-400',
           badgeClassName: 'bg-green-50 dark:bg-green-900/20',
-          message: _wasSignedIn && !Auth.check()
-              ? controller.verifiedAndSignedOut
-              : trans(
-                  _verifiesSomeoneElse
-                      ? 'magic_starter.email_verification.verify_success_other'
-                      : 'magic_starter.email_verification.verify_success',
-                ),
+          message: _verifiedMessage,
         ),
         onLoading: _buildVerifying(),
         onError: (message) => _buildOutcome(
@@ -117,12 +111,17 @@ class _MagicStarterVerifyEmailViewState
     );
   }
 
-  /// Whether the reader is signed in as a user other than the one the link
-  /// verified: the API route is public, so that link still verifies its owner.
-  bool get _verifiesSomeoneElse {
-    final Object? signedInId = Auth.id();
+  /// The API route is public, so a link opened by a reader signed in as another
+  /// user still verifies its owner, and is not called theirs.
+  String get _verifiedMessage {
+    if (_readerId != null && '$_readerId' != _linkUserId) {
+      return trans('magic_starter.email_verification.verify_success_other');
+    }
+    if (_readerId != null && !Auth.check()) {
+      return controller.verifiedAndSignedOut;
+    }
 
-    return signedInId != null && '$signedInId' != _linkUserId;
+    return trans('magic_starter.email_verification.verify_success');
   }
 
   Widget _buildVerifying() {

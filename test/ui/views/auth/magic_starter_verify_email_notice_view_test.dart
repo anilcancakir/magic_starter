@@ -44,11 +44,8 @@ const String _submit = 'Send the link to this address';
 const String _refused =
     'We could not change the address. Check it and try again.';
 const String _signedOut =
-    'Your email address is confirmed. Sign in again, or reset your password '
-    'if you cannot.';
-const String _signedOutCode =
-    'Your email address is confirmed. Sign in again with a code sent to it, '
-    'or reset your password.';
+    'Sign in again. If you opened the link in the mail, your address is '
+    'confirmed.';
 
 /// The gate, the notice page behind it and the login route, on the starter's
 /// own routes and a real guard.
@@ -139,6 +136,7 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     Size size = const Size(390, 844),
+    Future<void> Function()? start,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -147,11 +145,16 @@ void main() {
     await Auth.login(<String, dynamic>{
       'token': 'token-1',
     }, MagicStarterAuthUser.fromMap(account()));
+    await start?.call();
     registerMagicStarterAuthRoutes();
     MagicRoute.page('/', () => const Text('home'));
     MagicRoute.page(
       '/plans',
       () => const Text('plans'),
+    ).middleware(<String>['auth', 'verified']);
+    MagicRoute.page(
+      '/more',
+      () => const Text('more'),
     ).middleware(<String>['auth', 'verified']);
     MagicRouter.instance.setInitialLocation('/plans');
 
@@ -217,18 +220,13 @@ void main() {
     });
   }
 
-  for (final (String request, String label, bool codes)
-      in <(String, String, bool)>[
-        ('GET /auth/user', _confirm, false),
-        ('GET /auth/user', _confirm, true),
-        ('POST /email/verification-notification', _resend, false),
-      ]) {
-    testWidgets('a session the server ended goes to sign-in, told the address '
-        'is confirmed ($label, ${codes ? 'mailed codes' : 'password only'})', (
-      tester,
-    ) async {
+  for (final (String request, String label) in <(String, String)>[
+    ('GET /auth/user', _confirm),
+    ('POST /email/verification-notification', _resend),
+  ]) {
+    testWidgets('a session the server ended goes to sign-in, without claiming '
+        'that the address is confirmed ($label)', (tester) async {
       await open(tester);
-      Config.set('magic_starter.features.email_otp', codes);
 
       answers['GET /auth/user'] = () => refusal(401, 'Unauthenticated.');
       answers[request] = () => refusal(401, 'Unauthenticated.');
@@ -237,7 +235,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(path(), MagicStarterConfig.loginRoute());
-      expect(find.text(codes ? _signedOutCode : _signedOut), findsOneWidget);
+      expect(find.text(_signedOut), findsOneWidget);
       expect(MagicStarterAuthController.instance.isError, isFalse);
       expect(MagicStarterAuthController.instance.isLoading, isFalse);
       await tester.pumpAndSettle(const Duration(seconds: 10));
@@ -393,8 +391,164 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
+  testWidgets('signing out during a slow check frees the next sign-in', (
+    tester,
+  ) async {
+    await open(tester);
+    final Completer<MagicResponse> answer = Completer<MagicResponse>();
+    answers['GET /auth/user'] = () => answer.future;
+
+    await tester.tap(find.text(_confirm));
+    await tester.pump();
+    await tester.tap(find.text('Logout'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final MagicStarterAuthController controller =
+        MagicStarterAuthController.instance;
+    answers['POST /auth/login'] = () => refusal(422, 'Wrong.');
+    await controller.doLogin(email: 'bo@example.com', password: 'x');
+    expect(requests(), contains('POST /auth/login'));
+    expect(controller.isError, isTrue);
+
+    // The late answer leaves the sign-in's own state alone.
+    answer.complete(refusal(401, 'Unauthenticated.'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(controller.isError, isTrue);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
+
+  testWidgets('a proof given elsewhere goes on to the page asked for', (
+    tester,
+  ) async {
+    await open(tester);
+
+    answers['GET /auth/user'] = () => user(account(required: false));
+    await Auth.refreshUser();
+    await tester.pumpAndSettle();
+
+    expect(find.text('plans'), findsOneWidget);
+
+    // Arrived, so the next page opened lets go of it.
+    MagicRoute.to('/more');
+    await tester.pumpAndSettle();
+    expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+  });
+
+  for (final int ms in <int>[0, 5, 50, 500]) {
+    testWidgets('a cold start whose proof arrives after $ms ms opens the page '
+        'asked for', (tester) async {
+      answers['GET /auth/user'] = () async {
+        await Future<void>.delayed(Duration(milliseconds: ms));
+
+        return user(account(required: false));
+      };
+      await open(tester, start: Auth.restore);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(requests(), <String>['GET /auth/user']);
+      expect(find.text('plans'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a check that answers on another page leaves the person there', (
+    tester,
+  ) async {
+    await open(tester);
+    final Completer<MagicResponse> answer = Completer<MagicResponse>();
+    answers['GET /auth/user'] = () => answer.future;
+
+    await tester.tap(find.text(_confirm));
+    await tester.pump();
+    MagicRoute.to('/auth/verify-email');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    answer.complete(user(account(required: false)));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(path(), '/auth/verify-email');
+  });
+
+  testWidgets('a wait belongs to the account it was given to', (tester) async {
+    await open(tester);
+
+    answers['POST /email/verification-notification'] = () => MagicResponse(
+      data: <String, dynamic>{},
+      statusCode: 429,
+      headers: <String, dynamic>{'retry-after': '900'},
+    );
+    await tester.tap(find.text(_resend));
+    await tester.pump();
+    expect(countdown(), 900);
+
+    await Auth.logout();
+    await Auth.login(<String, dynamic>{
+      'token': 'token-2',
+    }, MagicStarterAuthUser.fromMap({...account(), 'id': 8}));
+    await tester.pump();
+
+    expect(countdown(), 0);
+  });
+
+  testWidgets('a changed address is named only until the server knows it', (
+    tester,
+  ) async {
+    final MagicStarterAuthController controller =
+        MagicStarterAuthController.instance;
+    await open(tester);
+
+    // The server still reports the old one: the page names the new.
+    answers['PUT /user/profile'] = () => user(account());
+    answers['GET /auth/user'] = () => user(account());
+    expect(await controller.changeVerificationEmail('b@example.com'), isTrue);
+    expect(controller.verificationEmail, 'b@example.com');
+
+    // Proven, then changed back in settings: the server's word counts.
+    for (final String email in <String>['b@example.com', 'ada@example.com']) {
+      answers['GET /auth/user'] = () => user(account(email: email));
+      await Auth.refreshUser();
+      expect(controller.verificationEmail, email);
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  testWidgets('an answer after the controller closed writes nothing', (
+    tester,
+  ) async {
+    await open(tester);
+    final MagicStarterAuthController controller =
+        MagicStarterAuthController.instance;
+    final Completer<MagicResponse> answer = Completer<MagicResponse>();
+    answers['POST /email/verification-notification'] = () => answer.future;
+    final FakeLogManager log = Log.fake();
+
+    final Future<bool> sent = controller.resendVerification();
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    answer.complete(Http.response(<String, dynamic>{}, 202));
+
+    expect(await sent, isFalse);
+    log.assertNothingLogged('error');
+    expect(controller.forgetResetLink, returnsNormally);
+  });
+
+  testWidgets('support is one tap away while the feature is on', (
+    tester,
+  ) async {
+    Config.set('magic_starter.features.support', true);
+    addTearDown(() => Config.set('magic_starter.features.support', null));
+    MagicRoute.page('/support', () => const Text('support page'));
+
+    await open(tester);
+    await press(tester, 'Support');
+
+    expect(find.text('support page'), findsOneWidget);
+  });
+
   testWidgets('the account can be deleted from here', (tester) async {
     await open(tester);
+    expect(find.text('Support'), findsNothing);
 
     await press(tester, 'Delete Account');
 
