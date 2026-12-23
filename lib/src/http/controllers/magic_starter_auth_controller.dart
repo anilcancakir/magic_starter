@@ -5,10 +5,10 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart' show TextInput;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
-import 'package:magic_notifications/magic_notifications.dart';
 
 import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
+import 'concerns/stops_notification_services.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../contracts/magic_starter_social_auth.dart';
 import '../../facades/magic_starter.dart';
@@ -699,17 +699,7 @@ class MagicStarterAuthController extends MagicController
     await MagicStarter.manager.runBeforeLogoutHooks();
 
     // 2. Stop notification services when the feature is active.
-    if (MagicStarterConfig.hasNotificationFeatures()) {
-      try {
-        await Notify.logoutPush();
-        Notify.stopPolling();
-      } catch (e, stackTrace) {
-        Log.error(
-          '[MagicStarterAuthController.logout] '
-          'Notification cleanup failed: $e\n$stackTrace',
-        );
-      }
-    }
+    await stopNotificationServices('MagicStarterAuthController.logout');
 
     // 3. Clear authentication tokens and navigate to login.
     await Auth.logout();

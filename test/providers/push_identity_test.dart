@@ -6,6 +6,8 @@ import 'package:magic/magic.dart';
 import 'package:magic_notifications/magic_notifications.dart';
 import 'package:magic_starter/magic_starter.dart';
 
+import '../support/stub_push_driver.dart';
+
 /// Minimal authenticated user for the fake auth manager, mirroring the
 /// `_FakeUser` helper in `test/middleware/ensure_authenticated_test.dart`.
 class _FakeUser extends Model with Authenticatable {
@@ -489,13 +491,11 @@ void main() {
     );
 
     test('is released by a sign-out the auth controller never saw', () async {
-      // Account deletion (`magic_starter_profile_controller.dart:193`) and a
-      // failed token refresh (magic's `auth_interceptor.dart:77`) call
-      // `Auth.logout()` bare, so `Notify.logoutPush()`'s single caller in the
-      // auth controller never runs for either. The intent is persisted, so
-      // without this the device stays subscribed as a deleted account across
-      // restarts. An earlier version of this test asserted the opposite and
-      // encoded the defect.
+      // A failed token refresh (magic's `AuthInterceptor`) and a host's own
+      // `Auth.logout()` call it bare, so no controller releases push for
+      // either. The intent is persisted, so without this the device stays
+      // subscribed as that account across restarts. An earlier version of this
+      // test asserted the opposite and encoded the defect.
       Auth.fake(user: _fakeUser());
       await bootProvider();
       Auth.stateNotifier.value++;
@@ -527,6 +527,26 @@ void main() {
       await pumpEventQueue();
 
       expect(Notify.manager.isPolling, isFalse);
+    });
+
+    test('a release that lands late leaves the next poller running', () async {
+      final Completer<void> gate = Completer<void>();
+      Notify.manager.setPushDriver(StubPushDriver(() => gate.future));
+      Auth.fake(user: _fakeUser());
+      await bootProvider();
+      Auth.stateNotifier.value++;
+      await pumpEventQueue();
+      Notify.startPolling();
+
+      await Auth.logout();
+      await pumpEventQueue();
+      // The next person signs in before the SDK answers.
+      Notify.startPolling();
+      gate.complete();
+      await pumpEventQueue();
+
+      expect(Notify.manager.isPolling, isTrue);
+      Notify.stopPolling();
     });
 
     test(

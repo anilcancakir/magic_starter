@@ -7,6 +7,7 @@ import 'package:magic_payments/magic_payments.dart';
 
 import '../configuration/magic_starter_config.dart';
 import '../facades/magic_starter.dart';
+import '../http/controllers/concerns/stops_notification_services.dart';
 import '../http/controllers/magic_starter_analytics_preference_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/magic_starter_guest_claim.dart';
@@ -449,12 +450,12 @@ class MagicStarterServiceProvider extends ServiceProvider {
   /// Declares who this device is subscribed as, whenever a session begins.
   ///
   /// This is the half that was missing. [MagicStarterAuthController.logout]
-  /// calls `Notify.logoutPush()` (`magic_starter_auth_controller.dart:343`) and
-  /// nothing anywhere called `initializePush`, so the package tore down an
-  /// identity it never established: an adopter who wired nothing got a device
-  /// subscribed under no external id while the Laravel counterpart addressed
-  /// `user_<id>`, and the only trace was a zero-recipient report on the server.
-  /// Nothing on the client failed, which is why it survived so long.
+  /// released push and nothing anywhere called `initializePush`, so the
+  /// package tore down an identity it never established: an adopter who wired
+  /// nothing got a device subscribed under no external id while the Laravel
+  /// counterpart addressed `user_<id>`, and the only trace was a
+  /// zero-recipient report on the server. Nothing on the client failed, which
+  /// is why it survived so long.
   ///
   /// Hung off the auth notifier rather than off each authenticating call site,
   /// for the reason [_forgetIntendedUrlOnSignOut] gives at length: there are
@@ -520,19 +521,16 @@ class MagicStarterServiceProvider extends ServiceProvider {
 
     // A sign-out is answered here too, and the first version of this returned
     // instead. That was the same mistake this listener exists to avoid, made
-    // on the other half: `Notify.logoutPush()` has exactly one caller
-    // (`magic_starter_auth_controller.dart:343`) while `Auth.logout()` has
-    // three more that never reach it, and account deletion
-    // (`magic_starter_profile_controller.dart:193`) and magic's
-    // `AuthInterceptor` on a failed token refresh are two of them. The intent
-    // is PERSISTED, so a device whose account was just deleted would stay
-    // subscribed as that account across restarts and keep receiving its
-    // pushes. Declaring an identity is what creates that window, so closing it
-    // belongs here.
+    // on the other half: `MagicStarterAuthController.logout` and
+    // `doDeleteAccount` release push themselves, while magic's
+    // `AuthInterceptor` on a failed token refresh and a host's own
+    // `Auth.logout()` never reach either. The intent is PERSISTED, so such a
+    // device would stay subscribed as that account across restarts and keep
+    // receiving its pushes. Declaring an identity is what creates that window,
+    // so closing it belongs here.
     //
-    // Not a race with the controller, which tears down before it calls
-    // `Auth.logout()`: by the time this bump arrives the intent is already
-    // null and `want(null)` returns early (`NotificationManager.want`).
+    // Harmless beside the controllers' own release: a second `want(null)`
+    // returns early (`NotificationManager.want`).
     //
     // `check()` alone does not decide it, though. See
     // [_releaseIfTheSessionIsOver].
@@ -601,26 +599,19 @@ class MagicStarterServiceProvider extends ServiceProvider {
   /// the outside.
   /// Logged rather than rethrown, for the reason the declaring branch gives:
   /// this runs unawaited off a `ValueNotifier` callback, where a throw becomes
-  /// an unhandled async error. Around the WHOLE body rather than only around
-  /// `logoutPush()`, because two other calls here throw on their own and
-  /// either would skip the release in silence: `Auth.hasToken()` reaches
-  /// `Vault.get(tokenKey)` and fails when secure storage does, and
-  /// `Notify.stopPolling()` throws when Magic is not fully initialised, which
-  /// is why `MagicStarterAppLayout.dispose` guards its own call to it.
+  /// an unhandled async error. `Auth.hasToken()` reaches `Vault.get(tokenKey)`
+  /// and fails when secure storage does; [stopNotificationServices] never
+  /// throws.
   static Future<void> _releaseIfTheSessionIsOver() async {
     try {
       if (await Auth.hasToken()) return;
 
-      await Notify.logoutPush();
-
-      // Both halves, because the controller does both and these paths get
-      // neither. Releasing the push identity while leaving the poller running
-      // would swap one silent leak for another: after an account deletion it
-      // keeps issuing `GET /notifications` with a dead token, forever, and a
-      // 401 on a polling request is not a path anything here watches.
-      // Null-safe and idempotent (`NotificationManager.stopPolling`), so the
-      // ordinary case where the controller already stopped it costs nothing.
-      Notify.stopPolling();
+      // Both halves, the poller first: releasing the push identity while
+      // leaving it running would swap one silent leak for another, a
+      // `GET /notifications` with a dead token forever, and a 401 on a polling
+      // request is not a path anything here watches. Both are idempotent, so
+      // the case where a controller already ran them costs nothing.
+      await stopNotificationServices('MagicStarterServiceProvider');
     } catch (error, stackTrace) {
       Log.error(
         '[MagicStarter] push identity release failed: $error\n$stackTrace',
