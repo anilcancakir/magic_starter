@@ -44,9 +44,6 @@ class _MagicStarterVerifyEmailNoticeViewState
   _NoticeAction? _pending;
   bool _isChanging = false;
 
-  /// Whether a mail went out since the last press, said until the next one.
-  bool _isSent = false;
-
   @override
   void onInit() {
     controller.clearErrors();
@@ -59,10 +56,7 @@ class _MagicStarterVerifyEmailNoticeViewState
   /// Runs [call] as [action], and answers what it answered.
   Future<bool> _run(_NoticeAction action, Future<bool> Function() call) async {
     if (_pending != null) return false;
-    setState(() {
-      _pending = action;
-      _isSent = false;
-    });
+    setState(() => _pending = action);
 
     final bool done = await call();
     if (mounted) setState(() => _pending = null);
@@ -73,13 +67,8 @@ class _MagicStarterVerifyEmailNoticeViewState
   Future<void> _check() =>
       _run(_NoticeAction.check, controller.checkVerification);
 
-  Future<void> _resend() async {
-    final bool sent = await _run(
-      _NoticeAction.resend,
-      controller.resendVerification,
-    );
-    if (mounted) setState(() => _isSent = sent);
-  }
+  Future<void> _resend() =>
+      _run(_NoticeAction.resend, controller.resendVerification);
 
   Future<void> _change() async {
     if (!form.validate()) return;
@@ -91,10 +80,7 @@ class _MagicStarterVerifyEmailNoticeViewState
     );
     if (!mounted || !changed) return;
 
-    setState(() {
-      _isSent = true;
-      _isChanging = false;
-    });
+    setState(() => _isChanging = false);
   }
 
   void _toggleChange() {
@@ -144,7 +130,7 @@ class _MagicStarterVerifyEmailNoticeViewState
                 trans('magic_starter.email_verification.notice_hint'),
                 className: authTheme.sentHintClassName,
               ),
-              if (_isSent)
+              if (controller.isVerificationMailSent)
                 Semantics(
                   container: true,
                   liveRegion: true,

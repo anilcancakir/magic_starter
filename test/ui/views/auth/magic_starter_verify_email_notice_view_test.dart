@@ -332,6 +332,16 @@ void main() {
     expect(find.text('ada@example.org'), findsOneWidget);
     expect(find.text('We sent a new link.'), findsOneWidget);
     expect(countdown(), 60);
+
+    // The starter reloads the app for a changed user, which mounts the page
+    // again.
+    MagicRoute.to('/auth/verify-email');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    MagicRoute.to(MagicStarterConfig.verifyEmailNoticeRoute());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('We sent a new link.'), findsOneWidget);
   });
 
   testWidgets('every refused change reads the same', (tester) async {
@@ -489,6 +499,7 @@ void main() {
     await tester.pump();
 
     expect(countdown(), 0);
+    expect(MagicStarterAuthController.instance.isVerificationMailSent, isFalse);
   });
 
   testWidgets('a changed address is named only until the server knows it', (

@@ -80,6 +80,8 @@ class MagicStarterAuthController extends MagicController
   /// the wait and the changed address for; `null` while it keeps neither.
   ({Listenable auth, Object? userId})? _verificationOwner;
 
+  bool _isVerificationMailSent = false;
+
   /// Moves on [signOutUnverified] and on close, so an answer still out is
   /// dropped instead of read as a session the server ended.
   int _verificationEpoch = 0;
@@ -708,6 +710,7 @@ class MagicStarterAuthController extends MagicController
     if (Auth.id() == _verificationOwner?.userId) return;
 
     _changedAddress = null;
+    _isVerificationMailSent = false;
     _verificationResend.start(0);
     _releaseVerification();
   }
@@ -722,6 +725,11 @@ class MagicStarterAuthController extends MagicController
   /// down to 0. Its ticks do not notify this controller's listeners.
   ValueListenable<int> get verificationResendCountdown =>
       _verificationResend.seconds;
+
+  /// Whether the last call of the notice page sent a mail to
+  /// [verificationEmail]. Kept here, since an accepted change of address can
+  /// reload the app under the page.
+  bool get isVerificationMailSent => _isVerificationMailSent;
 
   /// What an account is told when the mailed link it opened here proved its
   /// address and ended its sessions. A mailed code is offered only where the
@@ -771,6 +779,7 @@ class MagicStarterAuthController extends MagicController
       }
 
       _holdVerificationMail(MagicStarterConfig.verificationResendSeconds());
+      _isVerificationMailSent = true;
       setSuccess(true);
       return true;
     },
@@ -825,6 +834,7 @@ class MagicStarterAuthController extends MagicController
 
       _changedAddress = (from: from, to: email);
       _holdVerificationMail(MagicStarterConfig.verificationResendSeconds());
+      _isVerificationMailSent = true;
       await _readUserAgain();
       if (epoch != _verificationEpoch) return false;
       setSuccess(true);
@@ -872,6 +882,7 @@ class MagicStarterAuthController extends MagicController
   }) async {
     if (_isSubmitting || !Auth.check()) return false;
     _isSubmitting = true;
+    _isVerificationMailSent = false;
     final int epoch = _verificationEpoch;
     setLoading();
     clearErrors();
@@ -924,7 +935,7 @@ class MagicStarterAuthController extends MagicController
     setSuccess(true);
     if (MagicRouter.instance.currentPath ==
         MagicStarterConfig.verifyEmailNoticeRoute()) {
-      navigateTo(RedirectIfEmailVerified.target());
+      leaveFor(RedirectIfEmailVerified.target());
     }
     return true;
   }

@@ -201,6 +201,7 @@ void main() {
     tester,
   ) async {
     Config.set('magic_starter.features.email_verification', true);
+    Kernel.register('auth', EnsureAuthenticated.new);
     addTearDown(
       () => Config.set('magic_starter.features.email_verification', false),
     );
