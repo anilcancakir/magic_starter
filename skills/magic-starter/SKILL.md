@@ -41,6 +41,8 @@ Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.12.0, in an app already scaf
 7. `guest_auth` adds no route: it shows "Continue as guest" on login, records the guest token and claims the guest's data at the next sign-in. `RedirectIfAuthenticated` lets a guest session through to the auth pages.
 8. Stored and unread: `MagicStarterConfig.requestTimeoutSeconds()` and `maxRetries()`, and `useGuestAuthEntry()`. Do not build on them. `useNewsletterLabel()` is read by the register view alone (the checkbox label when `newsletter` is on), not by the profile newsletter page.
 
+9. `email_verification` with `email_verification.gate_routes: true` (default `false`) holds an account at `/auth/verify-email-notice` instead of the settings, team and notification pages while the server sends `requires_email_verification: true`; a missing field holds nobody. Name the `verified` middleware after `auth` on your own routes, the billing page included; the provider registers the alias. Ask `MagicStarter.requiresEmailVerification()`, never `email_verified_at`.
+
 ## Route and middleware rules
 
 1. The route groups name the middleware `auth` and `guest`. Register them with `Kernel.registerAll({'auth': () => EnsureAuthenticated(), 'guest': () => RedirectIfAuthenticated()})`; `starter:install` writes this into `lib/app/kernel.dart`.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -418,6 +419,7 @@ void main() {
         bool guest = true,
         Set<String>? drawnFields,
         Future<bool> Function(Map<String, String> proof)? action,
+        ValueNotifier<bool>? left,
       }) async {
         signInAs({'has_password': !guest, 'is_guest': guest});
         driver.queue.add(answer);
@@ -427,17 +429,23 @@ void main() {
             navigatorKey: MagicRouter.instance.navigatorKey,
             builder: (context, child) =>
                 WindTheme(data: WindThemeData(), child: child!),
-            home: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => confirmAndRun(
-                  context,
-                  controller,
-                  drawnFields: drawnFields,
-                  action:
-                      action ??
-                      (proof) => controller.doRevokeOtherSessions(proof: proof),
+            home: ListenableBuilder(
+              listenable: Listenable.merge([left]),
+              builder: (context, page) =>
+                  left?.value ?? false ? const Text('next page') : page!,
+              child: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => confirmAndRun(
+                    context,
+                    controller,
+                    drawnFields: drawnFields,
+                    action:
+                        action ??
+                        (proof) =>
+                            controller.doRevokeOtherSessions(proof: proof),
+                  ),
+                  child: const Text('go'),
                 ),
-                child: const Text('go'),
               ),
             ),
           ),
@@ -512,6 +520,50 @@ void main() {
           await tester.tap(close);
           await tester.pumpAndSettle();
           expect(text, findsNothing);
+        });
+      }
+
+      for (final (bool guest, bool long) in <(bool, bool)>[
+        (true, true),
+        (false, true),
+        (true, false),
+        (false, false),
+      ]) {
+        testWidgets('a refusal that finds its page closed is '
+            '${long ? 'not a dialog over the next one' : 'still a toast'} '
+            '(${guest ? 'guest' : 'password'})', (tester) async {
+          final String reason = long ? 'word ' * 100 : 'Switched off.';
+          final Completer<void> answered = Completer<void>();
+          final ValueNotifier<bool> left = ValueNotifier<bool>(false);
+          addTearDown(left.dispose);
+
+          await refuse(
+            tester,
+            switchedOff(reason),
+            guest: guest,
+            left: left,
+            action: (proof) async {
+              await answered.future;
+
+              return controller.doRevokeOtherSessions(proof: proof);
+            },
+          );
+          if (!guest) {
+            await tester.pumpAndSettle();
+            await tester.enterText(find.byType(EditableText), 'secret-123');
+            await tester.tap(find.text('common.confirm'));
+            await tester.pump();
+          }
+          // As a shell does: the page goes, a dialog over it stays.
+          left.value = true;
+          await tester.pump();
+          answered.complete();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+
+          expect(find.text('next page'), findsOneWidget);
+          expect(find.text(reason), long ? findsNothing : findsOneWidget);
+          await tester.pumpAndSettle(const Duration(seconds: 10));
         });
       }
 

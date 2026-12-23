@@ -11,6 +11,7 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `auth.forgot_password` | always | `MagicStarterForgotPasswordView` |
 | `auth.reset_password` | always | `MagicStarterResetPasswordView` |
 | `auth.verify_email` | `email_verification` | `MagicStarterVerifyEmailView` |
+| `auth.verify_email_notice` | `email_verification` | `MagicStarterVerifyEmailNoticeView` |
 | `auth.two_factor_challenge` | `two_factor` | `MagicStarterTwoFactorChallengeView` |
 | `auth.otp_verify` | `phone_otp` or `email_otp` | `MagicStarterOtpVerifyView` |
 | `auth.handoff` | `handoff` | `MagicStarterHandoffView` |

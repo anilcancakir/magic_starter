@@ -124,7 +124,7 @@ await MagicStarterProfileController.instance.sendEmailVerification();
 final verified = MagicStarterProfileController.instance.isEmailVerified;
 ```
 
-`sendEmailVerification()` posts to `/email/verification-notification` and toasts on success. `isEmailVerified` reads `email_verified_at` from `Auth.user()` and is `true` only for a non-empty string. The mailed link is handled by the backend and the app's verify-email view; call `Auth.restore()` to pull the new status.
+`sendEmailVerification()` posts to `/email/verification-notification` and toasts on success. `isEmailVerified` reads `email_verified_at` from `Auth.user()` and is `true` only for a non-empty string. The mailed link is handled by the backend and the app's verify-email view; await `Auth.refreshUser()` to pull the new status. That needs a guard that implements `RefreshesUser`, as every guard extending `BaseGuard` does; with another guard it throws an `UnsupportedError`, so call `Auth.restore()` there. To hold an unproven account until then, see [EnsureEmailVerified](./middleware.md#ensureemailverified).
 
 <a name="sessions"></a>
 ## Sessions
@@ -261,10 +261,10 @@ Enabling, confirming, disabling and recovery codes run through the same controll
 | Ability | Controls |
 |:--------|:---------|
 | `starter.update-profile-photo` | The photo section |
-| `starter.update-email` | The email field |
+| `starter.update-email` | The email field, and the change of address on the email notice page |
 | `starter.update-phone` | The phone field |
 | `starter.update-password` | The Password row and page |
-| `starter.verify-email` | The verification banner |
+| `starter.verify-email` | The verification banner, and the resend button on the email notice page |
 | `starter.manage-two-factor` | The Two-factor row |
 | `starter.manage-newsletter` | The newsletter section of Email & privacy, and the row unless the analytics switch renders (`analytics` on) |
 | `starter.logout-sessions` | The revoke buttons on Sessions |

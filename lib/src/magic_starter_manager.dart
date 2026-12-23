@@ -29,6 +29,7 @@ import 'ui/views/auth/magic_starter_handoff_view.dart';
 import 'ui/views/auth/magic_starter_login_view.dart';
 import 'ui/views/auth/magic_starter_register_view.dart';
 import 'ui/views/auth/magic_starter_reset_password_view.dart';
+import 'ui/views/auth/magic_starter_verify_email_notice_view.dart';
 import 'ui/views/auth/magic_starter_verify_email_view.dart';
 import 'ui/views/auth/magic_starter_two_factor_challenge_view.dart';
 import 'ui/views/auth/magic_starter_otp_verify_view.dart';
@@ -193,6 +194,7 @@ class MagicStarterManager {
   /// is on, calls `Auth.logout()` and navigates to the login route; running the
   /// hooks here too would release a push device twice.
   Future<void> signOut() async {
+    MagicStarterAuthController.dropVerification();
     final customLogout = onLogout;
 
     if (customLogout != null) {
@@ -795,6 +797,10 @@ class MagicStarterManager {
       _registerDefault(
         'auth.verify_email',
         () => const MagicStarterVerifyEmailView(),
+      );
+      _registerDefault(
+        'auth.verify_email_notice',
+        () => const MagicStarterVerifyEmailNoticeView(),
       );
     }
     // Two-factor challenge — conditional on feature flag.

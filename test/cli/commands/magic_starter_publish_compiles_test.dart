@@ -45,6 +45,7 @@ const _registryKeyedFiles = [
   'lib/resources/views/starter/auth/magic_starter_forgot_password_view.dart',
   'lib/resources/views/starter/auth/magic_starter_reset_password_view.dart',
   'lib/resources/views/starter/auth/magic_starter_verify_email_view.dart',
+  'lib/resources/views/starter/auth/magic_starter_verify_email_notice_view.dart',
   'lib/resources/views/starter/auth/magic_starter_two_factor_challenge_view.dart',
   'lib/resources/views/starter/auth/magic_starter_otp_verify_view.dart',
   'lib/resources/views/starter/profile/magic_starter_profile_settings_view.dart',
