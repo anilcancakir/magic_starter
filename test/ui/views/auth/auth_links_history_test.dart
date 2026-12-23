@@ -246,6 +246,29 @@ void main() {
 
     expect(location(), '/from');
   });
+
+  testWidgets('a finished sign-in is left out of the way back', (tester) async {
+    await openSignIn(tester);
+
+    MagicStarterAuthController.instance.navigateHome();
+    await tester.pumpAndSettle();
+    expect(location(), '/');
+
+    await back(tester);
+    expect(location(), '/from');
+  });
+
+  testWidgets('a sign-in that returns to the page it was asked from adds '
+      'nothing to the way back', (tester) async {
+    await openSignIn(tester);
+    MagicRouter.instance.setIntendedUrl('/from');
+
+    MagicStarterAuthController.instance.navigateHome();
+    await tester.pumpAndSettle();
+
+    expect(location(), '/from');
+    expect(MagicRouter.instance.historyDepth, 0);
+  });
 }
 
 /// Lets every page of the guest group through.

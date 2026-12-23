@@ -47,6 +47,9 @@ mixin NavigatesRoutes {
   /// defence in depth: `setIntendedUrl` is only ever called with a router
   /// location internally, so this guards against a value that should not
   /// be reachable rather than one that is.
+  ///
+  /// The page being left is spent, so it stays out of the history
+  /// ([leaveFor]).
   void navigateHome() {
     if (MagicRouter.instance.navigatorKey.currentContext == null) return;
 
@@ -63,7 +66,7 @@ mixin NavigatesRoutes {
         ? intended
         : MagicStarterConfig.homeRoute();
 
-    navigateTo(target);
+    leaveFor(target);
   }
 
   /// Drops the stored intended url when its path is [path], and keeps any
