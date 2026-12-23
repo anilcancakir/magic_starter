@@ -467,17 +467,22 @@ void main() {
       () async {
         await failLogin(status: 429, headers: {'retry-after': '42'});
         MagicStarter.useSocialAuth(_FakeSocialAuth(failure: refusal));
-        Http.fake({'*/auth/forgot-password': Http.response()});
+        Http.fake({'*/email/verify/*': Http.response()});
 
-        final reset = controller.doForgotPassword(email: 'ada@example.com');
+        // The email verification is the submission that leaves the kind alone.
+        final verification = controller.doVerifyEmail(
+          id: '1',
+          hash: 'hash',
+          expires: '1',
+          signature: 'signature',
+        );
         final tap = controller.doSocialSignIn('google');
 
         expect(controller.lastLoginFailure, MagicStarterLoginFailure.throttled);
         expect(controller.lastLoginRetryAfter, const Duration(seconds: 42));
 
         await tap;
-        await reset;
-        controller.forgetResetLink();
+        await verification;
       },
     );
 

@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **A sign-up can leave the name out.** `doRegister` takes `String? name`; when it is null the request has no `name` key, and a given name is sent as before. `magic-starter-laravel` accepts a request without one only with `registration.requires_name` off. The shipped register view still asks for a name. A host that subclasses `MagicStarterAuthController` and overrides `doRegister` with `required String name` no longer compiles: make the parameter `String? name`. `lib/src/http/controllers/magic_starter_auth_controller.dart` (#381)
+- **A page can check a mailed reset link before asking for a new password.** `MagicStarterAuthController.checkResetToken` sends `{token, email}` to `POST auth/reset-password/check`, which does not consume the token. It answers `true` for a 204, `false` for a 422 and `null` for everything else (the 404 of an older backend, a 429, a 5xx, no network), and leaves the controller's state, field errors and loading state alone. The shipped reset view does not call it. `lib/src/http/controllers/magic_starter_auth_controller.dart` (#381)
+
+### Fixed
+
+- **A failed login's kind no longer survives into a register, a forgot password, a reset or a two-factor call.** `doRegister`, `doForgotPassword`, `doResetPassword` and `doTwoFactorChallenge` now clear `lastLoginFailure` and `lastLoginRetryAfter` before their first notification, so a custom `auth.login` view no longer reads `credentials` beside an error from one of them. A call dropped while another submission is in flight changes nothing. `lib/src/http/controllers/magic_starter_auth_controller.dart` (#382)
+
 ## [1.14.1] - 2026-12-23
 
 ### Fixed
