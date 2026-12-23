@@ -110,7 +110,7 @@ class _MagicStarterResetPasswordViewState
           ),
           const WSpacer(className: 'h-2'),
           WAnchor(
-            onTap: () => MagicRoute.to('/auth/login'),
+            onTap: () => MagicRoute.backTo('/auth/login'),
             // The only control on the page: a remote has nothing focused until
             // an arrow key otherwise.
             autofocus: true,

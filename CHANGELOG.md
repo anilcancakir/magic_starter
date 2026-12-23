@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **Back leaves the sign-in pages in one step.** Every link between sign-in, sign-up and the password pages added a page to the history, so Back walked through each of them again. Sign-in and sign-up now take each other's place, and the links back to the sign-in return to it, so a password page is one step above it. ([anilcancakir/watchools#485](https://github.com/anilcancakir/watchools/issues/485), `lib/src/ui/views/auth/`)
 - **A sheet the starter opens comes and goes without its slide when the platform asks for less motion** (Reduce Motion on iOS, Remove animations on Android). Only the snap of an expandable sheet followed the setting. (`lib/src/ui/components/dialog/modal_presenter.dart`)
 - **The toast after a web checkout names the cycle that was bought.** It read the toggle once the request had answered, so a press in between changed the word. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)
 - **On the web, the card of a plan held on a product that is no longer sold shows the price the customer pays.** It showed the price on sale today, which contradicted the renewal line above it. (`lib/src/ui/views/teams/magic_starter_billing_view.dart`)

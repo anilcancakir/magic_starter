@@ -145,7 +145,7 @@ class _MagicStarterForgotPasswordViewState
               WDiv(
                 child: MSButton(
                   onPressed: () =>
-                      MagicRoute.to(MagicStarterConfig.loginRoute()),
+                      MagicRoute.backTo(MagicStarterConfig.loginRoute()),
                   // A remote has nothing focused when the page replaces the
                   // form, so Select would do nothing until an arrow key.
                   autofocus: true,
@@ -262,7 +262,7 @@ class _MagicStarterForgotPasswordViewState
               ],
             ),
             WAnchor(
-              onTap: () => MagicRoute.to('/auth/login'),
+              onTap: () => MagicRoute.backTo('/auth/login'),
               // The gap above is part of the link, for a thumb.
               child: WDiv(
                 className: 'pt-6',

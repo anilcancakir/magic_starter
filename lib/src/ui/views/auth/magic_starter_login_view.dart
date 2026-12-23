@@ -242,7 +242,8 @@ class _MagicStarterLoginViewState
               ?_buildSocialBlock(aboveFields: false),
               if (MagicStarterConfig.hasRegistrationFeatures()) ...[
                 WAnchor(
-                  onTap: () => MagicRoute.to('/auth/register'),
+                  // Sign in and sign up swap places, so Back leaves both.
+                  onTap: () => MagicRoute.replace('/auth/register'),
                   // The gap above is part of the link, for a thumb.
                   child: WDiv(
                     className: 'flex flex-row justify-center pt-6',
