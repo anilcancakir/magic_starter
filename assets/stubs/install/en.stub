@@ -177,6 +177,8 @@
       "plan_store_unsold": "Not available in this app.",
       "plan_unavailable_text": "Plan :id, details unavailable",
       "plans_annual": "Annual · save ~15%",
+      "plans_empty_title": "No plans are available right now.",
+      "plans_fetch_error": "We could not load the latest plans.",
       "plans_heading": "Plans",
       "plans_monthly": "Monthly",
       "plans_quarterly": "Quarterly",

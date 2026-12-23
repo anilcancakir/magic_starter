@@ -3955,6 +3955,149 @@ void main() {
     });
   });
 
+  group('the plans read says which of its states it is in', () {
+    Finder inCurrentPlanCard(Finder matching) =>
+        find.descendant(of: find.byType(MSCard).first, matching: matching);
+    Finder retry() => find.text(trans('magic_starter.releases.retry'));
+    Finder failure() =>
+        find.text(trans('magic_starter.billing.plans_fetch_error'));
+
+    testWidgets('a failed read with no plans offers a retry that loads them', (
+      tester,
+    ) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..failPlans = true;
+      await mount(tester, billing, isOwner: true);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(MSErrorState), findsOneWidget);
+      expect(failure(), findsOneWidget);
+      expect(find.byType(MSSkeleton), findsNothing);
+      // The held tier is known, so the card names it instead of shimmering.
+      expect(
+        inCurrentPlanCard(
+          find.text(
+            trans(
+              'magic_starter.billing.plan_unavailable_text',
+              <String, dynamic>{'id': 'pro'},
+            ),
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // The retry is a read: the skeletons stand in until it answers.
+      billing
+        ..failPlans = false
+        ..plansGate = Completer<void>();
+      await tester.tap(retry());
+      await tester.pump();
+      expect(find.byType(MSErrorState), findsNothing);
+      expect(find.byType(MSSkeleton), findsWidgets);
+
+      billing.plansGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Business'), findsOneWidget);
+      expect(find.byType(MSSkeleton), findsNothing);
+    });
+
+    testWidgets('a retry re-reads an entitlement that failed with the plans', (
+      tester,
+    ) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..failPlans = true
+        ..failEntitlement = true;
+      await mount(tester, billing, isOwner: true);
+
+      billing
+        ..failPlans = false
+        ..failEntitlement = false;
+      await tester.tap(retry());
+      await tester.pumpAndSettle();
+
+      expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsNothing);
+      expect(inCurrentPlanCard(find.text('Pro')), findsOneWidget);
+    });
+
+    testWidgets('a failed re-read keeps the known plans and says so above '
+        'them, on a phone too', (tester) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService();
+      await mount(
+        tester,
+        billing,
+        isOwner: true,
+        surface: const Size(375, 12000),
+      );
+
+      billing.failPlans = true;
+      await Magic.find<MagicStarterBillingController>().loadPlans();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Business'), findsOneWidget);
+      expect(failure(), findsOneWidget);
+      expect(retry(), findsOneWidget);
+      expect(find.byType(MSErrorState), findsNothing);
+      expect(
+        tester.getTopLeft(failure()).dy,
+        lessThan(tester.getTopLeft(find.text('Business')).dy),
+      );
+
+      billing
+        ..failPlans = false
+        ..plansGate = Completer<void>();
+      await tester.tap(retry());
+      await tester.pump();
+      expect(failure(), findsNothing);
+      expect(find.text('Business'), findsOneWidget);
+      expect(find.byType(MSSkeleton), findsNothing);
+
+      billing.plansGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Business'), findsOneWidget);
+    });
+
+    testWidgets('a catalogue that sells nothing says so, with no retry and no '
+        'skeleton', (tester) async {
+      await mount(
+        tester,
+        _FlakyPlansBillingService()
+          ..rows = const <Map<String, dynamic>>[]
+          ..plan = null,
+        isOwner: true,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(MSEmptyState), findsOneWidget);
+      expect(
+        find.text(trans('magic_starter.billing.plans_empty_title')),
+        findsOneWidget,
+      );
+      expect(retry(), findsNothing);
+      expect(find.byType(MSSkeleton), findsNothing);
+      expect(
+        inCurrentPlanCard(
+          find.text(trans('magic_starter.billing.renewal_unbilled')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('magic_starter.'), findsNothing);
+    });
+
+    testWidgets('a read still in flight keeps its skeletons', (tester) async {
+      final _FlakyPlansBillingService billing = _FlakyPlansBillingService()
+        ..plansGate = Completer<void>();
+      await mount(tester, billing, isOwner: true);
+
+      expect(inCurrentPlanCard(find.byType(MSSkeleton)), findsWidgets);
+      expect(find.byType(MSErrorState), findsNothing);
+      expect(find.byType(MSEmptyState), findsNothing);
+
+      billing.plansGate!.complete();
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('a held tier the catalogue no longer serves renders as unknown', () {
     testWidgets('the current-plan card names the held tier id instead of the '
         "catalogue's cheapest plan", (tester) async {
@@ -7110,6 +7253,44 @@ void main() {
       );
     });
   });
+}
+
+/// A web build whose plans and entitlement reads can fail, wait, or answer an
+/// empty catalogue, and change between two reads of one mount.
+class _FlakyPlansBillingService extends _RailBillingService {
+  bool failPlans = false;
+  bool failEntitlement = false;
+
+  /// Held open to keep a plans read in flight.
+  Completer<void>? plansGate;
+
+  List<Map<String, dynamic>> rows = _planWireRows;
+
+  /// The held tier; `null` is a team no rail bills.
+  String? plan = 'pro';
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlans() async {
+    await plansGate?.future;
+    if (failPlans) throw const BillingException('catalogue read failed');
+
+    return rows;
+  }
+
+  @override
+  Future<BillingEntitlement> currentEntitlement() async {
+    if (failEntitlement) {
+      throw const BillingException('entitlement read failed');
+    }
+    if (plan != null) return super.currentEntitlement();
+
+    return BillingEntitlement.fromMap(const <String, dynamic>{
+      'plan': null,
+      'plan_status': 'none',
+      'provider': 'none',
+      'manage_via': 'none',
+    });
+  }
 }
 
 /// Answers the catalogue and the usage the way the backend does per request:
