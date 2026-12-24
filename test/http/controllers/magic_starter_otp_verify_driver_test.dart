@@ -108,4 +108,31 @@ void main() {
     expect(later.statusCode, 401);
     expect(clients, 1);
   });
+
+  test(
+    'a guest claim goes out through the adapter the app configured',
+    () async {
+      int clients = 0;
+      facade.configureDriver((dio) {
+        final dynamic adapter = dio.httpClientAdapter;
+        adapter.createHttpClient = () {
+          clients++;
+
+          return HttpClient();
+        };
+      });
+      await Vault.put(MagicStarterGuestClaim.tokenKey, 'guest-token');
+      await Vault.put(MagicStarterGuestClaim.userKey, '7');
+      await Auth.login({
+        'token': 'account-token',
+      }, MagicStarterAuthUser.fromMap({'id': 8, 'is_guest': false}));
+
+      await MagicStarterGuestClaim().claimIfPending();
+
+      expect(clients, 1);
+      expect(received.single.value('authorization'), 'Bearer account-token');
+      // A 401 on the claim is no word on the account's session.
+      expect(Auth.check(), isTrue);
+    },
+  );
 }

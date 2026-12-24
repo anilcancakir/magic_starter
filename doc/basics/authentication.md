@@ -538,7 +538,7 @@ final GuestClaimOutcome outcome = await MagicStarterGuestClaim.instance.claimIfP
 
 A claim already in flight hands every caller in the same session the same future, so this never posts the token twice.
 
-The claim does not ride the `Http` facade. Its body is the guest's live bearer token, and the facade's driver is the one `magic_devtools` records request bodies from in debug and profile builds. It goes out on a bare `DioNetworkDriver` built from `network.drivers.api` (`base_url`, `timeout`, `headers`) with no interceptors. That driver sends no magic `User-Agent`: `NetworkServiceProvider` adds that header only to the facade driver, so set one in `network.drivers.api.headers` if the backend needs it on this request.
+The claim does not ride the `Http` facade. Its body is the guest's live bearer token, and the facade's driver is the one `magic_devtools` records request bodies from in debug and profile builds. It goes out on a bare `DioNetworkDriver` with the facade driver's address, timeout, headers and HTTP adapter (so a pinned certificate holds) and none of its interceptors.
 
 <a name="logout"></a>
 ## Logout
