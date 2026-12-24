@@ -36,6 +36,9 @@ class MagicStarterTeamController extends MagicController
   /// [fetchInvitationPreview] has a `200` for it.
   MagicStarterInvitationPreview? invitationPreview;
 
+  /// Counts the preview reads, so that only the last one started is shown.
+  int _previewRead = 0;
+
   /// What stands between the visitor and the team, or null while nothing
   /// does. Set by [fetchInvitationPreview] and [doAcceptInvitation].
   MagicStarterInvitationIssue? invitationIssue;
@@ -742,7 +745,9 @@ class MagicStarterTeamController extends MagicController
 
   /// Loads the public preview of the invitation behind [token] into
   /// [invitationPreview], or names why there is none in [invitationIssue]
-  /// (`404` not found, `410` expired). Needs no session.
+  /// (`404` not found, `410` expired). Needs no session. The answer of an
+  /// earlier call still out is dropped: it may be of another invitation than
+  /// the one the screen accepts.
   ///
   /// [quietStart] sets the loading state without notifying, for a caller in
   /// a view's build phase; the answer notifies after the await.
@@ -750,6 +755,7 @@ class MagicStarterTeamController extends MagicController
     String token, {
     bool quietStart = false,
   }) async {
+    final int read = ++_previewRead;
     invitationPreview = null;
     invitationIssue = null;
     invitationMaskedEmail = null;
@@ -758,6 +764,7 @@ class MagicStarterTeamController extends MagicController
 
     try {
       final response = await Http.get('/invitations/$token');
+      if (read != _previewRead) return;
 
       if (_settleDeadInvitation(response)) return;
 
@@ -779,6 +786,8 @@ class MagicStarterTeamController extends MagicController
       Log.error(
         '[MagicStarterTeamController.fetchInvitationPreview] $e\n$stackTrace',
       );
+      if (read != _previewRead) return;
+
       setError(trans('errors.unexpected'));
     }
   }

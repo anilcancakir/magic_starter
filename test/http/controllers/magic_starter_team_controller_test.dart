@@ -1359,6 +1359,45 @@ void main() {
         expect(controller.invitationIssue, MagicStarterInvitationIssue.expired);
       });
 
+      for (final (String name, int statusCode) in <(String, int)>[
+        ('preview', 200),
+        ('refusal', 404),
+      ]) {
+        test("a late $name of an earlier invitation is dropped", () async {
+          Map<String, dynamic> invitationTo(String team) => {
+            'data': {
+              'team': {'name': team},
+              'inviter': null,
+              'email': 'grace@example.com',
+              'role': 'member',
+              'expires_at': null,
+            },
+          };
+          final Completer<void> gate = Completer<void>();
+          mockDriver.getGates['/invitations/first'] = gate;
+          mockDriver.stubResponse(
+            '/invitations/first',
+            statusCode: statusCode,
+            data: invitationTo('First'),
+          );
+          mockDriver.stubResponse(
+            '/invitations/second',
+            statusCode: 200,
+            data: invitationTo('Second'),
+          );
+
+          final Future<void> late = controller.fetchInvitationPreview('first');
+          await controller.fetchInvitationPreview('second');
+          gate.complete();
+          await late;
+
+          // The page of the second one accepts the second one.
+          expect(controller.invitationPreview?.teamName, 'Second');
+          expect(controller.invitationIssue, isNull);
+          expect(controller.isError, isFalse);
+        });
+      }
+
       test('another failure is an error without an issue', () async {
         mockDriver.stubResponse(
           '/invitations/abc123',
