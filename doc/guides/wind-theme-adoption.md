@@ -340,7 +340,8 @@ MagicStarter.useButtonTheme(MagicStarter.buttonTheme.copyWith(
 - A named intent loses the half-opacity fade, while loading too; an empty string
   only removes the fade. An intent you leave out keeps it, disabled or loading.
 - A button that only lacks an `onPressed` is not closed: it neither fades nor
-  takes these classes.
+  takes these classes. Inside a disabled popover trigger or anchor, pass it
+  `disabled` too, or a named intent stays in its open colours there.
 - The secondary edge is part of its closed look. Change its colour
   (`border-color-...`), not its width, and the button keeps its size.
 
