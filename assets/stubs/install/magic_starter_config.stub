@@ -35,6 +35,11 @@ Map<String, dynamic> get magicStarterConfig => {
       'handoff': {{ feature_handoff }},
       'device_code': {{ feature_device_code }},
       'device_code_signed_in': {{ feature_device_code_signed_in }},
+      // Names the platform and the build on every request, for the backend's
+      // remote switches. Shows nothing. A cross-origin backend that lists its
+      // allowed headers lists X-Client-Platform and X-Client-Build.
+      'client_context_headers': {{ feature_client_context_headers }},
+      'remote_config': {{ feature_remote_config }},
     },
     'auth': {
       'email': true,
@@ -115,6 +120,12 @@ Map<String, dynamic> get magicStarterConfig => {
     // backend's magic-starter.otp.resend_seconds.
     'otp': {
       'resend_seconds': 30,
+    },
+    // The fewest minutes between two reads of the remote switches and the
+    // announcements on a resume; a failed read is tried again after one. Needs
+    // the remote_config feature.
+    'remote_config': {
+      'interval_minutes': 5,
     },
     // The shape of a device-code sign-in's code, the backend's
     // magic-starter.device_code.user_code: change both together. group is the

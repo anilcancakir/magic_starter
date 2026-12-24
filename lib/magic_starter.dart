@@ -23,6 +23,8 @@ export 'src/models/magic_starter_support_conversation.dart';
 export 'src/models/magic_starter_release.dart';
 export 'src/models/magic_starter_required_update.dart';
 export 'src/models/magic_starter_update_offer.dart';
+export 'src/models/magic_starter_announcement.dart';
+export 'src/models/magic_starter_switched_off.dart';
 export 'src/http/controllers/magic_starter_profile_controller.dart';
 export 'src/http/controllers/magic_starter_team_controller.dart';
 export 'src/http/controllers/magic_starter_otp_controller.dart';
@@ -175,6 +177,7 @@ export 'src/support/plan_upgrade.dart';
 export 'src/support/upgrade_prompt.dart';
 export 'src/support/magic_starter_onboarding.dart';
 export 'src/support/store_review.dart';
+export 'src/support/remote_config.dart';
 export 'src/support/app_build.dart';
 
 /// `MagicStarterAppBuild.info()`, `label()`, `isStoreInstall()` and

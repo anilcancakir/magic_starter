@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show
         TargetPlatform,
         defaultTargetPlatform,
+        internal,
         kIsWeb,
         kReleaseMode,
         visibleForTesting;
@@ -84,6 +85,43 @@ class MagicStarterAppBuild {
     return version == null ? name : '$name $version';
   }
 
+  /// The platform as the backend's client headers and its announcement feed
+  /// name it: `ios`, `android` or `web`. `null` anywhere else, tvOS included,
+  /// which reports as iOS.
+  @internal
+  static String? get clientPlatform {
+    if (isWeb) return 'web';
+    if (MagicPlatform.isTvOS) return null;
+
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => 'ios',
+      TargetPlatform.android => 'android',
+      _ => null,
+    };
+  }
+
+  /// The largest build number the backend stores.
+  static const int _maxClientBuild = 2147483647;
+
+  /// Digits alone, without a leading zero. Ten at most, so a longer number
+  /// cannot overflow into the range.
+  static final RegExp _wholeBuild = RegExp(r'^[1-9][0-9]{0,9}$');
+
+  static int? _clientBuild;
+
+  /// The build number as the backend takes it, from 1 to 2147483647. `null`
+  /// for any other build number and until [prime] has read it.
+  @internal
+  static int? get clientBuild => _clientBuild;
+
+  static int? _parseClientBuild(String? number) {
+    if (number == null || !_wholeBuild.hasMatch(number)) return null;
+
+    final int build = int.parse(number);
+
+    return build <= _maxClientBuild ? build : null;
+  }
+
   /// Whether this run is a release build.
   static bool get isReleaseMode => debugReleaseModeOverride ?? kReleaseMode;
 
@@ -96,20 +134,24 @@ class MagicStarterAppBuild {
     try {
       return await PackageInfo.fromPlatform();
     } catch (error) {
-      Log.warning('[MagicStarterAppBuild] package info: $error');
+      // The boot reads this unawaited, and a test of a host may bind no log:
+      // the throw would fail that test from outside it.
+      if (Magic.bound('log')) {
+        Log.warning('[MagicStarterAppBuild] package info: $error');
+      }
 
       return null;
     }
   }
 
-  /// Reads the package info once, early.
+  /// Reads the package info once, early, and keeps [clientBuild].
   ///
   /// On the web call this at boot so the cached build is the one the running
   /// bundle shipped with: package_info_plus reads `version.json` once, and a
   /// later first read could see a newer deploy and report the new build as the
   /// running one.
   static Future<void> prime() async {
-    await info();
+    _clientBuild = _parseClientBuild((await info())?.buildNumber);
   }
 
   /// The caption for a build: `1.4.0 · 27` on the web, `1.4.0 (27)` elsewhere,
@@ -156,11 +198,12 @@ class MagicStarterAppBuild {
     };
   }
 
-  /// Clears the overrides between tests.
+  /// Clears the overrides and the kept build between tests.
   @visibleForTesting
   static void resetForTesting() {
     debugIsWebOverride = null;
     debugReleaseModeOverride = null;
     debugOperatingSystemVersionOverride = null;
+    _clientBuild = null;
   }
 }

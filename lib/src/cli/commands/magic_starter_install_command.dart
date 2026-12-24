@@ -304,7 +304,9 @@ class MagicStarterInstallCommand extends DowelInstallCommand {
           .toSet();
 
       for (final String key in dynamicFeatureKeys) {
-        features[key] = selected.contains(key);
+        features[key] =
+            selected.contains(key) ||
+            MagicStarterConfigHelper.defaultOnFeatureKeys.contains(key);
       }
 
       return features;
@@ -313,7 +315,9 @@ class MagicStarterInstallCommand extends DowelInstallCommand {
     for (final String key in dynamicFeatureKeys) {
       features[key] = Prompt.confirm(
         'Enable $key feature?',
-        defaultValue: false,
+        defaultValue: MagicStarterConfigHelper.defaultOnFeatureKeys.contains(
+          key,
+        ),
       );
     }
 
@@ -327,7 +331,9 @@ class MagicStarterInstallCommand extends DowelInstallCommand {
   /// Only an explicit `--features` is checked: without it the installer keeps
   /// its old behaviour of leaving an existing config alone. A selection that
   /// matches the file (a re-run) passes, and `--force` rewrites the file, so
-  /// both are left alone. A flag the file does not mention counts as off.
+  /// both are left alone. A flag the file does not mention counts as off. One
+  /// the installer always writes on is not compared: `--features` cannot name
+  /// it off, so an app without it would have its re-run refused.
   String? _unappliedFeatureSelection(
     DowelContext ctx, {
     required Map<String, bool> features,
@@ -345,7 +351,9 @@ class MagicStarterInstallCommand extends DowelInstallCommand {
     final String existing = FileHelper.readFile(configPath);
     final List<String> differing = <String>[
       for (final String key in dynamicFeatureKeys)
-        if (_configFlag(existing, key) != (features[key] ?? false)) key,
+        if (!MagicStarterConfigHelper.defaultOnFeatureKeys.contains(key) &&
+            _configFlag(existing, key) != (features[key] ?? false))
+          key,
     ];
     if (differing.isEmpty) {
       return null;

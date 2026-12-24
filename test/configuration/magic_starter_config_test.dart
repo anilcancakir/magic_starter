@@ -69,6 +69,14 @@ void main() {
         expect(MagicStarterConfig.hasAppUpdateFeatures(), isFalse);
       });
 
+      test('hasRemoteConfigFeatures() returns false by default', () {
+        expect(MagicStarterConfig.hasRemoteConfigFeatures(), isFalse);
+      });
+
+      test('hasClientContextHeadersFeatures() returns false by default', () {
+        expect(MagicStarterConfig.hasClientContextHeadersFeatures(), isFalse);
+      });
+
       test('hasRequiredUpdateFeatures() returns false by default', () {
         expect(MagicStarterConfig.hasRequiredUpdateFeatures(), isFalse);
       });
@@ -306,6 +314,27 @@ void main() {
         Config.set('magic_starter.features.required_update', true);
 
         expect(MagicStarterConfig.hasRequiredUpdateFeatures(), isTrue);
+      });
+
+      test('hasRemoteConfigFeatures() returns true when config is set', () {
+        Config.set('magic_starter.features.remote_config', true);
+
+        expect(MagicStarterConfig.hasRemoteConfigFeatures(), isTrue);
+      });
+
+      test('hasClientContextHeadersFeatures() returns true when config is '
+          'set', () {
+        Config.set('magic_starter.features.client_context_headers', true);
+
+        expect(MagicStarterConfig.hasClientContextHeadersFeatures(), isTrue);
+      });
+
+      test('remoteConfigIntervalMinutes() is 5 unless configured', () {
+        expect(MagicStarterConfig.remoteConfigIntervalMinutes(), 5);
+
+        Config.set('magic_starter.remote_config.interval_minutes', 15);
+
+        expect(MagicStarterConfig.remoteConfigIntervalMinutes(), 15);
       });
 
       test('requiredUpdateRoute() follows routes.required_update', () {

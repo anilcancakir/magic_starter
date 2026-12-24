@@ -52,6 +52,8 @@ class MagicStarterConfig {
   static const bool _defaultHandoff = false;
   static const bool _defaultDeviceCode = false;
   static const bool _defaultDeviceCodeSignedIn = false;
+  static const bool _defaultClientContextHeaders = false;
+  static const bool _defaultRemoteConfig = false;
   static const bool _defaultEmailIdentity = true;
   static const bool _defaultPhoneIdentity = false;
 
@@ -104,6 +106,8 @@ class MagicStarterConfig {
 
   /// The backend's `magic-starter.otp.resend_seconds`.
   static const int _defaultOtpResendSeconds = 30;
+
+  static const int _defaultRemoteConfigIntervalMinutes = 5;
 
   /// The backend's `magic-starter.device_code.user_code`.
   static const String _defaultDeviceCodeAlphabet = 'BCDFGHJKLMNPQRSTVWXZ';
@@ -414,6 +418,44 @@ class MagicStarterConfig {
           _defaultDeviceCodeSignedIn,
         ) ??
         _defaultDeviceCodeSignedIn;
+  }
+
+  /// Returns whether every request through the `Http` facade names the
+  /// platform and the build in `X-Client-Platform` and `X-Client-Build`
+  /// (`magic_starter.features.client_context_headers`, default `false`; the
+  /// config the package writes for a new app turns it on). A request the
+  /// starter sends without the app's interceptors names neither.
+  ///
+  /// A switch limited to a platform or a range of builds only reaches an app
+  /// that sends them. A cross-origin backend that lists its allowed headers one
+  /// by one has to list both, or the browser refuses the request.
+  static bool hasClientContextHeadersFeatures() {
+    return Config.get<bool>(
+          'magic_starter.features.client_context_headers',
+          _defaultClientContextHeaders,
+        ) ??
+        _defaultClientContextHeaders;
+  }
+
+  /// Returns whether the app reads the backend's remote switches and
+  /// announcements (`magic_starter.features.remote_config`).
+  static bool hasRemoteConfigFeatures() {
+    return Config.get<bool>(
+          'magic_starter.features.remote_config',
+          _defaultRemoteConfig,
+        ) ??
+        _defaultRemoteConfig;
+  }
+
+  /// Returns the fewest minutes between two reads of the switches and the
+  /// announcements on a resume (`magic_starter.remote_config.interval_minutes`).
+  /// A failed read is tried again after a minute when that is shorter.
+  static int remoteConfigIntervalMinutes() {
+    return Config.get<int>(
+          'magic_starter.remote_config.interval_minutes',
+          _defaultRemoteConfigIntervalMinutes,
+        ) ??
+        _defaultRemoteConfigIntervalMinutes;
   }
 
   /// Returns how many files one support message can carry

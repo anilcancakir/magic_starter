@@ -22,7 +22,7 @@ The Dart and Flutter floors are inherited from `magic`: a package cannot resolve
 | `magic` | `^1.12.0` |
 | `dowel` | `^1.0.0` |
 | `magic_notifications` | `^1.3.1` |
-| `magic_payments` | `^2.0.0` |
+| `magic_payments` | `^2.2.0` |
 | `magic_picker` | `>=1.0.0 <3.0.0` |
 | `magic_socket` | `^1.0.0` |
 | `wind_kit` | `^1.25.0` |
@@ -51,7 +51,7 @@ dart run magic:dowel plugin:install magic_starter --no-bootstrap
 `plugin:install` registers `MagicStarterDowelProvider` under `.dowel/plugins.json` and injects `MagicStarterServiceProvider` into `lib/config/app.dart`. Without `--no-bootstrap` it also chains `starter:install` as the plugin's bootstrap command.
 
 > [!WARNING]
-> Pass `--no-bootstrap`. The chained run always receives `--non-interactive`, so it asks no questions and writes every feature as `false`. A later `starter:install --features=...` finds the `lib/config/magic_starter.dart` that now exists, does not rewrite it, and exits `1` with the features whose setting differs, instead of reporting success with the features still off. Run `starter:install` yourself, as below. If you already ran the chain, `starter:configure` (or editing `lib/config/magic_starter.dart`) turns on a feature that needs no scaffolding, but not teams: that also needs the `Team` model, the `User` team accessors, the `bootstrap()` team callbacks and `registerMagicStarterTeamRoutes()`, and without them the app throws on startup. For those, commit your changes and re-run `dart run magic:dowel starter:install --features=teams --force`, adding every other feature you want on, since the config is rewritten from that list; `--force` replaces the generated files, including `AppServiceProvider`, and overwrites the translation file.
+> Pass `--no-bootstrap`. The chained run always receives `--non-interactive`, so it asks no questions and writes every feature as `false` (`client_context_headers`, which shows nothing, as `true`). A later `starter:install --features=...` finds the `lib/config/magic_starter.dart` that now exists, does not rewrite it, and exits `1` with the features whose setting differs, instead of reporting success with the features still off. Run `starter:install` yourself, as below. If you already ran the chain, `starter:configure` (or editing `lib/config/magic_starter.dart`) turns on a feature that needs no scaffolding, but not teams: that also needs the `Team` model, the `User` team accessors, the `bootstrap()` team callbacks and `registerMagicStarterTeamRoutes()`, and without them the app throws on startup. For those, commit your changes and re-run `dart run magic:dowel starter:install --features=teams --force`, adding every other feature you want on, since the config is rewritten from that list; `--force` replaces the generated files, including `AppServiceProvider`, and overwrites the translation file.
 
 The package has no executable of its own: every command is `dart run magic:dowel starter:<command>`.
 

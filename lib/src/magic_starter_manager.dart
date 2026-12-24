@@ -1265,6 +1265,7 @@ MagicStarterPageHeaderTheme _mergePageHeader(
     inlineActions: m.pick((t) => t.inlineActions),
     largeTitle: m.pick((t) => t.largeTitle),
     largeTitleClassName: m.pick((t) => t.largeTitleClassName),
+    largeTitleMaxScale: m.pick((t) => t.largeTitleMaxScale),
     compactBarClassName: m.pick((t) => t.compactBarClassName),
     compactBarOpaqueClassName: m.pick((t) => t.compactBarOpaqueClassName),
     compactTitleClassName: m.pick((t) => t.compactTitleClassName),
