@@ -38,8 +38,8 @@ class _MagicStarterSupportArticleViewState
 
   String? _slug;
 
-  /// Read on every change, not once: a related question leads to the same
-  /// route pattern, which keeps this state.
+  /// Read on every change, not once. A related question opens a new page, but a
+  /// `go` to another article (a link from outside) keeps this state.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -72,7 +72,12 @@ class _MagicStarterSupportArticleViewState
     );
     if (article != null) return _buildArticle(article);
 
-    return switch (controller.articleStatusFor(slug)) {
+    final MagicStarterSupportReadStatus status = controller.articleStatusFor(
+      slug,
+    );
+    if (status == MagicStarterSupportReadStatus.idle) _readDropped(slug);
+
+    return switch (status) {
       MagicStarterSupportReadStatus.notFound => MSErrorState(
         icon: _iconError,
         title: trans('magic_starter.support.article_missing_title'),
@@ -93,6 +98,21 @@ class _MagicStarterSupportArticleViewState
       MagicStarterSupportReadStatus.loading ||
       MagicStarterSupportReadStatus.loaded => const MSSkeleton(height: 160),
     };
+  }
+
+  /// Reads [slug] again after a session reset dropped it. Each open article page
+  /// does this for its own as it rebuilds, so a covered one when it is shown
+  /// again. A read leaves `idle` at once and only another reset returns to it,
+  /// so a failed one is not repeated.
+  void _readDropped(String slug) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          controller.articleStatusFor(slug) !=
+              MagicStarterSupportReadStatus.idle) {
+        return;
+      }
+      unawaited(controller.loadArticle(slug));
+    });
   }
 
   Widget _buildAction(String labelKey, VoidCallback onPressed) {

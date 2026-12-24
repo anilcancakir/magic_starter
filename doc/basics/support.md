@@ -156,10 +156,11 @@ When the backend runs `magic-starter-laravel` with `support.articles.enabled`, t
 
 - **The page** reads `GET support/article-sections?locale=` and shows each section under its `section_label`, its stored key when the backend names none, or "More questions" for articles without a section. A search of at least 3 characters asks `GET support/articles?search=&locale=` after a 600 ms pause and lists up to three matches above the sections.
 - **An article** reads `GET support/articles/{slug}?locale=` and draws the question, the answer and the related questions.
+- **Long sections.** The backend sends at most 50 articles per section, with the section's real count in `articles_count`. The page lists what came and the search finds the rest; `articlesCount` is there for a view of your own.
 - **Missing and failed.** A backend with the articles off answers 404: the page says help articles are not available and keeps "Write to us". A 404 for one article says it is not available and leads back to the page. Neither is logged. Any other failure offers a retry.
 - **Markdown.** `MagicStarterSupportArticleBody` draws the body. HTML typed into an article stays literal text. A link opens only when it is `http` or `https` with a host (in the system, with `article_open_error` if nothing opens it) or a path of your app starting with a single `/`; `javascript:`, `mailto:`, `//host`, relative and anchor links read as plain text. An image loads only from an `http` or `https` url.
 
-The controller keeps the state: `loadArticleSections()` with `articleSections`, `articleSectionsAvailable` and `articleSectionsStatus`, and `loadArticle(slug)` with `articleFor(slug)`, `articleStatusFor(slug)` and `articleMissing(slug)`. An answer that arrives after a sign-out, a session change or a newer read of the same thing is dropped.
+The controller keeps the state: `loadArticleSections()` with `articleSections`, `articleSectionsAvailable` and `articleSectionsStatus`, and `loadArticle(slug)` with `articleFor(slug)`, `articleStatusFor(slug)` and `articleMissing(slug)`. An answer that arrives after a sign-out, a session change or a newer read of the same thing is dropped. A session change also drops the articles without reading them again: the article page reads its own when it finds it `idle`, and a `support.article` view of your own does the same.
 
 ### Suggestions
 
@@ -315,6 +316,7 @@ Copy lives under `magic_starter.support.*`, `magic_starter.nav.support` and `mag
 | Passing a `className` to the launcher that only tweaks the default | A value replaces the default trigger classes. Give it a full list, including `flex flex-row`. |
 | Adding a topic in `magic_starter.support.topics` the backend does not know | The keys are wire values the backend validates against its own `support.topics`. Add it on both sides. |
 | Expecting a link to the help page to appear on its own | No starter screen links to it. Add a menu item for `MagicStarterConfig.supportHelpRoute()`. |
+| Shipping a language the backend's `supported_locales` does not list | The app sends only the language code, the backend answers 422 and the help pages fail on every retry. List every language code the app ships in `magic-starter.supported_locales`: `pt_BR` alone does not cover `pt`. |
 | Drawing an article body with an HTML-capable renderer in your own `support.article` view | The backend leaves HTML typed into the Markdown. Draw it with `MagicStarterSupportArticleBody`, which keeps it literal. |
 | Calling `MagicStarterStoreReview.maybeRequest()` from a button | The platform decides whether a sheet appears and says nothing back. Call it from a milestone; use "Rate us" (`openStoreListing()`) for a button. |
 

@@ -300,7 +300,7 @@ void main() {
       expect(controller.articleFor('a'), isNull);
     });
 
-    test('a session reset drops the articles and reads the last one', () async {
+    test('a session reset drops the articles and leaves them idle', () async {
       Http.fake((request) => Http.response(articleJson('a', body: 'old')));
       await controller.loadArticle('a');
       await controller.loadArticle('b');
@@ -312,9 +312,15 @@ void main() {
       });
       await controller.resetForSession();
 
-      expect(urls, <String>['/support/articles/b']);
-      expect(controller.articleFor('a'), isNull);
-      expect(controller.articleFor('b')!.body, 'new');
+      // Each open page reads its own again: only it knows its slug is shown.
+      expect(urls, isEmpty);
+      for (final slug in <String>['a', 'b']) {
+        expect(controller.articleFor(slug), isNull);
+        expect(
+          controller.articleStatusFor(slug),
+          MagicStarterSupportReadStatus.idle,
+        );
+      }
     });
   });
 

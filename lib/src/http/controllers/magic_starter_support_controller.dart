@@ -136,10 +136,6 @@ class MagicStarterSupportController extends MagicController
   /// Every article read this session, by slug.
   Map<String, _SupportArticle> _articles = <String, _SupportArticle>{};
 
-  /// The slug asked for last, kept across [resetForSession] for the reason
-  /// [_activeThreadId] is: it is where the page is, not session data.
-  String? _lastArticleSlug;
-
   String? _writeError;
 
   MagicStarterSupportReadStatus get listStatus => _listStatus;
@@ -526,7 +522,6 @@ class MagicStarterSupportController extends MagicController
     final read = ++held.read;
     bool current() => read == held.read && _isSameSession(generation, userId);
 
-    _lastArticleSlug = slug;
     held.status = MagicStarterSupportReadStatus.loading;
     if (!quietStart) refreshUI();
 
@@ -795,9 +790,10 @@ class MagicStarterSupportController extends MagicController
   /// screen. Silent because it runs while the screen is being built.
   void forgetWriteError() => _writeError = null;
 
-  /// Drops every row of the previous session, then refetches the list, the
-  /// help sections and the last article asked for, when they had been read
-  /// (see [SessionScoped]).
+  /// Drops every row of the previous session, then refetches the list and the
+  /// help sections, when they had been read (see [SessionScoped]). Articles are
+  /// only dropped: several article pages can be open, and each reads its own
+  /// again when it finds its article idle.
   ///
   /// Clears BEFORE refetching, so a failed refetch leaves the screens empty
   /// rather than populated with the previous user's conversations.
@@ -807,7 +803,6 @@ class MagicStarterSupportController extends MagicController
 
     final hadList = _listStatus != MagicStarterSupportReadStatus.idle;
     final hadSections = _sectionsStatus != MagicStarterSupportReadStatus.idle;
-    final String? openSlug = _articles.isEmpty ? null : _lastArticleSlug;
 
     _conversations = const [];
     _threads = <String, _SupportThread>{};
@@ -827,7 +822,6 @@ class MagicStarterSupportController extends MagicController
     await Future.wait<void>([
       if (hadList) loadConversations(),
       if (hadSections) loadArticleSections(),
-      if (openSlug != null) loadArticle(openSlug),
     ]);
   }
 

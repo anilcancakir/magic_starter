@@ -635,6 +635,107 @@ void main() {
       expect(find.text('First body.'), findsNothing);
     });
 
+    /// Pumps a read and a page transition through. Not `pumpAndSettle`, which
+    /// never returns while a skeleton pulses.
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+    }
+
+    /// Two article pages open at once: `a`, then its related `b` on top.
+    Future<void> openRelated(WidgetTester tester) async {
+      await open(
+        tester,
+        'First body.',
+        related: <Map<String, dynamic>>[summaryJson('b', 'The second one')],
+      );
+      await tester.tap(find.text('The second one'));
+      await tester.pumpAndSettle();
+    }
+
+    /// What a team switch does to the controller, with the next team's answers.
+    Future<List<MagicRequest>> switchTeam(
+      WidgetTester tester,
+      Answers answers,
+    ) async {
+      final sent = fakeBackend(answers);
+      await MagicStarterSupportController.instance.resetForSession();
+      await settle(tester);
+
+      return sent;
+    }
+
+    Answers nextTeam() => <String, MagicResponse Function(MagicRequest)>{
+      'GET /support/articles/a': (_) =>
+          ok(articleJson('a', body: 'First body, team two.')),
+      'GET /support/articles/b': (_) =>
+          ok(articleJson('b', body: 'Second body, team two.')),
+    };
+
+    testWidgets(
+      'a team switch after going back reads the first article again',
+      (tester) async {
+        await openRelated(tester);
+        MagicRoute.back();
+        await tester.pumpAndSettle();
+        expect(find.text('First body.'), findsOneWidget);
+
+        await switchTeam(tester, nextTeam());
+
+        expect(find.text('First body, team two.'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a team switch on a related article reads both pages again', (
+      tester,
+    ) async {
+      await openRelated(tester);
+
+      await switchTeam(tester, nextTeam());
+      expect(find.text('Second body, team two.'), findsOneWidget);
+
+      MagicRoute.back();
+      await settle(tester);
+
+      expect(find.text('First body, team two.'), findsOneWidget);
+    });
+
+    testWidgets('a read that fails after a team switch is asked once a page', (
+      tester,
+    ) async {
+      Log.fake();
+      await openRelated(tester);
+
+      final sent = await switchTeam(
+        tester,
+        <String, MagicResponse Function(MagicRequest)>{
+          'GET /support/articles/a': (_) =>
+              Http.response(<String, dynamic>{}, 500),
+          'GET /support/articles/b': (_) =>
+              Http.response(<String, dynamic>{}, 500),
+        },
+      );
+      await settle(tester);
+      // The covered page has not been rebuilt, so it has asked nothing yet.
+      expect(sent.map((request) => request.url), <String>[
+        '/support/articles/b',
+      ]);
+
+      MagicRoute.back();
+      await settle(tester);
+
+      expect(sent.map((request) => request.url), <String>[
+        '/support/articles/b',
+        '/support/articles/a',
+      ]);
+      expect(
+        find.text(trans('magic_starter.support.article_load_error')),
+        findsOneWidget,
+      );
+      expect(find.text(trans('magic_starter.support.retry')), findsOneWidget);
+    });
+
     testWidgets('a missing article says so and leads back to help', (
       tester,
     ) async {
