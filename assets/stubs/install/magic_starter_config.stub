@@ -40,6 +40,7 @@ Map<String, dynamic> get magicStarterConfig => {
       // allowed headers lists X-Client-Platform and X-Client-Build.
       'client_context_headers': {{ feature_client_context_headers }},
       'remote_config': {{ feature_remote_config }},
+      'suspensions': {{ feature_suspensions }},
     },
     'auth': {
       'email': true,
@@ -67,6 +68,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
       'required_update': '/required-update',
+      'suspended': '/suspended',
       // Where an account waits until its email address is proven.
       'verify_email_notice': '/auth/verify-email-notice',
       // Your own page for asking for an account deletion, which you register.
@@ -155,6 +157,12 @@ Map<String, dynamic> get magicStarterConfig => {
       // with its own language files adds
       // magic_starter.profile.delete_account.scheduled_description first.
       'allow_immediate_deletion': true,
+    },
+    // The pages a suspended account can still open, by path. Null opens the
+    // page that deletes the account and the billing page; a list replaces
+    // both. Needs the suspensions feature.
+    'suspension': {
+      'open_paths': null,
     },
   },
 };

@@ -67,6 +67,7 @@ abstract class MagicStarterConfigHelper {
     'device_code_signed_in',
     'client_context_headers',
     'remote_config',
+    'suspensions',
   ];
 
   /// The [featureKeys] a new app starts with: the installer writes them on

@@ -48,6 +48,19 @@ void main() {
       expect(middleware.redirectTarget(route), MagicStarterConfig.homeRoute());
     });
 
+    test('leaves the suspended route alone while the feature is on', () {
+      Auth.fake(user: _fakeUser());
+      final middleware = RedirectIfAuthenticated();
+      final String route = MagicStarterConfig.suspendedRoute();
+      addTearDown(() => Config.set('magic_starter.features.suspensions', null));
+
+      Config.set('magic_starter.features.suspensions', true);
+      expect(middleware.redirectTarget(route), isNull);
+
+      Config.set('magic_starter.features.suspensions', false);
+      expect(middleware.redirectTarget(route), MagicStarterConfig.homeRoute());
+    });
+
     test('redirects an authenticated navigation to the home route', () {
       Auth.fake(user: _fakeUser());
       final middleware = RedirectIfAuthenticated();

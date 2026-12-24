@@ -21,6 +21,7 @@ void main() {
     for (final String key in <String>[
       'magic_starter.features.email_verification',
       'magic_starter.features.required_update',
+      'magic_starter.features.suspensions',
       'magic_starter.routes.account_deletion',
       'magic_starter.routes.verify_email_notice',
       'magic_starter.email_verification.gate_routes',
@@ -84,6 +85,7 @@ void main() {
     test('leaves support, deletion, sign-in and the notice page open', () {
       Config.set('magic_starter.routes.account_deletion', '/delete-me');
       Config.set('magic_starter.features.required_update', true);
+      Config.set('magic_starter.features.suspensions', true);
       signIn({'requires_email_verification': true});
 
       for (final String open in <String>[
@@ -94,6 +96,7 @@ void main() {
         '/support/7',
         '/delete-me',
         MagicStarterConfig.requiredUpdateRoute(),
+        MagicStarterConfig.suspendedRoute(),
       ]) {
         expect(redirect(EnsureEmailVerified(), open), isNull, reason: open);
       }

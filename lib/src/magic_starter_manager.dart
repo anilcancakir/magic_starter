@@ -13,10 +13,12 @@ import 'models/magic_starter_announcement.dart';
 import 'models/magic_starter_auth_user.dart';
 import 'models/magic_starter_nav_item.dart';
 import 'models/magic_starter_required_update.dart';
+import 'models/magic_starter_suspension.dart';
 import 'models/magic_starter_switched_off.dart';
 import 'models/magic_starter_team.dart';
 import 'support/required_update_gate.dart';
 import 'support/support_page_ref.dart';
+import 'support/suspension_gate.dart';
 import 'support/unfinished_sign_out.dart';
 import 'ui/layouts/magic_starter_app_layout.dart';
 import 'ui/layouts/magic_starter_guest_layout.dart';
@@ -58,6 +60,7 @@ import 'ui/views/support/magic_starter_support_create_view.dart';
 import 'ui/views/support/magic_starter_support_help_view.dart';
 import 'ui/views/support/magic_starter_support_index_view.dart';
 import 'ui/views/support/magic_starter_support_thread_view.dart';
+import 'ui/views/suspension/magic_starter_suspended_view.dart';
 import 'ui/views/teams/magic_starter_billing_view.dart';
 import 'ui/views/teams/magic_starter_team_create_view.dart';
 import 'ui/views/teams/magic_starter_team_invitation_accept_view.dart';
@@ -918,6 +921,14 @@ class MagicStarterManager {
       _registerDefaultFor<MagicStarterRequiredUpdate>(
         RequiredUpdateGate.viewKey,
         (required) => MagicStarterRequiredUpdateView(required: required),
+      );
+    }
+
+    // Suspended account.
+    if (MagicStarterConfig.hasSuspensionFeatures()) {
+      _registerDefaultFor<MagicStarterSuspension>(
+        SuspensionGate.viewKey,
+        (suspension) => MagicStarterSuspendedView(suspension: suspension),
       );
     }
 

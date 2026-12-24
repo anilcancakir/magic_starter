@@ -168,6 +168,16 @@ void main() {
       expect(const MagicStarterAppUpdateBanner(), isA<Widget>());
     });
 
+    test('what a suspended view takes is reachable', () {
+      const suspension = MagicStarterSuspension(reason: 'spam', message: '');
+
+      expect(
+        const MagicStarterSuspendedView(suspension: suspension),
+        isA<Widget>(),
+      );
+      expect(MagicStarterSuspensionCheck.values, hasLength(3));
+    });
+
     test(
       'what an update offer and a required-update view take is reachable',
       () {

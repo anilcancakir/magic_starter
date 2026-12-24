@@ -86,6 +86,7 @@ class EnsureEmailVerified extends MagicMiddleware {
   /// among them, or the redirect would loop.
   bool _staysOpen(String location) {
     if (MagicStarterConfig.isRequiredUpdateRoute(location)) return true;
+    if (MagicStarterConfig.isSuspendedRoute(location)) return true;
 
     final String support = MagicStarterConfig.supportRoute();
     final String auth = MagicStarterConfig.authPrefix();
