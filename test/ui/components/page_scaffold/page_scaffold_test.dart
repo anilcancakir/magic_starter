@@ -1236,6 +1236,196 @@ void main() {
       expect(bar(), findsNothing);
     });
 
+    // A layout that changes the metrics sends no ScrollNotification, so the
+    // bar has to follow content that changes under it.
+    group('a layout change alone', () {
+      /// A large-title page whose body is as tall as [height] says.
+      Widget resizable(
+        ValueNotifier<double> height, {
+        bool? inlineActions,
+        List<Widget>? actions,
+      }) {
+        return page(
+          ValueListenableBuilder<double>(
+            valueListenable: height,
+            builder: (_, double value, _) => MSPageScaffold(
+              title: 'Stock',
+              largeTitle: true,
+              inlineActions: inlineActions,
+              actions: actions,
+              children: [SizedBox(height: value)],
+            ),
+          ),
+        );
+      }
+
+      ValueNotifier<double> tall(WidgetTester tester) {
+        final ValueNotifier<double> height = ValueNotifier<double>(2000);
+        addTearDown(height.dispose);
+
+        return height;
+      }
+
+      Future<void> scrollDown(WidgetTester tester) async {
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -400),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('the bar goes when the content gets shorter', (tester) async {
+        final ValueNotifier<double> height = tall(tester);
+        await tester.pumpWidget(resizable(height));
+        await scrollDown(tester);
+        expect(find.text('Stock'), findsNWidgets(2));
+
+        height.value = 100;
+        await tester.pumpAndSettle();
+
+        expect(bar(), findsNothing);
+        expect(find.text('Stock'), findsOneWidget);
+      });
+
+      testWidgets('the inline action is not left twice when it gets shorter', (
+        tester,
+      ) async {
+        final ValueNotifier<double> height = tall(tester);
+        await tester.pumpWidget(
+          resizable(height, inlineActions: true, actions: const [Text('Add')]),
+        );
+        await scrollDown(tester);
+        expect(find.text('Add'), findsNWidgets(2));
+
+        height.value = 100;
+        await tester.pumpAndSettle();
+
+        expect(find.text('Add'), findsOneWidget);
+        expect(find.text('Stock'), findsOneWidget);
+      });
+
+      testWidgets('the bar comes back once the content grows and scrolls', (
+        tester,
+      ) async {
+        final ValueNotifier<double> height = tall(tester);
+        await tester.pumpWidget(resizable(height));
+        await scrollDown(tester);
+
+        height.value = 100;
+        await tester.pumpAndSettle();
+        height.value = 2000;
+        await tester.pumpAndSettle();
+        expect(bar(), findsNothing);
+
+        await scrollDown(tester);
+        expect(bar(), findsOneWidget);
+      });
+
+      testWidgets('the bar comes when the header gets shorter at a standing '
+          'offset', (tester) async {
+        final ValueNotifier<String?> subtitle = ValueNotifier<String?>(
+          'Everything you own',
+        );
+        addTearDown(subtitle.dispose);
+        final ScrollController controller = ScrollController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          page(
+            ValueListenableBuilder<String?>(
+              valueListenable: subtitle,
+              builder: (_, String? value, _) => MSPageScaffold(
+                title: 'Stock',
+                subtitle: value,
+                largeTitle: true,
+                scrollController: controller,
+                children: tallBody,
+              ),
+            ),
+          ),
+        );
+
+        // Park the header's bottom edge 4 px short of passing under the bar.
+        final double headerBottom = tester
+            .getBottomLeft(find.byType(MSPageHeader))
+            .dy;
+        controller.jumpTo(headerBottom - (MSPageHeader.compactBarHeight + 4));
+        await tester.pumpAndSettle();
+        expect(bar(), findsNothing);
+
+        subtitle.value = null;
+        await tester.pumpAndSettle();
+
+        expect(bar(), findsOneWidget);
+      });
+
+      // A route under another stays in the tree without being laid out.
+      testWidgets('a covered page whose content gets shorter shows no bar once '
+          'it is back', (tester) async {
+        final ValueNotifier<double> height = tall(tester);
+        await tester.pumpWidget(resizable(height));
+        await scrollDown(tester);
+
+        final NavigatorState navigator = tester.state<NavigatorState>(
+          find.byType(Navigator),
+        );
+        navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const SizedBox.expand()),
+        );
+        await tester.pumpAndSettle();
+
+        height.value = 100;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        navigator.pop();
+        await tester.pumpAndSettle();
+
+        expect(bar(), findsNothing);
+        expect(find.text('Stock'), findsOneWidget);
+      });
+
+      testWidgets('a nested list that changes its content leaves the bar as it '
+          'is', (tester) async {
+        final ValueNotifier<int> rows = ValueNotifier<int>(20);
+        addTearDown(rows.dispose);
+
+        await tester.pumpWidget(
+          page(
+            MSPageScaffold(
+              title: 'Stock',
+              largeTitle: true,
+              children: [
+                SizedBox(
+                  height: 200,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: rows,
+                    builder: (_, int count, _) => ListView(
+                      children: [
+                        for (int i = 0; i < count; i++)
+                          SizedBox(height: 50, child: Text('Row $i')),
+                      ],
+                    ),
+                  ),
+                ),
+                ...tallBody,
+              ],
+            ),
+          ),
+        );
+
+        rows.value = 1;
+        await tester.pumpAndSettle();
+        expect(bar(), findsNothing);
+
+        await tester.drag(find.text('Stock'), const Offset(0, -400));
+        await tester.pumpAndSettle();
+        rows.value = 20;
+        await tester.pumpAndSettle();
+        expect(bar(), findsOneWidget);
+      });
+    });
+
     // Heading navigation reads the semantics tree, so the invariant is one
     // heading per title the reader can see: the large title while it is on
     // screen, the bar's once the bar has taken over, never both.

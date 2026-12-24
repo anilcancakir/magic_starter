@@ -49,8 +49,8 @@ import 'page_scaffold.recipe.dart';
 /// With [largeTitle] (or `MagicStarterPageHeaderTheme.largeTitle`), the header
 /// renders as [MSPageHeaderSize.large] and collapses into a
 /// [MSPageHeaderSize.compact] bar pinned over the top of the page once the
-/// large header has scrolled under it, fading back out on the way down. The
-/// bar spans the page edge to edge, outside the container, and is unmounted
+/// large header has passed under it, by a scroll or by a change of layout, and
+/// fades back out when the header returns. The bar spans the page edge to edge, outside the container, and is unmounted
 /// while hidden, so the title and actions exist once in the tree whenever the
 /// bar is not on screen. While it is, they exist twice: an action carrying a
 /// `GlobalKey` cannot be used here. For assistive technology only one of the
@@ -419,9 +419,16 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: widget.scrollAreaBuilder(_headerKey, _collapsed),
+        // Content that gets shorter moves the offset during layout, and a
+        // header that changes height moves at a standing one. Neither sends a
+        // ScrollNotification, only this one, which is not a subtype of it.
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (ScrollMetricsNotification notification) =>
+              _onScroll(notification.asScrollUpdate()),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: widget.scrollAreaBuilder(_headerKey, _collapsed),
+          ),
         ),
         Positioned(
           top: 0,
