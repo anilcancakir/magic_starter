@@ -33,7 +33,7 @@
 | Entry points | `MagicStarterServiceProvider` (wiring), `MagicStarter` (facade: `bootstrap`, `view`, theme setters), `MagicStarterConfig` (toggles and routes), `registerMagicStarter*Routes()`, `EnsureAuthenticated`, `RedirectIfAuthenticated`; the `starter:*` commands |
 | Platforms | Pure Dart, no native code of its own. pub.dev lists Android and iOS: its static import-graph check follows the plugins this package imports and drops Windows and Linux at `purchases_flutter` (through `magic_payments`, which declares Android, iOS, macOS and web), macOS at `url_launcher_windows` and the web at `path_provider`, so those tags are absent even though the screens, the Stripe checkout and the web update banner are written for the web. Billing checks out through Stripe on the web and through the store on mobile (`magic_payments`); the store review prompt and the web update banner are platform-specific (see [Features](#features)). |
 | Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.12.0, and a backend serving `magic-starter-laravel`'s `api/v1` routes for anything that signs in |
-| Dependencies | `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `pretty_qr_code`, `args`, `path` |
+| Dependencies | `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `pretty_qr_code`, `markdown`, `args`, `path` |
 | License | MIT |
 
 ## Install
@@ -273,7 +273,7 @@ The controllers call `magic-starter-laravel`'s `api/v1` routes one to one throug
 
 ## Dependencies
 
-`magic` for the container, routing, `Auth`, `Http` and Wind (through `wind_kit` and `material_ui`); `magic_notifications` for the notification screens, polling and push; `magic_payments` for the billing rails; `magic_picker` for photo and attachment picking; `magic_socket` for the support desk's live refresh; `dowel` for the `starter:*` commands; `in_app_review` for the store review prompt; `package_info_plus` for the build number in the version caption and support context; `web` for the web update banner; `pretty_qr_code` for the device-code sign-in's QR code; `args` and `path` for the CLI.
+`magic` for the container, routing, `Auth`, `Http` and Wind (through `wind_kit` and `material_ui`); `magic_notifications` for the notification screens, polling and push; `magic_payments` for the billing rails; `magic_picker` for photo and attachment picking; `magic_socket` for the support desk's live refresh; `dowel` for the `starter:*` commands; `in_app_review` for the store review prompt; `package_info_plus` for the build number in the version caption and support context; `web` for the web update banner; `pretty_qr_code` for the device-code sign-in's QR code; `markdown` for reading a help article's body; `args` and `path` for the CLI.
 
 ## Links
 

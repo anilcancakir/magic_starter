@@ -48,7 +48,7 @@ registerMagicStarterSupportRoutes();
 
 The profile dropdown shows its Support item whenever the feature is on, so a host that enables the feature without registering the routes ships a menu item that leads nowhere. A host that draws its own account menu instead of `MSUserProfileDropdown` adds its own entry pointing at `MagicStarterConfig.supportRoute()`.
 
-The backend has to enable the same feature (`Features::support()` in `config/magic-starter.php`); with it off the endpoints do not exist and the screens show their error state. The screens below need `magic-starter-laravel` with the AI desk columns (`topic`, `awaiting_ai`, `last_message` and the paginated list).
+The backend has to enable the same feature (`Features::support()` in `config/magic-starter.php`); with it off the endpoints do not exist and the screens show their error state, or, for the help page, say that there are no help articles. The screens below need `magic-starter-laravel` with the AI desk columns (`topic`, `awaiting_ai`, `last_message` and the paginated list).
 
 Further flags build on it. All default to `false`. `support_csat`, `support_feedback`, `support_attachments` and `support_client_context` need the backend to turn on the feature of the same name (`Features::supportCsat()`, `supportFeedback()`, `supportAttachments()`, `supportClientContext()`) because they call routes and fields it adds; `support_chat` and `store_review` are client only:
 
@@ -83,8 +83,10 @@ Further flags build on it. All default to `false`. `support_csat`, `support_feed
 | `/support` | `support.index` | The user's conversations in an Open and a Resolved tab, newest activity first. Each row shows the sender and a preview of the last message, a status badge and an unread dot when staff or the AI wrote since the last read. A "Load more" button reads the next page (20 a page); a refresh rereads every page already loaded, so the poll never collapses them, and the Resolved tab offers "Load more" instead of an empty claim while pages remain |
 | `/support/new` | `support.create` | Topic chips and a message with a character counter, posted with source `in_app`. A "How it works" card sits beside the form on a wide screen and collapses to one line above it on a phone |
 | `/support/:id` | `support.thread` | Chat bubbles by who wrote them, activity lines for handoffs, and a composer docked at the bottom |
+| `/support/help` | `support.help` | The knowledge base by section, a search over it, and "Write to us" to the create form. See [Knowledge Base Articles](#knowledge-base-articles) |
+| `/support/help/:slug` | `support.article` | One article with its related questions |
 
-`/support/new` and `/support/:id` are pushed (`.stacked()`), so the back gesture returns to the list. Opening a thread that has an unread reply sends a seen receipt and clears the dot; a thread with nothing unread sends none.
+`/support/new`, `/support/:id` and the two help pages are pushed (`.stacked()`), so the back gesture returns to where the reader came from. Opening a thread that has an unread reply sends a seen receipt and clears the dot; a thread with nothing unread sends none.
 
 All the screens share one `MagicStarterSupportController`. A thread read that answers after the reader has already opened another thread is dropped, so a slow response never puts one conversation's messages under another's composer. A page of the list that answers after the list was reloaded is dropped the same way, and a row already held is not added twice when new activity moves it between two reads.
 
@@ -120,7 +122,7 @@ The panel floats at the bottom right of the screen, like a chat widget, wherever
 
 The popup and the `/support` pages run side by side without conflict. `MagicStarterSupportSync` owns the one 30 second poll, the one broadcast listener and one refetch after a reconnect for every open surface, and a closed launcher holds no poll. The controller keeps a thread per conversation id, so the popup and a page can show different threads, and a write locks per surface (`'page'` for the pages, `'chat'` for the panel): a reply on the page and a new conversation in the popup run together, a second tap on the same surface is refused. A host that replaces `support.chat_panel` takes over the shared-refresh `retain()` and `release()`, the thread watch and the seen receipt.
 
-Limit: validation errors and write errors (`getError`, `writeError`) are still held once on the controller, not per surface, so an error one surface raised is visible to the other while both are open. The knowledge-base suggestions on the create form are shared the same way: there is one list, and `forgetArticleSuggestions` runs when a create form mounts, so opening the panel's form clears the suggestions of the form on the page. On native macOS the Escape key inside the composer may be consumed by the text field before it reaches the panel; the web is unaffected.
+Limit: validation errors and write errors (`getError`, `writeError`) are still held once on the controller, not per surface, so an error one surface raised is visible to the other while both are open. The knowledge-base suggestions on the create form are shared the same way: both forms read one list, and `forgetArticleSuggestions` runs when a create form mounts, so opening the panel's form clears the suggestions of the form on the page. On native macOS the Escape key inside the composer may be consumed by the text field before it reaches the panel; the web is unaffected.
 
 The copy lives under `magic_starter.support.chat.*`. The package ships English only: a host adds the keys to each catalogue it ships, and an app with a published `en.json` merges them from `assets/stubs/install/en.stub`. On a layout with no room for the launcher, the `/support` routes remain the way in.
 
@@ -146,7 +148,21 @@ The composer sits in the page scaffold's `footer`, above the keyboard. On web an
 <a name="knowledge-base-articles"></a>
 ## Knowledge Base Articles
 
-When the backend runs `magic-starter-laravel` with `support.articles.enabled`, the create form and AI answers point the customer at its public knowledge-base articles:
+When the backend runs `magic-starter-laravel` with `support.articles.enabled`, the app serves its public knowledge-base articles on a help page, and the create form and AI answers point the customer at them.
+
+### The Help Page
+
+`registerMagicStarterSupportRoutes()` mounts `/support/help` and `/support/help/:slug` whenever `support` is on. No starter screen or menu links to them: add your own entry for `MagicStarterConfig.supportHelpRoute()`, and build the path of one article with `MagicStarterConfig.supportArticlePath(slug)`, which encodes the slug.
+
+- **The page** reads `GET support/article-sections?locale=` and shows each section under its `section_label`, its stored key when the backend names none, or "More questions" for articles without a section. A search of at least 3 characters asks `GET support/articles?search=&locale=` after a 600 ms pause and lists up to three matches above the sections.
+- **An article** reads `GET support/articles/{slug}?locale=` and draws the question, the answer and the related questions.
+- **Long sections.** The backend sends at most 50 articles per section, with the section's real count in `articles_count`. The page lists what came and the search finds the rest; `articlesCount` is there for a view of your own.
+- **Missing and failed.** A backend with the articles off answers 404: the page says help articles are not available and keeps "Write to us". A 404 for one article says it is not available and leads back to the page. Neither is logged. Any other failure offers a retry.
+- **Markdown.** `MagicStarterSupportArticleBody` draws the body. HTML typed into an article stays literal text. A link opens only when it is `http` or `https` with a host (in the system, with `article_open_error` if nothing opens it) or a path of your app starting with a single `/`; `javascript:`, `mailto:`, `//host`, relative and anchor links read as plain text. An image loads only from an `http` or `https` url.
+
+The controller keeps the state: `loadArticleSections()` with `articleSections`, `articleSectionsAvailable` and `articleSectionsStatus`, `loadArticle(slug)` with `articleFor(slug)`, `articleStatusFor(slug)` and `articleMissing(slug)`, and the page's search, `searchArticles(search)` with `articleMatches` and `forgetArticleMatches()`. The matches are held apart from the create form's `articleSuggestions`, so the chat panel beside the page changes neither. An answer that arrives after a sign-out, a session change or a newer read of the same thing is dropped. A session change also drops the articles without reading them again: the article page reads its own when it finds it `idle`, and a `support.article` view of your own does the same.
+
+### Suggestions
 
 - **While writing.** Once the new-conversation message has 12 characters and typing has paused for 600 ms, the form asks `GET support/articles?search=&locale=` (the message cut to 200 characters, the app's language code) and shows up to three articles, question and excerpt, under a "These may help" label above Start conversation. A slower earlier answer never replaces a newer one, falling under 12 characters clears them, and a failed or switched-off (404) lookup shows nothing.
 - **Under an AI answer.** An AI message parses `articles` (`slug`, `question`, `url`), and its bubble shows one `MagicStarterSupportArticleCard` per article. No other sender's message renders them.
@@ -285,7 +301,7 @@ Each screen resolves through the view registry, so a host replaces one the usual
 MagicStarter.view.register('support.thread', () => const MySupportThreadView());
 ```
 
-`support.feedback` joins `support.index`, `support.create` and `support.thread` when `support_feedback` is on, and `support.chat` (the launcher) and `support.chat_panel` (the floating panel) when `support_chat` is on.
+`support.feedback` joins `support.index`, `support.create`, `support.thread`, `support.help` and `support.article` when `support_feedback` is on, and `support.chat` (the launcher) and `support.chat_panel` (the floating panel) when `support_chat` is on.
 
 Copy lives under `magic_starter.support.*`, `magic_starter.nav.support` and `magic_starter.titles.support*`. A host that published its own `en.json` adds those keys from `assets/stubs/install/en.stub`.
 
@@ -299,6 +315,9 @@ Copy lives under `magic_starter.support.*`, `magic_starter.nav.support` and `mag
 | Mounting `MagicStarterSupportChatLauncher` more than once | A second launcher opens a second panel. Mount it once in the shell. |
 | Passing a `className` to the launcher that only tweaks the default | A value replaces the default trigger classes. Give it a full list, including `flex flex-row`. |
 | Adding a topic in `magic_starter.support.topics` the backend does not know | The keys are wire values the backend validates against its own `support.topics`. Add it on both sides. |
+| Expecting a link to the help page to appear on its own | No starter screen links to it. Add a menu item for `MagicStarterConfig.supportHelpRoute()`. |
+| Shipping a language the backend's `supported_locales` does not list | The app sends only the language code, the backend answers 422 and the help pages fail on every retry. List every language code the app ships in `magic-starter.supported_locales`: `pt_BR` alone does not cover `pt`. |
+| Drawing an article body with an HTML-capable renderer in your own `support.article` view | The backend leaves HTML typed into the Markdown. Draw it with `MagicStarterSupportArticleBody`, which keeps it literal. |
 | Calling `MagicStarterStoreReview.maybeRequest()` from a button | The platform decides whether a sheet appears and says nothing back. Call it from a milestone; use "Rate us" (`openStoreListing()`) for a button. |
 
 <a name="related-documentation"></a>
