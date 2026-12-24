@@ -169,6 +169,7 @@ export 'src/support/refusal_message.dart' show undrawnRefusal;
 export 'src/support/confirms_identity.dart';
 export 'src/support/control_name.dart';
 export 'src/support/masked_email.dart';
+export 'src/support/wait_clock.dart';
 export 'src/support/session_device_title.dart';
 export 'src/support/plan_upgrade.dart';
 export 'src/support/upgrade_prompt.dart';

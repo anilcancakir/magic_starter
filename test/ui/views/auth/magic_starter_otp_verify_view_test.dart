@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -11,7 +12,10 @@ import 'package:magic_starter/magic_starter.dart';
 /// `trans()` reads, so a key the screen uses that the stub lacks renders raw
 /// and fails here.
 class _ShippedCatalogueLoader implements TranslationLoader {
-  const _ShippedCatalogueLoader();
+  const _ShippedCatalogueLoader([this.overrides = const {}]);
+
+  /// Sentences an app words its own way.
+  final Map<String, String> overrides;
 
   @override
   Future<Map<String, dynamic>> load(Locale _) async {
@@ -34,7 +38,7 @@ class _ShippedCatalogueLoader implements TranslationLoader {
 
     walk('', stub);
 
-    return flat;
+    return {...flat, ...overrides};
   }
 }
 
@@ -61,6 +65,7 @@ void _channelTests() {
     late int verifyStatus;
     late Map<String, dynamic> verifyBody;
     late Map<String, dynamic> sendBody;
+    late Map<String, dynamic> sendHeaders;
 
     setUp(() async {
       MagicApp.reset();
@@ -78,6 +83,7 @@ void _channelTests() {
       sendStatus = 200;
       sendGate = null;
       verifyGate = null;
+      sendHeaders = const {};
       sendBody = {'message': 'Sent.'};
       verifyStatus = 401;
       verifyBody = {'message': 'The code is invalid.'};
@@ -89,7 +95,11 @@ void _channelTests() {
         }
         await sendGate;
 
-        return Http.response(sendBody, sendStatus);
+        return MagicResponse(
+          data: sendBody,
+          statusCode: sendStatus,
+          headers: sendHeaders,
+        );
       });
       Magic.put(MagicStarterOtpController());
     });
@@ -349,6 +359,138 @@ void _channelTests() {
       expect(field(_emailLabel), findsOneWidget);
     });
 
+    /// Lets the countdown a sent code started run out.
+    Future<void> waitForResend(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a sent code closes resend for the countdown', (tester) async {
+      enable(email: true);
+      await mount(tester);
+      await send(tester, _emailLabel, _address);
+
+      expect(find.text('Resend code · 0:30'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('Resend code · 0:24'), findsOneWidget);
+
+      await tester.tap(find.text('Resend code · 0:24'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(requests('/auth/otp/send'), hasLength(1));
+
+      await tester.pump(const Duration(seconds: 24));
+      await tester.pumpAndSettle();
+      expect(find.text('Resend code'), findsOneWidget);
+    });
+
+    testWidgets('a 429 closes resend for its Retry-After', (tester) async {
+      enable(email: true);
+      await mount(tester);
+      await send(tester, _emailLabel, _address);
+      await waitForResend(tester);
+      sendStatus = 429;
+      sendHeaders = {'retry-after': '75'};
+
+      await tap(tester, 'Resend code');
+
+      expect(find.text('Resend code · 1:15'), findsOneWidget);
+    });
+
+    for (final (int wait, String clock) in [
+      (3599, '59:59'),
+      (3600, '1:00:00'),
+      (86400, '24:00:00'),
+    ]) {
+      testWidgets('a wait of $wait seconds reads $clock', (tester) async {
+        enable(email: true);
+        await mount(tester);
+        await send(tester, _emailLabel, _address);
+        await waitForResend(tester);
+        sendStatus = 429;
+        sendHeaders = {'retry-after': '$wait'};
+
+        await tap(tester, 'Resend code');
+
+        expect(find.text('Resend code · $clock'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a long resend label wraps on a small phone with large text', (
+      tester,
+    ) async {
+      // A real font: the test font draws every character a full em wide.
+      final String root = Platform.environment['FLUTTER_ROOT']!;
+      final File roboto = File(
+        '$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
+      );
+      final FontLoader loader = FontLoader('Roboto')
+        ..addFont(
+          Future<ByteData>.value(
+            ByteData.sublistView(roboto.readAsBytesSync()),
+          ),
+        );
+      await tester.runAsync(loader.load);
+      Translator.reset();
+      Translator.instance.setLoader(
+        const _ShippedCatalogueLoader({
+          'magic_starter.otp.resend_link_in': 'Kodu yeniden gönder · :time',
+        }),
+      );
+      await Translator.instance.setLocale(const Locale('en'));
+      enable(email: true);
+      await MagicStarterOtpController.instance.sendOtp(email: _address);
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WindTheme(
+            data: WindThemeData(),
+            child: const Scaffold(
+              body: SingleChildScrollView(child: MagicStarterOtpVerifyView()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Kodu yeniden gönder · 0:30'), findsOneWidget);
+    });
+
+    testWidgets('leaving a second page over the first stops the countdown '
+        'quietly', (tester) async {
+      enable(email: true);
+      usePhoneViewport(tester);
+      MagicRoute.page('/auth/otp', () => const MagicStarterOtpVerifyView());
+      MagicRoute.page('/over', () => const MagicStarterOtpVerifyView());
+      MagicRouter.instance.setInitialLocation('/auth/otp');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) => WindTheme(
+            data: WindThemeData(),
+            child: Scaffold(body: SingleChildScrollView(child: child)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await send(tester, _emailLabel, _address);
+      MagicRoute.push('/over');
+      await tester.pumpAndSettle();
+
+      // The page on top stops the countdown as it is disposed, where the one
+      // beneath, listening to the same countdown, cannot rebuild.
+      MagicRoute.back();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(MagicStarterOtpController.instance.resendCountdown.value, 0);
+    });
+
     testWidgets('resend asks for a new code and stays on the code step', (
       tester,
     ) async {
@@ -356,6 +498,7 @@ void _channelTests() {
       await mount(tester);
       await send(tester, _emailLabel, _address);
       await tester.enterText(editable('Verification Code'), '123');
+      await waitForResend(tester);
 
       await tap(tester, 'Resend code');
 
@@ -373,6 +516,7 @@ void _channelTests() {
       await mount(tester);
       await send(tester, _phoneLabel, _number);
       await tester.enterText(editable('Verification Code'), '123');
+      await waitForResend(tester);
       sendStatus = 429;
       sendBody = {'message': 'Wait before asking again.'};
 
@@ -387,6 +531,8 @@ void _channelTests() {
       enable(email: true);
       await mount(tester);
       await send(tester, _emailLabel, _address);
+      // The countdown is over, so only the request in flight holds resend back.
+      await waitForResend(tester);
       final Completer<void> verifying = Completer<void>();
       verifyGate = verifying.future;
       await tester.enterText(editable('Verification Code'), '123456');
@@ -406,6 +552,7 @@ void _channelTests() {
       enable(email: true);
       await mount(tester);
       await send(tester, _emailLabel, _address);
+      await waitForResend(tester);
       final Completer<void> resending = Completer<void>();
       sendGate = resending.future;
       await tester.enterText(editable('Verification Code'), '111');

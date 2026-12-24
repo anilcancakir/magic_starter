@@ -8,14 +8,17 @@ import 'package:magic_starter/magic_starter.dart';
 
 /// The package's own English copy, so the caption renders real prose.
 class _ShippedLoader implements TranslationLoader {
-  const _ShippedLoader();
+  const _ShippedLoader({this.without});
+
+  /// A key to leave out, as an app with older language files would.
+  final String? without;
 
   @override
   Future<Map<String, dynamic>> load(Locale _) async {
     final raw = File('${Directory.current.path}/assets/stubs/install/en.stub')
         .readAsStringSync();
 
-    return _flatten(jsonDecode(raw) as Map<String, dynamic>);
+    return _flatten(jsonDecode(raw) as Map<String, dynamic>)..remove(without);
   }
 
   static Map<String, dynamic> _flatten(
@@ -171,5 +174,63 @@ void main() {
       expect(identical(first, second), isTrue);
       expect(tester.widget<WText>(find.byType(WText)).className, 'text-sm');
     });
+  });
+
+  group('MagicStarterAppVersion(withPlatform: true)', () {
+    setUp(() {
+      mockPackageInfo();
+      MagicStarterAppBuild.debugIsWebOverride = false;
+      MagicStarterAppBuild.debugOperatingSystemVersionOverride =
+          'Version 26.1 (Build 23B85)';
+    });
+
+    final TargetPlatformVariant ios = TargetPlatformVariant.only(
+      TargetPlatform.iOS,
+    );
+
+    testWidgets('names the platform after the build', (tester) async {
+      await mount(tester, const MagicStarterAppVersion(withPlatform: true));
+
+      expect(find.text('Version 1.2.0 (34) · iOS 26.1'), findsOneWidget);
+    }, variant: ios);
+
+    testWidgets('names the web without a version', (tester) async {
+      MagicStarterAppBuild.debugIsWebOverride = true;
+
+      await mount(tester, const MagicStarterAppVersion(withPlatform: true));
+
+      expect(find.text('Version 1.2.0 · 34 · Web'), findsOneWidget);
+    });
+
+    testWidgets('leaves the platform out unless asked', (tester) async {
+      await mount(tester, const MagicStarterAppVersion());
+
+      expect(find.text('Version 1.2.0 (34)'), findsOneWidget);
+    }, variant: ios);
+
+    testWidgets('keeps the plain caption on a platform it cannot name', (
+      tester,
+    ) async {
+      await mount(tester, const MagicStarterAppVersion(withPlatform: true));
+
+      expect(find.text('Version 1.2.0 (34)'), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.fuchsia));
+
+    testWidgets('keeps the plain caption for an app without the new key', (
+      tester,
+    ) async {
+      Translator.reset();
+      addTearDown(Translator.reset);
+      Translator.instance.setLoader(
+        const _ShippedLoader(
+          without: 'magic_starter.releases.version_caption_platform',
+        ),
+      );
+      await Translator.instance.setLocale(const Locale('en'));
+
+      await mount(tester, const MagicStarterAppVersion(withPlatform: true));
+
+      expect(find.text('Version 1.2.0 (34)'), findsOneWidget);
+    }, variant: ios);
   });
 }

@@ -375,6 +375,7 @@
       "phone_subtitle": "Enter your phone number to receive a verification code.",
       "phone_title": "Phone Verification",
       "resend_link": "Resend code",
+      "resend_link_in": "Resend code · :time",
       "send_code_button": "Send Code",
       "send_error": "Failed to send verification code. Please try again.",
       "use_email": "Use email instead",
@@ -434,7 +435,8 @@
         "improved": "Improved",
         "new": "New"
       },
-      "version_caption": "Version :version"
+      "version_caption": "Version :version",
+      "version_caption_platform": "Version :version · :platform"
     },
     "settings": {
       "account_section": "Account",

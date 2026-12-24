@@ -18,6 +18,7 @@ import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_device_code_controller.dart';
 import '../../../http/controllers/magic_starter_guest_auth_controller.dart';
+import '../../../support/wait_clock.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// The device-code sign-in page (`/auth/device`), made to be read from a sofa.
@@ -243,7 +244,7 @@ class _MagicStarterDeviceCodeViewState
       valueListenable: controller.remaining,
       builder: (context, seconds, _) => WText(
         trans('magic_starter.device_code.expires_in', {
-          'time': _clock(seconds),
+          'time': magicStarterWaitClock(seconds),
         }),
         className: theme.countdownClassName ?? 'text-sm $_fgMuted',
       ),
@@ -578,12 +579,5 @@ class _MagicStarterDeviceCodeViewState
           .where((String token) => token.isNotEmpty && token != 'w-full')
           .join(' '),
     );
-  }
-
-  /// [seconds] as `m:ss`.
-  static String _clock(int seconds) {
-    final String rest = '${seconds % 60}'.padLeft(2, '0');
-
-    return '${seconds ~/ 60}:$rest';
   }
 }

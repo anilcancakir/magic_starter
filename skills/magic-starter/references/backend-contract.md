@@ -10,7 +10,7 @@ The controllers call `magic-starter-laravel`'s routes through magic's `Http` fac
 | `MagicStarterOtpController` | `POST /auth/otp/send`, `POST /auth/otp/verify` |
 | `MagicStarterStepUpDialog` | `POST /auth/otp/send` with the user's own `email` or `phone`, `POST /user/confirm-identity` with `code` (answers `data.confirmation_token`), both only when the user resource names an `identity_code_channel` |
 | `MagicStarterGuestAuthController` | `POST /auth/guest` |
-| `MagicStarterGuestClaim` | `POST /auth/guest/claim` with `guest_token`, on a bare driver built from `network.drivers.api` rather than the `Http` facade |
+| `MagicStarterGuestClaim` | `POST /auth/guest/claim` with `guest_token`, on a bare driver with the facade's address, headers and HTTP adapter but none of its interceptors |
 | `MagicStarterHandoffController` | `POST /auth/handoff/exchange` |
 | `MagicStarterDeviceCodeController` | `POST /auth/device/code`, then `POST /auth/device/token` every `interval` seconds (HTTP 400 `error`: `authorization_pending`, `slow_down`, `access_denied`, `expired_token`; a session answers `data.token`, `data.user`) |
 | `MagicStarterDeviceApproveController` | `GET /auth/device/{user_code}`, `POST /auth/device/{user_code}/approve` with `entry` (`typed` or `link`) and any step-up proof, `POST /auth/device/{user_code}/deny`; a 404 `invalid_code` is the one answer for a wrong, expired or decided code, a 422 `code_must_be_typed` refuses a link code from another network, a 423 `step_up_required` asks for proof |

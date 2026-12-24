@@ -8,6 +8,7 @@ import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../../http/controllers/magic_starter_profile_controller.dart';
 import '../../../middleware/ensure_email_verified.dart';
+import '../../../support/wait_clock.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 import '../settings/security/magic_starter_sessions_view.dart'
     show openAccountDeletion;
@@ -221,20 +222,13 @@ class _MagicStarterVerifyEmailNoticeViewState
         child: WText(
           seconds > 0
               ? trans('magic_starter.email_verification.notice_resend_in', {
-                  'time': _clock(seconds),
+                  'time': magicStarterWaitClock(seconds),
                 })
               : trans('magic_starter.email_verification.notice_resend'),
           className: 'text-center',
         ),
       ),
     );
-  }
-
-  /// [seconds] as `m:ss`.
-  static String _clock(int seconds) {
-    final String rest = '${seconds % 60}'.padLeft(2, '0');
-
-    return '${seconds ~/ 60}:$rest';
   }
 
   Widget _buildChangeForm() {

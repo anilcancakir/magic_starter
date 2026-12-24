@@ -102,6 +102,9 @@ class MagicStarterConfig {
   /// The backend sends one verification mail a minute to an account.
   static const int _defaultVerificationResendSeconds = 60;
 
+  /// The backend's `magic-starter.otp.resend_seconds`.
+  static const int _defaultOtpResendSeconds = 30;
+
   static const int _defaultStoreReviewMinAccountDays = 7;
   static const int _defaultStoreReviewIntervalDays = 120;
 
@@ -541,6 +544,19 @@ class MagicStarterConfig {
           _defaultVerificationResendSeconds,
         ) ??
         _defaultVerificationResendSeconds;
+  }
+
+  /// Returns how many seconds "Resend code" is held back after a one-time code
+  /// went out (`magic_starter.otp.resend_seconds`).
+  ///
+  /// Matches the backend's `magic-starter.otp.resend_seconds`, inside which it
+  /// refuses another send to the same recipient with a 429.
+  static int otpResendSeconds() {
+    return Config.get<int>(
+          'magic_starter.otp.resend_seconds',
+          _defaultOtpResendSeconds,
+        ) ??
+        _defaultOtpResendSeconds;
   }
 
   /// Returns whether the starter's own settings, team and notification pages
