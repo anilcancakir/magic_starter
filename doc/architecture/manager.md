@@ -572,8 +572,8 @@ The remaining fields style the parts of the sign-in, register, forgot password a
 | `legalClassName` | `'flex flex-row justify-center gap-1 wrap'` | The register terms line; its `justify-*` aligns the wrapped words |
 | `legalTextClassName` | `'text-xs text-fg-muted'` | The lead sentence and the "and" of the terms line |
 | `legalLinkClassName` | `'text-xs font-semibold text-primary dark:text-primary/80'` | The terms and privacy links |
-| `linkRowClassName` | `'flex flex-row justify-center'` | The text link row under the register form and the forgot password form |
-| `linkRowContentClassName` | `'flex flex-row gap-1'` | The two labels of the register link row; the focus ring is appended |
+| `linkRowClassName` | `'flex flex-col items-center'` | The text link row under the register form and the forgot password form |
+| `linkRowContentClassName` | `'wrap justify-center gap-x-1'` | The two labels of the register link row, on two lines when they do not fit; the focus ring is appended |
 | `submitButtonClassName` | `null` | The submit button of the sign-in, register, forgot password and reset password forms; null draws `formTheme.primaryButtonClassName` |
 | `submitContainerClassName` | `'flex flex-col items-stretch'` | The box around that button on the sign-in, register, forgot password and reset password forms; its `items-*` sets the button's width |
 | `loginSubmitButtonClassName` | `null` | The submit button of the sign-in form alone; null draws `submitButtonClassName`, then `formTheme.primaryButtonClassName` |
@@ -878,6 +878,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `settings.newsletter` | `MagicStarterNewsletterView` (Email & privacy) | `hasNewsletterFeatures()` or `hasAnalyticsFeatures()` |
 | `settings.changelog` | `MagicStarterChangelogView` | `hasReleasesFeatures()` |
 | `app_update.required` | `MagicStarterRequiredUpdateView` | `hasRequiredUpdateFeatures()` |
+| `account.suspended` | `MagicStarterSuspendedView` | `hasSuspensionFeatures()` |
 | `remote_config.switched_off`, `remote_config.announcements` | `MagicStarterSwitchedOffView`, `MagicStarterAnnouncementsView` | `hasRemoteConfigFeatures()` |
 | `settings.security.two_factor` | `MagicStarterTwoFactorView` | `hasTwoFactorFeatures()` |
 | `settings.security.sessions` | `MagicStarterSessionsView` | `hasSessionsFeatures()` |

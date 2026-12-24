@@ -38,8 +38,11 @@ dependencies:
   # card, the support forms and a refused invitation show, and with
   # `MagicPaginator.exception`, which a failed invoices read logs. 1.17.0 is the
   # first release with `Http.withoutSession`, through which the public sign-ins
-  # leave an open session out.
-  magic: ^1.17.0
+  # leave an open session out. 1.18.0 opens a layout again while it is still
+  # leaving, as the suspended page does when it continues on a page of the
+  # layout an open path was in; 1.17.1 does too, but throws in a debug build
+  # when the app reloads in that frame.
+  magic: ^1.18.0
   # Two majors: 2.0.0 changes only `Pick.directory()`, and this package calls
   # `Pick.files` and `Pick.image`.
   magic_picker: ">=1.0.0 <3.0.0"

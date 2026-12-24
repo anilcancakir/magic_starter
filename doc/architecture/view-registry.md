@@ -64,10 +64,11 @@ Stores a builder for a view the starter hands data to. Name the type, which is w
 |:----|:-----|:-----------------------|
 | `app_update.banner` | `MagicStarterUpdateOffer` | The banner draws an `MSUpdateBanner` |
 | `app_update.required` | `MagicStarterRequiredUpdate` | The default `MagicStarterRequiredUpdateView` |
+| `account.suspended` | `MagicStarterSuspension` | The default `MagicStarterSuspendedView` |
 | `remote_config.switched_off` | `MagicStarterSwitchedOff` | The default `MagicStarterSwitchedOffView` |
 | `remote_config.announcements` | `List<MagicStarterAnnouncement>` | The default `MagicStarterAnnouncementsView` |
 
-See [Releases](../basics/releases.md#drawing-the-offer-yourself) for the first two and [Remote Config](../basics/remote-config.md#ready-made-views) for the others. The keys are shared with `register()`: the last registration wins, and a view that needs none of the data can use `register()`.
+See [Releases](../basics/releases.md#drawing-the-offer-yourself) for the first two, [Account Suspension](../basics/account-suspension.md#replacing-the-page) for the third and [Remote Config](../basics/remote-config.md#ready-made-views) for the others. The keys are shared with `register()`: the last registration wins, and a view that needs none of the data can use `register()`.
 
 <a name="registering-layouts"></a>
 ### Registering Layouts

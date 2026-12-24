@@ -32,7 +32,7 @@
 | Import | `package:magic_starter/magic_starter.dart`; `package:magic_starter/cli.dart` for the dowel provider alone; `package:magic_starter/previews.dart` for dev-only component previews |
 | Entry points | `MagicStarterServiceProvider` (wiring), `MagicStarter` (facade: `bootstrap`, `view`, theme setters), `MagicStarterConfig` (toggles and routes), `registerMagicStarter*Routes()`, `EnsureAuthenticated`, `RedirectIfAuthenticated`; the `starter:*` commands |
 | Platforms | Pure Dart, no native code of its own. pub.dev lists Android and iOS: its static import-graph check follows the plugins this package imports and drops Windows and Linux at `purchases_flutter` (through `magic_payments`, which declares Android, iOS, macOS and web), macOS at `url_launcher_windows` and the web at `path_provider`, so those tags are absent even though the screens, the Stripe checkout and the web update banner are written for the web. Billing checks out through Stripe on the web and through the store on mobile (`magic_payments`); the store review prompt and the web update banner are platform-specific (see [Features](#features)). |
-| Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.17.0, and a backend serving `magic-starter-laravel`'s `api/v1` routes for anything that signs in |
+| Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.18.0, and a backend serving `magic-starter-laravel`'s `api/v1` routes for anything that signs in |
 | Dependencies | `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `pretty_qr_code`, `markdown`, `args`, `path` |
 | License | MIT |
 
@@ -125,6 +125,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`; the config 
 | `store_review` | The native review prompt and the Rate us item; Android, iOS and macOS, never on the web. |
 | `releases`, `app_update` | A "What's new" page and version caption; an update banner (a new web deploy from `version.json`, a newer store build). |
 | `required_update` | A screen that stops a store build below the backend's minimum until it is updated. |
+| `suspensions` | A page a suspended account is stopped at, with the reason, the end, an appeal and a way out. |
 | `client_context_headers` (on in a new app; an app that updates adds the line) | `X-Client-Platform` and `X-Client-Build` on every request, so a remote switch limited to a platform or a range of builds reaches the app. A cross-origin backend that lists its allowed headers has to list both. |
 | `remote_config` | `MagicStarterRemoteConfig`: the capabilities staff switched off and the announcements they published, read at the start and on resume. A switched-off sheet (`MagicStarterSwitchedOffView.show`) and an announcement strip (`MagicStarterAnnouncementStrip`) are ready to place. |
 

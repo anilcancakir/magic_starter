@@ -452,6 +452,18 @@
     "sheet": {
       "handle": "Sheet handle"
     },
+    "suspended": {
+      "appeal": "Appeal",
+      "appeal_failed": "The appeal page could not be opened. Please try again.",
+      "check": "Check again",
+      "check_failed": "We could not check your account. Please try again.",
+      "description": "Your account is suspended.",
+      "no_end": "This suspension has no end date.",
+      "still_suspended": "Your account is still suspended.",
+      "subscription": "Manage subscription",
+      "title": "Account suspended",
+      "until": "Suspended until :date."
+    },
     "switched_off": {
       "close": "Close",
       "description": "This is switched off for now. Please try again later.",
@@ -592,6 +604,7 @@
       "support_feedback": "Send feedback",
       "support_help": "Help",
       "support_thread": "Conversation",
+      "suspended": "Account Suspended",
       "team_create": "Create Team",
       "team_invitation": "Team Invitation",
       "team_settings": "Team Settings",

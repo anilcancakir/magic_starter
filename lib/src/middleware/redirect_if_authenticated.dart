@@ -13,8 +13,8 @@ import '../facades/magic_starter.dart';
 /// an auth page resolves to the home route before the guest page builds, so
 /// the destination mounts exactly once.
 ///
-/// The required-update page is left alone while its feature is on, so the
-/// guard can be registered globally beside that gate.
+/// The required-update and the suspended page are left alone while their
+/// feature is on, so the guard can be registered globally beside their gates.
 ///
 /// ```dart
 /// MagicRoute.group(
@@ -26,6 +26,7 @@ class RedirectIfAuthenticated extends MagicMiddleware {
   @override
   String? redirectTarget(String location) {
     if (MagicStarterConfig.isRequiredUpdateRoute(location)) return null;
+    if (MagicStarterConfig.isSuspendedRoute(location)) return null;
 
     // Guard the home route itself so the redirect can never loop: go_router
     // raises after more than five successive redirects.

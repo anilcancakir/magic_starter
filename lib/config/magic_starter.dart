@@ -42,6 +42,7 @@ Map<String, dynamic> get magicStarterConfig => {
       // allowed headers lists X-Client-Platform and X-Client-Build.
       'client_context_headers': true,
       'remote_config': false,
+      'suspensions': false,
     },
     'auth': {'email': true, 'phone': false},
     'defaults': {'locale': 'en', 'timezone': 'UTC'},
@@ -58,6 +59,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
       'required_update': '/required-update',
+      'suspended': '/suspended',
       // Where an account waits until its email address is proven.
       'verify_email_notice': '/auth/verify-email-notice',
       // Your own page for asking for an account deletion, opened signed in
@@ -113,5 +115,9 @@ Map<String, dynamic> get magicStarterConfig => {
     // server refuses one only with its own `account_deletion.allow_immediate`
     // off, in a magic-starter-laravel release that has it. Set both together.
     'account': {'deletion_url': null, 'allow_immediate_deletion': true},
+    // The pages a suspended account can still open, by path. Null opens the
+    // page that deletes the account and the billing page; a list replaces
+    // both. Needs the suspensions feature.
+    'suspension': {'open_paths': null},
   },
 };

@@ -158,6 +158,18 @@ abstract final class MagicStarterNextPath {
     return climbs ? null : value;
   }
 
+  /// [parse], and only for an address a route of the app answers. Without a
+  /// not-found page the router refuses any other and stays where it is.
+  static String? parseRouted(String? value) {
+    final String? next = parse(value);
+    if (next == null) return null;
+
+    final RouteMatchList match = MagicRouter.instance.routerConfig.configuration
+        .findMatch(Uri.parse(next));
+
+    return match.isError ? null : next;
+  }
+
   /// Stores [value] as the router's intended url when [parse] accepts it, so
   /// the next sign-in or sign-up of any kind ends there. Anything else is
   /// ignored silently and leaves a stored intent alone.

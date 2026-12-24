@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### BREAKING
+
+- **`magic` 1.18.0 is required** ([#463](https://github.com/anilcancakir/magic_starter/pull/463)). Read its BREAKING section: a title set with `MagicRoute.setTitle()` goes with the page it was set on, and `MagicRoute.back()` closes an open dialog before the page on the web too. (`pubspec.yaml`)
+
+### Added
+
+- **A suspended account is stopped at one page that says why** ([#463](https://github.com/anilcancakir/magic_starter/pull/463)). With the new `magic_starter.features.suspensions` (off by default), a 403 `account_suspended` on any request of the session, or a signed-in user that carries `suspension`, leads every navigation to `magic_starter.routes.suspended` (`/suspended`). The page shows the server's message and the end, and offers the appeal, a new check, the billing page, deleting the account and signing out. Nobody is signed out by it. It leaves by itself, for the page that was open or the last link that arrived, once a read of the user finds the suspension gone: on a resume, when the end passes, or on "Check again". `magic_starter.suspension.open_paths` lists the pages that open over it; unset, the one that deletes the account and the billing page. Replace the page with `registerFor<MagicStarterSuspension>('account.suspended', ...)`. A global route guard of your own that redirects lets it through with `MagicStarterConfig.isSuspendedRoute(location)`. An app with its own language files adds the `magic_starter.suspended.*` keys and `magic_starter.titles.suspended`. Needs `magic-starter-laravel` 1.10.0 with `Features::suspensions()`. (`lib/src/support/suspension_gate.dart`, `lib/src/http/suspended_interceptor.dart`, `lib/src/middleware/redirect_to_suspended.dart`, `lib/src/models/magic_starter_suspension.dart`, `lib/src/ui/views/suspension/`, `lib/src/providers/magic_starter_service_provider.dart`, `doc/basics/account-suspension.md`)
+
+### Fixed
+
+- **The required-update page opens at home when the last link that arrived has no page** ([#463](https://github.com/anilcancakir/magic_starter/pull/463)). In an app without a not-found page such a link left the screen blank once the installed build was supported again, until another link or a restart. (`lib/src/support/required_update_gate.dart`, `lib/src/http/controllers/concerns/navigates_routes.dart`)
+- **The account link at the foot of the sign-in and register screens wraps at a large text size** ([#462](https://github.com/anilcancakir/magic_starter/issues/462), [#463](https://github.com/anilcancakir/magic_starter/pull/463)). "Don't have an account? Sign up" and "Already have an account? Sign in" ran off a phone's edge at a text scale of 2 and cut the action off. The two parts now take two centred lines when they do not fit, with one focus ring around both; where they fit nothing moves. `MagicStarterAuthTheme.linkRowClassName` and `linkRowContentClassName` default to `flex flex-col items-center` and `wrap justify-center gap-x-1`. A theme that sets either keeps its own: a `flex flex-row` row still does not let the line wrap. (`lib/src/ui/views/auth/magic_starter_login_view.dart`, `lib/src/configuration/magic_starter_theme.dart`)
+
 ## [2.2.0] - 2026-12-24
 
 ### BREAKING

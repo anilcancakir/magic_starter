@@ -730,6 +730,23 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('and opens at home when the last link has no page', (
+      tester,
+    ) async {
+      onIos();
+      feed(ios: 15);
+      await bootAndMount(tester);
+      MagicRoute.to('/nope');
+      await tester.pumpAndSettle();
+      expectOnlyTheGate();
+
+      feed();
+      await resumeLater(tester);
+      expect(gate, findsNothing);
+      expect(find.text('home'), findsOneWidget);
+      await finish(tester);
+    });
+
     testWidgets('and opens on the last link that arrived meanwhile', (
       tester,
     ) async {

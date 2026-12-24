@@ -64,6 +64,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'device_code_signed_in': false,
       'client_context_headers': true,
       'remote_config': false,
+      'suspensions': false,
     },
     'auth': {
       'email': true,
@@ -89,6 +90,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'notifications_prefix': '/notifications',
       'billing': '/teams/billing',
       'required_update': '/required-update',
+      'suspended': '/suspended',
       'verify_email_notice': '/auth/verify-email-notice',
       'account_deletion': null,
       'account_deleted': null,
@@ -112,6 +114,9 @@ Map<String, dynamic> get magicStarterConfig => {
     'account': {
       'deletion_url': null,
       'allow_immediate_deletion': true,
+    },
+    'suspension': {
+      'open_paths': null,
     },
   },
 };
@@ -163,6 +168,7 @@ Each toggle controls whether routes are registered, views are put in the registr
 | `releases` | `false` | The "What's new" changelog page (`/settings/changelog`) and the version caption, read from the backend's `GET releases`. Needs `Features::releases()` on `magic-starter-laravel`; see [Releases](../basics/releases.md). |
 | `app_update` | `false` | `MagicStarterAppUpdateBanner` in the app layout: Reload when a new web deploy appears in `version.json`, Update when the store has a newer build. The store path reads `GET releases`; see [Releases](../basics/releases.md). |
 | `required_update` | `false` | Stops a store build below the backend's `minimum_build` at a full-screen view until it is updated. Reads `GET releases`; see [Required Update](../basics/releases.md#required-update). |
+| `suspensions` | `false` | Stops an account the backend suspended at a full-screen view until the suspension ends. Needs `Features::suspensions()` on `magic-starter-laravel`; see [Account Suspension](../basics/account-suspension.md). |
 | `handoff` | `false` | The sign-in handoff page `/auth/handoff?code=&next=`: it trades a one-time code for a session, after asking "Sign in as ...?", and opens `next`. See [Sign-in handoff](../basics/authentication.md#handoff). |
 | `device_code` | `false` | Device-code sign-in: `/auth/device` shows a code and a QR code on a device that cannot type in, and `/auth/device/approve?code=` lets a signed-in phone approve it. Needs `Features::deviceCode()` on `magic-starter-laravel`. See [Device-Code Sign-In](../basics/device-code-sign-in.md). |
 | `device_code_signed_in` | `false` | With `device_code` on, an approval shows "Signed in as" with a **Continue** button on the TV screen before the session concludes. See [Theming the Screens](../basics/device-code-sign-in.md#theming-the-screens). |
@@ -200,6 +206,7 @@ The `routes` block controls the URL paths the starter registers:
   'notifications_prefix': '/notifications',
   'billing': '/teams/billing',
   'required_update': '/required-update',
+  'suspended': '/suspended',
   'verify_email_notice': '/auth/verify-email-notice',
   'account_deletion': null,
   'account_deleted': null,
@@ -217,6 +224,7 @@ The `routes` block controls the URL paths the starter registers:
 | `notifications_prefix` | `'/notifications'` | The notifications list page. |
 | `billing` | `'/teams/billing'` | The billing page, also where the upgrade prompts send the user. |
 | `required_update` | `'/required-update'` | Where a build below the backend's minimum is stopped, with `features.required_update` on. |
+| `suspended` | `'/suspended'` | Where a suspended account is stopped, with `features.suspensions` on. |
 | `verify_email_notice` | `'/auth/verify-email-notice'` | Where an account waits until its email address is proven, with `features.email_verification` on. Unset or blank: `verify-email-notice` under `auth_prefix`. |
 | `account_deletion` | `null` | Your own page for asking for an account deletion, see [Your own deletion page](../basics/profile.md#your-own-deletion-page). Unset or blank: the shipped dialogs. |
 | `account_deleted` | `null` | Your own page after an account deletion was accepted, see [Delete Account](../basics/profile.md#delete-account). Unset or blank: the server's sentence as a toast, then the login route. |
@@ -371,6 +379,8 @@ The `account` block names where a card-billed subscription is cancelled and the 
 
 A refused account deletion offers the `deletion_url` page as its one action; with `null` (the default), or a blank string, it offers none. With `allow_immediate_deletion` at `false` (default `true`) the flow shows no choice and the deletion always waits out the grace period. That is about the interface: the server refuses an immediate deletion only when its own `account_deletion.allow_immediate` is off, in a `magic-starter-laravel` release that has it, so set the two together. See [Without an Immediate Deletion](../basics/profile.md#without-an-immediate-deletion).
 
+The `suspension` block lists the paths a suspended account can still open, `null` for the page that deletes the account and the billing page; see [Account Suspension](../basics/account-suspension.md#paths-that-stay-open).
+
 The `password_reset` block feeds the forgot-password sent page (see [Authentication](../basics/authentication.md#forgot-password)):
 
 ```dart
@@ -454,3 +464,4 @@ final termsUrl = Config.get<String?>('magic_starter.legal.terms_url', null);
 - [Support](../basics/support.md): the support and store review keys.
 - [Releases](../basics/releases.md): the changelog page and the update banner.
 - [Remote Config](../basics/remote-config.md): the client headers, the remote switches and the announcements.
+- [Account Suspension](../basics/account-suspension.md): the page a suspended account is stopped at.

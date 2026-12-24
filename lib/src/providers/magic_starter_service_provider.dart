@@ -12,12 +12,14 @@ import '../http/controllers/magic_starter_analytics_preference_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/client_context_interceptor.dart';
 import '../http/magic_starter_guest_claim.dart';
+import '../http/suspended_interceptor.dart';
 import '../http/switched_off_interceptor.dart';
 import '../magic_starter_manager.dart';
 import '../support/app_build.dart';
 import '../middleware/ensure_email_verified.dart';
 import '../support/remote_config.dart';
 import '../support/required_update_gate.dart';
+import '../support/suspension_gate.dart';
 import '../support/unfinished_sign_out.dart';
 import '../ui/components/dialog/modal_presenter.dart';
 
@@ -45,6 +47,9 @@ import '../ui/components/dialog/modal_presenter.dart';
 /// `/auth/handoff` over a stored session is about to be asked who to continue
 /// as, and the remount would run the screen a second time over a code the
 /// first run already spent.
+///
+/// Nor while [SuspensionGate] is closed: no screen of the account is open, and
+/// the remount would take away what the suspended page just answered.
 class _ReloadOnAuthRestored extends MagicListener<AuthRestored> {
   @override
   Future<void> handle(AuthRestored event) async {
@@ -53,6 +58,7 @@ class _ReloadOnAuthRestored extends MagicListener<AuthRestored> {
         MagicStarterHandoffController.instance.holdsHandoff) {
       return;
     }
+    if (SuspensionGate.isClosed) return;
 
     // Soft reload the app to refresh all team-scoped data
     Magic.reload();
@@ -190,6 +196,13 @@ class _ForgetRemoteConfigAccount<E extends MagicEvent>
       MagicStarterRemoteConfig.instance.forgetAccount();
 }
 
+/// Hands [SuspensionGate] a user the server has just sent, with a sign-in
+/// ([AuthLogin]) or a sync ([AuthRestored]).
+class _JudgeSuspension<E extends MagicEvent> extends MagicListener<E> {
+  @override
+  Future<void> handle(E event) async => SuspensionGate.judgeServerUser();
+}
+
 /// Service provider for Magic Starter.
 ///
 /// Register in your app's kernel:
@@ -204,6 +217,13 @@ class MagicStarterServiceProvider extends ServiceProvider {
   void register() {
     // Register manager singleton.
     app.singleton('magic_starter', () => MagicStarterManager());
+
+    // Ahead of the reload, which asks the gate for its verdict on this user.
+    if (MagicStarterConfig.hasSuspensionFeatures()) {
+      EventDispatcher.instance
+        ..register(AuthLogin, [() => _JudgeSuspension<AuthLogin>()])
+        ..register(AuthRestored, [() => _JudgeSuspension<AuthRestored>()]);
+    }
 
     // Register event listener to reload the app after a confirmed restore.
     EventDispatcher.instance.register(AuthRestored, [
@@ -251,6 +271,7 @@ class MagicStarterServiceProvider extends ServiceProvider {
     if (MagicStarterConfig.hasRequiredUpdateFeatures()) {
       RequiredUpdateGate.install();
     }
+    if (MagicStarterConfig.hasSuspensionFeatures()) SuspensionGate.install();
 
     // An alias nobody registered fails the whole router, and an app that
     // updates the package has never named this one. One the app registers,
@@ -335,6 +356,7 @@ class MagicStarterServiceProvider extends ServiceProvider {
     if (MagicStarterConfig.hasRequiredUpdateFeatures()) {
       RequiredUpdateGate.start();
     }
+    if (MagicStarterConfig.hasSuspensionFeatures()) SuspensionGate.start();
     if (MagicStarterConfig.hasRemoteConfigFeatures()) {
       MagicStarterRemoteConfig.instance.start();
     }
@@ -352,7 +374,7 @@ class MagicStarterServiceProvider extends ServiceProvider {
   static NetworkDriver? _interceptedDriver;
 
   /// Adds the starter's interceptors to the `Http` facade's driver, the ones
-  /// whose feature is on. A driver built apart from it carries neither.
+  /// whose feature is on. A driver built apart from it carries none.
   ///
   /// At boot and not at register: resolving the driver fixes its base url and
   /// headers, which a host may still set in its own provider's boot.
@@ -360,7 +382,8 @@ class MagicStarterServiceProvider extends ServiceProvider {
     final bool sendsContext =
         MagicStarterConfig.hasClientContextHeadersFeatures();
     final bool readsSwitches = MagicStarterConfig.hasRemoteConfigFeatures();
-    if (!sendsContext && !readsSwitches) return;
+    final bool readsSuspensions = MagicStarterConfig.hasSuspensionFeatures();
+    if (!sendsContext && !readsSwitches && !readsSuspensions) return;
     if (!Magic.bound('network')) return;
 
     final NetworkDriver driver = Magic.make<NetworkDriver>('network');
@@ -369,6 +392,7 @@ class MagicStarterServiceProvider extends ServiceProvider {
     _interceptedDriver = driver;
     if (sendsContext) driver.addInterceptor(ClientContextInterceptor());
     if (readsSwitches) driver.addInterceptor(SwitchedOffInterceptor());
+    if (readsSuspensions) driver.addInterceptor(SuspendedInterceptor());
   }
 
   /// Applies the opt-out cached on this device before the first screen.

@@ -54,6 +54,7 @@ class MagicStarterConfig {
   static const bool _defaultDeviceCodeSignedIn = false;
   static const bool _defaultClientContextHeaders = false;
   static const bool _defaultRemoteConfig = false;
+  static const bool _defaultSuspensions = false;
   static const bool _defaultEmailIdentity = true;
   static const bool _defaultPhoneIdentity = false;
 
@@ -126,6 +127,7 @@ class MagicStarterConfig {
   static const String _defaultNotificationsPrefix = '/notifications';
   static const String _defaultBillingRoute = '/teams/billing';
   static const String _defaultRequiredUpdateRoute = '/required-update';
+  static const String _defaultSuspendedRoute = '/suspended';
 
   // -- HTTP Configuration --
   static const int _defaultRequestTimeoutSeconds = 30;
@@ -384,6 +386,16 @@ class MagicStarterConfig {
           _defaultRequiredUpdate,
         ) ??
         _defaultRequiredUpdate;
+  }
+
+  /// Returns whether an account the server suspended is stopped at the
+  /// suspended view (`magic_starter.features.suspensions`).
+  static bool hasSuspensionFeatures() {
+    return Config.get<bool>(
+          'magic_starter.features.suspensions',
+          _defaultSuspensions,
+        ) ??
+        _defaultSuspensions;
   }
 
   /// Returns whether the sign-in handoff page (`/auth/handoff`) is enabled
@@ -847,6 +859,48 @@ class MagicStarterConfig {
   /// the gate send the app to each other for good.
   static bool isRequiredUpdateRoute(String location) =>
       hasRequiredUpdateFeatures() && location == requiredUpdateRoute();
+
+  /// Returns the route a suspended account is stopped at (e.g. `/suspended`),
+  /// percent-encoded as [requiredUpdateRoute] is.
+  static String suspendedRoute() {
+    final String route =
+        Config.get<String>(
+          'magic_starter.routes.suspended',
+          _defaultSuspendedRoute,
+        ) ??
+        _defaultSuspendedRoute;
+
+    return Uri(path: route).path;
+  }
+
+  /// Returns whether [location] is the page a suspended account is stopped at,
+  /// `false` for every location while the feature is off.
+  ///
+  /// A global middleware that redirects lets this location through, or it and
+  /// the gate send the app to each other for good.
+  static bool isSuspendedRoute(String location) =>
+      hasSuspensionFeatures() && location == suspendedRoute();
+
+  /// Returns the paths a suspended account can still open, percent-encoded
+  /// (`magic_starter.suspension.open_paths`).
+  ///
+  /// Unset, they are the page that deletes the account ([accountDeletionRoute],
+  /// or [profileRoute] without one) and [billingRoute]: the server still
+  /// answers there. A list replaces both, and an empty one opens nothing.
+  static List<String> suspensionOpenPaths() {
+    // A list in a config map is a `List<dynamic>`, an empty one above all.
+    final List<String> paths =
+        Config.get<List<dynamic>>('magic_starter.suspension.open_paths')
+            ?.cast<String>() ??
+        <String>[accountDeletionRoute() ?? profileRoute(), billingRoute()];
+
+    return <String>[for (final String path in paths) Uri(path: path).path];
+  }
+
+  /// Returns whether [location] is one of [suspensionOpenPaths]. Compared
+  /// whole: a page below an open one is closed.
+  static bool isOpenWhileSuspended(String location) =>
+      suspensionOpenPaths().contains(location);
 
   // -- HTTP Configuration --
 

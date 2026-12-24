@@ -81,6 +81,10 @@ void main() {
         expect(MagicStarterConfig.hasRequiredUpdateFeatures(), isFalse);
       });
 
+      test('hasSuspensionFeatures() returns false by default', () {
+        expect(MagicStarterConfig.hasSuspensionFeatures(), isFalse);
+      });
+
       test('hasHandoffFeatures() returns false by default', () {
         expect(MagicStarterConfig.hasHandoffFeatures(), isFalse);
       });
@@ -335,6 +339,48 @@ void main() {
         Config.set('magic_starter.remote_config.interval_minutes', 15);
 
         expect(MagicStarterConfig.remoteConfigIntervalMinutes(), 15);
+      });
+
+      test('hasSuspensionFeatures() returns true when config is set', () {
+        Config.set('magic_starter.features.suspensions', true);
+
+        expect(MagicStarterConfig.hasSuspensionFeatures(), isTrue);
+      });
+
+      test('suspendedRoute() follows routes.suspended', () {
+        expect(MagicStarterConfig.suspendedRoute(), '/suspended');
+
+        Config.set('magic_starter.routes.suspended', '/on hold');
+
+        expect(MagicStarterConfig.suspendedRoute(), '/on%20hold');
+      });
+
+      test('suspensionOpenPaths() holds the deletion and the billing page '
+          'until the app names its own', () {
+        expect(MagicStarterConfig.suspensionOpenPaths(), <String>[
+          '/settings/profile',
+          '/teams/billing',
+        ]);
+
+        Config.set('magic_starter.routes.account_deletion', '/goodbye');
+        expect(MagicStarterConfig.suspensionOpenPaths(), <String>[
+          '/goodbye',
+          '/teams/billing',
+        ]);
+
+        Config.set('magic_starter.suspension.open_paths', <String>['/my data']);
+        expect(MagicStarterConfig.isOpenWhileSuspended('/my%20data'), isTrue);
+        expect(MagicStarterConfig.isOpenWhileSuspended('/goodbye'), isFalse);
+      });
+
+      test('suspensionOpenPaths() reads the untyped lists of a config map', () {
+        final Map<String, dynamic> config = <String, dynamic>{'open_paths': []};
+        Config.set('magic_starter.suspension', config);
+        expect(MagicStarterConfig.suspensionOpenPaths(), isEmpty);
+
+        config['open_paths'] = <dynamic>['/export'];
+        Config.set('magic_starter.suspension', config);
+        expect(MagicStarterConfig.suspensionOpenPaths(), <String>['/export']);
       });
 
       test('requiredUpdateRoute() follows routes.required_update', () {
