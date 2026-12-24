@@ -38,8 +38,8 @@ import '../../facades/magic_starter.dart';
 /// answers a 401 by refreshing or logging that session out, and the devtools
 /// recorder keeps response bodies, which here carry the new token. So the
 /// exchange goes out on a bare [DioNetworkDriver] with the facade driver's
-/// origin, timeout and default headers (the `User-Agent` the backend records
-/// on the session included) and none of its interceptors.
+/// origin, timeout, HTTP adapter and default headers (the `User-Agent` the
+/// backend records on the session included) and none of its interceptors.
 class MagicStarterHandoffController extends MagicController
     with NavigatesRoutes, CompletesSignIn
     implements SessionScoped {
