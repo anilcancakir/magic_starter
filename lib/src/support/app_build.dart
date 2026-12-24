@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart'
     show
         TargetPlatform,
@@ -10,8 +12,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../configuration/magic_starter_config.dart';
 
-/// The build this app is running: its version, its build number and where it
-/// was installed from.
+/// The build this app is running: its version, its build number, where it was
+/// installed from and the platform it runs on.
 ///
 /// One read of the platform's package info for the whole package: the support
 /// conversation's client context, the version caption and the update banner all
@@ -30,6 +32,12 @@ class MagicStarterAppBuild {
   /// The installer id of a Play Store install on Android.
   static const String _playStoreInstaller = 'com.android.vending';
 
+  /// The version in an Apple system string, `major.minor[.patch]` standing on
+  /// its own. The words around it are not matched: Apple localises them.
+  static final RegExp _appleVersion = RegExp(
+    r'(?<![\w.])\d+\.\d+(\.\d+)?(?![\w.])',
+  );
+
   /// Stands in for `kIsWeb` in a test, which always runs on a host VM.
   @visibleForTesting
   static bool? debugIsWebOverride;
@@ -38,8 +46,43 @@ class MagicStarterAppBuild {
   @visibleForTesting
   static bool? debugReleaseModeOverride;
 
+  /// Stands in for `Platform.operatingSystemVersion` in a test, which can only
+  /// read the host's.
+  @visibleForTesting
+  static String? debugOperatingSystemVersionOverride;
+
   /// Whether this run is the web build.
   static bool get isWeb => debugIsWebOverride ?? kIsWeb;
+
+  /// The platform the app runs on, for a person to read out: `iOS 26.1`,
+  /// `macOS 26.1`, `tvOS 26.1`, `Android`, `Windows`, `Linux` or `Web`.
+  ///
+  /// Only the Apple platforms carry a version. The system string of Android is
+  /// a build id and not its release, that of Windows 11 still says 10.0, and
+  /// that of Linux is its kernel's. An Apple string without a readable version
+  /// answers the name alone, never the raw text. `null` on any other platform.
+  static String? platformLabel() {
+    if (isWeb) return 'Web';
+    if (MagicPlatform.isTvOS) return _withSystemVersion('tvOS');
+
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => _withSystemVersion('iOS'),
+      TargetPlatform.macOS => _withSystemVersion('macOS'),
+      TargetPlatform.android => 'Android',
+      TargetPlatform.windows => 'Windows',
+      TargetPlatform.linux => 'Linux',
+      _ => null,
+    };
+  }
+
+  /// [name] followed by the version in the system string, when it holds one.
+  static String _withSystemVersion(String name) {
+    final String? version = _appleVersion.stringMatch(
+      debugOperatingSystemVersionOverride ?? Platform.operatingSystemVersion,
+    );
+
+    return version == null ? name : '$name $version';
+  }
 
   /// Whether this run is a release build.
   static bool get isReleaseMode => debugReleaseModeOverride ?? kReleaseMode;
@@ -113,10 +156,11 @@ class MagicStarterAppBuild {
     };
   }
 
-  /// Clears both overrides between tests.
+  /// Clears the overrides between tests.
   @visibleForTesting
   static void resetForTesting() {
     debugIsWebOverride = null;
     debugReleaseModeOverride = null;
+    debugOperatingSystemVersionOverride = null;
   }
 }

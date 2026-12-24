@@ -151,7 +151,7 @@ Each toggle controls whether routes are registered, views are put in the registr
 | `guest_auth` | `false` | The login screen's "Continue as guest" button, plus the listeners that record a guest sign-in and claim that guest's data when an account signs in. It adds no routes or screens. |
 | `timezones` | `false` | The Timezone settings page with debounced async search. |
 | `billing` | `false` | The `teams.billing` view; see [Billing](#billing). |
-| `support` | `false` | The support desk (`/support`, `/support/new`, `/support/:id`). The host registers the routes with `registerMagicStarterSupportRoutes()`; see [Support](../basics/support.md). |
+| `support` | `false` | The support desk (`/support`, `/support/new`, `/support/:id`, `/support/help`, `/support/help/:slug`). The host registers the routes with `registerMagicStarterSupportRoutes()`; see [Support](../basics/support.md). |
 | `support_csat` | `false` | A thumbs rating under a resolved conversation. |
 | `support_feedback` | `false` | The feedback card and the `/support/feedback` page. |
 | `support_attachments` | `false` | Image and PDF attachments on a message. |

@@ -33,8 +33,11 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `teams.create`, `teams.settings`, `teams.invitation_accept` | `teams` | `MagicStarterTeamCreateView`, `MagicStarterTeamSettingsView`, `MagicStarterTeamInvitationAcceptView` |
 | `teams.billing` | `billing` | `MagicStarterBillingView` (no route; the host mounts it) |
 | `support.index`, `support.create`, `support.thread` | `support` | `MagicStarterSupportIndexView`, `MagicStarterSupportCreateView`, `MagicStarterSupportThreadView` |
+| `support.help`, `support.article` | `support` | `MagicStarterSupportHelpView`, `MagicStarterSupportArticleView` (an override draws the body with `MagicStarterSupportArticleBody`, which keeps typed HTML literal) |
 | `support.feedback` | `support` and `support_feedback` | `MagicStarterFeedbackView` |
 | `support.chat`, `support.chat_panel` | `support` and `support_chat` | `MagicStarterSupportChatLauncher` (the host mounts it once), `MagicStarterSupportChatPanel` |
+
+For a version line on a page of your own, `MagicStarterAppVersion` draws the version and build; `withPlatform: true` adds the platform (`Version 1.4.0 (212) · iOS 26.1`, key `magic_starter.releases.version_caption_platform` in every language file). `MagicStarterAppBuild.platformLabel()` answers the platform alone.
 
 `profile.settings` is not registered. `MagicStarterProfileSettingsView` is exported and publishable, but nothing mounts it, and `MagicStarterProfileController.profile()` still asks the registry for that key, so it throws until a host registers it.
 
