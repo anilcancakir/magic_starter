@@ -378,6 +378,16 @@ The `password_reset` block feeds the forgot-password sent page (see [Authenticat
 
 `link_expires_minutes` is the lifetime the page states; the backend's `auth.passwords.users.expire` is what expires the token, so change both together. `resend_seconds` is how long the page holds "Resend" back; keep it at least the backend's `auth.passwords.users.throttle`, inside which a request is answered 200 and sends nothing. Both default to `60` and are read through `MagicStarterConfig.passwordResetLinkExpiresMinutes()` and `MagicStarterConfig.passwordResetResendSeconds()`.
 
+The `otp` block feeds the one-time code screen (see [Resend countdown](../basics/authentication.md#resend-countdown)):
+
+```dart
+'otp': {
+  'resend_seconds': 30,
+},
+```
+
+`resend_seconds` is how long "Resend code" is held back after a code went out; keep it at least the backend's `magic-starter.otp.resend_seconds`, inside which another send to the same recipient is refused with a 429. It defaults to `30` and is read through `MagicStarterConfig.otpResendSeconds()`.
+
 The `email_verification` block feeds the notice page an account waits at (see [Middleware](../basics/middleware.md#ensureemailverified)):
 
 ```dart

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:magic/magic.dart';
 
 import '../facades/magic_starter.dart';
+import 'controllers/concerns/revokes_dropped_sessions.dart';
 
 /// What one call to [MagicStarterGuestClaim.claimIfPending] settled.
 ///
@@ -52,16 +53,14 @@ enum GuestClaimOutcome {
 ///
 /// Its body is the guest's plain-text bearer token, still live on the server,
 /// and the facade's driver is the one `magic_devtools` records request bodies
-/// from in debug and profile builds. So it goes out on a bare
-/// [DioNetworkDriver] built from `network.drivers.api`, with no interceptors,
-/// attaching the target's bearer itself. That driver sends no magic
-/// `User-Agent` either: `NetworkServiceProvider` adds that header only to the
-/// facade driver.
+/// from in debug and profile builds. So it goes out on [bareNetworkDriver],
+/// which has none of the facade's interceptors but keeps its HTTP adapter (a
+/// pinned certificate holds), and attaches the target's bearer itself.
 class MagicStarterGuestClaim {
   /// Creates the claim. [driver] defaults to the bare configured driver; a
   /// test injects a fake to observe the post without a network.
   MagicStarterGuestClaim({NetworkDriver Function()? driver})
-    : _driver = driver ?? _configuredDriver;
+    : _driver = driver ?? bareNetworkDriver;
 
   /// Where the guest's plain-text Sanctum token waits for a later claim.
   static const String tokenKey = 'guest_claim_token';
@@ -328,20 +327,5 @@ class MagicStarterGuestClaim {
     if (id is int) return id.toString();
 
     return null;
-  }
-
-  /// A bare driver on the configured API, without the facade driver's
-  /// interceptors (see the class doc for why).
-  static NetworkDriver _configuredDriver() {
-    final Map<String, dynamic> config =
-        Config.get<Map<String, dynamic>>('network.drivers.api') ?? {};
-
-    return DioNetworkDriver(
-      baseUrl: config['base_url'] as String? ?? '',
-      timeout: config['timeout'] as int? ?? 10000,
-      defaultHeaders: Map<String, String>.from(
-        config['headers'] as Map? ?? const <String, String>{},
-      ),
-    );
   }
 }

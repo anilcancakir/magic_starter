@@ -17,14 +17,32 @@ class MockNetworkDriver implements NetworkDriver {
   dynamic lastData;
   Map<String, String>? lastHeaders;
 
-  void mockResponse({required int statusCode, dynamic data}) {
-    nextResponse = MagicResponse(data: data ?? {}, statusCode: statusCode);
+  /// How many requests reached the driver.
+  int requests = 0;
+
+  /// Thrown instead of an answer, as a driver that fails outright does.
+  Object? failure;
+
+  void mockResponse({
+    required int statusCode,
+    dynamic data,
+    Map<String, dynamic> headers = const {},
+  }) {
+    nextResponse = MagicResponse(
+      data: data ?? {},
+      statusCode: statusCode,
+      headers: headers,
+    );
   }
 
   MagicResponse _respond(String method, String url, {dynamic data}) {
+    requests++;
     lastMethod = method;
     lastUrl = url;
     lastData = data;
+    final Object? thrown = failure;
+    if (thrown != null) throw thrown;
+
     return nextResponse ?? MagicResponse(data: {}, statusCode: 500);
   }
 
@@ -739,6 +757,448 @@ void main() {
 
       expect(controller.isError, isFalse);
       expect(mockGuard.check(), isFalse);
+    });
+
+    test(
+      'verifyOtp: a signed-in device is still answered by Http.fake',
+      () async {
+        mockGuard.setUser(
+          MagicStarterAuthUser.fromMap({'id': 7, 'is_guest': true}),
+        );
+        final FakeNetworkDriver server = Http.fake(
+          (MagicRequest request) => Http.response({'message': 'Wrong.'}, 401),
+        );
+        addTearDown(Http.unfake);
+        // The default driver, as an app's own test builds it.
+        final MagicStarterOtpController guest = MagicStarterOtpController();
+        addTearDown(guest.dispose);
+
+        await guest.verifyOtp(email: 'ayse@example.com', code: '000000');
+
+        expect(server.recorded.map((entry) => entry.$1.url), [
+          '/auth/otp/verify',
+        ]);
+        expect(guest.lastFailure, MagicStarterOtpFailure.invalidCode);
+        expect(mockGuard.check(), isTrue);
+      },
+    );
+
+    // -----------------------------------------------------------------------
+    // Resend countdown
+    // -----------------------------------------------------------------------
+
+    group('resend countdown', () {
+      /// The countdown runs on a real `Timer`, so each case runs on the widget
+      /// tester's fake clock and leaves the flow before it ends.
+      Future<void> passSeconds(WidgetTester tester, int seconds) =>
+          tester.pump(Duration(seconds: seconds));
+
+      testWidgets('a sent code starts it from the config, down to 0', (
+        tester,
+      ) async {
+        mockDriver.mockResponse(statusCode: 200);
+
+        await controller.sendOtp(email: 'ayse@example.com');
+
+        expect(controller.resendCountdown.value, 30);
+        await passSeconds(tester, 29);
+        expect(controller.resendCountdown.value, 1);
+        await passSeconds(tester, 1);
+        expect(controller.resendCountdown.value, 0);
+      });
+
+      testWidgets('reads magic_starter.otp.resend_seconds', (tester) async {
+        Config.set('magic_starter.otp.resend_seconds', 45);
+        addTearDown(() => Config.set('magic_starter.otp.resend_seconds', null));
+        mockDriver.mockResponse(statusCode: 200);
+
+        await controller.sendOtp(phone: '+905301234567');
+
+        expect(controller.resendCountdown.value, 45);
+        controller.forgetRecipient();
+      });
+
+      testWidgets('a 429 starts it from its Retry-After', (tester) async {
+        mockDriver.mockResponse(
+          statusCode: 429,
+          headers: {'retry-after': '12'},
+        );
+
+        await controller.sendOtp(email: 'ayse@example.com');
+
+        expect(controller.resendCountdown.value, 12);
+        controller.forgetRecipient();
+      });
+
+      for (final (String name, int status, Map<String, String> headers) in [
+        ('a 422', 422, const <String, String>{}),
+        ('a 500', 500, const <String, String>{}),
+        ('a 429 that names no wait', 429, const <String, String>{}),
+        ('a 503 with a Retry-After', 503, const {'retry-after': '12'}),
+      ]) {
+        testWidgets('$name leaves it at 0', (tester) async {
+          mockDriver.mockResponse(statusCode: status, headers: headers);
+
+          await controller.sendOtp(email: 'ayse@example.com');
+
+          expect(controller.resendCountdown.value, 0);
+        });
+      }
+
+      testWidgets('a resend to the same recipient sends nothing', (
+        tester,
+      ) async {
+        mockDriver.mockResponse(statusCode: 200);
+        await controller.sendOtp(email: 'ayse@example.com');
+        await passSeconds(tester, 5);
+
+        // The server limits the lower-cased address.
+        await controller.sendOtp(email: 'Ayse@Example.com');
+
+        expect(mockDriver.requests, 1);
+        expect(controller.rxStatus.message, contains('Too many attempts'));
+        expect(controller.lastFailure, MagicStarterOtpFailure.throttled);
+        expect(controller.lastRetryAfter, const Duration(seconds: 25));
+        expect(controller.step, OtpStep.codeInput);
+        controller.forgetRecipient();
+      });
+
+      testWidgets('a send to another recipient is not held back', (
+        tester,
+      ) async {
+        mockDriver.mockResponse(statusCode: 200);
+        await controller.sendOtp(email: 'ayse@example.com');
+        await passSeconds(tester, 5);
+
+        await controller.sendOtp(phone: '+905301234567');
+
+        expect(mockDriver.requests, 2);
+        expect(controller.resendCountdown.value, 30);
+
+        // Now the phone is the recipient that has to wait.
+        await controller.sendOtp(phone: '+905301234567');
+        expect(mockDriver.requests, 2);
+        controller.forgetRecipient();
+      });
+
+      testWidgets('a refused send to another recipient keeps the wait of '
+          'the last one', (tester) async {
+        mockDriver.mockResponse(statusCode: 200);
+        await controller.sendOtp(email: 'ayse@example.com');
+        mockDriver.mockResponse(statusCode: 500);
+
+        await controller.sendOtp(phone: '+905301234567');
+        await controller.sendOtp(email: 'ayse@example.com');
+
+        expect(mockDriver.requests, 2);
+        controller.forgetRecipient();
+      });
+
+      testWidgets('a 429 on verify does not start it', (tester) async {
+        mockDriver.mockResponse(
+          statusCode: 429,
+          headers: {'retry-after': '40'},
+        );
+
+        await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+
+        expect(controller.lastFailure, MagicStarterOtpFailure.throttled);
+        expect(controller.lastRetryAfter, const Duration(seconds: 40));
+        expect(controller.resendCountdown.value, 0);
+      });
+
+      for (final (String name, void Function() leave) in [
+        ('forgetRecipient', () => controller.forgetRecipient()),
+        ('resetToPhoneInput', () => controller.resetToPhoneInput()),
+      ]) {
+        testWidgets('$name stops it, so the next send starts fresh', (
+          tester,
+        ) async {
+          mockDriver.mockResponse(statusCode: 200);
+          await controller.sendOtp(email: 'ayse@example.com');
+
+          leave();
+
+          expect(controller.resendCountdown.value, 0);
+          await controller.sendOtp(email: 'ayse@example.com');
+          expect(mockDriver.requests, 2);
+          controller.forgetRecipient();
+        });
+
+        testWidgets('an answer after $name starts no countdown', (
+          tester,
+        ) async {
+          for (final (int status, Map<String, String> headers) in [
+            (200, const <String, String>{}),
+            (429, const {'retry-after': '12'}),
+          ]) {
+            mockDriver.mockResponse(statusCode: status, headers: headers);
+            final Future<void> request = controller.sendOtp(
+              email: 'ayse@example.com',
+            );
+            leave();
+            await request;
+
+            expect(controller.resendCountdown.value, 0);
+            expect(controller.lastFailure, isNull);
+          }
+        });
+      }
+
+      testWidgets('its ticks and forgetRecipient notify no listener of the '
+          'controller', (tester) async {
+        mockDriver.mockResponse(statusCode: 200);
+        await controller.sendOtp(email: 'ayse@example.com');
+        int notified = 0;
+        controller.addListener(() => notified++);
+
+        await passSeconds(tester, 3);
+        controller.forgetRecipient();
+
+        expect(controller.resendCountdown.value, 0);
+        expect(notified, 0);
+      });
+
+      /// Freezes the clock [away] from the instant a code went out, which is
+      /// what a suspended app comes back to: time passed, no tick ran.
+      for (final (String name, Duration away, int left) in [
+        ('40 seconds away', const Duration(seconds: 40), 0),
+        ('20 seconds away', const Duration(seconds: 20), 10),
+        ('a clock moved back an hour', const Duration(hours: -1), 29),
+      ]) {
+        testWidgets('after $name the next tick reads $left', (tester) async {
+          final Carbon sent = Carbon.now();
+          Carbon.setTestNow(sent);
+          addTearDown(Carbon.setTestNow);
+          mockDriver.mockResponse(statusCode: 200);
+          await controller.sendOtp(email: 'ayse@example.com');
+
+          Carbon.setTestNow(sent.addSeconds(away.inSeconds));
+          await passSeconds(tester, 1);
+
+          expect(controller.resendCountdown.value, left);
+          controller.forgetRecipient();
+        });
+      }
+
+      testWidgets('a stop reads 0 at once and tells its listeners after '
+          'the call', (tester) async {
+        mockDriver.mockResponse(statusCode: 200);
+        await controller.sendOtp(email: 'ayse@example.com');
+        final List<int> heard = [];
+        controller.resendCountdown.addListener(
+          () => heard.add(controller.resendCountdown.value),
+        );
+
+        // A page leaving calls this while the widget tree is locked.
+        controller.forgetRecipient();
+
+        expect(controller.resendCountdown.value, 0);
+        expect(heard, isEmpty);
+        await tester.pump();
+        expect(heard, [0]);
+      });
+    });
+
+    // -----------------------------------------------------------------------
+    // Failure kinds
+    // -----------------------------------------------------------------------
+
+    group('lastFailure', () {
+      for (final (
+            String name,
+            int status,
+            Map<String, dynamic> body,
+            MagicStarterOtpFailure kind,
+          )
+          in [
+            (
+              'a 401',
+              401,
+              <String, dynamic>{},
+              MagicStarterOtpFailure.invalidCode,
+            ),
+            (
+              'a 429',
+              429,
+              <String, dynamic>{},
+              MagicStarterOtpFailure.throttled,
+            ),
+            (
+              'a 409',
+              409,
+              <String, dynamic>{'code': 'account_unverified'},
+              MagicStarterOtpFailure.refused,
+            ),
+            (
+              'a 500',
+              500,
+              <String, dynamic>{},
+              MagicStarterOtpFailure.unavailable,
+            ),
+            (
+              'no connection',
+              0,
+              <String, dynamic>{},
+              MagicStarterOtpFailure.unavailable,
+            ),
+            (
+              'an answer without a session',
+              200,
+              <String, dynamic>{'message': 'OK'},
+              MagicStarterOtpFailure.unavailable,
+            ),
+          ]) {
+        test('verifyOtp: $name is ${kind.name}', () async {
+          mockDriver.mockResponse(statusCode: status, data: body);
+
+          await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+
+          expect(controller.lastFailure, kind);
+          expect(controller.isError, isTrue);
+        });
+      }
+
+      test('verifyOtp: a thrown exception is unavailable', () async {
+        mockDriver.failure = StateError('boom');
+
+        await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+
+        expect(controller.lastFailure, MagicStarterOtpFailure.unavailable);
+      });
+
+      test('verifyOtp: a 429 keeps its Retry-After', () async {
+        mockDriver.mockResponse(
+          statusCode: 429,
+          headers: {'Retry-After': '40'},
+        );
+
+        await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+
+        expect(controller.lastRetryAfter, const Duration(seconds: 40));
+        expect(controller.lastRefusalCode, isNull);
+      });
+
+      test('verifyOtp: a 409 keeps its code', () async {
+        mockDriver.mockResponse(
+          statusCode: 409,
+          data: {'message': 'Use another way in.', 'code': 'account_owned'},
+        );
+
+        await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+
+        expect(controller.lastRefusalCode, 'account_owned');
+        expect(controller.lastRetryAfter, isNull);
+      });
+
+      test('verifyOtp: a 422 goes to the field errors, with no kind', () async {
+        mockDriver.mockResponse(
+          statusCode: 422,
+          data: {
+            'message': 'The code field is required.',
+            'errors': {
+              'code': ['The code field is required.'],
+            },
+          },
+        );
+
+        await controller.verifyOtp(email: 'ayse@example.com', code: '');
+
+        expect(controller.lastFailure, isNull);
+        expect(controller.hasError('code'), isTrue);
+      });
+
+      test('sendOtp: a 429 is throttled', () async {
+        mockDriver.mockResponse(statusCode: 429);
+
+        await controller.sendOtp(email: 'ayse@example.com');
+
+        expect(controller.lastFailure, MagicStarterOtpFailure.throttled);
+        expect(controller.lastRetryAfter, isNull);
+      });
+
+      for (final int status in [401, 409, 500]) {
+        test('sendOtp: a $status is unavailable', () async {
+          mockDriver.mockResponse(
+            statusCode: status,
+            data: {'code': 'feature_switched_off'},
+          );
+
+          await controller.sendOtp(email: 'ayse@example.com');
+
+          expect(controller.lastFailure, MagicStarterOtpFailure.unavailable);
+          expect(controller.lastRefusalCode, isNull);
+        });
+      }
+
+      test('sendOtp: a thrown exception is unavailable', () async {
+        mockDriver.failure = StateError('boom');
+
+        await controller.sendOtp(email: 'ayse@example.com');
+
+        expect(controller.lastFailure, MagicStarterOtpFailure.unavailable);
+      });
+
+      test('is set when the listeners hear of the error', () async {
+        final List<MagicStarterOtpFailure?> seen = [];
+        controller.addListener(() {
+          if (controller.isError) seen.add(controller.lastFailure);
+        });
+        mockDriver.mockResponse(statusCode: 401);
+
+        await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+
+        expect(seen, [MagicStarterOtpFailure.invalidCode]);
+      });
+
+      /// Leaves all three kinds of detail behind, one refusal at a time.
+      Future<void> refuse(int status) async {
+        mockDriver.mockResponse(
+          statusCode: status,
+          data: {'code': 'account_owned'},
+          headers: {'retry-after': '40'},
+        );
+        await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+        expect(controller.lastFailure, isNotNull);
+      }
+
+      void expectCleared() {
+        expect(controller.lastFailure, isNull);
+        expect(controller.lastRetryAfter, isNull);
+        expect(controller.lastRefusalCode, isNull);
+      }
+
+      for (final (String name, Future<void> Function() next) in [
+        ('sendOtp', () => controller.sendOtp(email: 'zeynep@example.com')),
+        (
+          'verifyOtp',
+          () => controller.verifyOtp(email: 'ayse@example.com', code: '1'),
+        ),
+        ('resetToPhoneInput', () async => controller.resetToPhoneInput()),
+        ('forgetRecipient', () async => controller.forgetRecipient()),
+      ]) {
+        for (final int status in [409, 429]) {
+          test('$name clears what a $status left', () async {
+            await refuse(status);
+            mockDriver.mockResponse(statusCode: 204);
+
+            await next();
+
+            // A verify answered 204 carries no session: that is its own
+            // failure, so only the details of the old one have to be gone.
+            if (name == 'verifyOtp') {
+              expect(
+                controller.lastFailure,
+                MagicStarterOtpFailure.unavailable,
+              );
+              expect(controller.lastRetryAfter, isNull);
+              expect(controller.lastRefusalCode, isNull);
+            } else {
+              expectCleared();
+            }
+          });
+        }
+      }
     });
   });
 }
