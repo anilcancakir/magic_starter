@@ -233,7 +233,8 @@ map re-skins every button, and `MagicStarterButtonTheme` carries only what an
 alias cannot: the corner radius, the padding, minimum height and label type of
 each size, the secondary border, the whole ghost intent, for a design whose
 low-emphasis button is a tinted surface rather than bare text, the classes of
-one intent at one size, and the focus ring. `useWindTheme()`
+one intent at one size, the closed look of each intent, and the focus ring.
+`useWindTheme()`
 keeps a button theme you
 set on either side of it; `useTheme()` resets it to its defaults, so set it
 after that.
@@ -247,6 +248,7 @@ after that.
 | `secondaryBorderClassName` | `border border-color-border` |
 | `ghostClassName` | `bg-transparent text-fg hover:bg-surface-container-high` |
 | `intentSizeClassNames` | `{}` |
+| `disabledClassNames` | `{}`: a closed button fades to half opacity |
 | `focusRingClassName` | `null`: `focus:ring-2 focus:ring-offset-1` in the colour of `bg-primary`, or of `bg-destructive` on a destructive button. A string replaces the ring of every intent, width and offset included; `''` draws none |
 
 One 44 px capsule for every intent and size:
@@ -316,6 +318,31 @@ Four things to know:
   The second is the dialogs, and the invite button of
   the team settings page: they draw raw `WButton`s on the strings of
   `MagicStarterModalTheme` and do not read the button theme at all.
+
+A closed button is the intent's own fill at half opacity. A design that draws it
+as a surface of its own says so once, per intent:
+
+```dart
+MagicStarter.useButtonTheme(MagicStarter.buttonTheme.copyWith(
+  disabledClassNames: {
+    ButtonIntent.primary: 'bg-surface-container text-fg-disabled',
+    ButtonIntent.secondary: 'bg-surface-container text-fg-disabled',
+    ButtonIntent.destructive: 'bg-surface-container text-fg-disabled',
+    ButtonIntent.ghost: 'text-fg-disabled',
+  },
+));
+```
+
+- The classes carry no `disabled:` prefix. They are added after the size classes
+  and `intentSizeClassNames`, before a caller `className`, only while the button
+  is `disabled` and not `isLoading`. A submit button that passes one flag to both
+  keeps its intent colours and the spinner while it saves, and stays inert.
+- A named intent loses the half-opacity fade, while loading too; an empty string
+  only removes the fade. An intent you leave out keeps it, disabled or loading.
+- A button that only lacks an `onPressed` is not closed: it neither fades nor
+  takes these classes.
+- The secondary edge is part of its closed look. Change its colour
+  (`border-color-...`), not its width, and the button keeps its size.
 
 Below `lg` every `MSButton` sits in a 44 x 44 hit area. A size the theme makes 44
 px tall or more is not widened by it, so there is no extra layout and no extra
