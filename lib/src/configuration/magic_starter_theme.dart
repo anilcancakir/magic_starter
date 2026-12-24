@@ -1632,20 +1632,19 @@ class MagicStarterAuthTheme {
   /// forgot password form. The whole row is the tap target.
   ///
   /// The row places its content; a `flex flex-row` row gives it an unbounded
-  /// width, so a [linkRowContentClassName] that wraps needs a column here
-  /// (`'flex flex-col items-center'`, with `tv:items-start` to start it at
-  /// the form edge on a television).
+  /// width, in which a [linkRowContentClassName] never wraps, so keep a column
+  /// here. `tv:items-start` starts it at the form edge on a television.
   ///
-  /// Defaults to `'flex flex-row justify-center'`.
+  /// Defaults to `'flex flex-col items-center'`.
   final String linkRowClassName;
 
   /// The content of the register screen's link row: the two labels, styled
   /// by [registrationLinkClassName] and [registrationLinkTextClassName]. The
   /// focus ring ([MagicStarterFormTheme.focusRingClassName]) is appended, so
-  /// it hugs the labels. `'wrap justify-center gap-x-1'` lets the action move
-  /// to a second line when the sentence does not fit.
+  /// it hugs the labels. The action moves to a second line when the sentence
+  /// does not fit.
   ///
-  /// Defaults to `'flex flex-row gap-1'`.
+  /// Defaults to `'wrap justify-center gap-x-1'`.
   final String linkRowContentClassName;
 
   /// The submit button of the sign-in, register, forgot password and reset
@@ -1783,8 +1782,8 @@ class MagicStarterAuthTheme {
     this.legalTextClassName = 'text-xs text-fg-muted',
     this.legalLinkClassName =
         'text-xs font-semibold text-primary dark:text-primary/80',
-    this.linkRowClassName = 'flex flex-row justify-center',
-    this.linkRowContentClassName = 'flex flex-row gap-1',
+    this.linkRowClassName = 'flex flex-col items-center',
+    this.linkRowContentClassName = 'wrap justify-center gap-x-1',
     this.submitButtonClassName,
     this.submitContainerClassName = 'flex flex-col items-stretch',
     this.loginSubmitButtonClassName,

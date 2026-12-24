@@ -647,8 +647,8 @@ void main() {
           theme.legalLinkClassName,
           'text-xs font-semibold text-primary dark:text-primary/80',
         );
-        expect(theme.linkRowClassName, 'flex flex-row justify-center');
-        expect(theme.linkRowContentClassName, 'flex flex-row gap-1');
+        expect(theme.linkRowClassName, 'flex flex-col items-center');
+        expect(theme.linkRowContentClassName, 'wrap justify-center gap-x-1');
         expect(theme.submitButtonClassName, isNull);
         expect(theme.submitContainerClassName, 'flex flex-col items-stretch');
         expect(theme.loginSubmitButtonClassName, isNull);

@@ -251,11 +251,12 @@ class _MagicStarterLoginViewState
                   ),
                   // The gap above is part of the link, for a thumb.
                   child: WDiv(
-                    className: 'flex flex-row justify-center pt-6',
+                    // A column, since a row gives the line no width to wrap in.
+                    className: 'flex flex-col items-center pt-6',
                     // The ring hugs the line rather than the full-width row.
                     child: WDiv(
                       className:
-                          'flex flex-row gap-1 '
+                          'wrap justify-center gap-x-1 '
                           '${MagicStarter.formTheme.focusRingOf(context)}',
                       children: [
                         WText(
