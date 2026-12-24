@@ -1326,6 +1326,320 @@ void main() {
     });
   });
 
+  group('button closed look', () {
+    // The real alias map, so each intent paints its own fill.
+    Future<void> pumpAliased(WidgetTester tester, Widget widget) async {
+      tester.view.devicePixelRatio = 3.0;
+      tester.view.physicalSize = desktop * 3.0;
+      addTearDown(tester.view.reset);
+
+      // `pump`, not `pumpAndSettle`: a loading button spins forever.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WindTheme(
+            data: WindThemeData(aliases: MagicStarterTokens.defaultAliases),
+            child: Scaffold(body: Center(child: widget)),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    Widget closable({
+      ButtonIntent intent = ButtonIntent.primary,
+      ButtonSize size = ButtonSize.md,
+      VoidCallback? onPressed,
+      bool disabled = false,
+      bool isLoading = false,
+      String? className,
+    }) => MSButton(
+      intent: intent,
+      size: size,
+      onPressed: onPressed,
+      disabled: disabled,
+      isLoading: isLoading,
+      className: className,
+      child: const WText('Save'),
+    );
+
+    Color? paintedFill(WidgetTester tester) => paintedDecoration(tester).color;
+
+    Color? labelColour(WidgetTester tester) => tester
+        .renderObject<RenderParagraph>(find.text('Save'))
+        .text
+        .style
+        ?.color;
+
+    // A loading button keeps its child mounted at zero opacity to be named by
+    // it, which is not the button's own fade.
+    double paintedOpacity(WidgetTester tester) => tester
+        .widgetList<Opacity>(
+          find.descendant(
+            of: find.byType(WButton),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .where((opacity) => !opacity.alwaysIncludeSemantics)
+        .fold(1.0, (product, opacity) => product * opacity.opacity);
+
+    Color? spinnerColour(WidgetTester tester) => tester
+        .widget<CircularProgressIndicator>(
+          find.byType(CircularProgressIndicator),
+        )
+        .valueColor
+        ?.value;
+
+    for (final intent in ButtonIntent.values) {
+      for (final (name, disabled, isLoading) in [
+        ('a disabled', true, false),
+        ('a saving', true, true),
+        ('a loading', false, true),
+      ]) {
+        testWidgets('with the field unset, $name ${intent.name} keeps the '
+            'half-opacity fade on its own fill', (tester) async {
+          await pumpAliased(tester, closable(intent: intent, onPressed: () {}));
+          final openFill = paintedFill(tester);
+
+          await pumpAliased(
+            tester,
+            closable(
+              intent: intent,
+              onPressed: () {},
+              disabled: disabled,
+              isLoading: isLoading,
+            ),
+          );
+
+          expect(paintedOpacity(tester), 0.5);
+          expect(paintedFill(tester), openFill);
+        });
+      }
+
+      testWidgets('a ${intent.name} with no onPressed alone does not fade', (
+        tester,
+      ) async {
+        await pumpAliased(tester, closable(intent: intent));
+
+        expect(paintedOpacity(tester), 1.0);
+      });
+    }
+
+    const closedFill = Color(0xFFE5E5EA);
+    const closedInk = Color(0xFF8E8E93);
+    const closed = 'bg-[#E5E5EA] text-[#8E8E93]';
+    const closedTheme = MagicStarterButtonTheme(
+      disabledClassNames: {
+        ButtonIntent.primary: closed,
+        ButtonIntent.secondary: '$closed border-[#E5E5EA]',
+        ButtonIntent.ghost: closed,
+        ButtonIntent.destructive: closed,
+      },
+    );
+
+    for (final intent in ButtonIntent.values) {
+      for (final size in ButtonSize.values) {
+        testWidgets(
+          'a closed ${intent.name} ${size.name} paints the theme fill '
+          'and label at full opacity',
+          (tester) async {
+            MagicStarter.useButtonTheme(closedTheme);
+
+            await pumpAliased(
+              tester,
+              closable(
+                intent: intent,
+                size: size,
+                onPressed: () {},
+                disabled: true,
+              ),
+            );
+
+            expect(paintedFill(tester), closedFill);
+            expect(labelColour(tester), closedInk);
+            expect(paintedOpacity(tester), 1.0);
+          },
+        );
+      }
+
+      testWidgets('a saving ${intent.name} keeps its own colours and stays '
+          'inert', (tester) async {
+        var presses = 0;
+        MagicStarter.useButtonTheme(closedTheme);
+        await pumpAliased(tester, closable(intent: intent, onPressed: () {}));
+        final openFill = paintedFill(tester);
+        final openInk = labelColour(tester);
+
+        await pumpAliased(
+          tester,
+          closable(
+            intent: intent,
+            onPressed: () => presses++,
+            disabled: true,
+            isLoading: true,
+          ),
+        );
+        await tester.tap(find.byType(WButton), warnIfMissed: false);
+
+        expect(paintedFill(tester), openFill);
+        expect(spinnerColour(tester), openInk);
+        expect(paintedOpacity(tester), 1.0);
+        expect(presses, 0);
+      });
+
+      testWidgets('a loading ${intent.name} the theme names does not fade', (
+        tester,
+      ) async {
+        MagicStarter.useButtonTheme(closedTheme);
+
+        await pumpAliased(
+          tester,
+          closable(intent: intent, onPressed: () {}, isLoading: true),
+        );
+
+        expect(paintedOpacity(tester), 1.0);
+      });
+
+      testWidgets('an open ${intent.name} ignores the closed look', (
+        tester,
+      ) async {
+        await pumpAliased(tester, closable(intent: intent, onPressed: () {}));
+        final openFill = paintedFill(tester);
+        final openInk = labelColour(tester);
+
+        MagicStarter.useButtonTheme(closedTheme);
+        await pumpAliased(tester, closable(intent: intent, onPressed: () {}));
+
+        expect(paintedFill(tester), openFill);
+        expect(labelColour(tester), openInk);
+      });
+
+      testWidgets('a ${intent.name} with no onPressed alone keeps its own look '
+          'when the theme names it', (tester) async {
+        await pumpAliased(tester, closable(intent: intent, onPressed: () {}));
+        final openFill = paintedFill(tester);
+
+        MagicStarter.useButtonTheme(closedTheme);
+        await pumpAliased(tester, closable(intent: intent));
+
+        expect(paintedFill(tester), openFill);
+        expect(paintedOpacity(tester), 1.0);
+      });
+    }
+
+    for (final size in ButtonSize.values) {
+      testWidgets('a secondary ${size.name} keeps its size when closed', (
+        tester,
+      ) async {
+        MagicStarter.useButtonTheme(closedTheme);
+        await pumpAliased(
+          tester,
+          closable(
+            intent: ButtonIntent.secondary,
+            size: size,
+            onPressed: () {},
+          ),
+        );
+        final openSize = tester.getSize(find.byType(WButton));
+
+        await pumpAliased(
+          tester,
+          closable(
+            intent: ButtonIntent.secondary,
+            size: size,
+            onPressed: () {},
+            disabled: true,
+          ),
+        );
+
+        expect(tester.getSize(find.byType(WButton)), openSize);
+        expect(paintedDecoration(tester).border?.top.color, closedFill);
+      });
+    }
+
+    testWidgets('an intent the theme leaves out keeps the fade', (
+      tester,
+    ) async {
+      MagicStarter.useButtonTheme(
+        const MagicStarterButtonTheme(
+          disabledClassNames: {ButtonIntent.primary: closed},
+        ),
+      );
+
+      await pumpAliased(
+        tester,
+        closable(
+          intent: ButtonIntent.destructive,
+          onPressed: () {},
+          disabled: true,
+        ),
+      );
+
+      expect(paintedFill(tester), isNot(closedFill));
+      expect(paintedOpacity(tester), 0.5);
+    });
+
+    testWidgets('an empty closed string only removes the fade', (tester) async {
+      await pumpAliased(tester, closable(onPressed: () {}));
+      final openFill = paintedFill(tester);
+
+      MagicStarter.useButtonTheme(
+        const MagicStarterButtonTheme(
+          disabledClassNames: {ButtonIntent.primary: ''},
+        ),
+      );
+      await pumpAliased(tester, closable(onPressed: () {}, disabled: true));
+
+      expect(paintedFill(tester), openFill);
+      expect(paintedOpacity(tester), 1.0);
+    });
+
+    testWidgets('the closed look wins over an intent size class', (
+      tester,
+    ) async {
+      MagicStarter.useButtonTheme(
+        closedTheme.copyWith(
+          intentSizeClassNames: {
+            ButtonIntent.primary: {ButtonSize.md: 'bg-[#FF0000]'},
+          },
+        ),
+      );
+
+      await pumpAliased(tester, closable(onPressed: () {}, disabled: true));
+
+      expect(paintedFill(tester), closedFill);
+    });
+
+    testWidgets('a caller className wins over the closed look', (tester) async {
+      MagicStarter.useButtonTheme(closedTheme);
+
+      await pumpAliased(
+        tester,
+        closable(onPressed: () {}, disabled: true, className: 'bg-[#FF0000]'),
+      );
+
+      expect(paintedFill(tester), const Color(0xFFFF0000));
+      expect(labelColour(tester), closedInk);
+    });
+
+    testWidgets('a fade the host states still applies to a named intent', (
+      tester,
+    ) async {
+      MagicStarter.useButtonTheme(
+        const MagicStarterButtonTheme(
+          ghostClassName: 'bg-transparent text-fg disabled:opacity-30',
+          disabledClassNames: {ButtonIntent.ghost: closed},
+        ),
+      );
+
+      await pumpAliased(
+        tester,
+        closable(intent: ButtonIntent.ghost, onPressed: () {}, disabled: true),
+      );
+
+      expect(paintedOpacity(tester), 0.3);
+    });
+  });
+
   group('danger outline className', () {
     // The real alias map, so `text-fg` and `border-color-border` resolve the
     // way they do in an app and the danger pair has something to override.
