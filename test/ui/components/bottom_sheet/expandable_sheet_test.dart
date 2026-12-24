@@ -678,6 +678,57 @@ void main() {
       });
     }
 
+    for (final change in const ['is reversed', 'gives the controller back']) {
+      testWidgets('a list that $change in mid-drag settles the sheet', (
+        tester,
+      ) async {
+        setScreen(tester, const Size(390, 844));
+        final changed = ValueNotifier<bool>(false);
+        addTearDown(changed.dispose);
+        await open(
+          tester,
+          scrollable: false,
+          body: pinnedAbove(
+            taking(
+              (controller) => ValueListenableBuilder<bool>(
+                valueListenable: changed,
+                builder: (context, isChanged, _) => SingleChildScrollView(
+                  key: listKey,
+                  controller: isChanged && change != 'is reversed'
+                      ? null
+                      : controller,
+                  primary: false,
+                  reverse: isChanged && change == 'is reversed',
+                  child: rows(60),
+                ),
+              ),
+            ),
+          ),
+        );
+        final double half = usable(tester) / 2;
+
+        final TestGesture gesture = await tester.startGesture(
+          listPoint(tester),
+        );
+        await gesture.moveBy(const Offset(0, -30));
+        await gesture.moveBy(Offset(0, -half * 0.3));
+        await tester.pump();
+        expect(sheetHeight(tester), greaterThan(half + 50));
+        changed.value = true;
+        await tester.pump();
+        await gesture.moveBy(const Offset(0, -20));
+        await tester.pumpAndSettle();
+        expect(sheetHeight(tester), isHalf(tester));
+
+        // The rest of the drag is the list's own.
+        await gesture.moveBy(const Offset(0, -40));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(sheetHeight(tester), isHalf(tester));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     // Flutter builds a new position for new physics and hands it the drag.
     for (final startsLocked in [true, false]) {
       testWidgets('a list whose physics ${startsLocked ? 'unlock' : 'lock'} in '
@@ -830,6 +881,27 @@ void main() {
         expect(seen, isNull);
       });
     }
+
+    testWidgets('there is none in a plain sheet drawn inside the body', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      Object? seen = #unread;
+      await open(
+        tester,
+        scrollable: false,
+        body: MSBottomSheet(
+          scrollable: false,
+          body: taking((controller) {
+            seen = controller;
+
+            return const SizedBox(height: 40);
+          }),
+        ),
+      );
+
+      expect(seen, isNull);
+    });
 
     testWidgets('there is none outside a sheet, or in its footer', (
       tester,

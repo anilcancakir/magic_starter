@@ -279,13 +279,16 @@ class MSBottomSheet extends StatelessWidget {
       );
     }
 
-    return MSBottomSheetPanel(
-      title: title,
-      description: description,
-      body: body,
-      footerBuilder: footerBuilder,
-      scrollable: scrollable,
-      footerKey: footerKey,
+    return SheetScroll(
+      controller: null,
+      child: MSBottomSheetPanel(
+        title: title,
+        description: description,
+        body: body,
+        footerBuilder: footerBuilder,
+        scrollable: scrollable,
+        footerKey: footerKey,
+      ),
     );
   }
 }

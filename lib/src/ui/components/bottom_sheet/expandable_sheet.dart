@@ -78,7 +78,7 @@ class ExpandableSheet extends StatefulWidget {
 
   /// See `MSBottomSheet.scrollControllerOf`.
   static ScrollController? scrollControllerOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_SheetScroll>()?.controller;
+      context.getInheritedWidgetOfExactType<SheetScroll>()?.controller;
 
   @override
   State<ExpandableSheet> createState() => _ExpandableSheetState();
@@ -338,9 +338,10 @@ class _ExpandableSheetState extends State<ExpandableSheet>
               child: MSBottomSheetPanel(
                 title: widget.title,
                 description: widget.description,
-                body: widget.scrollable
-                    ? widget.body
-                    : _SheetScroll(controller: _scroll, child: widget.body),
+                body: SheetScroll(
+                  controller: widget.scrollable ? null : _scroll,
+                  child: widget.body,
+                ),
                 scrollable: widget.scrollable,
                 footerBuilder: widget.footerBuilder,
                 footerKey: widget.footerKey,
@@ -386,13 +387,20 @@ class _ExpandableSheetState extends State<ExpandableSheet>
 
 /// Holds the controller for a body that scrolls itself to ask for. Unlike a
 /// `PrimaryScrollController` it changes nothing for a body that does not.
-class _SheetScroll extends InheritedWidget {
-  final ScrollController controller;
+class SheetScroll extends InheritedWidget {
+  /// Null in a sheet that has none to give, which hides the one of a sheet
+  /// around it.
+  final ScrollController? controller;
 
-  const _SheetScroll({required this.controller, required super.child});
+  /// Creates a [SheetScroll].
+  const SheetScroll({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
 
   @override
-  bool updateShouldNotify(_SheetScroll oldWidget) =>
+  bool updateShouldNotify(SheetScroll oldWidget) =>
       controller != oldWidget.controller;
 }
 
@@ -443,6 +451,7 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
     super.absorb(other);
     if (other is _SheetScrollPosition) {
       _movesSheet = other._movesSheet;
+      other._movesSheet = false;
     }
   }
 
@@ -464,6 +473,12 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
 
   @override
   void applyUserOffset(double delta) {
+    // The view was reversed in mid-drag: the rest of the drag is its own.
+    if (_movesSheet && axisDirection != AxisDirection.down) {
+      _movesSheet = false;
+      sheet._endDrag(0);
+    }
+
     // A body pulled past its top springs back before anything else moves.
     if (!_movesSheet || pixels < minScrollExtent) {
       super.applyUserOffset(delta);
@@ -501,11 +516,13 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
   }
 
   /// A view taken out in mid-drag (a list swapped for a spinner) is released by
-  /// nothing, so the sheet is settled here, after the frame that removed it: a
-  /// move calls `setState`. The sheet itself may be what is leaving.
+  /// nothing, and one that gives the controller back takes the drag, and so
+  /// this position's activity, to a position of its own. The sheet is settled
+  /// here for both, after the frame: a move calls `setState`. The sheet itself
+  /// may be what is leaving.
   @override
   void dispose() {
-    if (_movesSheet && activity is DragScrollActivity) {
+    if (_movesSheet && (activity == null || activity is DragScrollActivity)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (sheet.mounted) sheet._endDrag(0);
       });
