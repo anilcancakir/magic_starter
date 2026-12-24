@@ -72,8 +72,7 @@ class MagicStarterOtpController extends MagicController
       Magic.findOrPut(MagicStarterOtpController.new);
 
   /// Creates the controller. [driver] defaults to the bare driver a dropped
-  /// session is revoked on and a signed-in device verifies on; a test injects a
-  /// fake to observe those requests.
+  /// session is revoked on; a test injects a fake to observe the revoke.
   MagicStarterOtpController({NetworkDriver Function()? driver})
     : _driver = driver ?? bareNetworkDriver;
 
@@ -280,7 +279,7 @@ class MagicStarterOtpController extends MagicController
         ..._recipient(phone: phone, email: email),
         'code': code,
         'name': ?name,
-      }, driver: _driver);
+      });
       if (epoch != _flowEpoch) {
         final Object? late = response.data;
         if (response.successful && late is Map<String, dynamic>) {

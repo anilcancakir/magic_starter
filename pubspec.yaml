@@ -36,8 +36,10 @@ dependencies:
   # clipping the focus rings on the card's edge. 1.12.0 is the first release
   # with `MagicResponse.userMessage`, which the step-up dialog, the feedback
   # card, the support forms and a refused invitation show, and with
-  # `MagicPaginator.exception`, which a failed invoices read logs.
-  magic: ^1.12.0
+  # `MagicPaginator.exception`, which a failed invoices read logs. 1.17.0 is the
+  # first release with `Http.withoutSession`, through which the public sign-ins
+  # leave an open session out.
+  magic: ^1.17.0
   # Two majors: 2.0.0 changes only `Pick.directory()`, and this package calls
   # `Pick.files` and `Pick.image`.
   magic_picker: ">=1.0.0 <3.0.0"
