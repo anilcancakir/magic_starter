@@ -149,8 +149,8 @@ class _MagicStarterLoginViewState extends MagicStatefulViewState<
 
   @override
   void onInit() {
-    controller.clearErrors();
-    controller.setEmpty();
+    // Quietly: a page beneath on the same controller cannot rebuild now.
+    controller.setState(null, status: const RxStatus.empty(), notify: false);
   }
 
   @override
