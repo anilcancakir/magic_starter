@@ -44,7 +44,7 @@ dart run magic:dowel plugin:install magic_starter --no-bootstrap
 dart run magic:dowel starter:install --features=registration,teams,notifications
 ```
 
-`plugin:install` registers `MagicStarterDowelProvider` under `.dowel/plugins.json` and injects `MagicStarterServiceProvider` into `lib/config/app.dart`. Pass `--no-bootstrap`: without it, `plugin:install` chains `starter:install` and always forwards `--non-interactive`, so the chained run asks nothing and writes every feature as `false`. A later `starter:install --features=...` finds that config, does not rewrite it, and exits `1` naming the features it would have changed, so the features cannot stay off unnoticed. Run `starter:install` yourself, with `--features=` naming the keys you want (a key you leave out is written as `false`) or without it to answer one yes/no question per feature. If you already ran the chain, turn features on with `dart run magic:dowel starter:configure --teams`, edit `lib/config/magic_starter.dart`, or re-run `starter:install --features=... --force`, which overwrites the files it generated and replaces `app_service_provider.dart` instead of injecting into it.
+`plugin:install` registers `MagicStarterDowelProvider` under `.dowel/plugins.json` and injects `MagicStarterServiceProvider` into `lib/config/app.dart`. Pass `--no-bootstrap`: without it, `plugin:install` chains `starter:install` and always forwards `--non-interactive`, so the chained run asks nothing and writes every feature as `false`. A later `starter:install --features=...` finds that config, does not rewrite it, and exits `1` naming the features it would have changed, so the features cannot stay off unnoticed. Run `starter:install` yourself, with `--features=` naming the keys you want (a key you leave out is written as `false`, `client_context_headers` always as `true`) or without it to answer one yes/no question per feature. If you already ran the chain, turn features on with `dart run magic:dowel starter:configure --teams`, edit `lib/config/magic_starter.dart`, or re-run `starter:install --features=... --force`, which overwrites the files it generated and replaces `app_service_provider.dart` instead of injecting into it.
 
 `starter:install` writes `lib/config/magic_starter.dart`, the `auth` and `guest` middleware, a `User` model (and `Team` with `teams` on), a dashboard and `lib/routes/app.dart`, and injects the config factory into `lib/main.dart`, the middleware aliases into `lib/app/kernel.dart`, the route registrations into the route service provider, a `MagicStarter.bootstrap(...)` call into `AppServiceProvider` and the starter's English strings into `assets/lang/en.json`. The app must already be a Magic app: run `dart run magic:dowel magic:install` first. `dart run magic:dowel starter:doctor` checks the result.
 
@@ -101,7 +101,7 @@ Failure modes:
 
 ## Features
 
-Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle that is off registers no route and no view key and shows no UI; two pages are shared: Email & privacy, whose route and `settings.newsletter` key register while either `newsletter` or `analytics` is on, and the one-time code page, whose route and `auth.otp_verify` key register while either `phone_otp` or `email_otp` is on.
+Every toggle in `lib/config/magic_starter.dart` defaults to `false`, except `client_context_headers`, which shows nothing. A toggle that is off registers no route and no view key and shows no UI; two pages are shared: Email & privacy, whose route and `settings.newsletter` key register while either `newsletter` or `analytics` is on, and the one-time code page, whose route and `auth.otp_verify` key register while either `phone_otp` or `email_otp` is on.
 
 | Toggle | Turns on |
 |--------|----------|
@@ -125,6 +125,8 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`. A toggle th
 | `store_review` | The native review prompt and the Rate us item; Android, iOS and macOS, never on the web. |
 | `releases`, `app_update` | A "What's new" page and version caption; an update banner (a new web deploy from `version.json`, a newer store build). |
 | `required_update` | A screen that stops a store build below the backend's minimum until it is updated. |
+| `client_context_headers` (on by default) | `X-Client-Platform` and `X-Client-Build` on every request, for the backend's remote switches. A cross-origin backend that lists its allowed headers has to list both. |
+| `remote_config` | `MagicStarterRemoteConfig`: the capabilities staff switched off and the announcements they published, read at the start and on resume. No screen of its own yet. |
 
 Failure modes:
 

@@ -1,6 +1,6 @@
 # magic_starter
 
-> Ready-made Magic screens for sign-in, profile and security settings, teams, notifications, billing and support. Each feature is an opt-in toggle in `lib/config/magic_starter.dart` (all default `false`), every screen, layout and modal is replaceable by key through `MagicStarter.view`, and the screens are the client of `magic-starter-laravel`'s `api/v1` routes.
+> Ready-made Magic screens for sign-in, profile and security settings, teams, notifications, billing and support. Each feature is an opt-in toggle in `lib/config/magic_starter.dart` (all default `false` but `client_context_headers`, which shows nothing), every screen, layout and modal is replaceable by key through `MagicStarter.view`, and the screens are the client of `magic-starter-laravel`'s `api/v1` routes.
 
 **Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.12.0 · Runtime deps: `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `pretty_qr_code`, `markdown`, `args`, `path` · Pure Dart, no native code · A `magic-starter-laravel` backend (or one serving the same routes) for anything that signs in.
 
@@ -12,7 +12,7 @@ dart run magic:dowel plugin:install magic_starter --no-bootstrap
 dart run magic:dowel starter:install --features=registration,teams,notifications
 ```
 
-`plugin:install` registers `MagicStarterDowelProvider` and injects `MagicStarterServiceProvider` into `lib/config/app.dart`. Pass `--no-bootstrap`: the chained `starter:install` always gets `--non-interactive`, so it writes every feature `false`, and a later `starter:install --features=...` finds the config that exists by then, leaves it alone and exits 1 naming the features it would have changed (recover with `starter:configure`, a hand edit, or `--force`). Run `starter:install` yourself; an unlisted key is written `false`. `starter:install` writes the config, middleware, models, dashboard, routes, the `MagicStarter.bootstrap(...)` call and `assets/lang/en.json`.
+`plugin:install` registers `MagicStarterDowelProvider` and injects `MagicStarterServiceProvider` into `lib/config/app.dart`. Pass `--no-bootstrap`: the chained `starter:install` always gets `--non-interactive`, so it writes every feature `false`, and a later `starter:install --features=...` finds the config that exists by then, leaves it alone and exits 1 naming the features it would have changed (recover with `starter:configure`, a hand edit, or `--force`). Run `starter:install` yourself; an unlisted key is written `false`, `client_context_headers` always `true`. `starter:install` writes the config, middleware, models, dashboard, routes, the `MagicStarter.bootstrap(...)` call and `assets/lang/en.json`.
 
 ```dart
 import 'package:magic/magic.dart';
@@ -60,6 +60,8 @@ class AppServiceProvider extends ServiceProvider {
 - `store_review` (native review prompt, Rate us) runs on Android, iOS and macOS and is hidden on the web.
 - `app_update`: on the web the banner offers Reload when `version.json` names a new deploy; on a store-installed release build it offers Update when the backend's latest build is higher.
 - `required_update`: a store-installed release build below the backend's `minimum_build` is stopped at the `app_update.required` view, which no back, push or deep link leaves, until it is updated or the minimum drops.
+- `client_context_headers` (on by default): `X-Client-Platform` (`ios`, `android`, `web`) and `X-Client-Build` on every `Http` request; on the web, a cross-origin backend with a list of allowed headers has to name both.
+- `remote_config`: `MagicStarterRemoteConfig.instance` (a `ChangeNotifier`) holds the switches staff turned off (`register(key, failsClosed:)`, `off(key)`, `isOff(key)`) and their `announcements` (`dismiss(id)`), read from `GET settings` and `GET announcements` at the start, on resume at most once per `remote_config.interval_minutes`, and after a change of account. Needs `magic-starter-laravel` 1.5.0.
 
 ## Rules for agents
 
@@ -93,6 +95,7 @@ class AppServiceProvider extends ServiceProvider {
 - [Notifications](https://anilcancakir.com/magic/docs/starter/basics/notifications.md): the `magic_notifications` screens and bell, polling and the push identity.
 - [Support](https://anilcancakir.com/magic/docs/starter/basics/support.md): the support desk, chat popup, help articles, ratings, attachments and feedback.
 - [Releases](https://anilcancakir.com/magic/docs/starter/basics/releases.md): the "What's new" page, the build caption and the update banner.
+- [Remote Config](https://anilcancakir.com/magic/docs/starter/basics/remote-config.md): the client headers, the remote switches and the announcements.
 - [Session Scope](https://anilcancakir.com/magic/docs/starter/basics/session-scope.md): resetting cached per-user and per-team state when the identity changes.
 - [Middleware](https://anilcancakir.com/magic/docs/starter/basics/middleware.md): `EnsureAuthenticated`, `RedirectIfAuthenticated`, `EnsureEmailVerified` and their aliases.
 - [Views and Layouts](https://anilcancakir.com/magic/docs/starter/basics/views-and-layouts.md): views, the app and guest shells, and replacing them.
