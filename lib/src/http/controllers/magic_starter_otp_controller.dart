@@ -259,11 +259,11 @@ class MagicStarterOtpController extends MagicController
 
     try {
       // 1. Prefer the caller-supplied recipient; fall back to the stored one.
-      final response = await _postCode({
+      final response = await postPublicSignIn('/auth/otp/verify', {
         ..._recipient(phone: phone, email: email),
         'code': code,
         'name': ?name,
-      });
+      }, driver: _driver);
       if (epoch != _flowEpoch) {
         final Object? late = response.data;
         if (response.successful && late is Map<String, dynamic>) {
@@ -393,29 +393,6 @@ class MagicStarterOtpController extends MagicController
   void _holdResend(({String? phone, String? email}) recipient, int seconds) {
     _resendRecipient = recipient;
     _resend.start(seconds);
-  }
-
-  /// Posts a code to verify.
-  ///
-  /// A guest is signed in while it signs in to an account, and magic's
-  /// `AuthInterceptor` would read the 401 of a wrong code as the end of that
-  /// session and sign the guest out. A signed-in device therefore posts without
-  /// the app's interceptors, keeping the locale headers: the server words the
-  /// refusal and sets up a new account by them.
-  ///
-  /// Only a [DioNetworkDriver] is stepped around. Anything else bound as the
-  /// network driver, `Http.fake()` above all, is what the app means to send by.
-  Future<MagicResponse> _postCode(Map<String, dynamic> data) {
-    const String path = '/auth/otp/verify';
-    if (!Auth.check() ||
-        Magic.make<NetworkDriver>('network') is! DioNetworkDriver) {
-      return Http.post(path, data: data);
-    }
-
-    final NetworkDriver driver = _driver()
-      ..addInterceptor(LocalizationInterceptor());
-
-    return driver.post(path, data: data);
   }
 
   /// The one recipient field of a verify payload.
