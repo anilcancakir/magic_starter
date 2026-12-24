@@ -1,0 +1,79 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic/magic.dart';
+import 'package:magic_starter/magic_starter.dart';
+
+/// Real sockets to a loopback server behind magic's own `AuthInterceptor` and
+/// `BearerTokenGuard`, so this file never initialises the test binding: its
+/// `HttpClient` override answers every request with a canned 400.
+void main() {
+  late HttpServer api;
+  late List<HttpHeaders> received;
+
+  setUp(() async {
+    MagicApp.reset();
+    Magic.flush();
+    setUpMagicStarterForTests();
+    Log.fake();
+    Vault.fake();
+    Magic.singleton('auth', () => AuthManager());
+    Auth.manager.forgetGuards();
+    Auth.manager.extend(
+      'bearer',
+      (_) => BearerTokenGuard(
+        userEndpoint: '/auth/user',
+        userFactory: MagicStarterAuthUser.fromMap,
+      ),
+    );
+    Config.set('auth.defaults.guard', 'bearer');
+    Config.set('auth.guards', {
+      'bearer': {'driver': 'bearer'},
+    });
+
+    received = [];
+    api = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    api.listen((HttpRequest request) async {
+      received.add(request.headers);
+      await utf8.decoder.bind(request).join();
+      request.response
+        ..statusCode = 401
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode({'message': 'The code is invalid.'}));
+      await request.response.close();
+    });
+
+    final DioNetworkDriver facade = DioNetworkDriver(
+      baseUrl: 'http://${api.address.address}:${api.port}',
+      timeout: 5000,
+    );
+    facade.addInterceptor(AuthInterceptor());
+    Magic.singleton('network', () => facade);
+  });
+
+  tearDown(() async {
+    await api.close(force: true);
+    Vault.unfake();
+    Log.unfake();
+    MagicApp.reset();
+    Magic.flush();
+  });
+
+  test('a wrong code does not sign a guest out', () async {
+    await Auth.login({
+      'token': 'guest-token',
+    }, MagicStarterAuthUser.fromMap({'id': 7, 'is_guest': true}));
+    final MagicStarterOtpController controller = MagicStarterOtpController();
+    addTearDown(controller.dispose);
+
+    await controller.verifyOtp(email: 'ayse@example.com', code: '000000');
+
+    expect(Auth.check(), isTrue);
+    expect(await Auth.getToken(), 'guest-token');
+    expect(controller.lastFailure, MagicStarterOtpFailure.invalidCode);
+    expect(controller.rxStatus.message, 'The code is invalid.');
+    expect(received, hasLength(1));
+    expect(received.single.value('accept-language'), isNotNull);
+  });
+}
