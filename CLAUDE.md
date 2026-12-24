@@ -32,10 +32,10 @@ lib/
     ├── configuration/           # MagicStarterConfig (toggles, routes, keys), MagicStarterTheme and sub-themes
     ├── providers/               # MagicStarterServiceProvider: auth listeners, push identity, Gate abilities
     ├── routes/                  # registerMagicStarter*Routes(), MagicStarterLayoutIds
-    ├── middleware/              # EnsureAuthenticated, RedirectIfAuthenticated, EnsureEmailVerified
-    ├── http/                    # Controllers, concerns/ (CompletesSignIn, NavigatesRoutes; unexported: revoke of a dropped session, notification stop, resend countdown, Retry-After reader), guest claim, network interceptors (client headers, switched-off routes)
+    ├── middleware/              # EnsureAuthenticated, RedirectIfAuthenticated, EnsureEmailVerified; unexported: the gates' global redirects
+    ├── http/                    # Controllers, concerns/ (CompletesSignIn, NavigatesRoutes; unexported: revoke of a dropped session, notification stop, resend countdown, Retry-After reader), guest claim, network interceptors (client headers, switched-off routes, suspended account)
     ├── contracts/               # MagicStarterSocialAuth bridge
-    ├── support/                 # Step-up proof, plan upgrade, store review, support sync, app build, remote config (switches and announcements)
+    ├── support/                 # Step-up proof, plan upgrade, store review, support sync, app build, required-update and suspension gates, remote config (switches and announcements)
     ├── testing/                 # setUpMagicStarterForTests
     ├── ui/                      # layouts/, views/, components/ (MS*), widgets/, theme/ (tokens, breakpoints), view registry, page chrome
     └── cli/                     # MagicStarterDowelProvider, commands/, helpers/

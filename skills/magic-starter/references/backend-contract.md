@@ -48,4 +48,6 @@ The backend refuses with a machine `code`; the starter maps each to a `social.<c
 
 A route whose remote switch is off answers `503` with `code: feature_switched_off`, `switch` and `message`. With `remote_config` on, any such answer to an `Http` request marks the switch off in `MagicStarterRemoteConfig` until the next read; the caller still gets the response.
 
+A suspended account gets `403` with `code: account_suspended`, `reason`, `message`, `until` (ISO 8601 in UTC, or `null`) and `appeal_url` (or `null`). `GET auth/user` and the `user` of a sign-in carry the same keys without `code` under `suspension`, and no key when the account is not suspended. `GET auth/user` has to stay open to a suspended account: magic's guard signs out on a `403` from it. Enforced by `features.suspensions`.
+
 A plan-gated refusal is a `403` carrying `upgrade.required_plan`; `PlanUpgradeRequirement.fromResponse(response)` answers it and `null` for every other response, so a `403` without the marker is never offered an upgrade.

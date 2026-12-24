@@ -60,6 +60,7 @@ class AppServiceProvider extends ServiceProvider {
 - `store_review` (native review prompt, Rate us) runs on Android, iOS and macOS and is hidden on the web.
 - `app_update`: on the web the banner offers Reload when `version.json` names a new deploy; on a store-installed release build it offers Update when the backend's latest build is higher.
 - `required_update`: a store-installed release build below the backend's `minimum_build` is stopped at the `app_update.required` view, which no back, push or deep link leaves, until it is updated or the minimum drops.
+- `suspensions`: an account the backend refuses with a 403 `account_suspended`, or whose user carries `suspension`, is stopped at the `account.suspended` view (`MagicStarterSuspension`) and stays signed in. Only `suspension.open_paths` open over it. It leaves on a user read without `suspension`: on resume, when `until` passes, or through `checkAgain()`.
 - `client_context_headers` (`false` when absent; a new app's config has it `true`, an app that updates adds the line): `X-Client-Platform` (`ios`, `android`, `web`) and `X-Client-Build` on every `Http` request. A switch limited to a platform or a range of builds only reaches an app that sends them. On the web, a cross-origin backend with a list of allowed headers has to name both.
 - `remote_config`: `MagicStarterRemoteConfig.instance` (a `ChangeNotifier`) holds the switches staff turned off (`register(key, failsClosed:)`, `off(key)`, `isOff(key)`) and their `announcements` (`dismiss(id)`, until the notice ends), read from `GET settings` and `GET announcements` at the start, on resume at most once per `remote_config.interval_minutes` (a failed read is tried again after one minute), and after a change of account. `MagicStarterSwitchedOffView.show(context, off)` opens a sheet with the reason, and `MagicStarterAnnouncementStrip` draws the live notices; both views are registered (`remote_config.switched_off`, `remote_config.announcements`). Needs `magic-starter-laravel` 1.5.0.
 
@@ -97,6 +98,7 @@ class AppServiceProvider extends ServiceProvider {
 - [Support](https://anilcancakir.com/magic/docs/starter/basics/support.md): the support desk, chat popup, help articles, ratings, attachments and feedback.
 - [Releases](https://anilcancakir.com/magic/docs/starter/basics/releases.md): the "What's new" page, the build caption and the update banner.
 - [Remote Config](https://anilcancakir.com/magic/docs/starter/basics/remote-config.md): the client headers, the remote switches and the announcements.
+- [Account Suspension](https://anilcancakir.com/magic/docs/starter/basics/account-suspension.md): the page a suspended account is stopped at.
 - [Session Scope](https://anilcancakir.com/magic/docs/starter/basics/session-scope.md): resetting cached per-user and per-team state when the identity changes.
 - [Middleware](https://anilcancakir.com/magic/docs/starter/basics/middleware.md): `EnsureAuthenticated`, `RedirectIfAuthenticated`, `EnsureEmailVerified` and their aliases.
 - [Views and Layouts](https://anilcancakir.com/magic/docs/starter/basics/views-and-layouts.md): views, the app and guest shells, and replacing them.

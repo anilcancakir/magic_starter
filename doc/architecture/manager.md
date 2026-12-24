@@ -878,6 +878,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `settings.newsletter` | `MagicStarterNewsletterView` (Email & privacy) | `hasNewsletterFeatures()` or `hasAnalyticsFeatures()` |
 | `settings.changelog` | `MagicStarterChangelogView` | `hasReleasesFeatures()` |
 | `app_update.required` | `MagicStarterRequiredUpdateView` | `hasRequiredUpdateFeatures()` |
+| `account.suspended` | `MagicStarterSuspendedView` | `hasSuspensionFeatures()` |
 | `remote_config.switched_off`, `remote_config.announcements` | `MagicStarterSwitchedOffView`, `MagicStarterAnnouncementsView` | `hasRemoteConfigFeatures()` |
 | `settings.security.two_factor` | `MagicStarterTwoFactorView` | `hasTwoFactorFeatures()` |
 | `settings.security.sessions` | `MagicStarterSessionsView` | `hasSessionsFeatures()` |

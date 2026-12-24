@@ -125,6 +125,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`; the config 
 | `store_review` | The native review prompt and the Rate us item; Android, iOS and macOS, never on the web. |
 | `releases`, `app_update` | A "What's new" page and version caption; an update banner (a new web deploy from `version.json`, a newer store build). |
 | `required_update` | A screen that stops a store build below the backend's minimum until it is updated. |
+| `suspensions` | A page a suspended account is stopped at, with the reason, the end, an appeal and a way out. |
 | `client_context_headers` (on in a new app; an app that updates adds the line) | `X-Client-Platform` and `X-Client-Build` on every request, so a remote switch limited to a platform or a range of builds reaches the app. A cross-origin backend that lists its allowed headers has to list both. |
 | `remote_config` | `MagicStarterRemoteConfig`: the capabilities staff switched off and the announcements they published, read at the start and on resume. A switched-off sheet (`MagicStarterSwitchedOffView.show`) and an announcement strip (`MagicStarterAnnouncementStrip`) are ready to place. |
 

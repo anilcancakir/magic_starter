@@ -26,6 +26,7 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `settings.newsletter` | `newsletter` or `analytics` | `MagicStarterNewsletterView` (the Email & privacy page; the analytics switch shows with `analytics` on, and `boot()` requires the host's `applyAnalyticsOptOut` hook) |
 | `settings.changelog` | `releases` | `MagicStarterChangelogView` |
 | `app_update.required` | `required_update` | `MagicStarterRequiredUpdateView`; `registerFor<MagicStarterRequiredUpdate>` (installed and minimum build and version, `storeUrl`, `openStore()`, which answers `false` when the store did not open) |
+| `account.suspended` | `suspensions` | `MagicStarterSuspendedView`; `registerFor<MagicStarterSuspension>` (`reason`, `message`, `until` in UTC or `null`, `appealUrl`, `openAppeal()`, `checkAgain()`, which answers `lifted`, `stillSuspended` or `failed`) |
 | `remote_config.switched_off` | `remote_config` | `MagicStarterSwitchedOffView`, opened with `MagicStarterSwitchedOffView.show(context, off)`; `registerFor<MagicStarterSwitchedOff>` |
 | `remote_config.announcements` | `remote_config` | `MagicStarterAnnouncementsView`, drawn by the host-placed `MagicStarterAnnouncementStrip`; `registerFor<List<MagicStarterAnnouncement>>` (live notices only) |
 | `app_update.banner` | never by default | `MSUpdateBanner` while nothing is registered; `registerFor<MagicStarterUpdateOffer>` (`version`, `installed`, `reloads`, `update`, `later`) |

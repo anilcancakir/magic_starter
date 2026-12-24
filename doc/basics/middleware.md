@@ -69,7 +69,7 @@ MagicRoute.group(
 );
 ```
 
-Both guards leave the required-update page alone while `features.required_update` is on, so either can be registered globally. A global guard of your own that redirects needs the same exemption, `MagicStarterConfig.isRequiredUpdateRoute(location)`; see [Required Update](./releases.md#while-the-gate-is-closed).
+Both guards leave the required-update page alone while `features.required_update` is on, and the suspended page while `features.suspensions` is, so either can be registered globally. A global guard of your own that redirects needs the same exemptions, `MagicStarterConfig.isRequiredUpdateRoute(location)` and `MagicStarterConfig.isSuspendedRoute(location)`; see [Required Update](./releases.md#while-the-gate-is-closed) and [Account Suspension](./account-suspension.md#while-the-gate-is-closed).
 
 <a name="ensureemailverified"></a>
 ## EnsureEmailVerified
