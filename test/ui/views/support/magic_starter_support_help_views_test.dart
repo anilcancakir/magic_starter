@@ -877,6 +877,28 @@ void main() {
       );
     });
 
+    testWidgets('back to help returns to the page the search is on', (
+      tester,
+    ) async {
+      fakeBackend({
+        'GET /support/article-sections': (_) => ok(twoSections()),
+        'GET /support/articles': (_) =>
+            ok(<Map<String, dynamic>>[summaryJson('gone', 'Found by search')]),
+      });
+      await mount(tester, at: '/support/help');
+      await tester.enterText(find.byType(EditableText), 'invoice');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Found by search'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(trans('magic_starter.support.help_back')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Found by search'), findsOneWidget);
+      expect(find.text('invoice'), findsOneWidget);
+    });
+
     testWidgets('a failed read offers a retry that reads again', (
       tester,
     ) async {

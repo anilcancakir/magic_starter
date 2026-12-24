@@ -437,8 +437,10 @@ class MagicStarterSupportController extends MagicController
     String search, {
     required String action,
   }) async {
-    final generation = _sessionGeneration;
-    final read = ++into.read;
+    final int generation = _sessionGeneration;
+    final Object? userId = Auth.id();
+    final int read = ++into.read;
+    bool current() => read == into.read && _isSameSession(generation, userId);
 
     try {
       final response = await Http.get(
@@ -448,7 +450,7 @@ class MagicStarterSupportController extends MagicController
           'locale': Lang.current.languageCode,
         },
       );
-      if (generation != _sessionGeneration || read != into.read) return;
+      if (!current()) return;
 
       if (response.successful) {
         into.articles = [
@@ -465,7 +467,7 @@ class MagicStarterSupportController extends MagicController
       }
     } catch (e, stackTrace) {
       Log.error('[MagicStarterSupportController.$action] $e\n$stackTrace');
-      if (generation != _sessionGeneration || read != into.read) return;
+      if (!current()) return;
       into.articles = const [];
     }
 

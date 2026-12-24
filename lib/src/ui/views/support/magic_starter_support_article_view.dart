@@ -83,7 +83,7 @@ class _MagicStarterSupportArticleViewState
         title: trans('magic_starter.support.article_missing_title'),
         action: _buildAction(
           'magic_starter.support.help_back',
-          () => MagicRoute.to(MagicStarterConfig.supportHelpRoute()),
+          () => MagicRoute.backTo(MagicStarterConfig.supportHelpRoute()),
         ),
       ),
       MagicStarterSupportReadStatus.failed => MSErrorState(

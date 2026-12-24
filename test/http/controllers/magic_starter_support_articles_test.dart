@@ -325,6 +325,25 @@ void main() {
   });
 
   group('searchArticles', () {
+    test('an answer after a sign-out is dropped', () async {
+      final answer = Completer<MagicResponse>();
+      Http.fake((MagicRequest request) => answer.future);
+
+      final search = controller.searchArticles('invoice');
+      final suggestion = controller.suggestArticles('My monitor stays red');
+      await Auth.logout();
+      answer.complete(
+        Http.response(<String, dynamic>{
+          'data': <Map<String, dynamic>>[summaryJson('a')],
+        }),
+      );
+      await search;
+      await suggestion;
+
+      expect(controller.articleMatches, isEmpty);
+      expect(controller.articleSuggestions, isEmpty);
+    });
+
     test('a session reset drops the matches and the suggestions', () async {
       Http.fake(
         (request) => Http.response(<String, dynamic>{
