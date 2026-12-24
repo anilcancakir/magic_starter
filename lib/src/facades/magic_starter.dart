@@ -10,6 +10,7 @@ import '../magic_starter_manager.dart';
 import '../models/magic_starter_team.dart';
 import '../models/magic_starter_nav_item.dart';
 import '../support/support_page_ref.dart';
+import '../support/unfinished_sign_out.dart';
 import '../ui/magic_starter_page_chrome.dart';
 import '../ui/magic_starter_view_registry.dart';
 
@@ -328,6 +329,22 @@ class MagicStarter {
   /// await MagicStarter.signOut();
   /// ```
   static Future<void> signOut() => manager.signOut();
+
+  /// Whether a sign-out did not finish on this device and nobody signed in
+  /// since.
+  ///
+  /// The next start ends that session, unless the server refuses its revoked
+  /// token first. Either way `AuthLogout` fires for a session the person
+  /// already left, so a listener that tells people their session was ended asks
+  /// this first:
+  ///
+  /// ```dart
+  /// if (await MagicStarter.hasUnfinishedSignOut()) return;
+  /// ```
+  ///
+  /// After a restart it is true only when the reminder could be saved on the
+  /// device, which `auth.logout_unfinished_no_retry` says it could not.
+  static Future<bool> hasUnfinishedSignOut() => UnfinishedSignOut.isPending();
 
   /// Whether the signed-in user is a device-bound guest session.
   ///

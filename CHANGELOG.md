@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **An app can ask whether a sign-out did not finish** ([#426](https://github.com/anilcancakir/magic_starter/issues/426)). When a device refused to delete the token, the next start ends the session, or the server refuses the revoked token first. Both fire `AuthLogout`, which looked the same as a session the server ended, so an app with its own "your session ended" page opened it on the person's own sign-out. `MagicStarter.hasUnfinishedSignOut()` answers `true` in both cases, as long as the device could save the reminder. (`lib/src/facades/magic_starter.dart`)
+
 ### Fixed
 
 - **Opening a sign-in page over another no longer rebuilds the one beneath in the middle of a build** ([#423](https://github.com/anilcancakir/magic_starter/issues/423)). The sign-in, registration, password, one-time code, two-factor, email verification and team invitation views reset their shared controller as they mounted and told its listeners, so a second page of the same controller reported "setState() or markNeedsBuild() called during build". They now reset it without notifying, and the page of a mailed verification link sends its request after its first frame. A view published earlier has to be published again to get this. (`lib/src/ui/views/auth/`, `lib/src/ui/views/teams/magic_starter_team_invitation_accept_view.dart`)
