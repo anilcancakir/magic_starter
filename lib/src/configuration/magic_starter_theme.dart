@@ -2185,6 +2185,33 @@ class MagicStarterButtonTheme {
   /// overrides it).
   final String? focusRingClassName;
 
+  /// The look of a closed button of each intent.
+  ///
+  /// The classes are written without a `disabled:` prefix and are added only
+  /// while the button is `disabled` and not loading, after the size classes and
+  /// before a caller `className`. So a saving button (`disabled` and
+  /// `isLoading` together) keeps the colours of its intent beside the spinner,
+  /// and stays inert.
+  ///
+  /// Naming an intent here also drops the half-opacity fade of the recipe for
+  /// that intent, while loading too. An empty string only drops the fade. An
+  /// intent left out keeps the fade. A button that only lacks an `onPressed`
+  /// is not closed: it has no fade and takes none of these classes.
+  ///
+  /// ```dart
+  /// MagicStarter.useButtonTheme(MagicStarter.buttonTheme.copyWith(
+  ///   disabledClassNames: {
+  ///     ButtonIntent.primary: 'bg-surface-container text-fg-disabled',
+  ///     ButtonIntent.ghost: 'text-fg-disabled',
+  ///   },
+  /// ));
+  /// ```
+  ///
+  /// Pair each colour with its `dark:` one, or use an alias that carries both.
+  ///
+  /// Defaults to an empty map: every closed button fades as before.
+  final Map<ButtonIntent, String> disabledClassNames;
+
   const MagicStarterButtonTheme({
     this.shapeClassName = 'rounded-lg',
     this.smClassName = 'px-3 py-1.5 text-sm',
@@ -2195,6 +2222,7 @@ class MagicStarterButtonTheme {
         'bg-transparent text-fg hover:bg-surface-container-high',
     this.intentSizeClassNames = const {},
     this.focusRingClassName,
+    this.disabledClassNames = const {},
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2210,6 +2238,7 @@ class MagicStarterButtonTheme {
     String? ghostClassName,
     Map<ButtonIntent, Map<ButtonSize, String>>? intentSizeClassNames,
     String? focusRingClassName,
+    Map<ButtonIntent, String>? disabledClassNames,
   }) {
     return MagicStarterButtonTheme(
       shapeClassName: shapeClassName ?? this.shapeClassName,
@@ -2221,6 +2250,7 @@ class MagicStarterButtonTheme {
       ghostClassName: ghostClassName ?? this.ghostClassName,
       intentSizeClassNames: intentSizeClassNames ?? this.intentSizeClassNames,
       focusRingClassName: focusRingClassName ?? this.focusRingClassName,
+      disabledClassNames: disabledClassNames ?? this.disabledClassNames,
     );
   }
 }
