@@ -125,8 +125,8 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
   static bool _storeInert = false;
 
   /// Clears every test seam and the session memory, cancels both cooldowns and
-  /// disposes the notifiers, which the next banner creates again. Call it in a
-  /// test's teardown: a banner still mounted keeps what it drew.
+  /// disposes the notifiers, which the next banner creates again. Register it
+  /// with `addTearDown`: a banner still mounted keeps what it drew.
   @visibleForTesting
   static void resetForTesting() {
     debugFetchDeployedBuild = null;
