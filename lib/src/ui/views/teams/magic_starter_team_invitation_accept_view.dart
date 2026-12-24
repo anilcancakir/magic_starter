@@ -53,9 +53,10 @@ class _MagicStarterTeamInvitationAcceptViewState
     super.didChangeDependencies();
     final bool onTop = ModalRoute.isCurrentOf(context) ?? true;
     final String? token = _token;
-    if (token != null && (!onTop || controller.invitationToken == token)) {
-      return;
-    }
+    // No token at all is a controller of the app's that does not record one,
+    // not another invitation.
+    final String? shown = controller.invitationToken ?? token;
+    if (token != null && (!onTop || shown == token)) return;
 
     _token ??= MagicRouter.instance.pathParameterOf(context, 'token') ?? '';
     controller.fetchInvitationPreview(_token!, quietStart: true);
