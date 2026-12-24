@@ -52,8 +52,10 @@ class _MagicStarterLoginViewState
 
   @override
   void onInit() {
-    controller.clearErrors();
-    controller.setEmpty();
+    // Quietly: this runs while the route is being built, and a page beneath on
+    // the same controller cannot be marked dirty then. Magic already dropped
+    // the validation errors.
+    controller.setState(null, status: const RxStatus.empty(), notify: false);
   }
 
   bool _nextRead = false;

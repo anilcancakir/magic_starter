@@ -98,7 +98,9 @@ class _MagicStarterSupportThreadViewState
 
   /// Points the page at its thread, reads it, and marks it seen when unread.
   Future<void> _open(String id) async {
-    await controller.loadConversation(id);
+    // Quietly: this runs while the route is being built. The page still moves
+    // to [id] before its first frame.
+    await controller.loadConversation(id, quietStart: true);
     await _markSeen(id);
   }
 
@@ -127,8 +129,11 @@ class _MagicStarterSupportThreadViewState
 
   @override
   Widget build(BuildContext context) {
-    final MagicStarterSupportConversation? conversation =
-        controller.conversation;
+    // By this page's own id: a thread opened over this one moves the
+    // controller's `conversation`, and the composer would post to that one.
+    final MagicStarterSupportConversation? conversation = controller.threadFor(
+      _id!,
+    );
 
     return MSPageScaffold(
       title:
@@ -170,7 +175,10 @@ class _MagicStarterSupportThreadViewState
   }
 
   Widget _buildBody(MagicStarterSupportConversation? conversation) {
-    if (controller.threadStatus == MagicStarterSupportReadStatus.notFound) {
+    final MagicStarterSupportReadStatus status = controller.threadStatusFor(
+      _id!,
+    );
+    if (status == MagicStarterSupportReadStatus.notFound) {
       return MSErrorState(
         icon: _iconError,
         title: trans('magic_starter.support.not_found_title'),
@@ -186,7 +194,7 @@ class _MagicStarterSupportThreadViewState
     }
 
     if (conversation == null) {
-      return controller.threadStatus == MagicStarterSupportReadStatus.failed
+      return status == MagicStarterSupportReadStatus.failed
           ? MSErrorState(
               icon: _iconError,
               title: trans('magic_starter.support.thread_load_error'),

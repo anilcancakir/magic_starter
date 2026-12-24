@@ -512,6 +512,122 @@ void main() {
     }
   });
 
+  group('MagicStarterTeamInvitationAcceptView, opened over a mounted page', () {
+    for (final (String name, Widget under) in <(String, Widget)>[
+      ('another invitation', const MagicStarterTeamInvitationAcceptView()),
+      ('team settings', const MagicStarterTeamSettingsView()),
+      ('team create', const MagicStarterTeamCreateView()),
+    ]) {
+      testWidgets('over $name it notifies nobody mid-build', (tester) async {
+        signInAs('grace@example.com');
+        serve();
+        MagicRoute.page('/under', () => Scaffold(body: under));
+        // With a transition the page beneath is still on stage while this one
+        // is built, so it takes a notification at once.
+        MagicRoute.page(
+          '/invitations/:token/accept',
+          () => const Scaffold(body: MagicStarterTeamInvitationAcceptView()),
+        ).transition(RouteTransition.fade);
+        MagicRouter.instance.setInitialLocation('/under');
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerConfig: MagicRouter.instance.routerConfig,
+            builder: (context, child) =>
+                WindTheme(data: WindThemeData(), child: child!),
+          ),
+        );
+        await tester.pumpAndSettle();
+        controller.setError('stale refusal');
+        await tester.pump();
+
+        MagicRouter.instance.routerConfig.push('/invitations/tok2/accept');
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        // The page beneath is offstage now, so what is found is the new one.
+        expect(
+          find.byType(MagicStarterTeamInvitationAcceptView),
+          findsOneWidget,
+        );
+        expect(find.text('stale refusal'), findsNothing);
+      });
+    }
+  });
+
+  group('MagicStarterTeamInvitationAcceptView, uncovered again', () {
+    testWidgets('names the team its own button joins', (tester) async {
+      signInAs('grace@example.com');
+      final List<String> sent = <String>[];
+      Http.fake((MagicRequest request) {
+        sent.add('${request.method} ${request.url}');
+        if (request.method != 'GET') return Http.response(<String, dynamic>{});
+
+        final Map<String, dynamic> preview = _preview();
+        (preview['data'] as Map<String, dynamic>)['team'] = {
+          'name': request.url.contains('tok2') ? 'Second' : 'First',
+        };
+
+        return Http.response(preview);
+      });
+      MagicRoute.page('/', () => const Text('home-page'));
+      MagicRoute.page(
+        '/invitations/:token/accept',
+        () => const Scaffold(body: MagicStarterTeamInvitationAcceptView()),
+      ).transition(RouteTransition.fade);
+      MagicRouter.instance.setInitialLocation('/invitations/tok1/accept');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) =>
+              WindTheme(data: WindThemeData(), child: child!),
+        ),
+      );
+      await tester.pumpAndSettle();
+      MagicRouter.instance.routerConfig.push('/invitations/tok2/accept');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Second'), findsWidgets);
+
+      MagicRouter.instance.routerConfig.pop();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Second'), findsNothing);
+      expect(find.textContaining('First'), findsWidgets);
+
+      await tester.tap(find.byType(WButton));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(sent, contains('POST /invitations/tok1/accept'));
+      expect(sent, isNot(contains('POST /invitations/tok2/accept')));
+    });
+
+    testWidgets('a dialog over it reads nothing again', (tester) async {
+      signInAs('grace@example.com');
+      int reads = 0;
+      Http.fake((MagicRequest request) {
+        if (request.method == 'GET') reads++;
+
+        return Http.response(_preview());
+      });
+      await mount(tester);
+
+      final BuildContext context = tester.element(
+        find.byType(MagicStarterTeamInvitationAcceptView),
+      );
+      showDialog<void>(
+        context: context,
+        useRootNavigator: false,
+        builder: (_) => const Text('A dialog'),
+      );
+      await tester.pumpAndSettle();
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+
+      expect(reads, 1);
+    });
+  });
+
   group('MagicStarterTeamInvitationAcceptView — the invitation token', () {
     testWidgets('accepts the token of its own route across two shells', (
       tester,

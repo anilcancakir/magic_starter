@@ -294,9 +294,14 @@ class MagicStarterSupportController extends MagicController
   /// While it loads the page shows the copy of [id] already held, if any, and
   /// never the thread it pointed at before: that one's composer would post to
   /// the wrong conversation.
-  Future<void> loadConversation(Object id) async {
+  ///
+  /// [quietStart] points the page and marks the thread loading without
+  /// notifying, for a view that opens the thread while its route is being
+  /// built: a view beneath on this controller cannot be marked dirty then. The
+  /// result still notifies, after the await.
+  Future<void> loadConversation(Object id, {bool quietStart = false}) async {
     _activeThreadId = id.toString();
-    await fetchThread(id);
+    await fetchThread(id, quietStart: quietStart);
   }
 
   /// Reads thread [id] with its messages into [threadFor], without moving the
@@ -307,7 +312,13 @@ class MagicStarterSupportController extends MagicController
   /// again: a teammate's conversation answers 404 for the same reason a missing
   /// one does, and a retry would only repeat the refusal. A failure keeps the
   /// copy already held, so a blip does not blank a thread on screen.
-  Future<MagicStarterSupportConversation?> fetchThread(Object id) async {
+  ///
+  /// [quietStart] marks the thread loading without notifying (see
+  /// [loadConversation]).
+  Future<MagicStarterSupportConversation?> fetchThread(
+    Object id, {
+    bool quietStart = false,
+  }) async {
     final generation = _sessionGeneration;
     final key = id.toString();
     final thread = _threads.putIfAbsent(key, _SupportThread.new);
@@ -315,7 +326,7 @@ class MagicStarterSupportController extends MagicController
     bool current() => generation == _sessionGeneration && read == thread.read;
 
     thread.status = MagicStarterSupportReadStatus.loading;
-    refreshUI();
+    if (!quietStart) refreshUI();
 
     try {
       final response = await Http.get('/support/conversations/$id');

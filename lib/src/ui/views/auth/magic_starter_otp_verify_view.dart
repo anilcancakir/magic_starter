@@ -76,8 +76,10 @@ class _MagicStarterOtpVerifyViewState
 
   @override
   void onInit() {
-    controller.clearErrors();
-    controller.setEmpty();
+    // Quietly: this runs while the route is being built, and a page beneath on
+    // the same controller cannot be marked dirty then. Magic already dropped
+    // the validation errors.
+    controller.setState(null, status: const RxStatus.empty(), notify: false);
     // A host may have sent the code before it opened this screen: "Back" then
     // returns to the channel it used.
     _useEmail = controller.email != null;
@@ -96,6 +98,10 @@ class _MagicStarterOtpVerifyViewState
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild when a page opened over this one closes again: its quiet reset of
+    // the shared controller sent no notification.
+    ModalRoute.isCurrentOf(context);
+
     // Re-render whenever controller state changes (loading / error / step).
     return controller.renderState(
       (_) => _buildCurrentStep(context),

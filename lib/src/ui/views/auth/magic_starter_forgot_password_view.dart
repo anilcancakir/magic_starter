@@ -38,8 +38,10 @@ class _MagicStarterForgotPasswordViewState
 
   @override
   void onInit() {
-    controller.clearErrors();
-    controller.setEmpty();
+    // Quietly: this runs while the route is being built, and a page beneath on
+    // the same controller cannot be marked dirty then. Magic already dropped
+    // the validation errors.
+    controller.setState(null, status: const RxStatus.empty(), notify: false);
   }
 
   @override
@@ -67,6 +69,10 @@ class _MagicStarterForgotPasswordViewState
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild when a page opened over this one closes again: its quiet reset of
+    // the shared controller sent no notification.
+    ModalRoute.isCurrentOf(context);
+
     // Once a link went out the page stays on the result: a resend in flight
     // or refused keeps the address, the countdown and the actions in place.
     if (controller.resetLinkEmail case final String sentTo) {
