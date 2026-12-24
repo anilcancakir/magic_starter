@@ -57,37 +57,22 @@ Future<void> _revokeToken(
 }
 
 /// Posts a public sign-in request, one that asks for a session instead of using
-/// the open one.
+/// the open one, through `Http.withoutSession`.
 ///
-/// A guest is signed in while it signs in to an account, and magic's
+/// A guest stays signed in while it signs in to an account, and magic's
 /// `AuthInterceptor` would read the 401 of a refused attempt as the end of that
-/// session and sign the guest out. A device that holds a session therefore
-/// posts on [driver] without the app's interceptors, keeping the locale
-/// headers: the server words the refusal and sets up a new account by them.
+/// session. The request gets no token from it, its 401 neither refreshes nor
+/// signs out, and the app's own interceptors run as usual.
 ///
-/// A held token counts without its user: a start that could not load the user
-/// keeps the token, and a refusal would delete it all the same.
-///
-/// Only a [DioNetworkDriver] is stepped around. Anything else bound as the
-/// network driver, `Http.fake()` above all, is what the app means to send by.
-Future<MagicResponse> postPublicSignIn(
-  String path,
-  Map<String, dynamic> data, {
-  NetworkDriver Function() driver = bareNetworkDriver,
-}) {
-  final Guard guard = Auth.guard();
-  final bool holdsSession =
-      Auth.check() ||
-      (guard is BaseGuard && (guard.cachedToken ?? '').isNotEmpty);
-  if (!holdsSession ||
-      Magic.make<NetworkDriver>('network') is! DioNetworkDriver) {
-    return Http.post(path, data: data);
+/// A driver without `LeavesSessionOut` cannot keep that mark and gets a plain
+/// `post`, so whatever it does with an open session applies.
+Future<MagicResponse> postPublicSignIn(String path, Map<String, dynamic> data) {
+  // `Http.withoutSession` throws on such a driver, so ask the driver first.
+  if (Magic.make<NetworkDriver>('network') is LeavesSessionOut) {
+    return Http.withoutSession.post(path, data: data);
   }
 
-  final NetworkDriver bare = driver()
-    ..addInterceptor(LocalizationInterceptor());
-
-  return bare.post(path, data: data);
+  return Http.post(path, data: data);
 }
 
 /// A driver on the facade driver's origin, timeout, default headers and HTTP
