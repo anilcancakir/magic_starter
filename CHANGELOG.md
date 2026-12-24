@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **A listener can tell that the start is finishing a sign-out of an earlier run** ([#426](https://github.com/anilcancakir/magic_starter/issues/426)). When a device refused to delete the token, the next start ends the session and fires `AuthLogout`, which looked the same as a session the server ended, so an app with its own "your session ended" page opened it on the person's own sign-out. `MagicStarter.isFinishingSignOut` is true while that runs. (`lib/src/facades/magic_starter.dart`, `lib/src/support/unfinished_sign_out.dart`)
+- **An app can ask whether a sign-out did not finish** ([#426](https://github.com/anilcancakir/magic_starter/issues/426)). When a device refused to delete the token, the next start ends the session, or the server refuses the revoked token first. Both fire `AuthLogout`, which looked the same as a session the server ended, so an app with its own "your session ended" page opened it on the person's own sign-out. `MagicStarter.hasUnfinishedSignOut()` answers `true` in both cases. (`lib/src/facades/magic_starter.dart`)
 
 ## [2.1.0] - 2026-12-24
 

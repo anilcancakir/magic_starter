@@ -23,10 +23,6 @@ abstract final class UnfinishedSignOut {
   /// reminder could not be saved.
   static bool _isUnfinished = false;
 
-  /// Whether [finish] is ending a session right now.
-  static bool get isFinishing => _isFinishing;
-  static bool _isFinishing = false;
-
   /// Logs [error] under [owner] by type only, and leaves the reminder. Answers
   /// what [remember] does.
   ///
@@ -82,12 +78,7 @@ abstract final class UnfinishedSignOut {
     await _guarded('retry', () async {
       if (!await _isSaved()) return;
 
-      _isFinishing = true;
-      try {
-        await Auth.logout();
-      } finally {
-        _isFinishing = false;
-      }
+      await Auth.logout();
       _isUnfinished = false;
       await _forget();
     });

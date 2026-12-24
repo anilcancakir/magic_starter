@@ -49,14 +49,19 @@ void main() {
     await provider.boot();
   }
 
-  /// Starts the app again, on a new guard, with [onLogout] as the app's own
-  /// listener for the end of a session.
-  Future<void> startAgain({void Function()? onLogout}) async {
+  /// Starts the app again, on a new guard. [heard] gets what an app's own
+  /// `AuthLogout` listener learns, and [userEndpoint] is where the guard
+  /// checks the stored token.
+  Future<void> startAgain({List<bool>? heard, String? userEndpoint}) async {
     EventDispatcher.instance.clear();
-    if (onLogout != null) {
-      Event.listen<AuthLogout>(() => _OnLogout(onLogout));
-    }
-    useGuard(storageGuard());
+    if (heard != null) Event.listen<AuthLogout>(() => _AsksOnLogout(heard));
+    useGuard(
+      BearerTokenGuard(
+        refreshTokenKey: 'refresh_token',
+        userEndpoint: userEndpoint,
+        userFactory: MagicStarterAuthUser.fromMap,
+      ),
+    );
     await Auth.restore();
     await bootProvider();
   }
@@ -362,9 +367,7 @@ void main() {
     await signIn();
     await pumpApp(tester);
     final List<bool> heard = [];
-    Event.listen<AuthLogout>(
-      () => _OnLogout(() => heard.add(MagicStarter.isFinishingSignOut)),
-    );
+    Event.listen<AuthLogout>(() => _AsksOnLogout(heard));
 
     await MagicStarterAuthController.instance.logout();
     await tester.pump();
@@ -407,22 +410,62 @@ void main() {
       });
     }
 
+    /// What a new process finds: the token and the reminder on the device,
+    /// and nothing in memory, which signing in on a booted provider clears.
+    Future<void> leaveOnDevice() async {
+      await bootProvider();
+      await signIn();
+      await Cache.put('magic_starter.sign_out_unfinished', true);
+    }
+
     for (final bool refusesAgain in [true, false]) {
-      testWidgets('tells a listener that it finishes a sign-out, with storage '
-          'that refuses again: $refusesAgain', (tester) async {
-        await leaveUnfinished(tester);
-        if (!refusesAgain) vault.failing.clear();
+      testWidgets('tells a listener that the person had signed out, with '
+          'storage that refuses again: $refusesAgain', (tester) async {
+        await leaveOnDevice();
+        if (refusesAgain) vault.failing.add('auth_token');
         final List<bool> heard = [];
 
-        expect(MagicStarter.isFinishingSignOut, isFalse);
-        await startAgain(
-          onLogout: () => heard.add(MagicStarter.isFinishingSignOut),
-        );
+        await startAgain(heard: heard);
 
         expect(heard, [true]);
-        expect(MagicStarter.isFinishingSignOut, isFalse);
+        expect(await MagicStarter.hasUnfinishedSignOut(), refusesAgain);
       });
     }
+
+    for (final bool holdsUser in [true, false]) {
+      testWidgets('tells it the same when the server refuses the revoked token '
+          'first, with the user still cached: $holdsUser', (tester) async {
+        await leaveOnDevice();
+        if (!holdsUser) await vault.remove('auth_user');
+        Http.fake((_) => Http.response({'message': 'Unauthenticated.'}, 401));
+        final List<bool> heard = [];
+
+        await startAgain(heard: heard, userEndpoint: '/user');
+        await tester.pumpAndSettle();
+
+        // Without a cached user the restore waits for the refusal, so the
+        // guard's own logout comes before the starter's.
+        if (!holdsUser) expect(heard, hasLength(2));
+        expect(heard, isNotEmpty);
+        expect(heard, everyElement(isTrue));
+        expect(Auth.check(), isFalse);
+      });
+    }
+
+    testWidgets('leaves a session the server refused to the listener', (
+      tester,
+    ) async {
+      await bootProvider();
+      await signIn();
+      Http.fake((_) => Http.response({'message': 'Unauthenticated.'}, 401));
+      final List<bool> heard = [];
+
+      await startAgain(heard: heard, userEndpoint: '/user');
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isFalse);
+      expect(heard, [false]);
+    });
 
     testWidgets('signs out in memory and tries once more when storage still '
         'refuses', (tester) async {
@@ -520,14 +563,15 @@ void main() {
   }
 }
 
-/// An app's listener for the end of a session.
-class _OnLogout extends MagicListener<AuthLogout> {
-  _OnLogout(this.heard);
+/// An app's listener for the end of a session, which asks whose end it is.
+class _AsksOnLogout extends MagicListener<AuthLogout> {
+  _AsksOnLogout(this.heard);
 
-  final void Function() heard;
+  final List<bool> heard;
 
   @override
-  Future<void> handle(AuthLogout event) async => heard();
+  Future<void> handle(AuthLogout event) async =>
+      heard.add(await MagicStarter.hasUnfinishedSignOut());
 }
 
 /// Storage that refuses to delete the keys in [failing].

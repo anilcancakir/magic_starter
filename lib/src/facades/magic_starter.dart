@@ -330,16 +330,18 @@ class MagicStarter {
   /// ```
   static Future<void> signOut() => manager.signOut();
 
-  /// Whether the start is finishing a sign-out that an earlier run could not.
+  /// Whether a sign-out did not finish on this device and nobody signed in
+  /// since.
   ///
-  /// True while `MagicStarterServiceProvider.boot()` ends that session. The
-  /// `AuthLogout` it fires is the person's own sign-out, so a listener that
-  /// tells people their session was ended reads this first:
+  /// The next start ends that session, unless the server refuses its revoked
+  /// token first. Either way `AuthLogout` fires for a session the person
+  /// already left, so a listener that tells people their session was ended asks
+  /// this first:
   ///
   /// ```dart
-  /// if (MagicStarter.isFinishingSignOut) return;
+  /// if (await MagicStarter.hasUnfinishedSignOut()) return;
   /// ```
-  static bool get isFinishingSignOut => UnfinishedSignOut.isFinishing;
+  static Future<bool> hasUnfinishedSignOut() => UnfinishedSignOut.isPending();
 
   /// Whether the signed-in user is a device-bound guest session.
   ///
