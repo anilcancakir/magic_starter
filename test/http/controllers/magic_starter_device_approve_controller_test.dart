@@ -37,6 +37,9 @@ MagicResponse _facts({bool sameNetwork = true}) {
   });
 }
 
+Authenticatable _viewer(int id) =>
+    MagicStarter.createUser({'id': id, 'name': 'Viewer $id'});
+
 MagicResponse _noContent() => Http.response(null, 204);
 
 MagicResponse _invalid() => Http.response({'error': 'invalid_code'}, 404);
@@ -160,6 +163,155 @@ void main() {
 
       expect(controller.status, MagicStarterDeviceApproveStatus.entering);
       expect(controller.error, trans('magic_starter.device_approve.failed'));
+    });
+  });
+
+  group('a code typed on a screen of the host', () {
+    test(
+      'is looked up, never approved, and says whether it is known',
+      () async {
+        arrange();
+
+        expect(await controller.openTyped('bcdf-ghjk'), isTrue);
+
+        expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+        expect(sent().single.url, _path(_code));
+        expect(posts(), isEmpty);
+      },
+    );
+
+    test('is on screen when the approve screen opens without a code', () async {
+      arrange();
+      await controller.openTyped(_code);
+
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+      expect(controller.canApprove, isTrue);
+      expect(sent(), hasLength(1));
+    });
+
+    test('is approved as typed, from another network too', () async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await controller.openTyped(_code);
+      await controller.open();
+
+      expect(controller.mustType, isFalse);
+      await controller.approve();
+
+      expect((posts().single.data as Map)['entry'], 'typed');
+    });
+
+    test('is kept for one opening alone', () async {
+      arrange();
+      await controller.openTyped(_code);
+      await controller.open();
+
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.codeController.text, isEmpty);
+    });
+
+    test('gives way to the code of a link, which stays a link code', () async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await controller.openTyped(_code);
+
+      await controller.open(code: _code);
+
+      expect(controller.mustType, isTrue);
+      expect(controller.canApprove, isFalse);
+    });
+
+    test('that is unknown answers false and is not kept', () async {
+      arrange(lookup: _invalid());
+
+      expect(await controller.openTyped(_code), isFalse);
+      expect(controller.error, trans('magic_starter.device_approve.invalid'));
+
+      await controller.open();
+
+      expect(controller.error, isNull);
+      expect(controller.codeController.text, isEmpty);
+    });
+
+    test('is not shown to another account that signs in after', () async {
+      Auth.fake(user: _viewer(1));
+      arrange(lookup: _facts(sameNetwork: false));
+      expect(await controller.openTyped(_code), isTrue);
+
+      Auth.fake(user: _viewer(2));
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.facts, isNull);
+      expect(controller.canApprove, isFalse);
+    });
+
+    test('is dropped when the account changes during the lookup', () async {
+      Auth.fake(user: _viewer(1));
+      arrange();
+      final Future<bool> asked = controller.openTyped(_code);
+      Auth.fake(user: _viewer(2));
+
+      expect(await asked, isFalse);
+      expect(controller.error, isNull);
+      expect(controller.facts, isNull);
+
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+    });
+
+    test('waits for its screen for a minute and no longer', () async {
+      final Carbon typedAt = Carbon.now();
+      Carbon.setTestNow(typedAt);
+      addTearDown(() => Carbon.setTestNow());
+      arrange();
+      await controller.openTyped(_code);
+
+      Carbon.setTestNow(typedAt.add(const Duration(minutes: 1)));
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.codeController.text, isEmpty);
+    });
+
+    test('does not wait longer when the clock is set back', () async {
+      final Carbon typedAt = Carbon.now();
+      Carbon.setTestNow(typedAt);
+      addTearDown(() => Carbon.setTestNow());
+      arrange();
+      await controller.openTyped(_code);
+
+      Carbon.setTestNow(typedAt.subtract(const Duration(minutes: 30)));
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+    });
+
+    test('typed twice at once is still on screen', () async {
+      arrange();
+      final Future<bool> first = controller.openTyped(_code);
+      final Future<bool> second = controller.openTyped(_code);
+
+      expect(await first, isFalse);
+      expect(controller.error, isNull);
+      expect(await second, isTrue);
+
+      await controller.open();
+
+      expect(controller.canApprove, isTrue);
+    });
+
+    test('that was forgotten meanwhile is not kept', () async {
+      arrange();
+      await controller.openTyped(_code);
+
+      controller.forget();
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
     });
   });
 

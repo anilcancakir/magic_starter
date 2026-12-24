@@ -690,7 +690,7 @@ Authentication features are controlled by these configuration toggles. All defau
 | `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email`, `codeLifetime`, `resendCountdown`, `lastFailure`, `lastRetryAfter`, `lastRefusalCode` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |
 | `MagicStarterDeviceCodeController` | `.instance` | `start()`, `cancel()`, `useEmail()`, `status`, `userCode`, `verificationUri`, `verificationUriComplete`, `secondsRemaining` |
-| `MagicStarterDeviceApproveController` | `.instance` | `open()`, `lookup()`, `approve()`, `deny()`, `forget()`, `status`, `facts`, `mustType`, `canApprove` |
+| `MagicStarterDeviceApproveController` | `.instance` | `open()`, `openTyped()`, `lookup()`, `approve()`, `deny()`, `forget()`, `status`, `facts`, `mustType`, `canApprove` |
 
 All controllers use the `NavigatesRoutes` mixin for safe navigation. Never call `context.go()` directly in a controller: the navigator context may not be mounted. The mixin checks `MagicRouter.instance.navigatorKey.currentContext` and no-ops when unavailable.
 
