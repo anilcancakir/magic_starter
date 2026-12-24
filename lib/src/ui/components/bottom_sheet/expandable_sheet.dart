@@ -338,10 +338,9 @@ class _ExpandableSheetState extends State<ExpandableSheet>
               child: MSBottomSheetPanel(
                 title: widget.title,
                 description: widget.description,
-                body: SheetScroll(
-                  controller: widget.scrollable ? null : _scroll,
-                  child: widget.body,
-                ),
+                body: widget.scrollable
+                    ? widget.body
+                    : SheetScroll(controller: _scroll, child: widget.body),
                 scrollable: widget.scrollable,
                 footerBuilder: widget.footerBuilder,
                 footerKey: widget.footerKey,
@@ -383,25 +382,6 @@ class _ExpandableSheetState extends State<ExpandableSheet>
       ),
     );
   }
-}
-
-/// Holds the controller for a body that scrolls itself to ask for. Unlike a
-/// `PrimaryScrollController` it changes nothing for a body that does not.
-class SheetScroll extends InheritedWidget {
-  /// Null in a sheet that has none to give, which hides the one of a sheet
-  /// around it.
-  final ScrollController? controller;
-
-  /// Creates a [SheetScroll].
-  const SheetScroll({
-    super.key,
-    required this.controller,
-    required super.child,
-  });
-
-  @override
-  bool updateShouldNotify(SheetScroll oldWidget) =>
-      controller != oldWidget.controller;
 }
 
 /// The controller of the scroll view the sheet draws around a scrollable body,
@@ -526,6 +506,8 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (sheet.mounted) sheet._endDrag(0);
       });
+      // A replaced position is disposed in a microtask after its frame.
+      WidgetsBinding.instance.ensureVisualUpdate();
     }
     super.dispose();
   }

@@ -882,26 +882,74 @@ void main() {
       });
     }
 
-    testWidgets('there is none in a plain sheet drawn inside the body', (
-      tester,
-    ) async {
-      setScreen(tester, const Size(390, 844));
-      Object? seen = #unread;
-      await open(
+    final Map<String, Widget Function(Widget body)> nested = {
+      'plain sheet': (body) => MSBottomSheet(scrollable: false, body: body),
+      'dialog': (body) => MSDialog(scrollable: false, body: body),
+    };
+
+    for (final entry in nested.entries) {
+      testWidgets('there is none in a ${entry.key} drawn inside the body', (
         tester,
-        scrollable: false,
-        body: MSBottomSheet(
+      ) async {
+        setScreen(tester, const Size(390, 844));
+        Object? seen = #unread;
+        await open(
+          tester,
           scrollable: false,
-          body: taking((controller) {
-            seen = controller;
+          body: entry.value(
+            taking((controller) {
+              seen = controller;
 
-            return const SizedBox(height: 40);
-          }),
-        ),
-      );
+              return const SizedBox(height: 40);
+            }),
+          ),
+        );
 
-      expect(seen, isNull);
-    });
+        expect(seen, isNull);
+      });
+    }
+
+    // Without semantics nothing else asks for the frame that settles it.
+    testWidgets(
+      'a list that gives the controller back under a still finger '
+      'settles the sheet',
+      semanticsEnabled: false,
+      (tester) async {
+        setScreen(tester, const Size(390, 844));
+        final own = ValueNotifier<bool>(false);
+        addTearDown(own.dispose);
+        await open(
+          tester,
+          scrollable: false,
+          body: pinnedAbove(
+            taking(
+              (controller) => ValueListenableBuilder<bool>(
+                valueListenable: own,
+                builder: (context, isOwn, _) => SingleChildScrollView(
+                  key: listKey,
+                  controller: isOwn ? null : controller,
+                  primary: false,
+                  child: rows(60),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final TestGesture gesture = await tester.startGesture(
+          listPoint(tester),
+        );
+        await gesture.moveBy(const Offset(0, -30));
+        await gesture.moveBy(const Offset(0, -80));
+        await tester.pump();
+        own.value = true;
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(sheetHeight(tester), isHalf(tester));
+      },
+    );
 
     testWidgets('there is none outside a sheet, or in its footer', (
       tester,
