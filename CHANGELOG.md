@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **A sheet body that scrolls itself can share an expandable sheet's drag** ([#433](https://github.com/anilcancakir/magic_starter/issues/433)). With `scrollable: false, expandable: true`, a vertical scroll view that names `primary: true` (on a `WDiv`, `scrollPrimary: true`) grows the sheet before it scrolls and shrinks it when pulled down at its top, so a row pinned above it stays put. A scroll view that does not name it keeps its own drags. A `Scrollbar` with no controller in such a body now finds the sheet's: give it the controller of its scroll view, or `thumbVisibility: true` asserts where no scroll view is primary. (`lib/src/ui/components/bottom_sheet/expandable_sheet.dart`)
+
 - **An app can ask whether a sign-out did not finish** ([#426](https://github.com/anilcancakir/magic_starter/issues/426)). When a device refused to delete the token, the next start ends the session, or the server refuses the revoked token first. Both fire `AuthLogout`, which looked the same as a session the server ended, so an app with its own "your session ended" page opened it on the person's own sign-out. `MagicStarter.hasUnfinishedSignOut()` answers `true` in both cases, as long as the device could save the reminder. (`lib/src/facades/magic_starter.dart`)
 
 ### Changed

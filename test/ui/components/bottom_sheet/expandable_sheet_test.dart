@@ -391,6 +391,253 @@ void main() {
     });
   }
 
+  group('a body that scrolls itself and opts in with primary: true', () {
+    const Key listKey = Key('list');
+
+    /// A pinned row above a list that fills what is left of the body.
+    Widget pinnedAbove(Widget list) => Column(
+      children: [
+        const SizedBox(height: 40, child: Text('Pinned')),
+        Expanded(child: list),
+      ],
+    );
+
+    Widget optedIn({Widget? child}) => pinnedAbove(
+      SingleChildScrollView(
+        key: listKey,
+        primary: true,
+        child: child ?? rows(60),
+      ),
+    );
+
+    Offset listPoint(WidgetTester tester) =>
+        tester.getCenter(find.byKey(listKey));
+
+    for (final size in const [Size(390, 844), Size(375, 667)]) {
+      group('at ${size.width.toInt()}x${size.height.toInt()}', () {
+        testWidgets('a drag up grows the sheet before the list scrolls, and a '
+            'drag down at its top shrinks it', (tester) async {
+          setScreen(tester, size);
+          await open(tester, scrollable: false, body: optedIn());
+          final double half = usable(tester) / 2;
+
+          final TestGesture gesture = await tester.startGesture(
+            listPoint(tester),
+          );
+          await gesture.moveBy(const Offset(0, -30));
+          await gesture.moveBy(Offset(0, -half / 2));
+          await tester.pump();
+          expect(sheetHeight(tester), greaterThan(half * 1.4));
+          expect(bodyScroll(tester).pixels, 0);
+
+          await gesture.moveBy(Offset(0, -half / 2 - 60));
+          await tester.pump();
+          expect(sheetHeight(tester), isFull(tester));
+          expect(bodyScroll(tester).pixels, inInclusiveRange(50, 90));
+          await tester.pump(const Duration(seconds: 1));
+          await gesture.up();
+          await tester.pumpAndSettle();
+
+          // A further drag scrolls the list and leaves the sheet alone.
+          final double scrolled = bodyScroll(tester).pixels;
+          await dragFrom(tester, listPoint(tester), -120);
+          expect(sheetHeight(tester), isFull(tester));
+          expect(bodyScroll(tester).pixels, greaterThan(scrolled + 80));
+
+          // Back to the top, then on down to half.
+          bodyScroll(tester).jumpTo(0);
+          await tester.pump();
+          await dragFrom(tester, listPoint(tester), half * 0.7);
+          expect(sheetHeight(tester), isHalf(tester));
+          expect(bodyScroll(tester).pixels, 0);
+        });
+
+        testWidgets('the pinned row stays in place while the list scrolls', (
+          tester,
+        ) async {
+          setScreen(tester, size);
+          await open(tester, scrollable: false, body: optedIn());
+          await flingFrom(tester, listPoint(tester), -60);
+          expect(sheetHeight(tester), isFull(tester));
+          final Rect pinned = tester.getRect(find.text('Pinned'));
+
+          await dragFrom(tester, listPoint(tester), -200);
+
+          expect(bodyScroll(tester).pixels, greaterThan(150));
+          expect(tester.getRect(find.text('Pinned')), pinned);
+          expect(find.text('Pinned').hitTestable(), findsOneWidget);
+        });
+      });
+    }
+
+    testWidgets('the list keeps its offset while the sheet changes height', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      await open(tester, scrollable: false, body: optedIn());
+      await grow(tester);
+      await dragFrom(tester, listPoint(tester), -200);
+      final double scrolled = bodyScroll(tester).pixels;
+      expect(scrolled, greaterThan(150));
+
+      await flingFrom(tester, handle(tester), 60);
+      expect(sheetHeight(tester), isHalf(tester));
+      expect(bodyScroll(tester).pixels, scrolled);
+
+      // A drag up on the scrolled list grows the sheet before it scrolls on.
+      await dragFrom(tester, listPoint(tester), -usable(tester) * 0.35);
+      expect(sheetHeight(tester), isFull(tester));
+      expect(bodyScroll(tester).pixels, scrolled);
+    });
+
+    testWidgets('a list that fits still moves the sheet', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: optedIn(child: const SizedBox(height: 10)),
+      );
+
+      await flingFrom(tester, listPoint(tester), -60);
+      expect(sheetHeight(tester), isFull(tester));
+
+      await flingFrom(tester, listPoint(tester), 60);
+      expect(sheetHeight(tester), isHalf(tester));
+    });
+
+    testWidgets(
+      'two of them at once share the sheet and scroll apart',
+      (tester) async {
+        const Key otherKey = Key('other');
+        setScreen(tester, const Size(390, 844));
+        await open(
+          tester,
+          scrollable: false,
+          body: Column(
+            children: [
+              for (final key in [listKey, otherKey])
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: key,
+                    primary: true,
+                    child: Column(
+                      children: [
+                        for (int i = 0; i < 60; i++)
+                          SizedBox(height: 50, child: Text('${key}_$i')),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+        ScrollPosition position(Key key) => tester
+            .state<ScrollableState>(
+              find.descendant(
+                of: find.byKey(key),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .position;
+
+        await flingFrom(tester, listPoint(tester), -60);
+        expect(sheetHeight(tester), isFull(tester));
+        await dragFrom(tester, tester.getCenter(find.byKey(otherKey)), -120);
+
+        expect(tester.takeException(), isNull);
+        expect(position(listKey).pixels, 0);
+        expect(position(otherKey).pixels, greaterThan(80));
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    testWidgets('a horizontal one keeps its drags to itself', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: pinnedAbove(
+          const SingleChildScrollView(
+            key: listKey,
+            scrollDirection: Axis.horizontal,
+            primary: true,
+            child: SizedBox(width: 2000, height: 40, child: Text('r0')),
+          ),
+        ),
+      );
+
+      await tester.timedDragFrom(
+        listPoint(tester),
+        const Offset(-150, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+
+      expect(bodyScroll(tester).pixels, greaterThan(100));
+      expect(sheetHeight(tester), isHalf(tester));
+    });
+
+    testWidgets('a wind scroll container opts in with scrollPrimary', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: pinnedAbove(
+          WDiv(
+            key: listKey,
+            className: 'w-full overflow-y-auto',
+            scrollPrimary: true,
+            child: rows(60),
+          ),
+        ),
+      );
+
+      await dragFrom(tester, listPoint(tester), -usable(tester) * 0.35);
+      expect(sheetHeight(tester), isFull(tester));
+      expect(bodyScroll(tester).pixels, 0);
+
+      await dragFrom(tester, listPoint(tester), -120);
+      expect(bodyScroll(tester).pixels, greaterThan(80));
+    });
+
+    testWidgets('one that is not primary keeps its own drags', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: pinnedAbove(
+          SingleChildScrollView(key: listKey, primary: false, child: rows(60)),
+        ),
+      );
+
+      await dragFrom(tester, listPoint(tester), -120);
+
+      expect(bodyScroll(tester).pixels, greaterThan(80));
+      expect(sheetHeight(tester), isHalf(tester));
+    }, variant: TargetPlatformVariant.mobile());
+
+    testWidgets('one that names no primary keeps its own drags on a phone', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: pinnedAbove(SingleChildScrollView(key: listKey, child: rows(60))),
+      );
+
+      await dragFrom(tester, listPoint(tester), -120);
+
+      expect(bodyScroll(tester).pixels, greaterThan(80));
+      expect(sheetHeight(tester), isHalf(tester));
+    }, variant: TargetPlatformVariant.mobile());
+  });
+
   testWidgets('a keyboard that belongs to the page below leaves it at half', (
     tester,
   ) async {

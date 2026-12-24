@@ -334,7 +334,9 @@ class _ExpandableSheetState extends State<ExpandableSheet>
               child: MSBottomSheetPanel(
                 title: widget.title,
                 description: widget.description,
-                body: widget.body,
+                body: widget.scrollable
+                    ? widget.body
+                    : _offerScroll(widget.body),
                 scrollable: widget.scrollable,
                 footerBuilder: widget.footerBuilder,
                 footerKey: widget.footerKey,
@@ -348,6 +350,15 @@ class _ExpandableSheetState extends State<ExpandableSheet>
       ),
     );
   }
+
+  /// Lets a scroll view of a body that scrolls itself share the sheet's drag,
+  /// by naming `primary: true`. No platform inherits it unasked, so every other
+  /// scroll view in the body keeps its own drags.
+  Widget _offerScroll(Widget body) => PrimaryScrollController(
+    controller: _scroll,
+    automaticallyInheritForPlatforms: const <TargetPlatform>{},
+    child: body,
+  );
 
   /// The handle as a control: the way to both heights for a person who cannot
   /// drag. With one height to rest at it is a mark only.
@@ -378,7 +389,8 @@ class _ExpandableSheetState extends State<ExpandableSheet>
   }
 }
 
-/// The controller of the scroll view the sheet draws around a scrollable body.
+/// The controller of the scroll view the sheet draws around a scrollable body,
+/// or of the ones a body that scrolls itself marks as primary.
 class _SheetScrollController extends ScrollController {
   final _ExpandableSheetState sheet;
 
@@ -422,7 +434,9 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
     // A screen reader's scroll action arrives as a drag with no pointer kind.
     // It asks for the next page of the body: taken as a drag it would nudge the
     // sheet, which then settles back with nothing scrolled.
-    _movesSheet = details.kind != null;
+    // A horizontal view that names `primary: true` gets this position too, and
+    // its drags say nothing about the sheet's height.
+    _movesSheet = details.kind != null && axis == Axis.vertical;
     if (_movesSheet) {
       sheet._startDrag();
     }

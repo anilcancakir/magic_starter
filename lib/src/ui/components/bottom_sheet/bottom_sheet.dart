@@ -132,9 +132,13 @@ class MSBottomSheet extends StatelessWidget {
   /// the way it was thrown. A drag down from full stops at half; from half it
   /// closes the sheet as on any other, unless [canDismiss] refuses, which
   /// still lets a drag move it between the two. A [scrollable] body grows the
-  /// sheet before it scrolls and shrinks it when pulled down at its top; a
+  /// sheet before it scrolls and shrinks it when pulled down at its top. A
   /// body that owns its scrolling keeps its own drags and is laid out in the
-  /// current height, so it has to fit half of a small phone. The handle is a
+  /// current height, so what it does not scroll has to fit half of a small
+  /// phone. A vertical scroll view in it shares the sheet's drag the way a
+  /// [scrollable] body does when it names `primary: true` (on a `WDiv`,
+  /// `scrollPrimary: true`). A `Scrollbar` in such a body needs the controller
+  /// of its own scroll view: without one it finds the sheet's. The handle is a
   /// button that toggles the heights, named by `magic_starter.sheet.handle`.
   /// When the keyboard opens for a field in the sheet, the sheet grows to full
   /// so the field stays in view, and stays there. The snap is immediate under
