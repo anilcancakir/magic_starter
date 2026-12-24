@@ -25,8 +25,8 @@ enum GuestClaimOutcome {
   /// No retry changes either, so the record is forgotten.
   refused,
 
-  /// The signed-in account IS the guest, promoted by registration, so there
-  /// was nothing to claim.
+  /// The signed-in account IS the guest, promoted by the backend, so there was
+  /// nothing to claim.
   promoted,
 }
 
@@ -65,8 +65,8 @@ class MagicStarterGuestClaim {
   /// Where the guest's plain-text Sanctum token waits for a later claim.
   static const String tokenKey = 'guest_claim_token';
 
-  /// Where the guest's own user id waits, which tells a registration (the
-  /// guest row promoted in place) apart from a sign-in to another account.
+  /// Where the guest's own user id waits, which tells a guest row the backend
+  /// promoted in place apart from a sign-in to another account.
   static const String userKey = 'guest_claim_user';
 
   /// The claim endpoint on the `magic-starter-laravel` API.
@@ -216,7 +216,7 @@ class MagicStarterGuestClaim {
   ///    carry the session that started it.
   /// 2. No record: this device never had a guest session, or its claim was
   ///    already answered.
-  /// 3. The target IS the guest, promoted by registration: nothing to move,
+  /// 3. The target IS the guest, promoted by the backend: nothing to move,
   ///    and the server would refuse a self-claim with a 422.
   /// 4. The post. A 2xx, a 404 and a 422 are final answers, so the record is
   ///    spent; anything else keeps it for the next attempt. Every step after
