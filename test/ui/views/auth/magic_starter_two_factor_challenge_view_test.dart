@@ -64,6 +64,51 @@ void main() {
     });
   });
 
+  group('MagicStarterTwoFactorChallengeView - recovery code', () {
+    setUp(() {
+      MagicApp.reset();
+      Magic.flush();
+      MagicRouter.reset();
+      Magic.singleton('log', () => LogManager());
+      Magic.singleton('magic_starter', () => MagicStarterManager());
+      Config.set('magic_starter.features.two_factor', true);
+      Magic.put(MagicStarterAuthController());
+    });
+
+    tearDown(() {
+      Http.unfake();
+      MagicRouter.reset();
+      MagicApp.reset();
+      Magic.flush();
+    });
+
+    testWidgets('the link under the button swaps the kind of code and empties '
+        'the field', (tester) async {
+      final List<Object?> bodies = <Object?>[];
+      Http.fake((request) {
+        bodies.add(request.data);
+
+        return Http.response(<String, dynamic>{}, 422);
+      });
+      await mountOnRouter(tester);
+      await tester.enterText(find.byType(EditableText), '123456');
+
+      await tester.tap(find.text('auth.use_recovery_code'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('123456'), findsNothing);
+      expect(find.text('auth.use_authentication_code'), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), 'aaaaa-bbbbb');
+      await tester.tap(find.byType(MSButton));
+      await tester.pumpAndSettle();
+
+      final Map<String, dynamic> body = bodies.single as Map<String, dynamic>;
+      expect(body['recovery_code'], 'aaaaa-bbbbb');
+      expect(body['code'], isNull);
+    });
+  });
+
   group('MagicStarterTwoFactorChallengeView - token', () {
     setUp(() {
       MagicApp.reset();
