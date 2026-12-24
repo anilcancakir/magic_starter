@@ -131,7 +131,8 @@ class MagicStarterDeviceCodeController extends MagicController
   /// Where the sign-in stands.
   MagicStarterDeviceCodeStatus get status => _status;
 
-  /// The code to type on the approving device, `XXXX-XXXX`; `null` until issued.
+  /// The code to type on the approving device, `XXXX-XXXX` as shipped; `null`
+  /// until issued.
   String? get userCode => _userCode;
 
   /// The address that takes the approving device to the code entry, without

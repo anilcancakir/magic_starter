@@ -44,7 +44,7 @@ The screen draws the QR code with `pretty_qr_code`, a direct dependency of the s
 `MagicStarterDeviceCodeView` opens with `MagicStarterDeviceCodeController.start()`, once:
 
 1. `POST auth/device/code` sends `device_name` (`tvOS`, `web`, or the platform name) and receives `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in` and `interval`. The `device_code` stays in the controller and is never drawn.
-2. The page shows the `XXXX-XXXX` code in large type, the verification address, a QR code of `verification_uri_complete` on a white ground (a QR inverted by a dark theme cannot be read by a camera) and a countdown. The QR sits beside the code when the card is at least 400 wide and above it otherwise, measured on the card rather than read off a breakpoint. On a window under 800 high (a television is 720) the QR, the code and the gaps are drawn smaller so every element and both actions fit; the guest layout's scroll covers a host whose header leaves even less. Only the countdown repaints each second: the controller's ticks go through `remaining`, not through the controller's listeners.
+2. The page shows the code (`XXXX-XXXX` as shipped) in large type, the verification address, a QR code of `verification_uri_complete` on a white ground (a QR inverted by a dark theme cannot be read by a camera) and a countdown. The QR sits beside the code when the card is at least 400 wide and above it otherwise, measured on the card rather than read off a breakpoint. On a window under 800 high (a television is 720) the QR, the code and the gaps are drawn smaller so every element and both actions fit; the guest layout's scroll covers a host whose header leaves even less. Only the countdown repaints each second: the controller's ticks go through `remaining`, not through the controller's listeners.
 3. `POST auth/device/token` asks whether the code was approved, first `interval` seconds after the issue and then never sooner than `interval` seconds after the previous answer (the backend answers `slow_down` to a poll that arrives earlier). The backend's refusals are HTTP 400 answers with an `error` field:
 
 | Answer | What the controller does |
@@ -86,7 +86,9 @@ The backend draws the code, and `magic-starter-laravel` 1.9.0 can give it anothe
 | `length` | `8` | How many characters it has, dashes excluded. |
 | `group` | `4` | How many stand between two dashes; `0` shows the code without one. |
 
-Set all three to the values of the backend's `device_code.user_code`. An app that was built with another shape cannot approve a code until it is updated. The field's placeholder is copy: change `magic_starter.device_approve.code_placeholder` in every language file with it. The TV screen shows whatever code and addresses the backend answers and needs nothing.
+`length` and `group` are integers. A value of any other type is ignored and the default holds, a `'6'` in quotes too, although the backend takes that one.
+
+Set all three to the values of the backend's `device_code.user_code`. An app built with another `alphabet` or `length` may refuse a code until it is updated; `group` alone only moves the dashes. The field's placeholder is copy: change `magic_starter.device_approve.code_placeholder` in every language file with it. The TV screen shows whatever code and addresses the backend answers and needs nothing. The approval screen reads a code from `?code=` only, so an app whose QR address carries it elsewhere, behind a `#` for example, handles that link itself and opens the screen with the code.
 
 <a name="proximity"></a>
 ## Proximity and Typed Codes
