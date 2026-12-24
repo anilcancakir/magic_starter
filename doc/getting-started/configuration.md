@@ -16,7 +16,7 @@ The `magic_starter` config file turns features on, sets the route prefixes and c
 <a name="introduction"></a>
 ## Introduction
 
-The plugin is configured by one Dart file in your app, `lib/config/magic_starter.dart`, which `starter:install` generates from the features you chose. Every feature defaults to `false` (an absent key reads `false`, and the template `starter:publish --tag=config` copies on a host without the file writes every feature `false` too, see [CLI](../basics/cli.md#publish-tags)): a toggle decides whether its routes are registered, its views are put in the view registry and its UI shows.
+The plugin is configured by one Dart file in your app, `lib/config/magic_starter.dart`, which `starter:install` generates from the features you chose. Every feature defaults to `false` (an absent key reads `false`, and the template `starter:publish --tag=config` copies on a host without the file writes every feature `false` too, see [CLI](../basics/cli.md#publish-tags)). The one exception is in what gets written, not in what is read: `starter:install` and that template write `client_context_headers`, which shows nothing, as `true`, so a new app sends the headers and an app that updates adds the line. A toggle decides whether its routes are registered, its views are put in the view registry and its UI shows.
 
 ```bash
 dart run magic:dowel starter:install
@@ -62,6 +62,8 @@ Map<String, dynamic> get magicStarterConfig => {
       'handoff': false,
       'device_code': false,
       'device_code_signed_in': false,
+      'client_context_headers': true,
+      'remote_config': false,
     },
     'auth': {
       'email': true,
@@ -164,6 +166,8 @@ Each toggle controls whether routes are registered, views are put in the registr
 | `handoff` | `false` | The sign-in handoff page `/auth/handoff?code=&next=`: it trades a one-time code for a session, after asking "Sign in as ...?", and opens `next`. See [Sign-in handoff](../basics/authentication.md#handoff). |
 | `device_code` | `false` | Device-code sign-in: `/auth/device` shows a code and a QR code on a device that cannot type in, and `/auth/device/approve?code=` lets a signed-in phone approve it. Needs `Features::deviceCode()` on `magic-starter-laravel`. See [Device-Code Sign-In](../basics/device-code-sign-in.md). |
 | `device_code_signed_in` | `false` | With `device_code` on, an approval shows "Signed in as" with a **Continue** button on the TV screen before the session concludes. See [Theming the Screens](../basics/device-code-sign-in.md#theming-the-screens). |
+| `client_context_headers` | `false` (a new app has `true`) | `X-Client-Platform` and `X-Client-Build` on every request through `Http`, which the backend judges a remote switch by. A switch limited to a platform or a range of builds only reaches an app that sends them. A cross-origin backend that lists its allowed headers has to list both; see [The Client Headers](../basics/remote-config.md#the-client-headers). |
+| `remote_config` | `false` | Reads the capabilities staff switched off and their announcements into `MagicStarterRemoteConfig`, at the start and on a resume at most once per `remote_config.interval_minutes` (default `5`; a failed read is tried again after one minute). Needs `Features::remoteSwitches()` or `Features::announcements()` on `magic-starter-laravel`; see [Remote Config](../basics/remote-config.md). |
 
 The handoff keys sit beside the toggle. `handoff.confirm_without_session` (default `true`) keeps the question when nobody is signed in, which is what stops a link carrying an attacker's own code from signing a visitor in to the attacker's account; `false` only saves the tap. `handoff.signed_out_route` (default `null`, meaning `routes.login`) is where a signed-out visit without a code goes, carrying `?next=`.
 
@@ -449,3 +453,4 @@ final termsUrl = Config.get<String?>('magic_starter.legal.terms_url', null);
 - [Teams](../basics/teams.md): the team resolver and the billable subject.
 - [Support](../basics/support.md): the support and store review keys.
 - [Releases](../basics/releases.md): the changelog page and the update banner.
+- [Remote Config](../basics/remote-config.md): the client headers, the remote switches and the announcements.

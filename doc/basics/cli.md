@@ -94,7 +94,7 @@ Beyond creating files, the installer modifies existing host files. Each injectio
 |:-----|:------------|
 | `--force` | Overwrite existing generated files and replace `app_service_provider.dart` instead of injecting into it |
 | `--dry-run` | Stages the transactional writes (config, middleware, models, dashboard, routes, provider registration) without writing them. The in-place edits of `main.dart`, `kernel.dart`, the route provider, `AppServiceProvider`, the translations and `pubspec.yaml` still run. |
-| `--non-interactive` | Skip the prompts; every feature stays off unless `--features` names it |
+| `--non-interactive` | Skip the prompts; every feature stays off unless `--features` names it, except `client_context_headers`, which is written on |
 | `--no-bootstrap` | Inherited from `DowelInstallCommand`; read by `plugin:install`, which is what chains this command |
 | `--features` | Comma-separated feature keys; passing it implies `--non-interactive` |
 
@@ -267,7 +267,7 @@ dart run magic:dowel starter:publish --force
 
 | Tag | What It Publishes |
 |:----|:------------------|
-| `config` | `lib/config/magic_starter.dart`, copied from the package's template, which writes every feature `false` (`starter:install` writes the features you chose `true`). It matters when the host has no config yet; an existing file is skipped, and `--force` replaces it with this template, which turns every feature off |
+| `config` | `lib/config/magic_starter.dart`, copied from the package's template, which writes every feature but `client_context_headers` `false` (`starter:install` writes the features you chose `true`). It matters when the host has no config yet; an existing file is skipped, and `--force` replaces it with this template, which turns every other feature off |
 | `views` | View files to `lib/resources/views/starter/` |
 | `layouts` | `app` and `guest` layouts to `lib/resources/layouts/starter/` |
 | `middleware` | Auth middleware files to `lib/app/middleware/` |

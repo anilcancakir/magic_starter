@@ -2,7 +2,7 @@
 
 # Magic Starter Plugin
 
-Ready-made Magic screens for sign-in, profile and security settings, teams, notifications, billing and support, each behind an opt-in toggle (all default `false`) and each replaceable by key through `MagicStarter.view`. The controllers are the client of `magic-starter-laravel`'s `api/v1` routes (`src/routes/api.php` there); change one side of that contract, keep the other in sync.
+Ready-made Magic screens for sign-in, profile and security settings, teams, notifications, billing and support, each behind an opt-in toggle (all default `false`; a new app's config turns `client_context_headers`, which shows nothing, on) and each replaceable by key through `MagicStarter.view`. The controllers are the client of `magic-starter-laravel`'s `api/v1` routes (`src/routes/api.php` there); change one side of that contract, keep the other in sync.
 
 **Version:** 2.1.0 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0 · **Requires:** `magic` ^1.12.0, `magic_notifications` ^1.3.1, `magic_payments` ^2.2.0
 
@@ -33,9 +33,9 @@ lib/
     ├── providers/               # MagicStarterServiceProvider: auth listeners, push identity, Gate abilities
     ├── routes/                  # registerMagicStarter*Routes(), MagicStarterLayoutIds
     ├── middleware/              # EnsureAuthenticated, RedirectIfAuthenticated, EnsureEmailVerified
-    ├── http/                    # Controllers, concerns/ (CompletesSignIn, NavigatesRoutes; unexported: revoke of a dropped session, notification stop, resend countdown, Retry-After reader), guest claim
+    ├── http/                    # Controllers, concerns/ (CompletesSignIn, NavigatesRoutes; unexported: revoke of a dropped session, notification stop, resend countdown, Retry-After reader), guest claim, network interceptors (client headers, switched-off routes)
     ├── contracts/               # MagicStarterSocialAuth bridge
-    ├── support/                 # Step-up proof, plan upgrade, store review, support sync, app build
+    ├── support/                 # Step-up proof, plan upgrade, store review, support sync, app build, remote config (switches and announcements)
     ├── testing/                 # setUpMagicStarterForTests
     ├── ui/                      # layouts/, views/, components/ (MS*), widgets/, theme/ (tokens, breakpoints), view registry, page chrome
     └── cli/                     # MagicStarterDowelProvider, commands/, helpers/

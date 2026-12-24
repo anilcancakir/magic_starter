@@ -193,6 +193,19 @@ void main() {
       },
     );
 
+    test('the remote config reader and what it answers are reachable', () {
+      addTearDown(MagicStarterRemoteConfig.resetForTesting);
+      final MagicStarterRemoteConfig config = MagicStarterRemoteConfig.instance
+        ..register('photo_upload', failsClosed: false);
+
+      final MagicStarterSwitchedOff? off = config.off('photo_upload');
+      final List<MagicStarterAnnouncement> notices = config.announcements;
+
+      expect(off, isNull);
+      expect(notices, isEmpty);
+      expect(MagicStarterAnnouncementSeverity.values, hasLength(2));
+    });
+
     test('the changelog view is reachable', () {
       expect(const MagicStarterChangelogView(), isA<Widget>());
     });

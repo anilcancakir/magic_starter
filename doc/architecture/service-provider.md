@@ -52,6 +52,7 @@ void register() {
 7. **Store billable**: points `StoreIdentitySync.billableId` at the manager, so the store rail is identified as the user or the team according to `magic_starter.billing.billable`.
 
 8. **Required update**, only when `features.required_update` is on: registers the `MagicStarterConfig.requiredUpdateRoute()` route and a global middleware that redirects every navigation to it while the installed build is below the backend's minimum. See [Required Update](../basics/releases.md#required-update).
+9. **Remote config listeners**, only when `features.remote_config` is on: on `AuthLogin` and `AuthLogout` the announcements of the account before are dropped and a new read starts in the background. See [Remote Config](../basics/remote-config.md).
 
 > [!NOTE]
 > The manager is built the first time it is resolved. If you want to override views, register them in your `AppServiceProvider.boot()`: `registerDefaultViews()` registers a key only when it is absent, and `register()` on the registry replaces whatever is there.
@@ -62,15 +63,17 @@ void register() {
 `boot()` is `async`. In order, it:
 
 1. with `analytics` on, throws a `StateError` when the host has not set `MagicStarter.manager.applyAnalyticsOptOut`,
-2. finishes a sign-out that the device's storage refused in an earlier run (see [Logout](../basics/authentication.md#logout)),
-3. warns about a missing team resolver,
-4. defines the Gate abilities,
-5. schedules the primary colour fallback,
-6. installs the modal presentation resolver on magic's router (`MagicRoute.useOverlayPresentation`), so an overlay route follows the modal theme's `presentation`,
-7. on the web, primes the app build when `app_update` or `releases` is on,
-8. with `required_update` on, starts the minimum build check without waiting for its answer,
-9. attaches the auth state listeners and the before-logout hooks described below,
-10. with `analytics` on, applies the opt-out cached on this device, so a cold start stays off before the account answers.
+2. adds the [client headers](../basics/remote-config.md#the-client-headers) to the `Http` facade's driver while `client_context_headers` is on, and with `remote_config` on an interceptor that notices a switched-off route,
+3. finishes a sign-out that the device's storage refused in an earlier run (see [Logout](../basics/authentication.md#logout)),
+4. warns about a missing team resolver,
+5. defines the Gate abilities,
+6. schedules the primary colour fallback,
+7. installs the modal presentation resolver on magic's router (`MagicRoute.useOverlayPresentation`), so an overlay route follows the modal theme's `presentation`,
+8. primes the app build when `client_context_headers` is on, and on the web also when `app_update` or `releases` is,
+9. with `required_update` on, starts the minimum build check without waiting for its answer,
+10. with `remote_config` on, takes the answer kept on the device and starts the first read without waiting for it,
+11. attaches the auth state listeners and the before-logout hooks described below,
+12. with `analytics` on, applies the opt-out cached on this device, so a cold start stays off before the account answers.
 
 <a name="teams-feature-warning"></a>
 ### Teams Feature Warning
