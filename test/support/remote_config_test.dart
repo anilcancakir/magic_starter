@@ -650,19 +650,30 @@ void main() {
       );
     });
 
-    test('hold the announcements back until the switches are stored', () async {
+    test('do not hold the announcements back', () async {
+      notices = <Map<String, dynamic>>[_notice('9')];
       await boot();
       await settle();
 
-      expect(cache.writes, hasLength(1));
-      expect(reads('/announcements'), 0);
+      expect(cache.writes, hasLength(1), reason: 'the switches, still open');
+      expect(listed(), <String>['9']);
+    });
 
-      // A newer read overtakes the one that is still storing.
-      at(const Duration(minutes: 5));
-      resume();
+    test('still waiting at a testing reset never start', () async {
+      notices = <Map<String, dynamic>>[_notice('9'), _notice('10')];
+      await boot();
       await endWrites();
+      final Future<void> first = config().dismiss('9');
+      final Future<void> second = config().dismiss('10');
+      await settle();
+      final int before = cache.writes.length;
 
-      expect(reads('/announcements'), 1);
+      MagicStarterRemoteConfig.resetForTesting();
+      cache.writes.last.complete();
+      await first;
+      await second;
+
+      expect(cache.writes, hasLength(before));
     });
 
     test(
@@ -827,6 +838,22 @@ void main() {
         (Cache.get(MagicStarterRemoteConfig.dismissedKey) as Map).keys,
         <String>['10'],
       );
+    });
+
+    test('outlives a device clock that runs ahead for a while', () async {
+      notices = <Map<String, dynamic>>[_notice('9')];
+      await boot();
+      await settle();
+      await config().dismiss('9');
+
+      at(const Duration(days: 2));
+      resume();
+      await settle();
+      at(const Duration(minutes: 10));
+      resume();
+      await settle();
+
+      expect(listed(), isEmpty);
     });
 
     test('is kept until the later end the server moved it to', () async {

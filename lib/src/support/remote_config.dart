@@ -219,8 +219,9 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
 
   /// Releases what the reader holds for the life of the app, for a test: the
   /// resume listener, the answer, the registered defaults and the notifier.
-  /// The next use creates a new one, listeners are not told, and a read still
-  /// under way stores nothing. What the device keeps stays.
+  /// The next use creates a new one, listeners are not told, and neither a read
+  /// still under way nor a write still waiting stores anything. What the device
+  /// keeps stays.
   @visibleForTesting
   static void resetForTesting() {
     final MagicStarterRemoteConfig? config = _instance;
@@ -291,8 +292,8 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
         _announcements = const <MagicStarterAnnouncement>[];
       }
     });
-    await _storeAnswer();
-    if (!settings.servesAnnouncements || !identical(read, _currentRead)) return;
+    unawaited(_storeAnswer());
+    if (!settings.servesAnnouncements) return;
 
     // 3. A notice limited to a platform is only answered to one that names it.
     final String? platform = MagicStarterAppBuild.clientPlatform;
@@ -308,7 +309,9 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
     }
 
     // 4. A dismissal lasts as long as its notice: this answer may have moved an
-    // end later, and only then are the ended ones forgotten.
+    // end later, and only then are the ended ones forgotten. The server lists
+    // live notices alone, so one it lists has not ended whatever this clock
+    // says.
     final Map<String, DateTime> before = Map.of(_dismissed);
     _change(() {
       _announcements = notices;
@@ -318,7 +321,10 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
         }
       }
       final DateTime now = Carbon.now().toDateTime;
-      _dismissed.removeWhere((id, endsAt) => !endsAt.isAfter(now));
+      _dismissed.removeWhere(
+        (id, endsAt) =>
+            !endsAt.isAfter(now) && !notices.any((notice) => notice.id == id),
+      );
     });
     final bool hasChanged = !mapEquals(before, _dismissed);
 
@@ -459,9 +465,13 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
       entry.key: entry.value.toIso8601String(),
   });
 
-  /// Writes [value] once every write asked for before it has ended.
-  Future<void> _store(String key, Object value) =>
-      _writes = _writes.then((_) => _write(key, value));
+  /// Writes [value] once every write asked for before it has ended. One still
+  /// waiting at [resetForTesting] is dropped, or it would reach the next test.
+  Future<void> _store(String key, Object value) => _writes = _writes.then((_) {
+    if (!identical(this, _instance)) return null;
+
+    return _write(key, value);
+  });
 
   /// Logged rather than rethrown: the answer still holds for this run, and the
   /// writes that follow still run.

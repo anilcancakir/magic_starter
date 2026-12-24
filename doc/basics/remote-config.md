@@ -150,7 +150,7 @@ The texts come in the language of the read, so after a language switch they chan
 <a name="what-the-device-keeps"></a>
 ## What the Device Keeps
 
-The last good answer and the dismissed notices, each id with the end of its notice, are kept in magic's `Cache`, so the next start knows them before the first answer. Writes run one after another. A sign-out has deleted the announcements of that account from the device before `Auth.logout()` returns; the switches stay, since the server judges them by platform and build alone. A host that binds no cache keeps both for the run.
+The last good answer and the dismissed notices, each id with the end of its notice, are kept in magic's `Cache`, so the next start knows them before the first answer. Writes run one after another. A sign-out has deleted the announcements of that account from the device before `Auth.logout()` returns, so a sign-in and a sign-out wait for the cache store: a store of your own has to end every write, with an error if need be. The switches stay, since the server judges them by platform and build alone. A host that binds no cache keeps both for the run.
 
 <a name="testing"></a>
 ## Testing
