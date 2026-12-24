@@ -333,6 +333,21 @@ void main() {
 
       expect((await MagicStarterAppBuild.info())?.buildNumber, '31');
     });
+
+    test('prime keeps the build the backend takes', () async {
+      expect(MagicStarterAppBuild.clientBuild, isNull);
+      PackageInfo.setMockInitialValues(
+        appName: 'Uptizm',
+        packageName: 'com.example.app',
+        version: '2.0.1',
+        buildNumber: '31',
+        buildSignature: '',
+      );
+
+      await MagicStarterAppBuild.prime();
+
+      expect(MagicStarterAppBuild.clientBuild, 31);
+    });
   });
 
   group('web deploy stub', () {

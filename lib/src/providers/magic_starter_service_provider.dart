@@ -10,10 +10,13 @@ import '../facades/magic_starter.dart';
 import '../http/controllers/concerns/stops_notification_services.dart';
 import '../http/controllers/magic_starter_analytics_preference_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
+import '../http/client_context_interceptor.dart';
 import '../http/magic_starter_guest_claim.dart';
+import '../http/switched_off_interceptor.dart';
 import '../magic_starter_manager.dart';
 import '../support/app_build.dart';
 import '../middleware/ensure_email_verified.dart';
+import '../support/remote_config.dart';
 import '../support/required_update_gate.dart';
 import '../support/unfinished_sign_out.dart';
 import '../ui/components/dialog/modal_presenter.dart';
@@ -174,6 +177,16 @@ class _ForgetAnalyticsPreferenceOnLogout extends MagicListener<AuthLogout> {
   }
 }
 
+/// Drops the announcements of the account that is gone, on a sign-in and on a
+/// sign-out. The read that follows runs unawaited inside.
+class _ForgetRemoteConfigAccount<E extends MagicEvent>
+    extends MagicListener<E> {
+  @override
+  Future<void> handle(E event) async {
+    MagicStarterRemoteConfig.instance.forgetAccount();
+  }
+}
+
 /// Service provider for Magic Starter.
 ///
 /// Register in your app's kernel:
@@ -224,6 +237,14 @@ class MagicStarterServiceProvider extends ServiceProvider {
         ..register(AuthLogout, [() => _ForgetAnalyticsPreferenceOnLogout()]);
     }
 
+    if (MagicStarterConfig.hasRemoteConfigFeatures()) {
+      EventDispatcher.instance
+        ..register(AuthLogin, [() => _ForgetRemoteConfigAccount<AuthLogin>()])
+        ..register(AuthLogout, [
+          () => _ForgetRemoteConfigAccount<AuthLogout>(),
+        ]);
+    }
+
     if (MagicStarterConfig.hasRequiredUpdateFeatures()) {
       RequiredUpdateGate.install();
     }
@@ -262,6 +283,9 @@ class MagicStarterServiceProvider extends ServiceProvider {
       MagicStarterAnalyticsPreferenceController.requireApplyHook();
     }
 
+    // Ahead of the first request this provider makes.
+    _interceptRequests();
+
     // First, so nothing below declares or reads a session that is over.
     await UnfinishedSignOut.finish();
 
@@ -294,10 +318,12 @@ class MagicStarterServiceProvider extends ServiceProvider {
     // the process. Reading it at boot pins the build of the bundle that is
     // running; a first read later could already see the next deploy and report
     // it as the running one: the update banner would then stay hidden and the
-    // version caption would name a build that is not loaded.
-    if (MagicStarterAppBuild.isWeb &&
-        (MagicStarterConfig.hasAppUpdateFeatures() ||
-            MagicStarterConfig.hasReleasesFeatures())) {
+    // version caption would name a build that is not loaded. The client headers
+    // leave the build out until it is known, on every platform.
+    if (MagicStarterConfig.hasClientContextHeadersFeatures() ||
+        MagicStarterAppBuild.isWeb &&
+            (MagicStarterConfig.hasAppUpdateFeatures() ||
+                MagicStarterConfig.hasReleasesFeatures())) {
       unawaited(MagicStarterAppBuild.prime());
     }
 
@@ -306,6 +332,9 @@ class MagicStarterServiceProvider extends ServiceProvider {
     if (MagicStarterConfig.hasRequiredUpdateFeatures()) {
       RequiredUpdateGate.start();
     }
+    if (MagicStarterConfig.hasRemoteConfigFeatures()) {
+      MagicStarterRemoteConfig.instance.start();
+    }
 
     _forgetIntendedUrlOnSignOut();
     _declarePushIdentityOnSignIn();
@@ -313,6 +342,30 @@ class MagicStarterServiceProvider extends ServiceProvider {
     _releasePushDeviceBeforeLogout();
     _revokeTokenBeforeLogout();
     await _applyCachedAnalyticsOptOut();
+  }
+
+  /// The driver [_interceptRequests] added its interceptors to, compared by
+  /// identity so that a second boot adds none twice.
+  static NetworkDriver? _interceptedDriver;
+
+  /// Adds the starter's interceptors to the `Http` facade's driver, the ones
+  /// whose feature is on. A driver built apart from it carries neither.
+  ///
+  /// At boot and not at register: resolving the driver fixes its base url and
+  /// headers, which a host may still set in its own provider's boot.
+  void _interceptRequests() {
+    final bool sendsContext =
+        MagicStarterConfig.hasClientContextHeadersFeatures();
+    final bool readsSwitches = MagicStarterConfig.hasRemoteConfigFeatures();
+    if (!sendsContext && !readsSwitches) return;
+    if (!Magic.bound('network')) return;
+
+    final NetworkDriver driver = Magic.make<NetworkDriver>('network');
+    if (identical(_interceptedDriver, driver)) return;
+
+    _interceptedDriver = driver;
+    if (sendsContext) driver.addInterceptor(ClientContextInterceptor());
+    if (readsSwitches) driver.addInterceptor(SwitchedOffInterceptor());
   }
 
   /// Applies the opt-out cached on this device before the first screen.

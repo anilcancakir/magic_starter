@@ -61,8 +61,7 @@ String refusalMessage(MagicResponse response, {required String fallback}) {
   }
 
   final Object? reason = response['message'];
-  if (response.statusCode == 503 &&
-      response['code'] == 'feature_switched_off' &&
+  if (isSwitchedOffRefusal(response) &&
       reason is String &&
       reason.trim().isNotEmpty) {
     return reason;
@@ -72,6 +71,10 @@ String refusalMessage(MagicResponse response, {required String fallback}) {
 
   return fallback;
 }
+
+/// Whether [response] refuses a route because staff switched its feature off.
+bool isSwitchedOffRefusal(MagicResponse response) =>
+    response.statusCode == 503 && response['code'] == 'feature_switched_off';
 
 /// What a person who has to wait is told, where the server says nothing.
 String tooManyRequestsMessage() => magicStarterControlName(
