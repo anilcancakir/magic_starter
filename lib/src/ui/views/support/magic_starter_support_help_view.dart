@@ -104,7 +104,7 @@ class _MagicStarterSupportHelpViewState
 
   @override
   void onInit() {
-    controller.forgetArticleSuggestions(notify: false);
+    controller.forgetArticleMatches(notify: false);
     _search.addListener(_onSearchChanged);
     unawaited(controller.loadArticleSections(quietStart: true));
   }
@@ -123,18 +123,11 @@ class _MagicStarterSupportHelpViewState
     _searchTimer?.cancel();
 
     if (text.runes.length < _searchFrom) {
-      controller.forgetArticleSuggestions();
+      controller.forgetArticleMatches();
       return;
     }
 
-    _searchTimer = Timer(_searchDelay, () => controller.suggestArticles(text));
-  }
-
-  /// The contact form shares the controller's suggestions, so the search is
-  /// emptied rather than left to show the matches for the message on return.
-  void _write() {
-    _search.clear();
-    MagicRoute.to(MagicStarterConfig.supportCreateRoute());
+    _searchTimer = Timer(_searchDelay, () => controller.searchArticles(text));
   }
 
   @override
@@ -147,7 +140,8 @@ class _MagicStarterSupportHelpViewState
       children: [
         _buildBody(),
         MSButton(
-          onPressed: _write,
+          onPressed: () =>
+              MagicRoute.to(MagicStarterConfig.supportCreateRoute()),
           child: WText(
             trans('magic_starter.support.help_write_button'),
             className: 'text-center',
@@ -198,7 +192,7 @@ class _MagicStarterSupportHelpViewState
     final List<MagicStarterSupportArticle> matches =
         _typed.runes.length < _searchFrom
         ? const <MagicStarterSupportArticle>[]
-        : controller.articleSuggestions;
+        : controller.articleMatches;
 
     return WDiv(
       className: 'flex flex-col gap-6',

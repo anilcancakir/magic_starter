@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,6 +152,29 @@ void main() {
     Magic.flush();
   });
 
+  /// The help page, and beside it the create form the chat panel draws once
+  /// [chatForm] turns true.
+  Widget helpBesideChat(ValueListenable<bool> chatForm) {
+    return Row(
+      children: <Widget>[
+        Expanded(child: MagicStarter.view.make('support.help')),
+        SizedBox(
+          width: 400,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: chatForm,
+            builder: (_, open, _) => open
+                ? MagicStarterSupportCreateForm(
+                    compact: true,
+                    surface: 'chat',
+                    onCreated: (_) {},
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Mounts the help pages THROUGH THE REGISTRY on a real router, beside
   /// stand-ins for the pages they navigate to.
   Future<void> mount(
@@ -158,6 +182,7 @@ void main() {
     required String at,
     Size size = const Size(1280, 2000),
     double textScale = 1,
+    ValueListenable<bool>? chatForm,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -175,7 +200,9 @@ void main() {
     ).stacked();
     MagicRoute.page(
       MagicStarterConfig.supportHelpRoute(),
-      () => MagicStarter.view.make('support.help'),
+      () => chatForm == null
+          ? MagicStarter.view.make('support.help')
+          : helpBesideChat(chatForm),
     ).stacked();
     MagicRoute.page(
       MagicStarterConfig.supportArticleRoute(),
@@ -353,6 +380,96 @@ void main() {
 
       expect(find.text('The found answer.'), findsOneWidget);
       expect(launcher.launched, isEmpty);
+    });
+
+    Map<String, dynamic> matchJson(String question) => <String, dynamic>{
+      'id': question.hashCode,
+      'slug': 'found',
+      'question': question,
+      'excerpt': null,
+      'url': null,
+    };
+
+    /// Searches the help page for `invoice`, with the chat panel still closed.
+    Future<ValueNotifier<bool>> searchBesideChat(WidgetTester tester) async {
+      final ValueNotifier<bool> chatForm = ValueNotifier<bool>(false);
+      addTearDown(chatForm.dispose);
+      fakeBackend({
+        'GET /support/article-sections': (_) => ok(twoSections()),
+        'GET /support/conversations': (_) => ok(<Map<String, dynamic>>[]),
+        'GET /support/articles': (request) => ok(<Map<String, dynamic>>[
+          matchJson(
+            request.queryParameters?['search'] == 'invoice'
+                ? 'Found by search'
+                : 'Found for the message',
+          ),
+        ]),
+      });
+      await mount(tester, at: '/support/help', chatForm: chatForm);
+
+      await tester.enterText(find.byType(EditableText), 'invoice');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Found by search'), findsOneWidget);
+
+      return chatForm;
+    }
+
+    Finder onHelpPage(String text) => find.descendant(
+      of: find.byType(MagicStarterSupportHelpView),
+      matching: find.text(text),
+    );
+
+    testWidgets('a message typed in the chat keeps the search matches', (
+      tester,
+    ) async {
+      final chatForm = await searchBesideChat(tester);
+      chatForm.value = true;
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(MagicStarterSupportCreateForm),
+          matching: find.byType(EditableText),
+        ),
+        'My monitor stays red',
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(onHelpPage('Found for the message'), findsNothing);
+      expect(onHelpPage('Found by search'), findsOneWidget);
+      // The form still offers what matches the message.
+      expect(find.text('Found for the message'), findsOneWidget);
+    });
+
+    testWidgets('opening the chat form keeps the search matches', (
+      tester,
+    ) async {
+      final chatForm = await searchBesideChat(tester);
+
+      chatForm.value = true;
+      await tester.pumpAndSettle();
+      // The panel reads its list as it opens, which rebuilds the help page.
+      await MagicStarterSupportController.instance.loadConversations();
+      await tester.pumpAndSettle();
+
+      expect(onHelpPage('Found by search'), findsOneWidget);
+    });
+
+    testWidgets('the search is still there after the contact form', (
+      tester,
+    ) async {
+      await searchBesideChat(tester);
+
+      await tester.tap(
+        find.text(trans('magic_starter.support.help_write_button')),
+      );
+      await tester.pumpAndSettle();
+      MagicRoute.back();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Found by search'), findsOneWidget);
     });
 
     testWidgets('a backend without articles says so and keeps the button', (

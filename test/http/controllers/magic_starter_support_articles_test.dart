@@ -324,6 +324,25 @@ void main() {
     });
   });
 
+  group('searchArticles', () {
+    test('a session reset drops the matches and the suggestions', () async {
+      Http.fake(
+        (request) => Http.response(<String, dynamic>{
+          'data': <Map<String, dynamic>>[
+            <String, dynamic>{'id': 1, 'slug': 'a', 'question': 'A?'},
+          ],
+        }),
+      );
+      await controller.searchArticles('invoice');
+      await controller.suggestArticles('My monitor stays red');
+
+      await controller.resetForSession();
+
+      expect(controller.articleMatches, isEmpty);
+      expect(controller.articleSuggestions, isEmpty);
+    });
+  });
+
   group('routes', () {
     test('the help pages are registered through the view registry', () {
       Config.set('magic_starter.features.support', true);

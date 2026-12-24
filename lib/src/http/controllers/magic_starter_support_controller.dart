@@ -43,6 +43,14 @@ class _SupportArticle {
   MagicStarterSupportArticleDetail? article;
 }
 
+/// One list of matched articles. Only the newest lookup into it publishes, so a
+/// slow answer for text that has since changed cannot replace a newer one.
+class _ArticleMatches {
+  int read = 0;
+
+  List<MagicStarterSupportArticle> articles = const [];
+}
+
 /// Backs the support desk screens: the opener's conversation list, the threads
 /// read so far, the writes that touch a thread, and the help articles.
 ///
@@ -79,7 +87,7 @@ class MagicStarterSupportController extends MagicController
   /// Rows requested per page of the conversation list.
   static const int _perPage = 20;
 
-  /// Suggestions kept, though the backend may send up to five.
+  /// Matches kept per lookup, though the backend may send up to five.
   static const int _maxSuggestions = 3;
 
   /// The backend's cap on `search`; a longer body is searched by its start.
@@ -96,11 +104,6 @@ class MagicStarterSupportController extends MagicController
   /// older value belongs to a list that has since been replaced and appends
   /// nothing, so a slow page 2 cannot land on a freshly reloaded page 1.
   int _listRead = 0;
-
-  /// Bumped by every [suggestArticles] and [forgetArticleSuggestions]; only the
-  /// newest lookup publishes, so a slow answer for text the customer has since
-  /// changed cannot replace the newer suggestions.
-  int _suggestionRead = 0;
 
   /// The surfaces with a write in flight.
   final Set<String> _submitting = <String>{};
@@ -124,7 +127,10 @@ class MagicStarterSupportController extends MagicController
   /// still open after a team switch reads its thread again under it.
   String? _activeThreadId;
 
-  List<MagicStarterSupportArticle> _articleSuggestions = const [];
+  /// Two lists, because a create form (the chat panel's) can be open beside
+  /// the help page and each follows its own text.
+  final _ArticleMatches _suggestions = _ArticleMatches();
+  final _ArticleMatches _searched = _ArticleMatches();
 
   /// Bumped by every [loadArticleSections]; only the newest one publishes.
   int _sectionsRead = 0;
@@ -177,7 +183,11 @@ class MagicStarterSupportController extends MagicController
   /// The articles suggested for what the customer is writing, at most three.
   /// Empty while nothing is suggested, which includes a failed lookup.
   List<MagicStarterSupportArticle> get articleSuggestions =>
-      _articleSuggestions;
+      _suggestions.articles;
+
+  /// What the help page's search found, at most three. Empty while nothing is
+  /// found, which includes a failed lookup.
+  List<MagicStarterSupportArticle> get articleMatches => _searched.articles;
 
   /// The help articles by section as last read; null until they were, and
   /// after the backend said it serves none.
@@ -414,9 +424,21 @@ class MagicStarterSupportController extends MagicController
   /// Suggestions are optional, so a refusal (a 404 when the backend has the
   /// feature off included) and a transport failure both leave nothing to show
   /// and say nothing. Only the newest call publishes.
-  Future<void> suggestArticles(String search) async {
+  Future<void> suggestArticles(String search) =>
+      _lookUpArticles(_suggestions, search, action: 'suggestArticles');
+
+  /// [suggestArticles] for the help page's search, published as
+  /// [articleMatches].
+  Future<void> searchArticles(String search) =>
+      _lookUpArticles(_searched, search, action: 'searchArticles');
+
+  Future<void> _lookUpArticles(
+    _ArticleMatches into,
+    String search, {
+    required String action,
+  }) async {
     final generation = _sessionGeneration;
-    final read = ++_suggestionRead;
+    final read = ++into.read;
 
     try {
       final response = await Http.get(
@@ -426,28 +448,25 @@ class MagicStarterSupportController extends MagicController
           'locale': Lang.current.languageCode,
         },
       );
-      if (generation != _sessionGeneration || read != _suggestionRead) return;
+      if (generation != _sessionGeneration || read != into.read) return;
 
       if (response.successful) {
-        _articleSuggestions = [
+        into.articles = [
           for (final row in _payload(response) as List<dynamic>)
             MagicStarterSupportArticle.fromMap(row as Map<String, dynamic>),
         ].take(_maxSuggestions).toList();
       } else {
-        _articleSuggestions = const [];
+        into.articles = const [];
         if (!response.notFound) {
           Log.warning(
-            '[MagicStarterSupportController.suggestArticles] '
-            '${response.statusCode}',
+            '[MagicStarterSupportController.$action] ${response.statusCode}',
           );
         }
       }
     } catch (e, stackTrace) {
-      Log.error(
-        '[MagicStarterSupportController.suggestArticles] $e\n$stackTrace',
-      );
-      if (generation != _sessionGeneration || read != _suggestionRead) return;
-      _articleSuggestions = const [];
+      Log.error('[MagicStarterSupportController.$action] $e\n$stackTrace');
+      if (generation != _sessionGeneration || read != into.read) return;
+      into.articles = const [];
     }
 
     refreshUI();
@@ -564,11 +583,18 @@ class MagicStarterSupportController extends MagicController
   /// Drops the suggestions and abandons any lookup still in flight, so what it
   /// finds later is not shown. [notify] false is for a screen's `onInit`, which
   /// runs while the screen is being built (see [forgetWriteError]).
-  void forgetArticleSuggestions({bool notify = true}) {
-    _suggestionRead++;
-    if (_articleSuggestions.isEmpty) return;
+  void forgetArticleSuggestions({bool notify = true}) =>
+      _forgetArticles(_suggestions, notify: notify);
 
-    _articleSuggestions = const [];
+  /// [forgetArticleSuggestions] for the help page's [articleMatches].
+  void forgetArticleMatches({bool notify = true}) =>
+      _forgetArticles(_searched, notify: notify);
+
+  void _forgetArticles(_ArticleMatches from, {required bool notify}) {
+    from.read++;
+    if (from.articles.isEmpty) return;
+
+    from.articles = const [];
     if (notify) refreshUI();
   }
 
@@ -806,7 +832,8 @@ class MagicStarterSupportController extends MagicController
 
     _conversations = const [];
     _threads = <String, _SupportThread>{};
-    _articleSuggestions = const [];
+    _suggestions.articles = const [];
+    _searched.articles = const [];
     _articleSections = null;
     _sectionsStatus = MagicStarterSupportReadStatus.idle;
     _articles = <String, _SupportArticle>{};
