@@ -20,7 +20,7 @@ The controllers call `magic-starter-laravel`'s routes through magic's `Http` fac
 | `MagicStarterNewsletterController` | `GET` and `PUT /user/newsletter` |
 | `MagicStarterAnalyticsPreferenceController`, `MagicStarterServiceProvider` | `GET` and `PUT /user/analytics` with `{"opted_out": bool}`; the provider reads it after every sign-in and confirmed restore |
 | `MagicStarterTimezoneSelect` | `GET /timezones?search=&per_page=&page=` |
-| `MagicStarterSupportController` | `GET` and `POST /support/conversations`, `GET /support/conversations/{id}`, `POST /support/conversations/{id}/messages`, `POST /support/conversations/{id}/seen`, `POST /support/conversations/{id}/rating`, `GET /support/articles`, `POST /support/conversations/{id}/attachments/{attachment}/link` |
+| `MagicStarterSupportController` | `GET` and `POST /support/conversations`, `GET /support/conversations/{id}`, `POST /support/conversations/{id}/messages`, `POST /support/conversations/{id}/seen`, `POST /support/conversations/{id}/rating`, `GET /support/articles`, `GET /support/article-sections`, `GET /support/articles/{slug}`, `POST /support/conversations/{id}/attachments/{attachment}/link` |
 | `MagicStarterFeedbackController` | `GET` and `POST /support/feedback` |
 | `MagicStarterReleasesController` | `GET /releases` |
 | `MagicStarterBillingController` | `GET /billing/campaign` itself; plans, checkout, swap, portal and store purchases through `magic_payments` |

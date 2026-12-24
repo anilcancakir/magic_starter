@@ -26,12 +26,12 @@ Widget _supportView(String key) {
 /// Routes are only registered when `magic_starter.features.support` is
 /// enabled. When disabled, calling this function is a no-op.
 ///
-/// `/support/new` and, behind `support_feedback`, `/support/feedback` are
-/// registered before `/support/:id` so the literal segment wins over the
-/// parameter. The list replaces and the other two are
+/// `/support/new`, `/support/help` and, behind `support_feedback`,
+/// `/support/feedback` are registered before `/support/:id` so the literal
+/// segment wins over the parameter. The list replaces and every other page is
 /// `.stacked()`, the hub-and-spoke shape the settings routes use: a host
-/// commonly gives the list a nav destination, and the create and thread pages
-/// are places a reader drills into and needs the back gesture out of.
+/// commonly gives the list a nav destination, and the other pages are places a
+/// reader drills into and needs the back gesture out of.
 ///
 /// The thread is a chat screen, so its page is wrapped in
 /// [MagicStarterHideBottomNav]: the phone's bottom navigation slides away under
@@ -42,9 +42,9 @@ Widget _supportView(String key) {
 /// The host calls this from its route provider, as it does the other
 /// `registerMagicStarter*Routes()`: the profile dropdown shows its Support item
 /// whenever the feature is on, and without this call that item leads nowhere.
-/// The view keys (`support.index`, `support.create`, `support.thread`, and
-/// `support.feedback` behind its flag) have default builders;
-/// `MagicStarter.view.register(...)` replaces one.
+/// The view keys (`support.index`, `support.create`, `support.thread`,
+/// `support.help`, `support.article`, and `support.feedback` behind its flag)
+/// have default builders; `MagicStarter.view.register(...)` replaces one.
 void registerMagicStarterSupportRoutes() {
   if (!MagicStarterConfig.hasSupportFeatures()) return;
 
@@ -62,6 +62,16 @@ void registerMagicStarterSupportRoutes() {
         MagicStarterConfig.supportCreateRoute(),
         () => _supportView('support.create'),
       ).title('magic_starter.titles.support_create').stacked();
+
+      MagicRoute.page(
+        MagicStarterConfig.supportHelpRoute(),
+        () => _supportView('support.help'),
+      ).title('magic_starter.titles.support_help').stacked();
+
+      MagicRoute.page(
+        MagicStarterConfig.supportArticleRoute(),
+        () => _supportView('support.article'),
+      ).title('magic_starter.titles.support_article').stacked();
 
       if (MagicStarterConfig.hasSupportFeedbackFeatures()) {
         MagicRoute.page(magicStarterSupportFeedbackRoute(), () {
