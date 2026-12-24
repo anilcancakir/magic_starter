@@ -152,6 +152,30 @@ void main() {
       expect(seen.paths, isEmpty);
     });
 
+    test('a refused $path keeps a session whose user never loaded', () async {
+      // A start with the API down and no cached user holds the token alone.
+      await signInAsGuest();
+      await Vault.delete('auth_user');
+      Auth.manager.forgetGuards();
+      final MagicResponse Function(String path) refusal = answer;
+      answer = (_) => MagicResponse(
+        statusCode: 503,
+        data: <String, dynamic>{'message': 'Down.'},
+      );
+      await Auth.restore();
+      expect(Auth.check(), isFalse);
+      received.clear();
+      seen.paths.clear();
+      answer = refusal;
+
+      await attempt(newController());
+
+      expect(await Auth.getToken(), 'guest-token');
+      expect(received.map((r) => r.path), [path]);
+      expect(received.single.headers.value('authorization'), isNull);
+      expect(seen.paths, isEmpty);
+    });
+
     test('a signed-out $path goes through the Http driver', () async {
       final MagicStarterAuthController controller = newController();
 
