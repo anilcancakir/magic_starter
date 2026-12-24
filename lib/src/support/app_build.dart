@@ -58,8 +58,8 @@ class MagicStarterAppBuild {
   /// `macOS 26.1`, `tvOS 26.1`, `Android`, `Windows`, `Linux` or `Web`.
   ///
   /// Only the Apple platforms carry a version. The system string of Android is
-  /// not its release, and those of Windows and Linux are kernel numbers a
-  /// person would not recognise. An Apple string without a readable version
+  /// a build id and not its release, that of Windows 11 still says 10.0, and
+  /// that of Linux is its kernel's. An Apple string without a readable version
   /// answers the name alone, never the raw text. `null` on any other platform.
   static String? platformLabel() {
     if (isWeb) return 'Web';

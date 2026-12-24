@@ -125,14 +125,8 @@ void main() {
       }
     });
 
-    test('is just Android, whose kernel string is not the release', () {
-      expect(
-        labelFor(
-          TargetPlatform.android,
-          'Linux 5.10.157-android13-4 #1 SMP PREEMPT aarch64',
-        ),
-        'Android',
-      );
+    test('is just Android, whose build id is not the release', () {
+      expect(labelFor(TargetPlatform.android, 'BP1A.250305.019'), 'Android');
     });
 
     test('is just the name on Windows and Linux', () {

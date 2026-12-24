@@ -89,7 +89,7 @@ const MagicStarterAppVersion()
 
 The text is the `magic_starter.releases.version_caption` line (`Version :version`), where the version reads `1.0.0 (14)` on iOS and Android, with `14` as the build number, and `1.0.0 · <build>` on the web. It shows only the version when the build number is empty. Pass `className` to replace the default style (`text-xs text-fg-muted text-center`). The widget renders nothing while the read is pending and when the platform cannot answer.
 
-`MagicStarterAppVersion(withPlatform: true)` also names the platform, through the `magic_starter.releases.version_caption_platform` line (`Version :version · :platform`), so a person can read out `Version 1.4.0 (212) · iOS 26.1` to support. It is off by default. The caption stays as above when the platform is unknown, or when the app's own language files lack that line.
+`MagicStarterAppVersion(withPlatform: true)` also names the platform, through the `magic_starter.releases.version_caption_platform` line (`Version :version · :platform`), so a person can read out `Version 1.4.0 (212) · iOS 26.1` to support. It is off by default. The caption stays as above when the platform is unknown, or when neither the current language nor the fallback one has that line. A language that lacks it shows the fallback language's line, so add it to every language file before you turn this on.
 
 `MagicStarterAppBuild.platformLabel()` answers the same platform for a screen of your own:
 
