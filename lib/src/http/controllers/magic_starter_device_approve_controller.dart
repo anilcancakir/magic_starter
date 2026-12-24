@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
@@ -102,16 +104,21 @@ class MagicStarterDeviceApproveController extends MagicController
   static MagicStarterDeviceApproveController get instance =>
       Magic.findOrPut(MagicStarterDeviceApproveController.new);
 
-  /// The code alphabet, without the characters that read alike (vowels, 0, 1).
-  static const String _alphabet = 'BCDFGHJKLMNPQRSTVWXZ';
-
-  /// Characters in a code, dash excluded.
-  static const int _codeLength = 8;
-
-  /// The code as the server keeps it: upper case, with every character outside
-  /// the alphabet (the dash, spaces) dropped.
+  /// The code as the server keeps it: each letter in the case of
+  /// [MagicStarterConfig.deviceCodeAlphabet], with every character outside the
+  /// alphabet (the dash, spaces) dropped.
   static String normaliseCode(String raw) {
-    return raw.toUpperCase().split('').where(_alphabet.contains).join();
+    final Map<String, String> kept = {
+      for (final String character
+          in MagicStarterConfig.deviceCodeAlphabet().split(''))
+        character.toLowerCase(): character,
+    };
+
+    return raw
+        .toLowerCase()
+        .split('')
+        .map((String character) => kept[character] ?? '')
+        .join();
   }
 
   /// `GET` path that reads what [code] (normalised) stands for.
@@ -164,8 +171,8 @@ class MagicStarterDeviceApproveController extends MagicController
   /// The server's sentence for a refused proof, or `null` (a 423 has none).
   String? get proofError => _proofError;
 
-  /// The code whose facts are on screen, as the TV prints it (`XXXX-XXXX`), or
-  /// `null` before a lookup has answered.
+  /// The code whose facts are on screen, as the TV prints it (`XXXX-XXXX` as
+  /// shipped), or `null` before a lookup has answered.
   String? get lookedUpCode => _lookedUp == null ? null : _display(_lookedUp!);
 
   /// Whether the code must be typed from the TV before Approve: it came in the
@@ -198,7 +205,7 @@ class MagicStarterDeviceApproveController extends MagicController
 
     return _status == MagicStarterDeviceApproveStatus.ready &&
         !_busy &&
-        typed.length == _codeLength &&
+        typed.length == MagicStarterConfig.deviceCodeLength() &&
         typed != _lookedUp;
   }
 
@@ -244,7 +251,7 @@ class MagicStarterDeviceApproveController extends MagicController
 
     // 1. A code that cannot be one never costs a request.
     final String code = normaliseCode(codeController.text);
-    if (code.length != _codeLength) {
+    if (code.length != MagicStarterConfig.deviceCodeLength()) {
       _setError('magic_starter.device_approve.invalid');
 
       return;
@@ -518,10 +525,17 @@ class MagicStarterDeviceApproveController extends MagicController
     return text.isEmpty ? null : text;
   }
 
-  /// [code] as the TV prints it, `XXXX-XXXX`.
+  /// [code] as the TV prints it: a dash after every
+  /// [MagicStarterConfig.deviceCodeGroup] characters.
   static String _display(String code) {
-    if (code.length != _codeLength) return code;
+    final int group = MagicStarterConfig.deviceCodeGroup();
+    if (group == 0 || code.length != MagicStarterConfig.deviceCodeLength()) {
+      return code;
+    }
 
-    return '${code.substring(0, 4)}-${code.substring(4)}';
+    return [
+      for (int start = 0; start < code.length; start += group)
+        code.substring(start, math.min(start + group, code.length)),
+    ].join('-');
   }
 }
