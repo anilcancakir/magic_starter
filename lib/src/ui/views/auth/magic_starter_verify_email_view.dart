@@ -51,8 +51,9 @@ class _MagicStarterVerifyEmailViewState
 
   @override
   void onInit() {
-    controller.clearErrors();
-    controller.setLoading();
+    // Quietly: this runs while the route is being built, and a page beneath on
+    // the same controller cannot be marked dirty then.
+    controller.setState(null, status: const RxStatus.loading(), notify: false);
   }
 
   // The route state cannot be read in initState; this runs again on inherited
@@ -73,19 +74,29 @@ class _MagicStarterVerifyEmailViewState
     if (link.values.any((value) => value.isEmpty) ||
         !_keyShape.hasMatch(link['id']!) ||
         !_hashShape.hasMatch(link['hash']!)) {
-      controller.setError(
-        trans('magic_starter.email_verification.verify_failed'),
+      // Quietly too: the first build has not run yet.
+      controller.setState(
+        null,
+        status: RxStatus.error(
+          trans('magic_starter.email_verification.verify_failed'),
+        ),
+        notify: false,
       );
       return;
     }
 
     _linkUserId = link['id']!;
-    controller.doVerifyEmail(
-      id: link['id']!,
-      hash: link['hash']!,
-      expires: link['expires']!,
-      signature: link['signature']!,
-    );
+    // The request notifies as it starts, which cannot happen inside this
+    // frame: it starts after it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      controller.doVerifyEmail(
+        id: link['id']!,
+        hash: link['hash']!,
+        expires: link['expires']!,
+        signature: link['signature']!,
+      );
+    });
   }
 
   @override

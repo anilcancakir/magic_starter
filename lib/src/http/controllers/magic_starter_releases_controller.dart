@@ -45,10 +45,15 @@ class MagicStarterReleasesController extends MagicController
   /// Loads the feed into the controller state: success with the feed, empty
   /// when there are no releases, an error with the `fetch_error` copy when the
   /// read fails. A call while a read is in flight is ignored.
-  Future<void> fetchReleases() async {
+  ///
+  /// [quietStart] sets the loading state without notifying, for a caller in a
+  /// view's `onInit`, which runs while its route is being built: another view
+  /// on this controller cannot be marked dirty then. The result still notifies,
+  /// after the await.
+  Future<void> fetchReleases({bool quietStart = false}) async {
     if (_isFetching) return;
     _isFetching = true;
-    setLoading();
+    setState(null, status: const RxStatus.loading(), notify: !quietStart);
 
     try {
       final MagicStarterReleaseFeed? feed = await readFeed();

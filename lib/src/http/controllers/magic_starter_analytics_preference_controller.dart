@@ -83,10 +83,15 @@ class MagicStarterAnalyticsPreferenceController extends MagicController
   }
 
   /// Reads the account's choice.
-  Future<void> getAnalyticsPreference() async {
+  ///
+  /// [quietStart] sets the loading state without notifying, for a caller in a
+  /// view's `onInit`, which runs while its route is being built: another view
+  /// on this controller cannot be marked dirty then. The result still notifies,
+  /// after the await.
+  Future<void> getAnalyticsPreference({bool quietStart = false}) async {
     if (_isSubmitting) return;
     _isSubmitting = true;
-    setLoading();
+    setState(null, status: const RxStatus.loading(), notify: !quietStart);
 
     // The account asking: an answer landing after another sign-in is not its.
     final Object? account = Auth.id();

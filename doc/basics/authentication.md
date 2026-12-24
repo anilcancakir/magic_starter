@@ -514,6 +514,28 @@ await MagicStarter.signOut();
 
 A device's storage can refuse to delete the token. Both paths still end on the login route then: the error is logged by its type, a message (`auth.logout_unfinished`) says that the sign-out on this device did not finish, and `MagicStarterServiceProvider` finishes the sign-out at the next start. An accepted account deletion is finished the same way. The reminder for it is kept in the cache when one is bound and in `Vault` otherwise, and signing in drops it. When the reminder could not be saved either, the message is `auth.logout_unfinished_no_retry`, which asks the person to sign in and out again. List `CacheServiceProvider` before `MagicStarterServiceProvider`, or the reminder is not read at boot.
 
+At that start `AuthLogout` fires for a session the person already left: from the starter that finishes the sign-out, or from the guard when the server refuses the revoked token first. An app that opens a "your session ended" page from a listener asks `MagicStarter.hasUnfinishedSignOut()` to skip it then:
+
+```dart
+class ShowSessionEnded extends MagicListener<AuthLogout> {
+  @override
+  Future<void> handle(AuthLogout event) async {
+    if (_isOwnSignOut) return; // The app's own mark, see below.
+    if (await MagicStarter.hasUnfinishedSignOut()) return;
+
+    if (MagicRoute.isBuilt) {
+      MagicRoute.to('/session-ended');
+    } else {
+      MagicRouter.instance.setInitialLocation('/session-ended');
+    }
+  }
+}
+```
+
+An ordinary sign-out fires `AuthLogout` too and answers `false` here, so the app marks its own: set the mark in a `MagicStarter.beforeLogout` hook and clear it in a `finally` in the `onLogout` callback. A wrapper around the app's own `MagicStarter.signOut()` calls is not enough, because the profile dropdown and other pages of the starter sign out by themselves. Such an app signs out through `MagicStarter.signOut()` only: `MagicStarterAuthController.instance.logout()` runs the hooks but not `onLogout`, so the mark would stay and hide the next session the server really ends. `MagicRoute.isBuilt` needs `magic` 1.13.0.
+
+List `CacheServiceProvider` before `AuthServiceProvider` as well, or the reminder cannot be read while the session is restored. After a restart the answer is `true` only when the reminder could be saved, so not after `auth.logout_unfinished_no_retry`.
+
 An error that left the session open signed nobody out, so both paths hand it to their caller. For an `onLogout` the same goes for any error other than the `MagicVaultException` of `Auth.logout()`.
 
 `MagicStarter.isGuest()` answers whether the signed-in user is a guest session (`is_guest` on `Auth.user()`, whichever model `useUserModel()` registered); it is `false` with nobody signed in.

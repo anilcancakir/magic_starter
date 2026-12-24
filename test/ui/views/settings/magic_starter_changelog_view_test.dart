@@ -278,6 +278,39 @@ void main() {
       );
     });
 
+    testWidgets('opened over itself, does not rebuild the page beneath in the '
+        'middle of its build', (tester) async {
+      Http.fake((request) => Http.response(_feed()));
+      MagicRouter.reset();
+      addTearDown(MagicRouter.reset);
+      Widget page(Widget view) =>
+          Scaffold(body: SingleChildScrollView(child: view));
+      MagicRoute.page('/under', () => page(const MagicStarterChangelogView()));
+      // With a transition the page beneath is still on stage while this one is
+      // built, so it takes a notification at once.
+      MagicRoute.page(
+        '/over',
+        () => page(const MagicStarterChangelogView()),
+      ).transition(RouteTransition.fade);
+      MagicRouter.instance.setInitialLocation('/under');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) => WindTheme(
+            data: WindThemeData(aliases: MagicStarterTokens.defaultAliases),
+            child: child!,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      MagicRouter.instance.routerConfig.push('/over');
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Dark mode'), findsOneWidget);
+    });
+
     testWidgets('shows the error state and retries the read', (tester) async {
       bool failing = true;
       final fake = Http.fake((request) {

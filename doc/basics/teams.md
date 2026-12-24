@@ -336,6 +336,7 @@ The settings view shows a delete card after the members section and the `afterSe
 | `activeTeamId` | `dynamic` | `currentTeamId.value`, else the resolver's `currentTeam()` id |
 | `activeTeamName` | `String?` | The name matching `activeTeamId`, from the resolver |
 | `invitationPreview` | `MagicStarterInvitationPreview?` | The invitation the accept page shows; null until `fetchInvitationPreview` has a `200` |
+| `invitationToken` | `String?` | The token `fetchInvitationPreview` was last called with; an accept page of your own that finds another one there reads its preview again |
 | `invitationIssue` | `MagicStarterInvitationIssue?` | What stands between the visitor and the team: `notFound`, `expired`, `emailMismatch` or `wrongEmail` |
 | `invitationMaskedEmail` | `String?` | The invited address as the server masked it in an `email_mismatch` answer |
 

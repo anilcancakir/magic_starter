@@ -904,6 +904,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `MagicStarter.useLogout(callback)` | `manager.onLogout = callback` |
 | `MagicStarter.beforeLogout(hook)` | Adds a before-logout hook |
 | `MagicStarter.signOut()` | `manager.signOut()`: the hooks once, then `onLogout` or `MagicStarterAuthController.instance.logout()` |
+| `MagicStarter.hasUnfinishedSignOut()` | Whether a sign-out did not finish on this device and nobody signed in since, see [Logout](../basics/authentication.md#logout) |
 | `MagicStarter.isGuest()` | `Auth.user()?.get<bool>('is_guest') ?? false` |
 | `MagicStarter.requiresEmailVerification()` | The user's `requires_email_verification`, `false` without the field and while `email_verification` is off |
 | `MagicStarter.useLogin(callback)` | `manager.onLogin = callback` |

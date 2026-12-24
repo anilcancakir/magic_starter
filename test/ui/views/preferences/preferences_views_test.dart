@@ -235,6 +235,33 @@ void main() {
     Gate.define('starter.manage-newsletter', (user, [_]) => true);
   }
 
+  /// Opens [over] on a mounted [under] with a transition, which keeps the page
+  /// beneath on stage while the new one is built.
+  Future<void> mountOver(
+    WidgetTester tester, {
+    required Widget under,
+    required Widget over,
+  }) async {
+    MagicRouter.reset();
+    addTearDown(MagicRouter.reset);
+    Widget page(Widget view) =>
+        Scaffold(body: SingleChildScrollView(child: view));
+    MagicRoute.page('/under', () => page(under));
+    MagicRoute.page('/over', () => page(over)).transition(RouteTransition.fade);
+    MagicRouter.instance.setInitialLocation('/under');
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: MagicRouter.instance.routerConfig,
+        builder: (context, child) =>
+            WindTheme(data: WindThemeData(), child: child!),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    MagicRouter.instance.routerConfig.push('/over');
+    await tester.pumpAndSettle();
+  }
+
   setUp(bootMagic);
 
   tearDown(() {
@@ -550,6 +577,46 @@ void main() {
       expect(mockDriver.lastUrl, contains('/user/newsletter'));
       expect((mockDriver.lastData as Map)['subscribe'], true);
     });
+
+    testWidgets(
+      'opened over the profile settings, does not rebuild them in the '
+      'middle of its build',
+      (tester) async {
+        Http.fake((request) => Http.response({'subscribed': false}));
+        addTearDown(Http.unfake);
+
+        await mountOver(
+          tester,
+          under: const MagicStarterProfileSettingsView(),
+          over: const MagicStarterNewsletterView(),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(MagicStarterNewsletterView), findsOneWidget);
+      },
+    );
+
+    testWidgets('shows loading, not the last answer, on its first frame', (
+      tester,
+    ) async {
+      final Completer<MagicResponse> again = Completer<MagicResponse>();
+      var reads = 0;
+      Http.fake((request) async {
+        if (reads++ == 0) return Http.response({'subscribed': true});
+
+        return again.future;
+      });
+      addTearDown(Http.unfake);
+      await MagicStarterNewsletterController.instance.getNewsletterStatus();
+
+      await tester.pumpWidget(wrap(const MagicStarterNewsletterView()));
+
+      expect(find.byType(MSSwitch), findsNothing);
+
+      again.complete(Http.response({'subscribed': false}));
+      await tester.pumpAndSettle();
+      expect(find.byType(MSSwitch), findsOneWidget);
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -720,6 +787,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(analyticsSwitch(tester).disabled, isFalse);
+    });
+
+    testWidgets('opened over itself, does not rebuild the page beneath in the '
+        'middle of its build', (tester) async {
+      await mountOver(
+        tester,
+        under: const MagicStarterNewsletterView(),
+        over: const MagicStarterNewsletterView(),
+      );
+
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('turning it off PUTs the opt-out and applies it', (

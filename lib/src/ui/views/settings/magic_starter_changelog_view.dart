@@ -49,7 +49,7 @@ class _MagicStarterChangelogViewState
 
   @override
   void onInit() {
-    controller.fetchReleases();
+    controller.fetchReleases(quietStart: true);
   }
 
   /// The badge tone for a kind of change.

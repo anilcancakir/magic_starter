@@ -77,12 +77,14 @@ class _MagicStarterNewsletterViewState
 
   @override
   void onInit() {
+    // Quietly: this runs while the route is being built, and another view on
+    // these controllers may be mounted beneath.
     if (_showsNewsletter) {
-      controller.getNewsletterStatus();
+      controller.getNewsletterStatus(quietStart: true);
     }
 
     if (_showsAnalytics) {
-      _analytics.getAnalyticsPreference();
+      _analytics.getAnalyticsPreference(quietStart: true);
     }
   }
 
