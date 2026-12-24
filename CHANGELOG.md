@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - **An app can ask whether a sign-out did not finish** ([#426](https://github.com/anilcancakir/magic_starter/issues/426)). When a device refused to delete the token, the next start ends the session, or the server refuses the revoked token first. Both fire `AuthLogout`, which looked the same as a session the server ended, so an app with its own "your session ended" page opened it on the person's own sign-out. `MagicStarter.hasUnfinishedSignOut()` answers `true` in both cases, as long as the device could save the reminder. (`lib/src/facades/magic_starter.dart`)
+- **A button theme says once how a closed button of each intent looks** ([#431](https://github.com/anilcancakir/magic_starter/issues/431), [#436](https://github.com/anilcancakir/magic_starter/pull/436)). `MagicStarterButtonTheme.disabledClassNames` maps a `ButtonIntent` to classes written without a prefix, added after the size classes and before a caller `className` while the button is `disabled` and not loading, so a saving button keeps the colours of its intent beside the spinner. An intent named there loses the half-opacity fade, while loading too; an intent left out keeps it, so a theme that sets nothing looks as before. `buildButtonRecipe` takes `closed` for a recipe you build yourself. (`lib/src/configuration/magic_starter_theme.dart`, `lib/src/ui/components/button/`)
 
 ### Changed
 

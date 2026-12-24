@@ -78,10 +78,14 @@ enum ButtonSize {
 ///
 /// The recipe is theme-driven (not a top-level const) because the shape, the
 /// three size classes, the secondary border, the ghost intent, the classes
-/// of one intent at one size and the focus ring are overridable through
-/// `MagicStarter.useButtonTheme()`. The other colour
+/// of one intent at one size, the closed look of each intent and the focus ring
+/// are overridable through `MagicStarter.useButtonTheme()`. The other colour
 /// classes stay in here, written as semantic aliases, so a `DESIGN.md` alias
 /// map re-skins every button without the theme.
+///
+/// [closed] adds [MagicStarterButtonTheme.disabledClassNames] of the selected
+/// intent; pass it for a button that is disabled and not loading. The intents
+/// that map names lose the base fade whatever [closed] says.
 ///
 /// [ringClassName] is the ring colour of the button being built, which takes a
 /// context to resolve ([MagicStarterTokens.focusRing]). Without it each intent
@@ -92,7 +96,8 @@ enum ButtonSize {
 /// [MagicStarterButtonTheme.focusRingClassName] replaces it, width and offset
 /// included.
 ///
-/// Emission order: `base ++ intent-classes ++ size-classes ++ compound`.
+/// Emission order: `base ++ intent-classes ++ size-classes ++ compound`, the
+/// intent and size pairs of the theme before the closed look.
 ///
 /// There is no `justify-center` in the base: in Wind that maps to WButton's
 /// Container alignment, which forces the button to expand and fill its
@@ -105,12 +110,20 @@ enum ButtonSize {
 WindRecipe buildButtonRecipe(
   MagicStarterButtonTheme theme, {
   String? ringClassName,
+  bool closed = false,
 }) {
   final String? hostRing = theme.focusRingClassName;
   // An empty part is dropped, not blanked in place, so an empty theme field
   // leaves no doubled space between the other tokens.
   String join(List<String> parts) =>
       parts.where((part) => part.isNotEmpty).join(' ');
+  // Wind has no way to take a base token back, so an intent with its own closed
+  // look cancels the base fade. It opens the intent's classes, so an opacity
+  // stated in any later string still wins.
+  String intentClasses(ButtonIntent intent, List<String> parts) => join([
+    if (theme.disabledClassNames.containsKey(intent)) 'disabled:opacity-100',
+    ...parts,
+  ]);
 
   return WindRecipe(
     base: join([
@@ -125,14 +138,16 @@ WindRecipe buildButtonRecipe(
     ]),
     variants: {
       kButtonIntentAxis: {
-        'primary': 'bg-primary text-on-primary hover:opacity-90',
-        'secondary': join([
+        'primary': intentClasses(ButtonIntent.primary, [
+          'bg-primary text-on-primary hover:opacity-90',
+        ]),
+        'secondary': intentClasses(ButtonIntent.secondary, [
           'bg-surface-container-high text-fg',
           theme.secondaryBorderClassName,
           'hover:bg-surface-container-high hover:opacity-80',
         ]),
-        'ghost': theme.ghostClassName,
-        'destructive': join([
+        'ghost': intentClasses(ButtonIntent.ghost, [theme.ghostClassName]),
+        'destructive': intentClasses(ButtonIntent.destructive, [
           'bg-destructive text-on-destructive hover:opacity-90',
           if (hostRing == null && ringClassName == null)
             MagicStarterTokens.destructiveFocusRing,
@@ -155,6 +170,13 @@ WindRecipe buildButtonRecipe(
               kButtonIntentAxis: intent.name,
               kButtonSizeAxis: size.name,
             },
+            className: className,
+          ),
+      if (closed)
+        for (final MapEntry(key: intent, value: className)
+            in theme.disabledClassNames.entries)
+          WindCompoundVariant(
+            conditions: {kButtonIntentAxis: intent.name},
             className: className,
           ),
     ],

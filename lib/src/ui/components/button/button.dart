@@ -37,6 +37,14 @@ import 'button.recipe.dart';
 /// they follow the theme. See [MagicStarterButtonTheme] for a host's own strings
 /// and for the dialogs, which do not use this widget.
 ///
+/// ### Closed look
+///
+/// A [disabled] or loading button paints its intent at half opacity. A host
+/// draws its own closed button per intent with
+/// [MagicStarterButtonTheme.disabledClassNames], which applies while the button
+/// is [disabled] and not [isLoading] and drops the fade of the intents it
+/// names. A null [onPressed] alone changes nothing.
+///
 /// ### Focus ring
 ///
 /// Keyboard focus rings the button in the colour of `bg-primary`, or of
@@ -161,6 +169,9 @@ class MSButton extends StatelessWidget {
                   ? 'bg-destructive'
                   : 'bg-primary',
             ),
+            // A saving button keeps the colours of its intent beside the
+            // spinner, though both flags are often the same one.
+            closed: disabled && !isLoading,
           )(
             variants: {
               kButtonIntentAxis: intent.name,
