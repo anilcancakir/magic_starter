@@ -19,8 +19,7 @@ enum MagicStarterBillable {
 ///
 /// All opt-in features default to `false` — matching the Laravel backend
 /// where the `features` array is empty by default. Each feature must be
-/// explicitly enabled in the host app's `magic_starter` config. The one that
-/// defaults to `true` shows nothing: [hasClientContextHeadersFeatures].
+/// explicitly enabled in the host app's `magic_starter` config.
 class MagicStarterConfig {
   MagicStarterConfig._();
 
@@ -53,7 +52,7 @@ class MagicStarterConfig {
   static const bool _defaultHandoff = false;
   static const bool _defaultDeviceCode = false;
   static const bool _defaultDeviceCodeSignedIn = false;
-  static const bool _defaultClientContextHeaders = true;
+  static const bool _defaultClientContextHeaders = false;
   static const bool _defaultRemoteConfig = false;
   static const bool _defaultEmailIdentity = true;
   static const bool _defaultPhoneIdentity = false;
@@ -418,11 +417,13 @@ class MagicStarterConfig {
 
   /// Returns whether every request through the `Http` facade names the
   /// platform and the build in `X-Client-Platform` and `X-Client-Build`
-  /// (`magic_starter.features.client_context_headers`, default `true`). A
-  /// request the starter sends without the app's interceptors names neither.
+  /// (`magic_starter.features.client_context_headers`, default `false`; the
+  /// config the package writes for a new app turns it on). A request the
+  /// starter sends without the app's interceptors names neither.
   ///
-  /// A cross-origin backend that lists its allowed headers one by one has to
-  /// list both, or the browser refuses the request.
+  /// A switch limited to a platform or a range of builds only reaches an app
+  /// that sends them. A cross-origin backend that lists its allowed headers one
+  /// by one has to list both, or the browser refuses the request.
   static bool hasClientContextHeadersFeatures() {
     return Config.get<bool>(
           'magic_starter.features.client_context_headers',
@@ -442,7 +443,8 @@ class MagicStarterConfig {
   }
 
   /// Returns the fewest minutes between two reads of the switches and the
-  /// announcements (`magic_starter.remote_config.interval_minutes`).
+  /// announcements on a resume (`magic_starter.remote_config.interval_minutes`).
+  /// A failed read is tried again after a minute when that is shorter.
   static int remoteConfigIntervalMinutes() {
     return Config.get<int>(
           'magic_starter.remote_config.interval_minutes',

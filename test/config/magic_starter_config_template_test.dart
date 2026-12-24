@@ -5,7 +5,7 @@ import 'package:magic_starter/src/cli/helpers/magic_starter_config_helper.dart';
 
 void main() {
   test('the config that starter:publish copies turns every feature off but '
-      'the ones that default to on', () {
+      'the ones a new app starts with', () {
     // The README, llms.txt and the configuration page say every screen
     // appears only when its toggle is on, so the template an app receives must
     // not switch any of them on. The client headers show nothing.
@@ -27,6 +27,6 @@ void main() {
     expect(enabled, <String>['client_context_headers']);
     expect(MagicStarterConfigHelper.defaultOnFeatureKeys, <String>{
       'client_context_headers',
-    }, reason: 'starter:install writes the same defaults');
+    }, reason: 'starter:install writes the same ones on');
   });
 }

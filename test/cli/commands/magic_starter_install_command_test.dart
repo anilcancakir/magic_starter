@@ -978,23 +978,20 @@ final magicStarterConfig = {
       expect(config, contains("'newsletter': false"));
     });
 
-    test(
-      'a feature that defaults to on stays on without being named',
-      () async {
-        setupMagicProjectFiles(tempDir);
+    test('a feature a new app starts with is on without being named', () async {
+      setupMagicProjectFiles(tempDir);
 
-        await runInstall(command, features: 'teams');
+      await runInstall(command, features: 'teams');
 
-        final String config = File(
-          '${tempDir.path}/lib/config/magic_starter.dart',
-        ).readAsStringSync();
+      final String config = File(
+        '${tempDir.path}/lib/config/magic_starter.dart',
+      ).readAsStringSync();
 
-        expect(config, contains("'client_context_headers': true"));
-        expect(config, contains("'remote_config': false"));
-      },
-    );
+      expect(config, contains("'client_context_headers': true"));
+      expect(config, contains("'remote_config': false"));
+    });
 
-    test('an older config without a key that defaults to on is no other '
+    test('an older config without a key a new app starts with is no other '
         'selection', () async {
       setupMagicProjectFiles(tempDir);
       await runInstall(command, features: 'teams');

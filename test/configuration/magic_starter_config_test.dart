@@ -73,8 +73,8 @@ void main() {
         expect(MagicStarterConfig.hasRemoteConfigFeatures(), isFalse);
       });
 
-      test('hasClientContextHeadersFeatures() returns true by default', () {
-        expect(MagicStarterConfig.hasClientContextHeadersFeatures(), isTrue);
+      test('hasClientContextHeadersFeatures() returns false by default', () {
+        expect(MagicStarterConfig.hasClientContextHeadersFeatures(), isFalse);
       });
 
       test('hasRequiredUpdateFeatures() returns false by default', () {
@@ -322,10 +322,11 @@ void main() {
         expect(MagicStarterConfig.hasRemoteConfigFeatures(), isTrue);
       });
 
-      test('hasClientContextHeadersFeatures() can be turned off', () {
-        Config.set('magic_starter.features.client_context_headers', false);
+      test('hasClientContextHeadersFeatures() returns true when config is '
+          'set', () {
+        Config.set('magic_starter.features.client_context_headers', true);
 
-        expect(MagicStarterConfig.hasClientContextHeadersFeatures(), isFalse);
+        expect(MagicStarterConfig.hasClientContextHeadersFeatures(), isTrue);
       });
 
       test('remoteConfigIntervalMinutes() is 5 unless configured', () {

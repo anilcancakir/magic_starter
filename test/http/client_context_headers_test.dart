@@ -48,6 +48,7 @@ void main() {
     Cache.fake();
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     installed('212');
+    Config.set('magic_starter.features.client_context_headers', true);
 
     received = <HttpHeaders>[];
     status = 200;
@@ -187,6 +188,19 @@ void main() {
       expect(platform(received.single), isNull);
       expect(build(received.single), isNull);
     });
+
+    test(
+      'an app whose config does not name the feature sends neither',
+      () async {
+        Config.set('magic_starter.features', <String, dynamic>{});
+        await boot();
+
+        await Http.get('/anything');
+
+        expect(platform(received.single), isNull);
+        expect(build(received.single), isNull);
+      },
+    );
 
     test('a host that binds no network driver still boots', () async {
       MagicApp.reset();

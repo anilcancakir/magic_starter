@@ -69,8 +69,9 @@ abstract class MagicStarterConfigHelper {
     'remote_config',
   ];
 
-  /// The [featureKeys] `MagicStarterConfig` reads as on when the config names
-  /// none. The installer writes them on as well, whatever `--features` lists.
+  /// The [featureKeys] a new app starts with: the installer writes them on
+  /// whatever `--features` lists. `MagicStarterConfig` still reads an absent key
+  /// as off, so an app that updates turns one on by adding its line.
   static const Set<String> defaultOnFeatureKeys = {'client_context_headers'};
 
   /// Parses feature toggles from config content.

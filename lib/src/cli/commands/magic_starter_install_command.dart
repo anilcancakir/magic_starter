@@ -332,8 +332,8 @@ class MagicStarterInstallCommand extends DowelInstallCommand {
   /// its old behaviour of leaving an existing config alone. A selection that
   /// matches the file (a re-run) passes, and `--force` rewrites the file, so
   /// both are left alone. A flag the file does not mention counts as off. One
-  /// that defaults to on is not compared: `--features` cannot name it off, so
-  /// an app that turned it off would have its re-run refused.
+  /// the installer always writes on is not compared: `--features` cannot name
+  /// it off, so an app without it would have its re-run refused.
   String? _unappliedFeatureSelection(
     DowelContext ctx, {
     required Map<String, bool> features,
