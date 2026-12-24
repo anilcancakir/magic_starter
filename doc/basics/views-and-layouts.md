@@ -60,6 +60,7 @@ MagicStarter.view.registerLayout('layout.app', (child) => MyAppShell(child: chil
 | `settings.newsletter` (Email & privacy) | `newsletter` or `analytics` |
 | `settings.changelog` | `releases` |
 | `app_update.required` | `required_update` |
+| `remote_config.switched_off`, `remote_config.announcements` | `remote_config` |
 | `settings.security.two_factor` | `two_factor` |
 | `settings.security.sessions` | `sessions` |
 | `settings.security.connected_accounts` | `social_login` |
