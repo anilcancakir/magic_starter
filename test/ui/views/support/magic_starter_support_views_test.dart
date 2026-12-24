@@ -1464,6 +1464,49 @@ void main() {
       expect(find.text('Cannot add a monitor'), findsOneWidget);
     });
 
+    testWidgets('a thread uncovered again shows and answers its own '
+        'conversation', (tester) async {
+      final List<SentRequest> sent = fakeBackend({
+        'GET /support/conversations': (_) => ok(<Map<String, dynamic>>[]),
+        'GET /support/conversations/7': (_) =>
+            ok(conversationJson(id: 7, subject: 'Thread seven')),
+        'GET /support/conversations/8': (_) =>
+            ok(conversationJson(id: 8, subject: 'Thread eight')),
+        'POST /support/conversations/7/messages': (_) =>
+            ok(messageJson(body: 'For seven')),
+      });
+      Magic.put(MagicStarterSupportController());
+      MagicRoute.page(
+        MagicStarterConfig.supportThreadRoute(),
+        () => MagicStarter.view.make('support.thread'),
+      ).transition(RouteTransition.fade);
+      MagicRouter.instance.setInitialLocation('/support/7');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) =>
+              WindTheme(data: WindThemeData(), child: child!),
+        ),
+      );
+      await tester.pumpAndSettle();
+      MagicRouter.instance.routerConfig.push('/support/8');
+      await tester.pumpAndSettle();
+      expect(find.text('Thread eight'), findsOneWidget);
+
+      MagicRouter.instance.routerConfig.pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Thread eight'), findsNothing);
+      expect(find.text('Thread seven'), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), 'For seven');
+      await tester.tap(find.byKey(const ValueKey<String>('support-send')));
+      await tester.pumpAndSettle();
+
+      expect(count(sent, 'POST', '/support/conversations/7/messages'), 1);
+      expect(count(sent, 'POST', '/support/conversations/8/messages'), 0);
+    });
+
     /// Pushes [at] and draws up to the first frame that holds the thread page.
     Future<void> pushFirstFrame(WidgetTester tester, String at) async {
       MagicRoute.page('/elsewhere', () => const Text('Elsewhere'));

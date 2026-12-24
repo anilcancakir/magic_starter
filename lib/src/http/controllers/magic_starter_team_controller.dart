@@ -36,7 +36,14 @@ class MagicStarterTeamController extends MagicController
   /// [fetchInvitationPreview] has a `200` for it.
   MagicStarterInvitationPreview? invitationPreview;
 
-  /// Counts the preview reads, so that only the last one started is shown.
+  /// The token [fetchInvitationPreview] was last called with, or null before
+  /// the first call. A page that finds another token here shows another
+  /// invitation than its own and reads again.
+  String? get invitationToken => _invitationToken;
+  String? _invitationToken;
+
+  /// Counts the preview reads, so that only the last one started is shown, and
+  /// a refused accept that answers after a newer one is not.
   int _previewRead = 0;
 
   /// What stands between the visitor and the team, or null while nothing
@@ -756,6 +763,7 @@ class MagicStarterTeamController extends MagicController
     bool quietStart = false,
   }) async {
     final int read = ++_previewRead;
+    _invitationToken = token;
     invitationPreview = null;
     invitationIssue = null;
     invitationMaskedEmail = null;
@@ -800,13 +808,16 @@ class MagicStarterTeamController extends MagicController
   /// it sets [invitationIssue] to [MagicStarterInvitationIssue.emailMismatch]
   /// and [invitationMaskedEmail], and the caller repeats with
   /// [confirmEmailMismatch] once the user agrees. A `403 wrong_email` keeps the
-  /// server's message as the error.
+  /// server's message as the error. A refusal that arrives after another
+  /// [fetchInvitationPreview] started is not shown: the screen has moved on to
+  /// the invitation read there.
   Future<bool> doAcceptInvitation({
     required String token,
     bool confirmEmailMismatch = false,
   }) async {
     if (_isSubmitting) return false;
     _isSubmitting = true;
+    final int read = _previewRead;
     setLoading();
     clearErrors();
 
@@ -819,7 +830,7 @@ class MagicStarterTeamController extends MagicController
       );
 
       if (!response.successful) {
-        _settleRefusedAccept(response);
+        if (read == _previewRead) _settleRefusedAccept(response);
         return false;
       }
 
@@ -837,7 +848,7 @@ class MagicStarterTeamController extends MagicController
       Log.error(
         '[MagicStarterTeamController.doAcceptInvitation] $e\n$stackTrace',
       );
-      setError(trans('errors.unexpected'));
+      if (read == _previewRead) setError(trans('errors.unexpected'));
       return false;
     } finally {
       _isSubmitting = false;

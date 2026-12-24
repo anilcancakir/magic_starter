@@ -44,14 +44,20 @@ class _MagicStarterTeamInvitationAcceptViewState
     controller.resetQuietly();
   }
 
-  // The route state cannot be read in initState. Read on the first call only,
-  // and load the preview from there without notifying mid-build.
+  // The route state cannot be read in initState. The first call reads the token
+  // and loads the preview, without notifying mid-build. A later one loads it
+  // again when an invitation opened over this page left its own on the shared
+  // controller: the button here would join another team than the one named.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_token != null) return;
+    final bool onTop = ModalRoute.isCurrentOf(context) ?? true;
+    final String? token = _token;
+    if (token != null && (!onTop || controller.invitationToken == token)) {
+      return;
+    }
 
-    _token = MagicRouter.instance.pathParameterOf(context, 'token') ?? '';
+    _token ??= MagicRouter.instance.pathParameterOf(context, 'token') ?? '';
     controller.fetchInvitationPreview(_token!, quietStart: true);
   }
 

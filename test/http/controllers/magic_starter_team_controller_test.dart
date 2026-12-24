@@ -57,6 +57,9 @@ class MockNetworkDriver implements NetworkDriver {
   /// can hold one read in flight while it drives something else.
   final Map<String, Completer<void>> getGates = {};
 
+  /// The same for POSTs.
+  final Map<String, Completer<void>> postGates = {};
+
   @override
   Future<MagicResponse> get(
     String url, {
@@ -73,7 +76,11 @@ class MockNetworkDriver implements NetworkDriver {
     String url, {
     dynamic data,
     Map<String, String>? headers,
-  }) async => _respond('POST', url, data: data);
+  }) async {
+    final Completer<void>? gate = postGates[url];
+    if (gate != null) await gate.future;
+    return _respond('POST', url, data: data);
+  }
 
   @override
   Future<MagicResponse> put(
@@ -1395,6 +1402,57 @@ void main() {
           expect(controller.invitationPreview?.teamName, 'Second');
           expect(controller.invitationIssue, isNull);
           expect(controller.isError, isFalse);
+        });
+      }
+
+      for (final (String name, int statusCode, Map<String, dynamic> data)
+          in <(String, int, Map<String, dynamic>)>[
+            ('dead invitation', 404, <String, dynamic>{}),
+            (
+              'email mismatch',
+              409,
+              <String, dynamic>{
+                'code': 'email_mismatch',
+                'masked_email': 'a***@example.com',
+              },
+            ),
+            ('server error', 500, <String, dynamic>{}),
+          ]) {
+        test('a late refused accept ($name) stays off the invitation opened '
+            'since', () async {
+          final Completer<void> gate = Completer<void>();
+          mockDriver.postGates['/invitations/first/accept'] = gate;
+          mockDriver.stubResponse(
+            '/invitations/first/accept',
+            statusCode: statusCode,
+            data: data,
+          );
+          mockDriver.stubResponse(
+            '/invitations/second',
+            statusCode: 200,
+            data: {
+              'data': {
+                'team': {'name': 'Second'},
+                'inviter': null,
+                'email': 'grace@example.com',
+                'role': 'member',
+                'expires_at': null,
+              },
+            },
+          );
+
+          final Future<bool> late = controller.doAcceptInvitation(
+            token: 'first',
+          );
+          await controller.fetchInvitationPreview('second');
+          gate.complete();
+
+          expect(await late, isFalse);
+          expect(controller.invitationPreview?.teamName, 'Second');
+          expect(controller.invitationIssue, isNull);
+          expect(controller.invitationMaskedEmail, isNull);
+          expect(controller.isError, isFalse);
+          expect(controller.isSubmitting, isFalse);
         });
       }
 
