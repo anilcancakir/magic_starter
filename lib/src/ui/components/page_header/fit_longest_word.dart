@@ -10,6 +10,11 @@ import 'package:flutter/widgets.dart';
 /// laid out as wide as that word and drawn scaled down to the width given, so
 /// lines still break between words and never inside one.
 ///
+/// That holds for a paragraph that wraps and takes the width it is given. One
+/// on a single line reports its whole text as one word, one with a width of
+/// its own is measured by that width, and selectable text leaves its caret out
+/// of the measure.
+///
 /// The word is measured by the paragraph itself (its min intrinsic width), in
 /// the style it is drawn in: font, weight, letter spacing, bold-text setting,
 /// locale and text scale. It answers intrinsic size queries, which a

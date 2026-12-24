@@ -731,9 +731,12 @@ The large title follows the reader's text size only up to `largeTitleMaxScale`
 body text. A single word that is still wider than the title's room shrinks the
 whole title until the word fits, below the unscaled size if it has to, so a
 line never breaks inside a word. Words that fit wrap between words as the
-title's class says, the two lines of `line-clamp-2` by default. The subtitle,
-the actions, the regular title and the compact bar scale as the reader set
-them.
+title's class says, the two lines of `line-clamp-2` by default. A
+`largeTitleClassName` that keeps the title on one line (`truncate`,
+`line-clamp-1`) cuts it at its end instead, one with a width of its own
+(`max-w-*`) or `selectable` can still break inside a word, and a percentage
+padding belongs on `containerClassName`. The subtitle, the actions, the regular
+title and the compact bar scale as the reader set them.
 
 The bar is glass: `compactBarClassName` should be translucent, and
 `compactBarBlurSigma` blurs what scrolls under it (`0` adds no blur layer).

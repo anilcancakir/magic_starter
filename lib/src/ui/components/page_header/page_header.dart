@@ -217,7 +217,8 @@ class MSPageHeader extends StatefulWidget {
   ///
   /// A [large] title follows the text size only up to
   /// `MagicStarter.pageHeaderTheme.largeTitleMaxScale`, and shrinks rather
-  /// than break inside a word.
+  /// than break inside a word. One whose [className] keeps it on a line is cut
+  /// at its end instead.
   Widget _buildTitle(
     BuildContext context,
     String className, {
@@ -230,10 +231,22 @@ class MSPageHeader extends StatefulWidget {
       child: large
           ? MediaQuery.withClampedTextScaling(
               maxScaleFactor: MagicStarter.pageHeaderTheme.largeTitleMaxScale,
-              child: FitLongestWord(child: text),
+              child: _isOneLine(context, className)
+                  ? text
+                  : FitLongestWord(child: text),
             )
           : text,
     );
+  }
+
+  /// Whether [className] keeps its text on one line. Such a paragraph reports
+  /// the whole text as its longest word, so fitting it would shrink a title
+  /// the class asks to cut.
+  bool _isOneLine(BuildContext context, String className) {
+    final WindStyle style = WindParser.parse(className, context);
+
+    return style.maxLines == 1 ||
+        (style.maxLines == null && style.textOverflow == TextOverflow.ellipsis);
   }
 
   /// Builds the subtitle line: the text alone, or the text followed by

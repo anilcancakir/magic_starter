@@ -1780,6 +1780,31 @@ void main() {
       );
     });
 
+    for (final String oneLine in const <String>[
+      'truncate',
+      'line-clamp-1',
+      'text-ellipsis',
+    ]) {
+      testWidgets('a one-line title ($oneLine) is cut, not shrunk', (
+        tester,
+      ) async {
+        const String title = 'Team plan and stock';
+        setPhone(tester, textScale: 2);
+        MagicStarter.usePageHeaderTheme(
+          MagicStarterPageHeaderTheme(
+            largeTitleClassName: 'text-4xl font-bold $oneLine',
+          ),
+        );
+
+        await tester.pumpWidget(page(scaffold(title)));
+
+        expect(tester.takeException(), isNull);
+        expect(shrinkOf(tester, title), closeTo(1, 0.001));
+        expect(paragraph(tester, title).textScaler.scale(36), 54);
+        expect(paragraph(tester, title).didExceedMaxLines, isTrue);
+      });
+    }
+
     testWidgets('a title that fits keeps its size at the plain text scale', (
       tester,
     ) async {

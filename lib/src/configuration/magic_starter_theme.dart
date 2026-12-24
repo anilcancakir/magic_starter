@@ -876,6 +876,10 @@ class MagicStarterPageHeaderTheme {
   /// `'text-4xl lg:text-3xl font-bold text-gray-900 dark:text-white line-clamp-2'`:
   /// the display size on a phone, one step smaller from `lg`, where the page
   /// sits beside a sidebar and a phone-sized title would crowd it.
+  ///
+  /// Takes no percentage padding (`p-[10%]`): the title is measured before it
+  /// is laid out, which such a padding does not allow. Put it on
+  /// [containerClassName].
   final String largeTitleClassName;
 
   /// How far the large title follows the reader's text size: the highest text
@@ -885,7 +889,9 @@ class MagicStarterPageHeaderTheme {
   /// the platform's does. It reaches no other text: the subtitle, the actions
   /// and the compact bar scale as the reader set them. A word still wider than
   /// the title's room at that size shrinks the whole title until it fits, even
-  /// below the unscaled size, rather than break inside the word.
+  /// below the unscaled size, rather than break inside the word. A title kept
+  /// on one line (`truncate`, `line-clamp-1`) is cut at its end instead, and
+  /// one whose class sets a width or `selectable` can still break in a word.
   final double largeTitleMaxScale;
 
   /// The compact title bar's container className, translucent by default.
