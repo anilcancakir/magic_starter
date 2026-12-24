@@ -486,9 +486,10 @@ A host view reads why a call was refused from `lastFailure`, a `MagicStarterOtpF
 | `invalidCode` | A verify answered 401: the code is wrong or has expired. | `codeLifetime`, against the time since the send |
 | `throttled` | A send or a verify answered 429, or `sendOtp` was held back by the countdown. | `lastRetryAfter` |
 | `refused` | A verify answered 409: a right code, but this way in is refused for the account. | `lastRefusalCode` |
-| `unavailable` | Any other refusal: a 5xx, no connection, an unreadable answer. | |
+| `notCompleted` | A right code, but the sign-in could not be completed on this device: the answer held no session, or the session could not be stored. The code is spent, so ask for a new one. | |
+| `unavailable` | Any other refusal: a 5xx, no connection. | |
 
-It is `null` after a success and after a 422, whose field errors say what is wrong. It is cleared when the next call starts and by `resetToPhoneInput()` and `forgetRecipient()`. A verify's 429 does not start the countdown: the backend counts guesses across codes, so a new code does not lift it. On the web, `lastRetryAfter` needs `Retry-After` in the API's CORS `exposed_headers`.
+It is `null` after a success and after a 422, whose field errors say what is wrong. It is cleared when the next call starts and by `resetToPhoneInput()` and `forgetRecipient()`. A verify's 429 does not start the countdown: since `magic-starter-laravel` 1.3.0 the backend counts guesses per sent code, so asking for a new one lifts it (its limit of 30 guesses a minute per IP stays). On the web, `lastRetryAfter` needs `Retry-After` in the API's CORS `exposed_headers`.
 
 <a name="verifying-an-otp"></a>
 ### Verifying an OTP

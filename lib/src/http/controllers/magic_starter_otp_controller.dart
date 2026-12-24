@@ -40,7 +40,12 @@ enum MagicStarterOtpFailure {
   /// verify).
   refused,
 
-  /// Any other refusal: a 5xx, no connection, an unreadable answer.
+  /// A right code, but the sign-in could not be completed on this device: the
+  /// answer holds no session, or the session could not be stored. The code is
+  /// spent, so only a new one can work.
+  notCompleted,
+
+  /// Any other refusal: a 5xx, no connection.
   unavailable,
 }
 
@@ -243,8 +248,8 @@ class MagicStarterOtpController extends MagicController
   /// and the cancelled-deletion toast, or the two-factor challenge for an
   /// account that has it on).
   /// On failure: sets error state and [lastFailure]; step remains
-  /// [OtpStep.codeInput]. A 429 does not start [resendCountdown]: a new code
-  /// does not lift it. The 401 of a wrong code leaves an open session, a
+  /// [OtpStep.codeInput]. A 429 does not start [resendCountdown], since asking
+  /// for a new code is what lifts it. The 401 of a wrong code leaves an open session, a
   /// guest's included, signed in.
   /// An answer after [resetToPhoneInput] or [forgetRecipient] is dropped, and
   /// a session it carries is revoked: whoever left the step no longer waits
@@ -297,16 +302,17 @@ class MagicStarterOtpController extends MagicController
         return;
       }
 
-      // 2. Conclude the sign-in through the path every token takes.
-      final body = response.data as Map<String, dynamic>?;
+      // 2. Conclude the sign-in through the path every token takes. The code is
+      //    spent from here on, also when the answer cannot be read.
       _isConcluding = true;
+      final body = response.data as Map<String, dynamic>?;
       final bool concluded = await completeSignIn(
         body,
         stillWanted: () => epoch == _flowEpoch,
       );
       if (epoch != _flowEpoch) return;
       if (!concluded) {
-        _lastFailure = MagicStarterOtpFailure.unavailable;
+        _lastFailure = MagicStarterOtpFailure.notCompleted;
         setError(trans('magic_starter.otp.verify_error'));
         return;
       }
@@ -318,7 +324,9 @@ class MagicStarterOtpController extends MagicController
     } catch (e, stackTrace) {
       Log.error('[MagicStarterOtpController.verifyOtp] $e\n$stackTrace');
       if (epoch != _flowEpoch) return;
-      _lastFailure ??= MagicStarterOtpFailure.unavailable;
+      _lastFailure ??= _isConcluding
+          ? MagicStarterOtpFailure.notCompleted
+          : MagicStarterOtpFailure.unavailable;
       setError(trans('errors.unexpected'));
     } finally {
       if (epoch == _flowEpoch) {

@@ -1077,7 +1077,7 @@ void main() {
               'an answer without a session',
               200,
               <String, dynamic>{'message': 'OK'},
-              MagicStarterOtpFailure.unavailable,
+              MagicStarterOtpFailure.notCompleted,
             ),
           ]) {
         test('verifyOtp: $name is ${kind.name}', () async {
@@ -1220,7 +1220,7 @@ void main() {
             if (name == 'verifyOtp') {
               expect(
                 controller.lastFailure,
-                MagicStarterOtpFailure.unavailable,
+                MagicStarterOtpFailure.notCompleted,
               );
               expect(controller.lastRetryAfter, isNull);
               expect(controller.lastRefusalCode, isNull);
