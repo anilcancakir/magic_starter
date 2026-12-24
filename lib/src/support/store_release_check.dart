@@ -119,7 +119,7 @@ abstract final class StoreReleaseCheck {
     if (!isSupported || _notFromStore) return;
     if (_cooldown?.isActive ?? false) return;
 
-    _cooldown = Timer(interval, () {});
+    final Timer cooldown = _cooldown = Timer(interval, () {});
 
     // A reset during this read replaces the notifier; the read then ends
     // without touching the session that follows.
@@ -141,8 +141,11 @@ abstract final class StoreReleaseCheck {
         await MagicStarterReleasesController.readFeed();
     if (!identical(session, _reading)) return;
     if (feed == null) {
-      _cooldown?.cancel();
-      _cooldown = Timer(retryInterval, () {});
+      // Unless a later read has started its own.
+      if (identical(_cooldown, cooldown)) {
+        cooldown.cancel();
+        _cooldown = Timer(retryInterval, () {});
+      }
       return;
     }
 

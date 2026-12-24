@@ -278,14 +278,10 @@ void main() {
       expect(feedReads, 1);
       await unmount(tester, reset: reset);
 
-      // The tracker reports a notifier the late check would create.
+      // Nothing after this: the tracker reports a notifier the late check
+      // would create, and a later reset would dispose it.
       answer.complete();
       await tester.pump();
-
-      feed();
-      await mountBanner(tester);
-      expect(banner, findsOneWidget);
-      await unmount(tester, reset: reset);
     });
 
     testWidgets('reset while mounted, unmounts cleanly', (tester) async {
