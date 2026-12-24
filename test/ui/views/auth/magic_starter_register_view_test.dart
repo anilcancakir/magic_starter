@@ -371,6 +371,7 @@ void _nextQueryTests() {
       MagicApp.reset();
       Magic.flush();
       MagicRouter.reset();
+      Auth.fake();
       Magic.singleton('log', () => LogManager());
       Magic.singleton('magic_starter', () => MagicStarterManager());
       Magic.put(MagicStarterAuthController());

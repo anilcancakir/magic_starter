@@ -10,6 +10,7 @@ import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
 import 'concerns/reads_retry_after.dart';
 import 'concerns/resend_countdown.dart';
+import 'concerns/revokes_dropped_sessions.dart';
 import 'concerns/stops_notification_services.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../contracts/magic_starter_social_auth.dart';
@@ -158,6 +159,8 @@ class MagicStarterAuthController extends MagicController
   /// At least one of [email] or [phone] must be provided depending on the
   /// active identity mode. Providing neither in the applicable mode is a
   /// programming error and will result in an incomplete payload.
+  ///
+  /// A refused attempt leaves an open session, a guest's included, signed in.
   Future<void> doLogin({
     String? email,
     String? phone,
@@ -197,7 +200,7 @@ class MagicStarterAuthController extends MagicController
 
       _applyIdentityToPayload(payload, email: email, phone: phone);
 
-      final response = await Http.post('/auth/login', data: payload);
+      final response = await postPublicSignIn('/auth/login', payload);
 
       if (!response.successful) {
         final kind = _loginFailureForStatus(response.statusCode);
@@ -360,6 +363,9 @@ class MagicStarterAuthController extends MagicController
   /// When its address is the one registered, the server verifies the address,
   /// joins the team and answers `joined_team`; the invitation screen the
   /// intended url points at is then spent, so the sign-up lands home instead.
+  ///
+  /// A refused registration leaves an open session, a guest's included, signed
+  /// in.
   Future<void> doRegister({
     String? name,
     String? email,
@@ -397,7 +403,7 @@ class MagicStarterAuthController extends MagicController
         payload['invitation'] = invitation;
       }
 
-      final response = await Http.post('/auth/register', data: payload);
+      final response = await postPublicSignIn('/auth/register', payload);
 
       if (!response.successful) {
         handleApiError(
@@ -955,6 +961,8 @@ class MagicStarterAuthController extends MagicController
   /// @param twoFactorToken The encrypted token received from [doLogin].
   /// @param code           TOTP code from authenticator app (6 digits).
   /// @param recoveryCode   Recovery code (alphanumeric with hyphens).
+  ///
+  /// A refused code leaves an open session, a guest's included, signed in.
   Future<void> doTwoFactorChallenge({
     required String twoFactorToken,
     String? code,
@@ -979,9 +987,9 @@ class MagicStarterAuthController extends MagicController
         payload['recovery_code'] = recoveryCode;
       }
 
-      final response = await Http.post(
+      final response = await postPublicSignIn(
         '/auth/two-factor-challenge',
-        data: payload,
+        payload,
       );
 
       if (!response.successful) {
