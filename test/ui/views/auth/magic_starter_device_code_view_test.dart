@@ -1215,6 +1215,22 @@ void main() {
       expect(find.byType(PrettyQrView), findsOneWidget);
     });
 
+    testWidgets('keeps the QR code when the code builder throws', (
+      tester,
+    ) async {
+      MagicStarter.useDeviceTheme(
+        MagicStarterDeviceTheme(
+          codeBuilder: (context, parts) => throw StateError('host'),
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      expect(tester.takeException(), isStateError);
+      expect(find.byType(PrettyQrView), findsOneWidget);
+    });
+
     testWidgets('draws the centre builder instead of the glyph', (
       tester,
     ) async {

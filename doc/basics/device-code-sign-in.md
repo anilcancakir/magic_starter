@@ -93,7 +93,7 @@ Set all three to the values of the backend's `device_code.user_code`. An app bui
 <a name="proximity"></a>
 ## Proximity and Typed Codes
 
-The QR code and its link can be forwarded by anyone, so a code that arrives through a link is not enough to approve from somewhere else. Every code that arrives in the route's `code` is a link code, whatever the URL's `entry` says: a forwarded URL can drop `entry=link` or claim `entry=typed`, so the screen does not read it. Only a code the person typed into the field during this visit counts as typed.
+The QR code and its link can be forwarded by anyone, so a code that arrives through a link is not enough to approve from somewhere else. Every code that arrives in the route's `code` is a link code, whatever the URL's `entry` says: a forwarded URL can drop `entry=link` or claim `entry=typed`, so the screen does not read it. Only a code the person typed counts as typed: into the field during this visit, or on a screen of the host that handed it over with `openTyped` (below).
 
 1. The lookup answers `same_network`: whether the approval comes from the network that requested the code.
 2. Whenever the facts on screen say another network, typed code or route code, a strong warning names both countries.
@@ -108,12 +108,12 @@ final approve = MagicStarterDeviceApproveController.instance;
 
 if (await approve.openTyped(typed)) {
   MagicRoute.to(MagicStarterConfig.deviceApproveRoute());
-} else {
-  showError(approve.error);
+} else if (approve.error case final String error) {
+  showError(error);
 }
 ```
 
-It looks the code up and approves nothing: the approval screen opens on the facts and the person presses Approve there. Only the next opening without a `?code=` shows them. The rules above hold whoever draws the field, as long as the host passes only what the person typed. A code out of a link, a QR code or a notification goes into the route as `?code=`, where it stays a link code. The person has to be signed in before the call, because the lookup and the screen both ask for a session.
+It looks the code up and approves nothing: the approval screen opens on the facts and the person presses Approve there. Only the next opening without a `?code=` shows them, within a minute and to the account that typed the code. `error` is null when a newer call or a change of account overtook this one. The rules above hold whoever draws the field, as long as the host passes only what the person typed. A code out of a link, a QR code or a notification goes into the route as `?code=`, where it stays a link code. The person has to be signed in before the call, because the lookup and the screen both ask for a session.
 
 Every sign-in minted this way also notifies the account on the backend side, so an approval that was not the owner's is seen.
 
@@ -190,7 +190,7 @@ The TV screen:
 | `actionButtonIntent` | The intent of the email, new code and guest actions, `ButtonIntent.secondary` by default. Continue stays the primary action. The guest button appends `MagicStarterAuthTheme.guestButtonClassName` after the intent, so the colours that string names win; set them there. |
 | `actionButtonFill` | `true` (default) gives each action, and Continue, the whole column or an equal share of the row. `false` draws each at its own width, sized by `actionButtonClassName`; a row wraps the ones that do not fit onto the next line, and a stacked column lines them up at its start. It also changes two base strings: a bare `w-full` token is dropped from the Continue (`primaryButtonClassName`) and guest (`guestButtonClassName`) base strings, while a prefixed one (`md:w-full`) or another width (`max-w-full`) stays. |
 | `codeRowGapClassName` | The gap between the QR code and the text column; null draws `gap-6` (`gap-4` on a short window). |
-| `codeBuilder` | Draws the code and the address in place of the code, the "Or open" line and the address, for a short address that ends in the code: `(context, parts) => WText('${parts.verificationUri}/${parts.userCode}')`. `parts` also says whether the QR code sits beside the column (`isBeside`) and whether the window is short (`isCompact`). The heading, the waiting line and the countdown stay the screen's. |
+| `codeBuilder` | Draws the code and the address in place of the code, the "Or open" line and the address, for a short address that ends in the code: `(context, parts) => FittedBox(fit: BoxFit.scaleDown, child: WText('${parts.verificationUri}/${parts.userCode}'))`. `parts` also says whether the QR code sits beside the column (`isBeside`) and whether the window is short (`isCompact`). The fit is the builder's (a bare text breaks the code across lines on a narrow screen), and so is what a screen reader says. The heading, the waiting line and the countdown stay the screen's. |
 | `codeColumnClassName` | The width of the text column beside the QR code, as `'w-[420px]'`; null draws `flex-1`. Stacked, the column keeps the card's width. |
 | `headingInCodeColumn` | Moves the heading and subtitle of a waiting code into the text column, above the code, so the QR code beside them runs the card's height; stacked, they go above the QR code. The other states keep them across the card. Off by default. |
 | `signedInClassName` | The column of the signed-in state (alignment and gaps); null draws `'w-full flex flex-col items-center gap-4'`. |

@@ -196,16 +196,16 @@ class _MagicStarterDeviceCodeViewState
     required bool beside,
   }) {
     if (theme.codeBuilder case final builder?) {
+      final parts = MagicStarterDeviceCodeParts(
+        userCode: controller.userCode!,
+        verificationUri: controller.verificationUri!,
+        isBeside: beside,
+        isCompact: compact,
+      );
+
+      // Built below this layout, so a builder that throws leaves the QR code.
       return [
-        builder(
-          context,
-          MagicStarterDeviceCodeParts(
-            userCode: controller.userCode!,
-            verificationUri: controller.verificationUri!,
-            isBeside: beside,
-            isCompact: compact,
-          ),
-        ),
+        Builder(builder: (BuildContext context) => builder(context, parts)),
       ];
     }
 

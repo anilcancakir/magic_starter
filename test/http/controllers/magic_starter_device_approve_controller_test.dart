@@ -37,6 +37,9 @@ MagicResponse _facts({bool sameNetwork = true}) {
   });
 }
 
+Authenticatable _viewer(int id) =>
+    MagicStarter.createUser({'id': id, 'name': 'Viewer $id'});
+
 MagicResponse _noContent() => Http.response(null, 204);
 
 MagicResponse _invalid() => Http.response({'error': 'invalid_code'}, 404);
@@ -230,6 +233,62 @@ void main() {
 
       expect(controller.error, isNull);
       expect(controller.codeController.text, isEmpty);
+    });
+
+    test('is not shown to another account that signs in after', () async {
+      Auth.fake(user: _viewer(1));
+      arrange(lookup: _facts(sameNetwork: false));
+      expect(await controller.openTyped(_code), isTrue);
+
+      Auth.fake(user: _viewer(2));
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.facts, isNull);
+      expect(controller.canApprove, isFalse);
+    });
+
+    test('is dropped when the account changes during the lookup', () async {
+      Auth.fake(user: _viewer(1));
+      arrange();
+      final Future<bool> asked = controller.openTyped(_code);
+      Auth.fake(user: _viewer(2));
+
+      expect(await asked, isFalse);
+      expect(controller.error, isNull);
+      expect(controller.facts, isNull);
+
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+    });
+
+    test('waits for its screen for a minute and no longer', () async {
+      final Carbon typedAt = Carbon.now();
+      Carbon.setTestNow(typedAt);
+      addTearDown(() => Carbon.setTestNow());
+      arrange();
+      await controller.openTyped(_code);
+
+      Carbon.setTestNow(typedAt.add(const Duration(minutes: 1)));
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.codeController.text, isEmpty);
+    });
+
+    test('typed twice at once is still on screen', () async {
+      arrange();
+      final Future<bool> first = controller.openTyped(_code);
+      final Future<bool> second = controller.openTyped(_code);
+
+      expect(await first, isFalse);
+      expect(controller.error, isNull);
+      expect(await second, isTrue);
+
+      await controller.open();
+
+      expect(controller.canApprove, isTrue);
     });
 
     test('that was forgotten meanwhile is not kept', () async {

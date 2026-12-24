@@ -89,7 +89,8 @@ class MagicStarterDeviceApproveFacts {
 /// can forward and edit, so it is a link code whatever the URL's `entry`
 /// says. When the lookup says the approval comes from another network the code
 /// is dropped from the field and [mustType] asks for it to be typed from the
-/// TV. `entry: typed` goes up only for a code the person typed in this visit;
+/// TV. `entry: typed` goes up only for a code the person typed, into the field
+/// in this visit or on a screen of the host that handed it to [openTyped];
 /// `entry: link` for a route code left in place on the network that requested
 /// it.
 ///
@@ -152,9 +153,13 @@ class MagicStarterDeviceApproveController extends MagicController
   /// The route code that may still go up as `entry: link`.
   String? _linkCode;
 
-  /// Whether the facts are of a code [openTyped] looked up and no screen has
-  /// opened on yet.
-  bool _typedAhead = false;
+  /// How long a code [openTyped] looked up waits for its screen: the way there
+  /// takes a moment, and facts older than that are no longer the TV's.
+  static const Duration _typedAheadFor = Duration(minutes: 1);
+
+  /// Set while the facts are of a code [openTyped] looked up and no screen has
+  /// opened on yet: whose it is and until when it waits.
+  ({Object? account, DateTime until})? _typedAhead;
 
   /// Moves on every [forget] and lookup, so an answer to a request made before
   /// it is dropped.
@@ -230,12 +235,16 @@ class MagicStarterDeviceApproveController extends MagicController
   /// Opens the screen on the route's [code] query value, a link code.
   ///
   /// Anything an earlier visit left is dropped first. With no code the field
-  /// waits for one, unless [openTyped] has just looked one up, which is then on
-  /// screen; with one it is looked up, never approved.
+  /// waits for one, unless [openTyped] has just looked one up for this account,
+  /// which is then on screen; with one it is looked up, never approved.
   Future<void> open({String? code}) async {
     final String normalised = normaliseCode(code ?? '');
-    if (_typedAhead && normalised.isEmpty) {
-      _typedAhead = false;
+    final typedAhead = _typedAhead;
+    if (normalised.isEmpty &&
+        typedAhead != null &&
+        typedAhead.account == Auth.id() &&
+        Carbon.now().toDateTime.isBefore(typedAhead.until)) {
+      _typedAhead = null;
       refreshUI();
 
       return;
@@ -258,8 +267,10 @@ class MagicStarterDeviceApproveController extends MagicController
   ///
   /// On true go to [MagicStarterConfig.deviceApproveRoute] without a `code`:
   /// the screen opens on its facts, and Approve is still the person's to press.
-  /// Only that next opening shows it. On false [error] says why. The person has
-  /// to be signed in, as for the screen.
+  /// Only that next opening shows it, within a minute and to the account that
+  /// typed it. On false [error] says why; it is null when a newer call,
+  /// [forget] or a change of account overtook this one. The person has to be
+  /// signed in, as for the screen.
   ///
   /// Hand over a code read from the person's own typing and nothing else. It is
   /// approved as typed, from any network, so a code out of a link, a QR code or
@@ -268,11 +279,29 @@ class MagicStarterDeviceApproveController extends MagicController
     forget();
     codeController.text = _display(normaliseCode(code));
 
+    final Object? account = Auth.id();
     final int epoch = _epoch + 1;
     await lookup();
 
-    return _typedAhead =
-        epoch == _epoch && _status == MagicStarterDeviceApproveStatus.ready;
+    // Only the call that still owns the controller may touch it: a newer one
+    // may already wait for its screen.
+    if (epoch != _epoch || _status != MagicStarterDeviceApproveStatus.ready) {
+      return false;
+    }
+
+    if (Auth.id() != account) {
+      forget();
+      refreshUI();
+
+      return false;
+    }
+
+    _typedAhead = (
+      account: account,
+      until: Carbon.now().toDateTime.add(_typedAheadFor),
+    );
+
+    return true;
   }
 
   /// Looks up the code in the field and shows its facts.
@@ -431,7 +460,7 @@ class MagicStarterDeviceApproveController extends MagicController
     _proofError = null;
     _mustType = false;
     _busy = false;
-    _typedAhead = false;
+    _typedAhead = null;
     _lookedUp = null;
     _routeCode = null;
     _linkCode = null;

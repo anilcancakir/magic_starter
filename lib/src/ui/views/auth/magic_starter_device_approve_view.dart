@@ -26,8 +26,10 @@ import '../../widgets/magic_starter_auth_form_card.dart';
 /// Opening it only looks the route's `code` up, once per visit: it never
 /// approves, and the URL's `entry` is not read. A visit to another location of
 /// this route (a new `code`, or none) drops what the last one left and starts
-/// over. With no code it shows a field to type the one
-/// on the TV. With one it shows what the device reported about itself (its
+/// over. With no code it shows a field to type the one on the TV, unless the
+/// host has just handed one over with
+/// [MagicStarterDeviceApproveController.openTyped], which opens on its facts.
+/// With one it shows what the device reported about itself (its
 /// client and the name it gave, under one "reported" marker) apart from the
 /// server's own facts (both countries, how long ago), asks the person to
 /// approve only if the code is the one on the TV, and gives Approve and Deny
