@@ -1747,7 +1747,20 @@ class MagicStarterBillingController extends MagicController
   /// above keeps the screen alive, and this is what keeps the reason visible
   /// afterwards. A billing surface that renders no invoices with nothing in any
   /// log is indistinguishable from a customer who has none.
+  ///
+  /// A read the backend does not serve ([BillingException.notServed], a backend
+  /// with billing off for example) is logged at debug: it is how that backend
+  /// is set up, and an error for every visit would hide the real ones.
   void _reportDegradation(String read, Object error) {
+    if (error is BillingException && error.notServed) {
+      Log.debug(
+        '[MagicStarterBillingController] the backend does not serve $read, so '
+        'its section keeps last-known state for this session: $error',
+      );
+
+      return;
+    }
+
     Log.error(
       '[MagicStarterBillingController] $read failed, so its section keeps '
       'last-known state for this session: $error',

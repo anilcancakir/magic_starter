@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - **`loadConversation`, `fetchThread`, `getNewsletterStatus`, `getAnalyticsPreference` and `fetchReleases` take `quietStart`** ([#423](https://github.com/anilcancakir/magic_starter/issues/423)). It starts the read without notifying, for a view that calls one while it is being built. A controller of your own that overrides one of them no longer compiles until it adds `bool quietStart = false`. (`lib/src/http/controllers/`)
+- **A billing read the backend does not serve is logged at debug, not as an error.** A backend with billing off answers 404 to every billing read, and each visit of the billing page wrote an error per read. Any other failure is still logged as an error, and what the page shows is unchanged. The package now needs `magic_payments` 2.2.0. (`lib/src/http/controllers/magic_starter_billing_controller.dart`)
 
 ### Fixed
 
