@@ -36,8 +36,7 @@ class _MagicStarterSupportArticleViewState
         > {
   static const _iconError = Icons.error_outline;
 
-  late String _slug;
-  bool _opened = false;
+  String? _slug;
 
   /// Read on every change, not once: a related question leads to the same
   /// route pattern, which keeps this state.
@@ -47,32 +46,33 @@ class _MagicStarterSupportArticleViewState
 
     final String slug =
         MagicRouter.instance.pathParameterOf(context, 'slug') ?? '';
-    if (_opened && slug == _slug) return;
+    if (slug == _slug) return;
 
     _slug = slug;
-    _opened = true;
     unawaited(controller.loadArticle(slug, quietStart: true));
   }
 
   @override
   Widget build(BuildContext context) {
+    final String slug = _slug!;
+
     return MSPageScaffold(
       // A new article starts at the top, not where the last one was left.
-      key: ValueKey<String>('support-article-page-$_slug'),
+      key: ValueKey<String>('support-article-page-$slug'),
       title: trans('magic_starter.titles.support_article'),
       backLabel: trans('magic_starter.titles.support_help'),
       backFallback: MagicStarterConfig.supportHelpRoute(),
-      children: [_buildBody()],
+      children: [_buildBody(slug)],
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(String slug) {
     final MagicStarterSupportArticleDetail? article = controller.articleFor(
-      _slug,
+      slug,
     );
     if (article != null) return _buildArticle(article);
 
-    return switch (controller.articleStatusFor(_slug)) {
+    return switch (controller.articleStatusFor(slug)) {
       MagicStarterSupportReadStatus.notFound => MSErrorState(
         icon: _iconError,
         title: trans('magic_starter.support.article_missing_title'),
@@ -86,7 +86,7 @@ class _MagicStarterSupportArticleViewState
         title: trans('magic_starter.support.article_load_error'),
         action: _buildAction(
           'magic_starter.support.retry',
-          () => unawaited(controller.loadArticle(_slug)),
+          () => unawaited(controller.loadArticle(slug)),
         ),
       ),
       MagicStarterSupportReadStatus.idle ||
