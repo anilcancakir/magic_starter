@@ -88,9 +88,13 @@ abstract final class StoreReleaseCheck {
   /// The least time between a read that failed and the next one.
   static const Duration retryInterval = Duration(minutes: 1);
 
-  /// The last successful read of the session, `null` before it.
-  static final ValueNotifier<StoreReleaseReading?> reading =
-      ValueNotifier<StoreReleaseReading?>(null);
+  static ValueNotifier<StoreReleaseReading?>? _reading;
+
+  /// The last successful read of the session, `null` before it. It lives as
+  /// long as the app and only [resetForTesting] replaces it, so a listener that
+  /// can outlive a test unsubscribes from the instance it subscribed to.
+  static ValueNotifier<StoreReleaseReading?> get reading =>
+      _reading ??= ValueNotifier<StoreReleaseReading?>(null);
 
   /// Runs for [interval] after a read starts, or [retryInterval] after one
   /// failed. A timer rather than a clock reading, so it follows the same time
@@ -146,11 +150,13 @@ abstract final class StoreReleaseCheck {
     );
   }
 
-  /// Forgets the session and cancels the cooldown.
-  static void reset() {
+  /// Forgets the session, cancels the cooldown and disposes [reading] without
+  /// telling its listeners, which stop hearing later reads.
+  static void resetForTesting() {
     _cooldown?.cancel();
     _cooldown = null;
     _notFromStore = false;
-    reading.value = null;
+    _reading?.dispose();
+    _reading = null;
   }
 }

@@ -106,6 +106,9 @@ dev_dependencies:
     sdk: flutter
   test: ^1.32.0
   flutter_lints: ^6.0.0
+  # The floor flutter_test itself requires; the update flow's leak test proves
+  # that the testing resets release what the flow created.
+  leak_tracker_flutter_testing: ^3.0.10
   # Tests only: they connect it the way a host does, through
   # `applyAnalyticsOptOut: Analytics.setOptOut`, to prove the documented line
   # works. `lib/` imports no analytics package, so a host that never adds this

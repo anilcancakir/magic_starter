@@ -13,6 +13,7 @@ The opt-in `releases`, `app_update` and `required_update` features: a "What's ne
 - [Required Update](#required-update)
     - [While the Gate Is Closed](#while-the-gate-is-closed)
     - [Replacing the Required-Update View](#replacing-the-required-update-view)
+    - [Testing an App With the Gate or the Banner](#testing-the-gate-or-the-banner)
 - [Translations](#translations)
 - [Gotchas](#gotchas)
 - [Related Documentation](#related-documentation)
@@ -256,6 +257,22 @@ MagicStarter.view.registerFor<MagicStarterRequiredUpdate>(
 | `openStore()` | Opens the store page and answers whether it opened. Show a message on `false`. |
 
 A link from your view to a page of the app, such as account deletion, support or the settings with sign out, is redirected back to the view. To offer one of them, do it without an in-app route: open a web page or a mail address with `Launch`, or call the action from the view itself.
+
+<a name="testing-the-gate-or-the-banner"></a>
+### Testing an App With the Gate or the Banner
+
+The gate and the banner keep listeners, notifiers and a 15 minute cooldown for as long as the app lives, so a widget test has to release them. A test that boots the starter with `required_update` on calls `MagicStarterRequiredUpdate.resetForTesting()`; a test that mounts the banner calls `MagicStarterAppUpdateBanner.resetForTesting()`; a test that does both calls both.
+
+```dart
+testWidgets('a build below the minimum stops at the update page', (tester) async {
+  addTearDown(MagicStarterRequiredUpdate.resetForTesting);
+  // Boot MagicStarterServiceProvider and pump the app.
+});
+```
+
+Register the call with `addTearDown` inside the test. A `tearDown` runs after Flutter has looked for pending timers, so the test has already failed on the cooldown by then. With `LeakTesting.enable()` the calls also dispose what the tracker would report.
+
+A reset tells no listener: a mounted view stays as it was, and the next boot or banner starts from nothing.
 
 <a name="translations"></a>
 ## Translations

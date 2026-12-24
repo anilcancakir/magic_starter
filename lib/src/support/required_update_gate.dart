@@ -31,9 +31,13 @@ abstract final class RequiredUpdateGate {
   /// The `MagicStarter.view` key of the view the gate shows.
   static const String viewKey = 'app_update.required';
 
-  /// What the view is told, `null` while the gate is open.
-  static final ValueNotifier<MagicStarterRequiredUpdate?> _required =
-      ValueNotifier<MagicStarterRequiredUpdate?>(null);
+  /// Holds [_required] once something has read it.
+  static ValueNotifier<MagicStarterRequiredUpdate?>? _verdict;
+
+  /// What the view is told, `null` while the gate is open. It lives as long as
+  /// the app; only [resetForTesting] replaces it.
+  static ValueNotifier<MagicStarterRequiredUpdate?> get _required =>
+      _verdict ??= ValueNotifier<MagicStarterRequiredUpdate?>(null);
 
   static AppLifecycleListener? _lifecycle;
 
@@ -41,7 +45,7 @@ abstract final class RequiredUpdateGate {
   static Listenable? _stack;
 
   /// Whether the app is stopped at the required-update view.
-  static bool get isClosed => _required.value != null;
+  static bool get isClosed => _verdict?.value != null;
 
   /// Registers the gate's route and the guard in front of every other one.
   ///
@@ -79,11 +83,25 @@ abstract final class RequiredUpdateGate {
   /// Stops checking and forgets the verdict, without navigating.
   static void reset() {
     StoreReleaseCheck.reading.removeListener(_apply);
+    _stopWatching();
+    _required.value = null;
+  }
+
+  /// [reset] for a test: forgets the store check's session as well and
+  /// disposes both notifiers, so the next read creates new ones. No listener is
+  /// told, so a mounted view neither rebuilds nor asks the feed again.
+  static void resetForTesting() {
+    _stopWatching();
+    StoreReleaseCheck.resetForTesting();
+    _verdict?.dispose();
+    _verdict = null;
+  }
+
+  static void _stopWatching() {
     _lifecycle?.dispose();
     _lifecycle = null;
     _stack?.removeListener(_holdStack);
     _stack = null;
-    _required.value = null;
   }
 
   /// Remembers [uri] as where the app continues once the gate opens.
