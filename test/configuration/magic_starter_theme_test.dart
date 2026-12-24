@@ -336,6 +336,16 @@ void main() {
         );
       });
 
+      test('the compact title grows with the text size up to 1.2', () {
+        const theme = MagicStarterPageHeaderTheme();
+
+        expect(theme.compactTitleMaxScale, 1.2);
+        expect(
+          () => MagicStarterPageHeaderTheme(compactTitleMaxScale: 0.9),
+          throwsAssertionError,
+        );
+      });
+
       test('the compact bar ships as blurred glass with an opaque twin', () {
         const theme = MagicStarterPageHeaderTheme();
 
@@ -1696,6 +1706,11 @@ void main() {
             (t) => t.copyWith(largeTitleMaxScale: 999.0),
           ),
           field(
+            'compactTitleMaxScale',
+            (t) => t.compactTitleMaxScale,
+            (t) => t.copyWith(compactTitleMaxScale: 999.0),
+          ),
+          field(
             'compactBarClassName',
             (t) => t.compactBarClassName,
             (t) => t.copyWith(compactBarClassName: 'changed'),
@@ -1727,6 +1742,7 @@ void main() {
           largeTitle: true,
           largeTitleClassName: 'header-large-title',
           largeTitleMaxScale: 2.5,
+          compactTitleMaxScale: 2.25,
           compactBarClassName: 'header-compact-bar',
           compactBarOpaqueClassName: 'header-compact-bar-opaque',
           compactTitleClassName: 'header-compact-title',

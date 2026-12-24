@@ -736,8 +736,14 @@ title's class says, the two lines of `line-clamp-2` by default. A
 `line-clamp-1`) cuts it at its end instead, one with a width of its own
 (`max-w-*`) or `selectable` can still break inside a word, and a percentage
 padding belongs on `containerClassName`, or on `containerInlineClassName` with
-`inlineActions`. The subtitle, the actions, the regular title and the compact
-bar scale as the reader set them.
+`inlineActions`. The subtitle, the actions and the regular title scale as the
+reader set them.
+
+The compact bar title stops at `compactTitleMaxScale` (`1.2` by default, `1` or
+more): the bar keeps its 44 pt height and one line, so a title that grew with
+the reader's size would lose its end. One still too wide at that size is cut
+with an ellipsis, as the default `compactTitleClassName` says (keep `truncate`
+in your own), and a screen reader hears it whole.
 
 The bar is glass: `compactBarClassName` should be translucent, and
 `compactBarBlurSigma` blurs what scrolls under it (`0` adds no blur layer).
