@@ -48,7 +48,9 @@ import 'ui/views/settings/security/magic_starter_two_factor_view.dart';
 import 'ui/views/support/chat/magic_starter_support_chat_launcher.dart';
 import 'ui/views/support/chat/magic_starter_support_chat_panel.dart';
 import 'ui/views/support/magic_starter_feedback_view.dart';
+import 'ui/views/support/magic_starter_support_article_view.dart';
 import 'ui/views/support/magic_starter_support_create_view.dart';
+import 'ui/views/support/magic_starter_support_help_view.dart';
 import 'ui/views/support/magic_starter_support_index_view.dart';
 import 'ui/views/support/magic_starter_support_thread_view.dart';
 import 'ui/views/teams/magic_starter_billing_view.dart';
@@ -980,6 +982,14 @@ class MagicStarterManager {
       _registerDefault(
         'support.thread',
         () => const MagicStarterSupportThreadView(),
+      );
+      _registerDefault(
+        'support.help',
+        () => const MagicStarterSupportHelpView(),
+      );
+      _registerDefault(
+        'support.article',
+        () => const MagicStarterSupportArticleView(),
       );
 
       if (MagicStarterConfig.hasSupportFeedbackFeatures()) {

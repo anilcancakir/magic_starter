@@ -7,6 +7,25 @@ import '../../../configuration/magic_starter_theme.dart';
 import '../../../facades/magic_starter.dart';
 import '../dialog/modal_sections.dart';
 
+/// Holds the controller for a body that scrolls itself to ask for. Unlike a
+/// `PrimaryScrollController` it changes nothing for a body that does not.
+class SheetScroll extends InheritedWidget {
+  /// Null in a panel that has none to give, which hides the one of a sheet
+  /// around it.
+  final ScrollController? controller;
+
+  /// Creates a [SheetScroll].
+  const SheetScroll({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
+
+  @override
+  bool updateShouldNotify(SheetScroll oldWidget) =>
+      controller != oldWidget.controller;
+}
+
 /// The bottom-sheet panel: drag handle, optional header, body, optional sticky
 /// footer and the bottom safe-area strip, lifted clear of the keyboard.
 ///
@@ -168,7 +187,10 @@ class MSBottomSheetPanel extends StatelessWidget {
               : null,
           // 5. Body: scrolled by the panel, or handed the bounded height to
           //    scroll within itself (see [scrollable]).
-          body: WDiv(className: theme.bodyClassName, child: body),
+          body: WDiv(
+            className: theme.bodyClassName,
+            child: SheetScroll(controller: null, child: body),
+          ),
           // 6. Sticky footer.
           footer: footerBuilder != null
               ? Builder(

@@ -210,7 +210,54 @@ await MSBottomSheet.show<void>(
 ```
 
 - **Two resting heights.** A release settles on the nearer one and a fling goes the way it was thrown. A drag down from full stops at half; from half it closes the sheet. While `canDismiss` is false a drag still moves the sheet between the two and never closes it.
-- **One gesture with the body.** The handle, the header and the body all drag. With `scrollable: true`, dragging the body up grows the sheet before it scrolls, and pulling down at its top shrinks the sheet. With `scrollable: false` the body keeps its own drags and is laid out in the sheet's current height, so it has to fit in half of a small phone's screen.
+- **One gesture with the body.** The handle, the header and the body all drag. With `scrollable: true`, dragging the body up grows the sheet before it scrolls, and pulling down at its top shrinks the sheet. With `scrollable: false` the body keeps its own drags and is laid out in the sheet's current height, so what it does not scroll has to fit in half of a small phone's screen.
+- **A body that scrolls itself.** With `scrollable: false`, a vertical scroll view given `MSBottomSheet.scrollControllerOf(context)` shares the sheet's drag the way a `scrollable: true` body does, while what sits beside it stays put. A scroll view that is not given it keeps its own drags. The `context` has to be below the sheet, so ask from a widget of the body, such as a `Builder`:
+
+  ```dart
+  await MSBottomSheet.show<void>(
+    context,
+    scrollable: false,
+    expandable: true,
+    body: Column(
+      children: [
+        const FilterToolbar(),
+        Expanded(
+          child: Builder(
+            builder: (context) => SingleChildScrollView(
+              controller: MSBottomSheet.scrollControllerOf(context),
+              child: const FilterList(),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  ```
+
+  A wind scroll container takes no controller of its own: it picks one up through `scrollPrimary: true` from a `PrimaryScrollController` around it.
+
+  ```dart
+  Builder(
+    builder: (context) {
+      const Widget list = WDiv(
+        className: 'w-full overflow-y-auto',
+        scrollPrimary: true,
+        child: FilterList(),
+      );
+      final ScrollController? controller = MSBottomSheet.scrollControllerOf(context);
+
+      return controller == null
+          ? list
+          : PrimaryScrollController(controller: controller, child: list);
+    },
+  )
+  ```
+
+  - The accessor answers null outside such a sheet, in a sheet that is not expandable or scrolls its body itself, and in a dialog, so the result passes straight to `controller`.
+  - Give it to one scroll view at a time, and do not dispose it: the sheet owns it.
+  - Page Down and the scroll arrow keys (plain on the web, with Ctrl, or Cmd on Apple platforms, elsewhere) scroll the view once focus is inside it, not right after the sheet opens. A `Scrollbar` around the view needs the same controller.
+  - A horizontal view given it keeps its own drags, and so does a `reverse: true` one (a chat, a log): it scrolls on its own and the handle still drags the sheet.
+  - A sheet with room for one height only (see below) still answers it: there a pull down at the top of the view closes the sheet, unless `canDismiss` refuses.
 - **Too short for half.** Where half leaves less than 200 above the safe area (a phone in landscape, a small one with the keyboard up), the sheet rests at full only, a drag down closes it from there, and the handle is a mark instead of a button. That height holds a one-line header and a one-row footer, not a longer header.
 - **Footer and keyboard.** The footer stays visible at both heights. When the keyboard opens for a field inside the sheet, the sheet grows to full and scrolls the field into view; it stays at full when the keyboard closes, and a drag can still bring it back to half.
 - **Without dragging.** The handle is a button that toggles the two heights, by a tap, a screen reader or the keyboard, and reports whether the sheet is expanded. Its name is the `magic_starter.sheet.handle` key, with the English "Sheet handle" where the app's catalogue lacks it.

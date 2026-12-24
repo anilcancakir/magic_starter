@@ -129,6 +129,19 @@ void main() {
       expect(MagicStarterAppBuild.isWeb, isFalse);
     });
 
+    test('the help pages, their body and their models are reachable', () {
+      expect(const MagicStarterSupportHelpView(), isA<Widget>());
+      expect(const MagicStarterSupportArticleView(), isA<Widget>());
+      expect(const MagicStarterSupportArticleBody('text'), isA<Widget>());
+      expect(
+        const MagicStarterSupportArticleGroup(heading: 'Help', articles: []),
+        isA<Widget>(),
+      );
+      expect(MagicStarterSupportArticleSection.fromMap, isA<Function>());
+      expect(MagicStarterSupportArticleSummary.fromMap, isA<Function>());
+      expect(MagicStarterSupportArticleDetail.fromMap, isA<Function>());
+    });
+
     test('PackageInfo, which the app build support answers, is nameable', () {
       final PackageInfo info = PackageInfo(
         appName: 'Example',

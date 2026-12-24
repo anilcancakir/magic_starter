@@ -865,6 +865,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `teams.create`, `teams.settings`, `teams.invitation_accept` | `MagicStarterTeamCreateView`, `MagicStarterTeamSettingsView`, `MagicStarterTeamInvitationAcceptView` | `hasTeamFeatures()` |
 | `teams.billing` | `MagicStarterBillingView` | `hasBillingFeatures()` |
 | `support.index`, `support.create`, `support.thread` | `MagicStarterSupportIndexView`, `MagicStarterSupportCreateView`, `MagicStarterSupportThreadView` | `hasSupportFeatures()` |
+| `support.help`, `support.article` | `MagicStarterSupportHelpView`, `MagicStarterSupportArticleView` | `hasSupportFeatures()` |
 | `support.feedback` | `MagicStarterFeedbackView` | `hasSupportFeatures()` and `hasSupportFeedbackFeatures()` |
 | `support.chat`, `support.chat_panel` | `MagicStarterSupportChatLauncher`, `MagicStarterSupportChatPanel` | `hasSupportFeatures()` and `hasSupportChatFeatures()` |
 
