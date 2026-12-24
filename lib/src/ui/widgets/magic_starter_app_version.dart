@@ -44,6 +44,8 @@ class _MagicStarterAppVersionState extends State<MagicStarterAppVersion> {
   /// The default caption style; `text-fg-muted` carries its dark pair.
   static const String _defaultClassName = 'text-xs text-fg-muted text-center';
 
+  /// The caption that also names the platform, drawn only when the app's
+  /// language files have it.
   static const String _platformCaptionKey =
       'magic_starter.releases.version_caption_platform';
 
