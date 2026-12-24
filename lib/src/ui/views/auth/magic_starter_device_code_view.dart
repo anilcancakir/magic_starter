@@ -203,7 +203,9 @@ class _MagicStarterDeviceCodeViewState
         isCompact: compact,
       );
 
-      // Built below this layout, so a builder that throws leaves the QR code.
+      // Built below this layout, so a builder that throws leaves the QR code
+      // of the stacked screen. Beside the column its error box is too tall for
+      // the row.
       return [
         Builder(builder: (BuildContext context) => builder(context, parts)),
       ];

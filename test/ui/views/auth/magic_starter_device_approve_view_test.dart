@@ -273,6 +273,7 @@ void main() {
     WidgetTester tester, [
     Map<String, String> query = const {},
     WindThemeData? theme,
+    bool settle = true,
   ]) async {
     tester.view.physicalSize = const Size(1200, 1800);
     tester.view.devicePixelRatio = 1.0;
@@ -299,7 +300,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   Finder text(String key, [Map<String, String>? replace]) =>
@@ -323,6 +324,31 @@ void main() {
       expect(controller.canApprove, isTrue);
       expect(posts(), isEmpty);
       expect(server.recorded, hasLength(1));
+    });
+
+    testWidgets('is on no frame of another account', (tester) async {
+      arrange();
+      final controller = MagicStarterDeviceApproveController.instance;
+      await controller.openTyped(_code);
+      Auth.fake(
+        user: MagicStarter.createUser({'id': 'user-bob', 'name': 'Bob'}),
+      );
+
+      await visit(tester, const {}, null, false);
+
+      // The router needs frames of its own before the first of the screen.
+      final Finder screen = find.byType(MagicStarterDeviceApproveView);
+      for (int frame = 0; frame < 10 && screen.evaluate().isEmpty; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(screen, findsOneWidget);
+      expect(find.byType(MSSpinner), findsOneWidget);
+      expect(find.textContaining('Living room TV'), findsNothing);
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EditableText), findsOneWidget);
+      expect(find.textContaining('Living room TV'), findsNothing);
     });
   });
 

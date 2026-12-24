@@ -158,8 +158,8 @@ class MagicStarterDeviceApproveController extends MagicController
   static const Duration _typedAheadFor = Duration(minutes: 1);
 
   /// Set while the facts are of a code [openTyped] looked up and no screen has
-  /// opened on yet: whose it is and until when it waits.
-  ({Object? account, DateTime until})? _typedAhead;
+  /// opened on yet: whose it is and since when it waits.
+  ({Object? account, DateTime since})? _typedAhead;
 
   /// Moves on every [forget] and lookup, so an answer to a request made before
   /// it is dropped.
@@ -243,7 +243,7 @@ class MagicStarterDeviceApproveController extends MagicController
     if (normalised.isEmpty &&
         typedAhead != null &&
         typedAhead.account == Auth.id() &&
-        Carbon.now().toDateTime.isBefore(typedAhead.until)) {
+        _isFresh(typedAhead.since)) {
       _typedAhead = null;
       refreshUI();
 
@@ -296,12 +296,17 @@ class MagicStarterDeviceApproveController extends MagicController
       return false;
     }
 
-    _typedAhead = (
-      account: account,
-      until: Carbon.now().toDateTime.add(_typedAheadFor),
-    );
+    _typedAhead = (account: account, since: Carbon.now().toDateTime);
 
     return true;
+  }
+
+  /// Whether a code that waits [since] then may still open its screen. A clock
+  /// set back must not lengthen the wait.
+  bool _isFresh(DateTime since) {
+    final Duration waited = Carbon.now().toDateTime.difference(since);
+
+    return !waited.isNegative && waited < _typedAheadFor;
   }
 
   /// Looks up the code in the field and shows its facts.

@@ -277,6 +277,19 @@ void main() {
       expect(controller.codeController.text, isEmpty);
     });
 
+    test('does not wait longer when the clock is set back', () async {
+      final Carbon typedAt = Carbon.now();
+      Carbon.setTestNow(typedAt);
+      addTearDown(() => Carbon.setTestNow());
+      arrange();
+      await controller.openTyped(_code);
+
+      Carbon.setTestNow(typedAt.subtract(const Duration(minutes: 30)));
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+    });
+
     test('typed twice at once is still on screen', () async {
       arrange();
       final Future<bool> first = controller.openTyped(_code);
