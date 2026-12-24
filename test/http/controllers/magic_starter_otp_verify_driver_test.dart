@@ -11,6 +11,7 @@ import 'package:magic_starter/magic_starter.dart';
 void main() {
   late HttpServer api;
   late List<HttpHeaders> received;
+  late DioNetworkDriver facade;
 
   setUp(() async {
     MagicApp.reset();
@@ -44,7 +45,7 @@ void main() {
       await request.response.close();
     });
 
-    final DioNetworkDriver facade = DioNetworkDriver(
+    facade = DioNetworkDriver(
       baseUrl: 'http://${api.address.address}:${api.port}',
       timeout: 5000,
     );
@@ -75,5 +76,36 @@ void main() {
     expect(controller.rxStatus.message, 'The code is invalid.');
     expect(received, hasLength(1));
     expect(received.single.value('accept-language'), isNotNull);
+  });
+
+  test('a guest verifies through the adapter the app configured, which '
+      'stays open', () async {
+    // What certificate pinning sets: the client the app's adapter connects
+    // with. Dio is not a direct dependency, so its adapter type stays unnamed.
+    int clients = 0;
+    facade.configureDriver((dio) {
+      final dynamic adapter = dio.httpClientAdapter;
+      adapter.createHttpClient = () {
+        clients++;
+
+        return HttpClient();
+      };
+    });
+    await Auth.login({
+      'token': 'guest-token',
+    }, MagicStarterAuthUser.fromMap({'id': 7, 'is_guest': true}));
+    final MagicStarterOtpController controller = MagicStarterOtpController();
+    addTearDown(controller.dispose);
+
+    await controller.verifyOtp(email: 'ayse@example.com', code: '000000');
+
+    expect(clients, 1);
+    expect(controller.lastFailure, MagicStarterOtpFailure.invalidCode);
+
+    // The shared adapter still serves the facade driver.
+    final MagicResponse later = await facade.get('/auth/user');
+
+    expect(later.statusCode, 401);
+    expect(clients, 1);
   });
 }
