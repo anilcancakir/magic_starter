@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -211,11 +212,19 @@ void main() {
           },
         },
       );
+      // The hook hears only the claim the sign-in started by itself.
+      final Completer<GuestClaimOutcome> claimed = Completer();
+      MagicStarter.useGuestClaimed(
+        (GuestClaimOutcome outcome) async => claimed.complete(outcome),
+      );
       final MagicStarterAuthController controller = newController();
 
       await attempt(controller);
-      await MagicStarterGuestClaim.instance.claimIfPending();
 
+      expect(
+        await claimed.future.timeout(const Duration(seconds: 5)),
+        GuestClaimOutcome.claimed,
+      );
       expect(await Auth.getToken(), 'account-token');
       expect(Auth.id(), 8);
       expect(controller.isSuccess, isTrue);
