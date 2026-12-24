@@ -206,6 +206,20 @@ void main() {
       expect(MagicStarterAnnouncementSeverity.values, hasLength(2));
     });
 
+    test('the remote config views are reachable', () {
+      expect(const MagicStarterAnnouncementStrip(), isA<Widget>());
+      expect(
+        const MagicStarterAnnouncementsView(announcements: []),
+        isA<Widget>(),
+      );
+      expect(
+        const MagicStarterSwitchedOffView(
+          off: MagicStarterSwitchedOff(key: 'photo_upload'),
+        ),
+        isA<Widget>(),
+      );
+    });
+
     test('the changelog view is reachable', () {
       expect(const MagicStarterChangelogView(), isA<Widget>());
     });
