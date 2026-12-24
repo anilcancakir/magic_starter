@@ -1418,6 +1418,7 @@ void main() {
                   MagicStarterDeviceStatusLayout.stacked,
                   MagicStarterDeviceDecisionLayout.stacked,
                   _changedFactIcons,
+                  _changedCodeBuilder,
                 ]),
                 reason: f.name,
               );
@@ -2510,6 +2511,11 @@ void main() {
             (t) => t.copyWith(codeRowGapClassName: 'changed'),
           ),
           field(
+            'codeBuilder',
+            (t) => t.codeBuilder,
+            (t) => t.copyWith(codeBuilder: _changedCodeBuilder),
+          ),
+          field(
             'codeColumnClassName',
             (t) => t.codeColumnClassName,
             (t) => t.copyWith(codeColumnClassName: 'changed'),
@@ -2671,6 +2677,7 @@ void main() {
           qrCenterClassName: 'device-qr-center',
           qrCenterIconClassName: 'device-qr-center-icon',
           qrCenterBuilder: _originalQrCenter,
+          codeBuilder: _originalCodeBuilder,
           statusLayout: MagicStarterDeviceStatusLayout.row,
           actionButtonIntent: ButtonIntent.ghost,
           actionButtonFill: false,
@@ -2729,6 +2736,7 @@ void main() {
         expect(theme.approveColumnsBreakpoint, isNull);
         expect(theme.approveAside, isNull);
         expect(theme.qrCenterBuilder, isNull);
+        expect(theme.codeBuilder, isNull);
         expect(theme.showApprovedDetail, isFalse);
       });
     });
@@ -3116,6 +3124,16 @@ const _changedDisabledClassNames = {ButtonIntent.primary: 'changed'};
 Widget _originalAside(BuildContext context) => const SizedBox();
 
 Widget _originalQrCenter(BuildContext context) => const SizedBox();
+
+Widget _originalCodeBuilder(
+  BuildContext context,
+  MagicStarterDeviceCodeParts parts,
+) => const SizedBox();
+
+Widget _changedCodeBuilder(
+  BuildContext context,
+  MagicStarterDeviceCodeParts parts,
+) => const SizedBox();
 
 const _changedFactIcons = {MagicStarterDeviceFact.issued: Icons.mail_outline};
 

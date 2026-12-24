@@ -152,6 +152,10 @@ class MagicStarterDeviceApproveController extends MagicController
   /// The route code that may still go up as `entry: link`.
   String? _linkCode;
 
+  /// Whether the facts are of a code [openTyped] looked up and no screen has
+  /// opened on yet.
+  bool _typedAhead = false;
+
   /// Moves on every [forget] and lookup, so an answer to a request made before
   /// it is dropped.
   int _epoch = 0;
@@ -226,11 +230,18 @@ class MagicStarterDeviceApproveController extends MagicController
   /// Opens the screen on the route's [code] query value, a link code.
   ///
   /// Anything an earlier visit left is dropped first. With no code the field
-  /// waits for one; with one it is looked up, never approved.
+  /// waits for one, unless [openTyped] has just looked one up, which is then on
+  /// screen; with one it is looked up, never approved.
   Future<void> open({String? code}) async {
-    forget();
-
     final String normalised = normaliseCode(code ?? '');
+    if (_typedAhead && normalised.isEmpty) {
+      _typedAhead = false;
+      refreshUI();
+
+      return;
+    }
+
+    forget();
     if (normalised.isEmpty) {
       refreshUI();
 
@@ -240,6 +251,28 @@ class MagicStarterDeviceApproveController extends MagicController
     _routeCode = normalised;
     codeController.text = _display(normalised);
     await lookup();
+  }
+
+  /// Looks up [code], which the person typed on a screen of the host, and
+  /// answers whether it is a pending one.
+  ///
+  /// On true go to [MagicStarterConfig.deviceApproveRoute] without a `code`:
+  /// the screen opens on its facts, and Approve is still the person's to press.
+  /// Only that next opening shows it. On false [error] says why. The person has
+  /// to be signed in, as for the screen.
+  ///
+  /// Hand over a code read from the person's own typing and nothing else. It is
+  /// approved as typed, from any network, so a code out of a link, a QR code or
+  /// a notification goes into the route as `code`, where it stays a link code.
+  Future<bool> openTyped(String code) async {
+    forget();
+    codeController.text = _display(normaliseCode(code));
+
+    final int epoch = _epoch + 1;
+    await lookup();
+
+    return _typedAhead =
+        epoch == _epoch && _status == MagicStarterDeviceApproveStatus.ready;
   }
 
   /// Looks up the code in the field and shows its facts.
@@ -398,6 +431,7 @@ class MagicStarterDeviceApproveController extends MagicController
     _proofError = null;
     _mustType = false;
     _busy = false;
+    _typedAhead = false;
     _lookedUp = null;
     _routeCode = null;
     _linkCode = null;

@@ -308,6 +308,24 @@ void main() {
   Finder button(String key) =>
       find.ancestor(of: text(key), matching: find.byType(MSButton));
 
+  group('a code typed on a screen of the host', () {
+    testWidgets('opens on its facts, from another network too', (tester) async {
+      arrange(lookup: _facts(sameNetwork: false));
+      final controller = MagicStarterDeviceApproveController.instance;
+      expect(await controller.openTyped(_code), isTrue);
+
+      await visit(tester);
+
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsOneWidget,
+      );
+      expect(controller.canApprove, isTrue);
+      expect(posts(), isEmpty);
+      expect(server.recorded, hasLength(1));
+    });
+  });
+
   group('opening the screen', () {
     testWidgets('with no code shows the code field and sends nothing', (
       tester,

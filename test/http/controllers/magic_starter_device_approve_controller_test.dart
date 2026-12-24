@@ -163,6 +163,86 @@ void main() {
     });
   });
 
+  group('a code typed on a screen of the host', () {
+    test(
+      'is looked up, never approved, and says whether it is known',
+      () async {
+        arrange();
+
+        expect(await controller.openTyped('bcdf-ghjk'), isTrue);
+
+        expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+        expect(sent().single.url, _path(_code));
+        expect(posts(), isEmpty);
+      },
+    );
+
+    test('is on screen when the approve screen opens without a code', () async {
+      arrange();
+      await controller.openTyped(_code);
+
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.ready);
+      expect(controller.canApprove, isTrue);
+      expect(sent(), hasLength(1));
+    });
+
+    test('is approved as typed, from another network too', () async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await controller.openTyped(_code);
+      await controller.open();
+
+      expect(controller.mustType, isFalse);
+      await controller.approve();
+
+      expect((posts().single.data as Map)['entry'], 'typed');
+    });
+
+    test('is kept for one opening alone', () async {
+      arrange();
+      await controller.openTyped(_code);
+      await controller.open();
+
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+      expect(controller.codeController.text, isEmpty);
+    });
+
+    test('gives way to the code of a link, which stays a link code', () async {
+      arrange(lookup: _facts(sameNetwork: false));
+      await controller.openTyped(_code);
+
+      await controller.open(code: _code);
+
+      expect(controller.mustType, isTrue);
+      expect(controller.canApprove, isFalse);
+    });
+
+    test('that is unknown answers false and is not kept', () async {
+      arrange(lookup: _invalid());
+
+      expect(await controller.openTyped(_code), isFalse);
+      expect(controller.error, trans('magic_starter.device_approve.invalid'));
+
+      await controller.open();
+
+      expect(controller.error, isNull);
+      expect(controller.codeController.text, isEmpty);
+    });
+
+    test('that was forgotten meanwhile is not kept', () async {
+      arrange();
+      await controller.openTyped(_code);
+
+      controller.forget();
+      await controller.open();
+
+      expect(controller.status, MagicStarterDeviceApproveStatus.entering);
+    });
+  });
+
   group('a code from the route on another network', () {
     test('empties the field and requires the code to be typed', () async {
       arrange(lookup: _facts(sameNetwork: false));

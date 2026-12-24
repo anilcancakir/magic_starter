@@ -2468,6 +2468,30 @@ enum MagicStarterDeviceFact {
   issued,
 }
 
+/// What [MagicStarterDeviceTheme.codeBuilder] draws, and the room it has.
+@immutable
+class MagicStarterDeviceCodeParts {
+  const MagicStarterDeviceCodeParts({
+    required this.userCode,
+    required this.verificationUri,
+    required this.isBeside,
+    required this.isCompact,
+  });
+
+  /// The code as the backend shows it, dashes included.
+  final String userCode;
+
+  /// The address to open by hand, as the backend sent it, scheme included.
+  final String verificationUri;
+
+  /// Whether the QR code sits beside the column, which then aligns to its
+  /// start; stacked, the column is centred.
+  final bool isBeside;
+
+  /// Whether the window is short and the screen draws its parts smaller.
+  final bool isCompact;
+}
+
 /// Theme configuration for the two screens of the device-code sign-in: the
 /// code screen a television shows (`auth.device_code`) and the approval
 /// screen a signed-in phone or desktop opens (`auth.device_approve`).
@@ -2560,6 +2584,22 @@ class MagicStarterDeviceTheme {
   /// Null draws `'p-3 bg-white dark:bg-white rounded-xl border
   /// border-gray-200 dark:border-gray-200'` (`p-2` on a short window).
   final String? qrFrameClassName;
+
+  /// Draws the code and the address in the text column, in place of the code,
+  /// the "Or open" line and the address, for a host whose short address ends
+  /// in the code and is one line to type.
+  ///
+  /// Both have to be on screen, large enough to read from across a room: a
+  /// person whose camera does not read the QR code types them. The heading,
+  /// the waiting line and the countdown stay the screen's.
+  ///
+  /// Null, the default, draws [codeClassName], [urlLabelClassName] and
+  /// [urlClassName].
+  final Widget Function(
+    BuildContext context,
+    MagicStarterDeviceCodeParts parts,
+  )?
+  codeBuilder;
 
   /// Which side of the code the QR code takes.
   ///
@@ -2934,6 +2974,7 @@ class MagicStarterDeviceTheme {
     this.qrCenterClassName,
     this.qrCenterIconClassName,
     this.qrCenterBuilder,
+    this.codeBuilder,
     this.statusLayout = MagicStarterDeviceStatusLayout.stacked,
     this.actionButtonIntent = ButtonIntent.secondary,
     this.actionButtonFill = true,
@@ -3005,6 +3046,8 @@ class MagicStarterDeviceTheme {
     String? qrCenterClassName,
     String? qrCenterIconClassName,
     Widget Function(BuildContext context)? qrCenterBuilder,
+    Widget Function(BuildContext context, MagicStarterDeviceCodeParts parts)?
+    codeBuilder,
     MagicStarterDeviceStatusLayout? statusLayout,
     ButtonIntent? actionButtonIntent,
     bool? actionButtonFill,
@@ -3076,6 +3119,7 @@ class MagicStarterDeviceTheme {
       qrCenterIconClassName:
           qrCenterIconClassName ?? this.qrCenterIconClassName,
       qrCenterBuilder: qrCenterBuilder ?? this.qrCenterBuilder,
+      codeBuilder: codeBuilder ?? this.codeBuilder,
       statusLayout: statusLayout ?? this.statusLayout,
       actionButtonIntent: actionButtonIntent ?? this.actionButtonIntent,
       actionButtonFill: actionButtonFill ?? this.actionButtonFill,

@@ -15,6 +15,8 @@ import 'package:magic_starter/magic_starter.dart'
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 import '../../../configuration/magic_starter_config.dart';
+import '../../../configuration/magic_starter_theme.dart'
+    show MagicStarterDeviceCodeParts;
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_device_code_controller.dart';
 import '../../../http/controllers/magic_starter_guest_auth_controller.dart';
@@ -166,34 +168,7 @@ class _MagicStarterDeviceCodeViewState
               'flex flex-col $align ${compact ? 'gap-2' : 'gap-3'}',
           children: [
             if (beside && heading != null) heading,
-            // Typed by hand, so it is never cut or broken across lines: a
-            // column too narrow for it draws it smaller.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: WText(
-                controller.userCode!,
-                className:
-                    theme.codeClassName ??
-                    '${compact ? 'text-3xl' : 'text-4xl'} font-mono '
-                        'font-bold tracking-widest $_fg',
-              ),
-            ),
-            WDiv(
-              className: 'flex flex-col $align gap-1',
-              children: [
-                WText(
-                  trans('magic_starter.device_code.url_label'),
-                  className: theme.urlLabelClassName ?? 'text-sm $_fgMuted',
-                ),
-                WText(
-                  controller.verificationUri!,
-                  className:
-                      theme.urlClassName ??
-                      '${compact ? 'text-base' : 'text-lg'} font-medium '
-                          '$_fg',
-                ),
-              ],
-            ),
+            ..._buildCode(context, theme, compact, beside: beside),
             ..._buildStatus(theme, beside: beside),
           ],
         );
@@ -211,6 +186,59 @@ class _MagicStarterDeviceCodeViewState
         );
       },
     );
+  }
+
+  /// The code and the address: the host's own drawing, or one under the other.
+  List<Widget> _buildCode(
+    BuildContext context,
+    MagicStarterDeviceTheme theme,
+    bool compact, {
+    required bool beside,
+  }) {
+    if (theme.codeBuilder case final builder?) {
+      return [
+        builder(
+          context,
+          MagicStarterDeviceCodeParts(
+            userCode: controller.userCode!,
+            verificationUri: controller.verificationUri!,
+            isBeside: beside,
+            isCompact: compact,
+          ),
+        ),
+      ];
+    }
+
+    return [
+      // Typed by hand, so it is never cut or broken across lines: a column too
+      // narrow for it draws it smaller.
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: WText(
+          controller.userCode!,
+          className:
+              theme.codeClassName ??
+              '${compact ? 'text-3xl' : 'text-4xl'} font-mono '
+                  'font-bold tracking-widest $_fg',
+        ),
+      ),
+      WDiv(
+        className:
+            'flex flex-col ${beside ? 'items-start' : 'items-center'} gap-1',
+        children: [
+          WText(
+            trans('magic_starter.device_code.url_label'),
+            className: theme.urlLabelClassName ?? 'text-sm $_fgMuted',
+          ),
+          WText(
+            controller.verificationUri!,
+            className:
+                theme.urlClassName ??
+                '${compact ? 'text-base' : 'text-lg'} font-medium $_fg',
+          ),
+        ],
+      ),
+    ];
   }
 
   /// The heading and subtitle the card draws on every other state, drawn here

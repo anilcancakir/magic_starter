@@ -1185,6 +1185,36 @@ void main() {
       );
     });
 
+    testWidgets('draws the code and the address through the code builder', (
+      tester,
+    ) async {
+      MagicStarterDeviceCodeParts? drawn;
+      MagicStarter.useDeviceTheme(
+        MagicStarterDeviceTheme(
+          codeBuilder: (context, parts) {
+            drawn = parts;
+
+            return const SizedBox(key: logo, width: 16, height: 16);
+          },
+        ),
+      );
+      arrange();
+
+      await mount(tester);
+
+      final controller = MagicStarterDeviceCodeController.instance;
+      expect(find.byKey(logo), findsOneWidget);
+      expect(drawn!.userCode, controller.userCode);
+      expect(drawn!.verificationUri, controller.verificationUri);
+      expect(find.text(controller.userCode!), findsNothing);
+      expect(find.text(controller.verificationUri!), findsNothing);
+      expect(
+        find.text(trans('magic_starter.device_code.url_label')),
+        findsNothing,
+      );
+      expect(find.byType(PrettyQrView), findsOneWidget);
+    });
+
     testWidgets('draws the centre builder instead of the glyph', (
       tester,
     ) async {

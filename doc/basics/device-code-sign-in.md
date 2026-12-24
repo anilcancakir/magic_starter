@@ -101,6 +101,20 @@ The QR code and its link can be forwarded by anyone, so a code that arrives thro
 4. A route code from another network is cleared from the field, and a second warning asks the person to type the code from the TV. The approval then goes up as `entry: typed`. A route code whose lookup failed stays a link code when it is looked up again.
 5. Should a link approval from another network still reach the backend, it is refused with `422 code_must_be_typed` and the controller applies the same rule.
 
+A host with a code field of its own, one that takes more than sign-in codes for example, hands a typed code over with `openTyped`:
+
+```dart
+final approve = MagicStarterDeviceApproveController.instance;
+
+if (await approve.openTyped(typed)) {
+  MagicRoute.to(MagicStarterConfig.deviceApproveRoute());
+} else {
+  showError(approve.error);
+}
+```
+
+It looks the code up and approves nothing: the approval screen opens on the facts and the person presses Approve there. Only the next opening without a `?code=` shows them. The rules above hold whoever draws the field, as long as the host passes only what the person typed. A code out of a link, a QR code or a notification goes into the route as `?code=`, where it stays a link code. The person has to be signed in before the call, because the lookup and the screen both ask for a session.
+
 Every sign-in minted this way also notifies the account on the backend side, so an approval that was not the owner's is seen.
 
 <a name="step-up"></a>
@@ -176,6 +190,7 @@ The TV screen:
 | `actionButtonIntent` | The intent of the email, new code and guest actions, `ButtonIntent.secondary` by default. Continue stays the primary action. The guest button appends `MagicStarterAuthTheme.guestButtonClassName` after the intent, so the colours that string names win; set them there. |
 | `actionButtonFill` | `true` (default) gives each action, and Continue, the whole column or an equal share of the row. `false` draws each at its own width, sized by `actionButtonClassName`; a row wraps the ones that do not fit onto the next line, and a stacked column lines them up at its start. It also changes two base strings: a bare `w-full` token is dropped from the Continue (`primaryButtonClassName`) and guest (`guestButtonClassName`) base strings, while a prefixed one (`md:w-full`) or another width (`max-w-full`) stays. |
 | `codeRowGapClassName` | The gap between the QR code and the text column; null draws `gap-6` (`gap-4` on a short window). |
+| `codeBuilder` | Draws the code and the address in place of the code, the "Or open" line and the address, for a short address that ends in the code: `(context, parts) => WText('${parts.verificationUri}/${parts.userCode}')`. `parts` also says whether the QR code sits beside the column (`isBeside`) and whether the window is short (`isCompact`). The heading, the waiting line and the countdown stay the screen's. |
 | `codeColumnClassName` | The width of the text column beside the QR code, as `'w-[420px]'`; null draws `flex-1`. Stacked, the column keeps the card's width. |
 | `headingInCodeColumn` | Moves the heading and subtitle of a waiting code into the text column, above the code, so the QR code beside them runs the card's height; stacked, they go above the QR code. The other states keep them across the card. Off by default. |
 | `signedInClassName` | The column of the signed-in state (alignment and gaps); null draws `'w-full flex flex-col items-center gap-4'`. |
@@ -269,6 +284,7 @@ The backend's `device_code` config holds the code lifetime, the poll interval, t
 | Turning `device_code` on with the backend feature off | Every request answers 404 and the TV screen shows its failure message. Enable `device-code` on `magic-starter-laravel` too. |
 | Expecting the approval link to approve on open | Opening it only looks the code up; the person presses Approve. |
 | Relying on `entry=typed` in a URL to skip the typing step | The screen ignores `entry`: any code in the route is a link code, and from another network it must be typed from the TV. |
+| Passing a code out of a link to `openTyped` | It would be approved as typed from any network, which is what a forwarded link needs. Put it in the route as `?code=`. |
 | Calling `Auth.login` with the polled token | Use the controller: the session concludes through `completeSignIn`, which every sign-in shares. |
 | Reading `device_code` or `user_code` into a log or breadcrumb | Neither belongs there; the controllers log only a status or an error type. |
 | Changing the code's shape on the backend alone | The approval screen drops the characters its own alphabet lacks and finds no code. Set `magic_starter.device_code` to the same shape. |
