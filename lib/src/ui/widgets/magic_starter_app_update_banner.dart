@@ -102,10 +102,13 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
   /// itself belongs to a mounted banner; the next one restarts it.
   static bool _revealPending = false;
 
+  /// Holds [_visible] once something has read it.
+  static ValueNotifier<({String build, String? version})?>? _offer;
+
   /// The build the banner is offering and its version when known, or `null`
   /// while it is hidden.
-  static final ValueNotifier<({String build, String? version})?> _visible =
-      ValueNotifier<({String build, String? version})?>(null);
+  static ValueNotifier<({String build, String? version})?> get _visible =>
+      _offer ??= ValueNotifier<({String build, String? version})?>(null);
 
   /// The version that is running, once a check has read it.
   static String? _installedVersion;
@@ -121,7 +124,11 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
   /// for the rest of the session.
   static bool _storeInert = false;
 
-  /// Clears every test seam and the session memory, cancelling both cooldowns.
+  /// Clears every test seam and the session memory, cancels both cooldowns and
+  /// disposes the notifiers, which the next banner creates again. A check still
+  /// under way stores nothing. Call it at the end of the test body, after
+  /// unmounting: before Flutter 3.50 `addTearDown` runs after the test has
+  /// failed on a pending cooldown.
   @visibleForTesting
   static void resetForTesting() {
     debugFetchDeployedBuild = null;
@@ -132,12 +139,13 @@ class MagicStarterAppUpdateBanner extends StatefulWidget {
     _cooldown = null;
     _announcedBuild = null;
     _revealPending = false;
-    _visible.value = null;
+    _offer?.dispose();
+    _offer = null;
     _installedVersion = null;
     _declinedBuild = null;
     _storeUrl = null;
     _storeInert = false;
-    StoreReleaseCheck.reset();
+    StoreReleaseCheck.resetForTesting();
   }
 
   @override
@@ -156,6 +164,9 @@ class _MagicStarterAppUpdateBannerState
   Timer? _reveal;
   bool _checking = false;
 
+  /// The store check's notifier this banner subscribed to.
+  ValueNotifier<StoreReleaseReading?>? _reading;
+
   @override
   void initState() {
     super.initState();
@@ -171,7 +182,7 @@ class _MagicStarterAppUpdateBannerState
         (_) => _check(),
       );
     } else {
-      StoreReleaseCheck.reading.addListener(_check);
+      _reading = StoreReleaseCheck.reading..addListener(_check);
     }
 
     // 2. Finish a reveal an earlier banner was counting down for.
@@ -191,7 +202,7 @@ class _MagicStarterAppUpdateBannerState
     _poll?.cancel();
     _reveal?.cancel();
     _lifecycle?.dispose();
-    StoreReleaseCheck.reading.removeListener(_check);
+    _reading?.removeListener(_check);
     super.dispose();
   }
 
@@ -268,6 +279,11 @@ class _MagicStarterAppUpdateBannerState
     if (_mode == _Mode.inert || _checking) return;
 
     _checking = true;
+    final ValueNotifier<({String build, String? version})?> session =
+        MagicStarterAppUpdateBanner._visible;
+    // A test's reset replaces the notifier; what was read before it says
+    // nothing about the session that follows.
+    bool isOver() => !identical(session, MagicStarterAppUpdateBanner._offer);
     try {
       if (_mode == _Mode.web) {
         MagicStarterAppUpdateBanner._cooldown?.cancel();
@@ -275,9 +291,9 @@ class _MagicStarterAppUpdateBannerState
           MagicStarterAppUpdateBanner.checkInterval,
           () {},
         );
-        await _checkWeb();
+        await _checkWeb(isOver);
       } else {
-        await _checkStore();
+        await _checkStore(isOver);
       }
     } catch (error, stackTrace) {
       Log.warning(
@@ -288,16 +304,17 @@ class _MagicStarterAppUpdateBannerState
     }
   }
 
-  Future<void> _checkWeb() async {
+  Future<void> _checkWeb(bool Function() isOver) async {
     // 1. Both sides must name a build; an empty one is never a difference.
     final PackageInfo? info = await MagicStarterAppBuild.info();
+    if (isOver()) return;
     _rememberInstalled(info);
     final String running = info?.buildNumber ?? '';
     final String deployed =
         await (MagicStarterAppUpdateBanner.debugFetchDeployedBuild ??
             fetchDeployedBuildNumber)() ??
         '';
-    if (running.isEmpty || deployed.isEmpty) return;
+    if (isOver() || running.isEmpty || deployed.isEmpty) return;
 
     // 2. A rollback to the running build leaves nothing newer to offer.
     if (running == deployed) {
@@ -313,7 +330,7 @@ class _MagicStarterAppUpdateBannerState
       }
       return;
     }
-    if (await _isDeclined(deployed)) return;
+    if (await _isDeclined(deployed) || isOver()) return;
 
     // 4. Wait out a rollout before bothering anyone.
     MagicStarterAppUpdateBanner._announcedBuild = deployed;
@@ -331,10 +348,8 @@ class _MagicStarterAppUpdateBannerState
     _reveal = Timer(MagicStarterAppUpdateBanner.revealDelay, () {
       _reveal = null;
       MagicStarterAppUpdateBanner._revealPending = false;
-      MagicStarterAppUpdateBanner._visible.value = (
-        build: build,
-        version: null,
-      );
+      // Null only after a test's reset, which this banner outlived.
+      MagicStarterAppUpdateBanner._offer?.value = (build: build, version: null);
     });
   }
 
@@ -348,10 +363,11 @@ class _MagicStarterAppUpdateBannerState
     MagicStarterAppUpdateBanner._visible.value = null;
   }
 
-  Future<void> _checkStore() async {
+  Future<void> _checkStore(bool Function() isOver) async {
     // 1. Only a store install can be replaced by the store's build; anything
     //    else stays quiet for the rest of the session.
     final PackageInfo? info = await MagicStarterAppBuild.info();
+    if (isOver()) return;
     if (info == null || !MagicStarterAppBuild.isStoreInstall(info)) {
       _goInert();
       return;
@@ -370,8 +386,8 @@ class _MagicStarterAppUpdateBannerState
 
     // 3. Compare build numbers; an unknown side is never "newer".
     await StoreReleaseCheck.runIfDue();
-    final StoreReleaseReading? reading = StoreReleaseCheck.reading.value;
-    if (reading == null) return;
+    final StoreReleaseReading? reading = _reading?.value;
+    if (isOver() || reading == null) return;
     if (MagicStarterConfig.hasRequiredUpdateFeatures() && reading.mustUpdate) {
       MagicStarterAppUpdateBanner._visible.value = null;
       return;
@@ -382,7 +398,7 @@ class _MagicStarterAppUpdateBannerState
     if (latest <= reading.installedBuild) return;
 
     final String build = '$latest';
-    if (await _isDeclined(build)) return;
+    if (await _isDeclined(build) || isOver()) return;
 
     _rememberInstalled(info);
     MagicStarterAppUpdateBanner._storeUrl = storeUrl;
