@@ -264,6 +264,37 @@ void main() {
       expect(controller.isError, isFalse);
     });
 
+    test('sendOtp: keeps how long the code works', () async {
+      mockDriver.mockResponse(statusCode: 200, data: {'expires_in': 300});
+      await controller.sendOtp(email: 'ayse@example.com');
+      expect(controller.codeLifetime, const Duration(minutes: 5));
+
+      // The first recipient's code still works.
+      mockDriver.mockResponse(statusCode: 500, data: {});
+      await controller.sendOtp(email: 'bora@example.com');
+      expect(controller.codeLifetime, const Duration(minutes: 5));
+
+      // An older backend does not say it.
+      mockDriver.mockResponse(statusCode: 200, data: {'message': 'Sent'});
+      await controller.sendOtp(email: 'cem@example.com');
+      expect(controller.codeLifetime, isNull);
+    });
+
+    for (final (String name, void Function(MagicStarterOtpController) leave)
+        in [
+          ('resetToPhoneInput', (c) => c.resetToPhoneInput()),
+          ('forgetRecipient', (c) => c.forgetRecipient()),
+        ]) {
+      test('$name: drops how long the code works', () async {
+        mockDriver.mockResponse(statusCode: 200, data: {'expires_in': 300});
+        await controller.sendOtp(email: 'ayse@example.com');
+
+        leave(controller);
+
+        expect(controller.codeLifetime, isNull);
+      });
+    }
+
     test('sendOtp — API error: sets error state', () async {
       mockDriver.mockResponse(
         statusCode: 422,

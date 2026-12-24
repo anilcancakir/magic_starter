@@ -76,6 +76,10 @@ class ExpandableSheet extends StatefulWidget {
     this.canDismiss,
   });
 
+  /// See `MSBottomSheet.scrollControllerOf`.
+  static ScrollController? scrollControllerOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SheetScroll>()?.controller;
+
   @override
   State<ExpandableSheet> createState() => _ExpandableSheetState();
 }
@@ -334,7 +338,9 @@ class _ExpandableSheetState extends State<ExpandableSheet>
               child: MSBottomSheetPanel(
                 title: widget.title,
                 description: widget.description,
-                body: widget.body,
+                body: widget.scrollable
+                    ? widget.body
+                    : SheetScroll(controller: _scroll, child: widget.body),
                 scrollable: widget.scrollable,
                 footerBuilder: widget.footerBuilder,
                 footerKey: widget.footerKey,
@@ -378,7 +384,8 @@ class _ExpandableSheetState extends State<ExpandableSheet>
   }
 }
 
-/// The controller of the scroll view the sheet draws around a scrollable body.
+/// The controller of the scroll view the sheet draws around a scrollable body,
+/// or of the one a body that scrolls itself asks for.
 class _SheetScrollController extends ScrollController {
   final _ExpandableSheetState sheet;
 
@@ -417,12 +424,26 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
     super.oldPosition,
   });
 
+  /// New physics in mid-drag make a new position that takes the drag over, and
+  /// what that drag may do comes with it.
+  @override
+  void absorb(ScrollPosition other) {
+    super.absorb(other);
+    if (other is _SheetScrollPosition) {
+      _movesSheet = other._movesSheet;
+      other._movesSheet = false;
+    }
+  }
+
   @override
   Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
     // A screen reader's scroll action arrives as a drag with no pointer kind.
     // It asks for the next page of the body: taken as a drag it would nudge the
     // sheet, which then settles back with nothing scrolled.
-    _movesSheet = details.kind != null;
+    // A horizontal or reversed view given the controller has this position
+    // too. The first says nothing about the sheet's height, and Flutter negates
+    // the second's deltas, which would move the sheet against the finger.
+    _movesSheet = details.kind != null && axisDirection == AxisDirection.down;
     if (_movesSheet) {
       sheet._startDrag();
     }
@@ -432,6 +453,12 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
 
   @override
   void applyUserOffset(double delta) {
+    // The view was reversed in mid-drag: the rest of the drag is its own.
+    if (_movesSheet && axisDirection != AxisDirection.down) {
+      _movesSheet = false;
+      sheet._endDrag(0);
+    }
+
     // A body pulled past its top springs back before anything else moves.
     if (!_movesSheet || pixels < minScrollExtent) {
       super.applyUserOffset(delta);
@@ -466,6 +493,23 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
       _movesSheet = false;
       sheet._endDrag(0);
     }
+  }
+
+  /// A view taken out in mid-drag (a list swapped for a spinner) is released by
+  /// nothing, and one that gives the controller back takes the drag, and so
+  /// this position's activity, to a position of its own. The sheet is settled
+  /// here for both, after the frame: a move calls `setState`. The sheet itself
+  /// may be what is leaving.
+  @override
+  void dispose() {
+    if (_movesSheet && (activity == null || activity is DragScrollActivity)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (sheet.mounted) sheet._endDrag(0);
+      });
+      // A replaced position is disposed in a microtask after its frame.
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
+    super.dispose();
   }
 
   /// Scroll velocities point the other way from a finger's: a positive one is

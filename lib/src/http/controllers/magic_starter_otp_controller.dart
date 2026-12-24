@@ -96,6 +96,8 @@ class MagicStarterOtpController extends MagicController
   Duration? _lastRetryAfter;
   String? _lastRefusalCode;
 
+  Duration? _codeLifetime;
+
   final ResendCountdown _resend = ResendCountdown();
 
   /// Who [resendCountdown] waits for, an address in lower case as the server
@@ -135,6 +137,11 @@ class MagicStarterOtpController extends MagicController
   /// The `code` of a [MagicStarterOtpFailure.refused] answer, or `null` without
   /// one. Set and cleared alongside [lastFailure].
   String? get lastRefusalCode => _lastRefusalCode;
+
+  /// How long the code last sent works, counted from the send, or `null` while
+  /// none is out or when the backend does not say (`expires_in`, from
+  /// `magic-starter-laravel` 1.8.0). Does not count down.
+  Duration? get codeLifetime => _codeLifetime;
 
   /// Seconds before a code can be sent to the same recipient again, counting
   /// down to 0. Its ticks do not notify this controller's listeners.
@@ -211,6 +218,8 @@ class MagicStarterOtpController extends MagicController
       //    channel's recipient is forgotten.
       _phoneNumber = email == null ? phone : null;
       _email = email;
+      final Object? expiresIn = response['expires_in'];
+      _codeLifetime = expiresIn is int ? Duration(seconds: expiresIn) : null;
       _step = OtpStep.codeInput;
       _holdResend(recipient, MagicStarterConfig.otpResendSeconds());
       setSuccess(null);
@@ -359,6 +368,7 @@ class MagicStarterOtpController extends MagicController
     _flowEpoch++;
     _isSubmitting = false;
     _isConcluding = false;
+    _codeLifetime = null;
     _clearFailure();
     _resend.stop();
   }

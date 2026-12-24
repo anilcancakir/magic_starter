@@ -210,7 +210,54 @@ await MSBottomSheet.show<void>(
 ```
 
 - **Two resting heights.** A release settles on the nearer one and a fling goes the way it was thrown. A drag down from full stops at half; from half it closes the sheet. While `canDismiss` is false a drag still moves the sheet between the two and never closes it.
-- **One gesture with the body.** The handle, the header and the body all drag. With `scrollable: true`, dragging the body up grows the sheet before it scrolls, and pulling down at its top shrinks the sheet. With `scrollable: false` the body keeps its own drags and is laid out in the sheet's current height, so it has to fit in half of a small phone's screen.
+- **One gesture with the body.** The handle, the header and the body all drag. With `scrollable: true`, dragging the body up grows the sheet before it scrolls, and pulling down at its top shrinks the sheet. With `scrollable: false` the body keeps its own drags and is laid out in the sheet's current height, so what it does not scroll has to fit in half of a small phone's screen.
+- **A body that scrolls itself.** With `scrollable: false`, a vertical scroll view given `MSBottomSheet.scrollControllerOf(context)` shares the sheet's drag the way a `scrollable: true` body does, while what sits beside it stays put. A scroll view that is not given it keeps its own drags. The `context` has to be below the sheet, so ask from a widget of the body, such as a `Builder`:
+
+  ```dart
+  await MSBottomSheet.show<void>(
+    context,
+    scrollable: false,
+    expandable: true,
+    body: Column(
+      children: [
+        const FilterToolbar(),
+        Expanded(
+          child: Builder(
+            builder: (context) => SingleChildScrollView(
+              controller: MSBottomSheet.scrollControllerOf(context),
+              child: const FilterList(),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  ```
+
+  A wind scroll container takes no controller of its own: it picks one up through `scrollPrimary: true` from a `PrimaryScrollController` around it.
+
+  ```dart
+  Builder(
+    builder: (context) {
+      const Widget list = WDiv(
+        className: 'w-full overflow-y-auto',
+        scrollPrimary: true,
+        child: FilterList(),
+      );
+      final ScrollController? controller = MSBottomSheet.scrollControllerOf(context);
+
+      return controller == null
+          ? list
+          : PrimaryScrollController(controller: controller, child: list);
+    },
+  )
+  ```
+
+  - The accessor answers null outside such a sheet, in a sheet that is not expandable or scrolls its body itself, and in a dialog, so the result passes straight to `controller`.
+  - Give it to one scroll view at a time, and do not dispose it: the sheet owns it.
+  - Page Down and the scroll arrow keys (plain on the web, with Ctrl, or Cmd on Apple platforms, elsewhere) scroll the view once focus is inside it, not right after the sheet opens. A `Scrollbar` around the view needs the same controller.
+  - A horizontal view given it keeps its own drags, and so does a `reverse: true` one (a chat, a log): it scrolls on its own and the handle still drags the sheet.
+  - A sheet with room for one height only (see below) still answers it: there a pull down at the top of the view closes the sheet, unless `canDismiss` refuses.
 - **Too short for half.** Where half leaves less than 200 above the safe area (a phone in landscape, a small one with the keyboard up), the sheet rests at full only, a drag down closes it from there, and the handle is a mark instead of a button. That height holds a one-line header and a one-row footer, not a longer header.
 - **Footer and keyboard.** The footer stays visible at both heights. When the keyboard opens for a field inside the sheet, the sheet grows to full and scrolls the field into view; it stays at full when the keyboard closes, and a drag can still bring it back to half.
 - **Without dragging.** The handle is a button that toggles the two heights, by a tap, a screen reader or the keyboard, and reports whether the sheet is expanded. Its name is the `magic_starter.sheet.handle` key, with the English "Sheet handle" where the app's catalogue lacks it.
@@ -229,7 +276,7 @@ await MSBottomSheet.show<void>(
 | `MSUserProfileDropdown` | Avatar menu with profile links, theme toggle and logout |
 | `MSTeamSelector` | Current-team switcher; requires a registered team resolver |
 | `MSPageContainer` | Shared page geometry: width cap, edge margins, vertical rhythm, horizontal safe area. Reads `MagicStarter.manager.pageContainerClassName` |
-| `MSPageScaffold` | Full page treatment: page surface + own scroll + `MSPageContainer` + `MSPageHeader` + `gap-6` sections column. `footer` docks a widget below the scroll area, outside it, in the same width and edge margins; it clears the bottom safe area and rides above the on-screen keyboard (a chat composer is the use). `footerClassName` styles the area around it from edge to edge, the strip under the home indicator included (a surface, a top hairline); null draws nothing there. A docked layout needs a bounded height, as the app shell provides. `scrollController` hands the scroll area to the page, to keep a thread on its newest message. `containerClassName` is appended to the page container after the host's geometry, for a page under a bar of its own (`pt-4` replaces the host's top padding). `headerClassName` is handed to the regular and the large header the same way (`lg:pt-0` takes the header's own top padding off from `lg` up); the compact bar is built without it. `inlineActions` is handed to the header (null: the theme decides). `largeTitle: true` (or `MagicStarterPageHeaderTheme.largeTitle`, which also reaches the starter's own pages) renders a large header that collapses into the compact bar pinned over the page once it has scrolled under it, fading in 200 ms (a swap under Reduce Motion). Under host-owned page chrome it builds neither the large title nor the bar. `scrollable: false` (default `true`) builds no scroll view: the header stays put, the sections column fills the bounded height below it and the last section takes what the others leave, for a body that scrolls its own parts; `scrollController` then has nothing to drive and a large title stays large |
+| `MSPageScaffold` | Full page treatment: page surface + own scroll + `MSPageContainer` + `MSPageHeader` + `gap-6` sections column. `footer` docks a widget below the scroll area, outside it, in the same width and edge margins; it clears the bottom safe area and rides above the on-screen keyboard (a chat composer is the use). `footerClassName` styles the area around it from edge to edge, the strip under the home indicator included (a surface, a top hairline); null draws nothing there. A docked layout needs a bounded height, as the app shell provides. `scrollController` hands the scroll area to the page, to keep a thread on its newest message. `containerClassName` is appended to the page container after the host's geometry, for a page under a bar of its own (`pt-4` replaces the host's top padding). `headerClassName` is handed to the regular and the large header the same way (`lg:pt-0` takes the header's own top padding off from `lg` up); the compact bar is built without it. `inlineActions` is handed to the header (null: the theme decides). `largeTitle: true` (or `MagicStarterPageHeaderTheme.largeTitle`, which also reaches the starter's own pages) renders a large header that collapses into the compact bar pinned over the page once it has passed under it (by a scroll, or by a change of layout such as content that gets shorter), fading in 200 ms (a swap under Reduce Motion). Under host-owned page chrome it builds neither the large title nor the bar. `scrollable: false` (default `true`) builds no scroll view: the header stays put, the sections column fills the bounded height below it and the last section takes what the others leave, for a body that scrolls its own parts; `scrollController` then has nothing to drive and a large title stays large |
 | `MSMasterDetail` | A list and its selected item side by side from `breakpoint` (`lg` by default): `master` in a fixed `w-96` column, `detail` (or `placeholder` while it is null) in the rest. Below the breakpoint it renders `detail ?? master`, which is push navigation when the selection lives in the route. Owns no page geometry, so it goes inside `MSPageScaffold`; `MSMasterDetail.isSplit(context)` gives a page the same answer for its header. Side by side each column is its own focus traversal group: Tab walks the whole list, then the detail. Inside the scaffold's scroll both columns scroll with the page. `scrollPanes: true` (default `false`, which adds no scroll, so a pane may be a `ListView`) lets the panes, which must then not be scroll views themselves, scroll apart in a bounded height, as `MSPageScaffold(scrollable: !MSMasterDetail.isSplit(context))` gives it from the breakpoint up: each column fills that height and scrolls on its own: the list keeps its offset across selections and a focused list row scrolls the list, not the page, while the detail opens at its top whenever its `key` changes (key it per item, `ProductDetail(key: ValueKey(id), ...)`; a detail with no key keeps its offset); below the breakpoint the one column shown scrolls itself |
 | `MSFormActions` | Cancel/submit footer row for a form; `cancelLabel`/`onCancel` are optional (omitting both renders no cancel button) |
 | `MSHeaderAction` | Page-header action that collapses to an icon-only glyph below `lg` and a labelled `MSButton` at `lg` and up; `label` becomes the icon form's accessibility label |
