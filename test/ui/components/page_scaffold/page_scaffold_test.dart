@@ -1899,30 +1899,129 @@ void main() {
       );
     });
 
-    testWidgets('the subtitle and the compact bar title scale as before', (
-      tester,
-    ) async {
+    testWidgets('the subtitle scales as the reader set it', (tester) async {
       setPhone(tester, textScale: 3);
+
       await tester.pumpWidget(
         page(scaffold('Stock', subtitle: 'Everything you own')),
       );
 
       expect(paragraph(tester, 'Everything you own').textScaler.scale(14), 42);
+    });
 
+    /// The paragraph of [title] in the compact bar, after scrolling to it.
+    Future<RenderParagraph> scrolledBarTitle(
+      WidgetTester tester,
+      String title,
+    ) async {
       await tester.drag(
         find.byType(SingleChildScrollView),
         const Offset(0, -600),
       );
       await tester.pumpAndSettle();
 
-      final Finder barTitle = find.descendant(
-        of: find.byType(NavigationToolbar),
-        matching: find.text('Stock'),
+      return tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(NavigationToolbar),
+          matching: find.text(title),
+        ),
       );
+    }
+
+    Widget pushed(String title) {
+      return MSPageScaffold(
+        title: title,
+        largeTitle: true,
+        backLabel: 'Settings',
+        backFallback: '/settings',
+        children: const [SizedBox(height: 2000)],
+      );
+    }
+
+    testWidgets('the compact title stops at 1.2 and keeps its words whole', (
+      tester,
+    ) async {
+      setPhone(tester, textScale: 2);
+      await tester.pumpWidget(page(pushed('Weekly plan')));
+
+      final RenderParagraph title = await scrolledBarTitle(
+        tester,
+        'Weekly plan',
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(title.didExceedMaxLines, isFalse);
       expect(
-        tester.renderObject<RenderParagraph>(barTitle).textScaler.scale(16),
-        48,
+        title.getMaxIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(title.size.width + rounding),
       );
+      expect(title.textScaler.scale(16), closeTo(19.2, 0.001));
+    });
+
+    testWidgets('the theme sets the compact title factor', (tester) async {
+      MagicStarter.usePageHeaderTheme(
+        const MagicStarterPageHeaderTheme(compactTitleMaxScale: 1.5),
+      );
+      setPhone(tester, textScale: 3);
+      await tester.pumpWidget(page(pushed('Weekly plan')));
+
+      final RenderParagraph title = await scrolledBarTitle(
+        tester,
+        'Weekly plan',
+      );
+
+      expect(title.textScaler.scale(16), closeTo(24, 0.001));
+      expect(title.didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('compactLeading keeps the compact title clear of a corner '
+        'control', (tester) async {
+      // Centred in an empty bar, this title would start under the control.
+      const Key corner = Key('corner');
+      setPhone(tester, textScale: 2);
+      await tester.pumpWidget(
+        page(
+          const MSPageScaffold(
+            title: 'Weekly planner',
+            largeTitle: true,
+            compactLeading: SizedBox(key: corner, width: 48),
+            children: [SizedBox(height: 2000)],
+          ),
+        ),
+      );
+      expect(find.byKey(corner), findsNothing);
+
+      final RenderParagraph title = await scrolledBarTitle(
+        tester,
+        'Weekly planner',
+      );
+
+      expect(find.byKey(corner), findsOneWidget);
+      expect(title.didExceedMaxLines, isFalse);
+      expect(
+        title.localToGlobal(Offset.zero).dx,
+        greaterThanOrEqualTo(tester.getRect(find.byKey(corner)).right),
+      );
+    });
+
+    testWidgets('a compact title too long for the bar ends in an ellipsis and '
+        'is heard whole', (tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      const String long = 'Weekly plan for the whole team';
+      setPhone(tester, textScale: 2);
+      await tester.pumpWidget(page(pushed(long)));
+
+      final RenderParagraph title = await scrolledBarTitle(tester, long);
+
+      expect(title.overflow, TextOverflow.ellipsis);
+      expect(title.didExceedMaxLines, isTrue);
+      expect(
+        _headerNodes(tester)
+            .map((SemanticsNode n) => n.getSemanticsData().label)
+            .toList(),
+        [long],
+      );
+      handle.dispose();
     });
 
     testWidgets('a title that changes while mounted is fitted again', (

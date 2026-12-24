@@ -275,7 +275,10 @@ class MSPageHeader extends StatefulWidget {
   /// The fill bleeds under the status bar and the toolbar row sits below the
   /// top safe area, as a navigation bar does. Glass (a translucent fill over a
   /// blur) gives way to the opaque fill when the platform asks for more
-  /// contrast, since a blurred backdrop is what costs legibility there.
+  /// contrast, since a blurred backdrop is what costs legibility there. The
+  /// title follows the text size only up to
+  /// `MagicStarter.pageHeaderTheme.compactTitleMaxScale`, since the row does
+  /// not grow.
   Widget _buildCompactBar(BuildContext context, Widget? effectiveLeading) {
     final theme = MagicStarter.pageHeaderTheme;
     final bool opaque = MediaQuery.highContrastOf(context);
@@ -291,7 +294,10 @@ class MSPageHeader extends StatefulWidget {
           height: compactBarHeight,
           child: NavigationToolbar(
             leading: effectiveLeading,
-            middle: _buildTitle(context, theme.compactTitleClassName),
+            middle: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: theme.compactTitleMaxScale,
+              child: _buildTitle(context, theme.compactTitleClassName),
+            ),
             trailing: trailing != null && trailing.isNotEmpty
                 ? WDiv(
                     className: theme.actionContainerClassName,
