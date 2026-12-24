@@ -1665,10 +1665,11 @@ void main() {
     Widget page(
       Widget scaffold, {
       TextDirection textDirection = TextDirection.ltr,
+      WindThemeData? theme,
     }) {
       return MaterialApp(
         home: WindTheme(
-          data: WindThemeData(),
+          data: theme ?? WindThemeData(),
           child: Directionality(
             textDirection: textDirection,
             child: Scaffold(body: scaffold),
@@ -1804,6 +1805,24 @@ void main() {
         expect(paragraph(tester, title).didExceedMaxLines, isTrue);
       });
     }
+
+    testWidgets('a one-line class the clamped text scale turns off leaves the '
+        'title whole', (tester) async {
+      setPhone(tester, textScale: 3);
+      MagicStarter.usePageHeaderTheme(
+        const MagicStarterPageHeaderTheme(
+          largeTitleClassName: 'text-4xl font-bold large-text:line-clamp-1',
+        ),
+      );
+
+      await tester.pumpWidget(
+        page(scaffold('Workspace'), theme: WindThemeData(largeTextScale: 2)),
+      );
+
+      expect(linesOfWords(tester, 'Workspace', ['Workspace']), [
+        {0},
+      ]);
+    });
 
     testWidgets('a title that fits keeps its size at the plain text scale', (
       tester,

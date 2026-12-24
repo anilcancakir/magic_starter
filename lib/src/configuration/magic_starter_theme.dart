@@ -879,7 +879,8 @@ class MagicStarterPageHeaderTheme {
   ///
   /// Takes no percentage padding (`p-[10%]`): the title is measured before it
   /// is laid out, which such a padding does not allow. Put it on
-  /// [containerClassName].
+  /// [containerClassName], and on [containerInlineClassName] for a header with
+  /// inline actions.
   final String largeTitleClassName;
 
   /// How far the large title follows the reader's text size: the highest text

@@ -231,9 +231,13 @@ class MSPageHeader extends StatefulWidget {
       child: large
           ? MediaQuery.withClampedTextScaling(
               maxScaleFactor: MagicStarter.pageHeaderTheme.largeTitleMaxScale,
-              child: _isOneLine(context, className)
-                  ? text
-                  : FitLongestWord(child: text),
+              // Read under the clamp, where the text resolves its classes too:
+              // `large-text:` can be on above it and off below.
+              child: Builder(
+                builder: (context) => _isOneLine(context, className)
+                    ? text
+                    : FitLongestWord(child: text),
+              ),
             )
           : text,
     );
