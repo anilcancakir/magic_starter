@@ -8,6 +8,7 @@ The capabilities staff switched off and the notices they published, read from th
 - [Enabling](#enabling)
 - [Switches](#switches)
 - [Announcements](#announcements)
+- [Ready-Made Views](#ready-made-views)
 - [When It Reads](#when-it-reads)
 - [What the Device Keeps](#what-the-device-keeps)
 - [Testing](#testing)
@@ -24,7 +25,7 @@ The capabilities staff switched off and the notices they published, read from th
 | `client_context_headers` | `false` | `true` | Names the platform and the build on every request |
 | `remote_config` | `false` | `false` | Reads the switches and the announcements into `MagicStarterRemoteConfig` |
 
-There is no screen for either yet: you draw the notice, and hide the button.
+With `remote_config` on there is a ready-made view for each, a sheet for a capability that is off and a strip for the announcements; see [Ready-Made Views](#ready-made-views). Hiding the button is still yours.
 
 <a name="the-client-headers"></a>
 ## The Client Headers
@@ -134,7 +135,56 @@ for (final MagicStarterAnnouncement notice in config.announcements)
 
 `dismiss(id)` hides a notice on this device, across restarts and sign-ins, until its `endsAt` has passed; an end that staff move later counts from the next read that lists the notice. It does nothing for a notice with `dismissible: false`, and one that staff make non-dismissible later is listed again.
 
-A notice whose `endsAt` has passed is not listed. Nothing notifies at that moment, so a screen left open shows it until its next build or the next read.
+A notice whose `endsAt` has passed is not listed. Nothing notifies at that moment, so a screen left open shows it until it is built again, until the next successful read or until a `dismiss` call. The announcement strip below drops it at the next successful read, when the strip itself is built again, or on a dismiss.
+
+<a name="ready-made-views"></a>
+## Ready-Made Views
+
+Two views are registered while `remote_config` is on. An app replaces either by key, and keeps how it is opened or when it shows.
+
+**The switched-off sheet.** Open it where the person reaches for a capability that is off:
+
+```dart
+final MagicStarterSwitchedOff? off =
+    MagicStarterRemoteConfig.instance.off('photo_upload');
+
+if (off != null) await MagicStarterSwitchedOffView.show(context, off);
+```
+
+It shows the reason staff wrote, or `magic_starter.switched_off.description` when they wrote none, and a button that closes it. It opens as a bottom sheet, and as a dialog where the modal theme's presentation is `adaptive` and the screen is wide.
+
+**The announcement strip.** Place it where the notices belong, usually above the page content, inside the page's own scroll view:
+
+```dart
+SingleChildScrollView(
+  child: Column(
+    children: [
+      const MagicStarterAnnouncementStrip(),
+      content,
+    ],
+  ),
+)
+```
+
+It follows the reader and draws nothing without a live notice. A warning has its own icon, tint and screen reader name. A dismissible notice has a button that calls `dismiss(id)`, named after its title. It adds no safe area, so put it under an app bar or inside your own `SafeArea`. Keep it in a scroll view: one long notice at large text is enough to overflow a screen that pins it above the page.
+
+**Your own look.** Register a builder under the view's key in a provider's `boot()`:
+
+```dart
+MagicStarter.view.registerFor<MagicStarterSwitchedOff>(
+  MagicStarterSwitchedOffView.viewKey, // 'remote_config.switched_off'
+  (off) => MySwitchedOffContent(off: off),
+);
+
+MagicStarter.view.registerFor<List<MagicStarterAnnouncement>>(
+  MagicStarterAnnouncementStrip.viewKey, // 'remote_config.announcements'
+  (notices) => MyNoticeList(notices: notices),
+);
+```
+
+Your announcement view receives the live notices only and calls `MagicStarterRemoteConfig.instance.dismiss(id)` itself.
+
+The words come from `magic_starter.switched_off.title`, `.description` and `.close`, and `magic_starter.announcements.dismiss`, `.info` and `.warning`; `dismiss` takes the notice's title as `:title`. An app that installed before adds them to each of its language files.
 
 <a name="when-it-reads"></a>
 ## When It Reads

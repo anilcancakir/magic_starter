@@ -9,15 +9,18 @@ import 'facades/magic_starter.dart';
 import 'http/controllers/magic_starter_auth_controller.dart';
 import 'http/controllers/magic_starter_team_controller.dart';
 import 'http/magic_starter_guest_claim.dart';
+import 'models/magic_starter_announcement.dart';
 import 'models/magic_starter_auth_user.dart';
 import 'models/magic_starter_nav_item.dart';
 import 'models/magic_starter_required_update.dart';
+import 'models/magic_starter_switched_off.dart';
 import 'models/magic_starter_team.dart';
 import 'support/required_update_gate.dart';
 import 'support/support_page_ref.dart';
 import 'support/unfinished_sign_out.dart';
 import 'ui/layouts/magic_starter_app_layout.dart';
 import 'ui/layouts/magic_starter_guest_layout.dart';
+import 'ui/widgets/magic_starter_announcement_strip.dart';
 import 'ui/widgets/magic_starter_confirm_dialog.dart';
 import 'ui/widgets/magic_starter_password_confirm_dialog.dart';
 import 'ui/widgets/magic_starter_two_factor_modal.dart';
@@ -35,6 +38,8 @@ import 'ui/views/auth/magic_starter_verify_email_view.dart';
 import 'ui/views/auth/magic_starter_two_factor_challenge_view.dart';
 import 'ui/views/auth/magic_starter_otp_verify_view.dart';
 import 'ui/views/profile/magic_starter_profile_sub_page_view.dart';
+import 'ui/views/remote_config/magic_starter_announcements_view.dart';
+import 'ui/views/remote_config/magic_starter_switched_off_view.dart';
 import 'ui/views/settings/magic_starter_changelog_view.dart';
 import 'ui/views/settings/magic_starter_settings_hub_view.dart';
 import 'ui/views/settings/preferences/magic_starter_appearance_view.dart';
@@ -909,11 +914,23 @@ class MagicStarterManager {
     }
 
     // Required update.
-    if (MagicStarterConfig.hasRequiredUpdateFeatures() &&
-        !_viewRegistry.has(RequiredUpdateGate.viewKey)) {
-      _viewRegistry.registerFor<MagicStarterRequiredUpdate>(
+    if (MagicStarterConfig.hasRequiredUpdateFeatures()) {
+      _registerDefaultFor<MagicStarterRequiredUpdate>(
         RequiredUpdateGate.viewKey,
         (required) => MagicStarterRequiredUpdateView(required: required),
+      );
+    }
+
+    // Remote config: the switched-off sheet and the announcement strip.
+    if (MagicStarterConfig.hasRemoteConfigFeatures()) {
+      _registerDefaultFor<MagicStarterSwitchedOff>(
+        MagicStarterSwitchedOffView.viewKey,
+        (off) => MagicStarterSwitchedOffView(off: off),
+      );
+      _registerDefaultFor<List<MagicStarterAnnouncement>>(
+        MagicStarterAnnouncementStrip.viewKey,
+        (announcements) =>
+            MagicStarterAnnouncementsView(announcements: announcements),
       );
     }
 
@@ -1050,6 +1067,12 @@ class MagicStarterManager {
   void _registerDefault(String key, Widget Function() builder) {
     if (!_viewRegistry.has(key)) {
       _viewRegistry.register(key, builder);
+    }
+  }
+
+  void _registerDefaultFor<T>(String key, Widget Function(T data) builder) {
+    if (!_viewRegistry.has(key)) {
+      _viewRegistry.registerFor<T>(key, builder);
     }
   }
 
