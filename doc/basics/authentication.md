@@ -270,7 +270,7 @@ Registered with `magic_starter.features.handoff`. Another surface that has alrea
 2. **Without a code** but with a valid `next`: signed in, the visitor goes to `next`; signed out, to `handoff.signed_out_route` (default `routes.login`) carrying `?next=`, which the login and register screens honour.
 3. **With neither**: home when signed in, the sign-in screen otherwise.
 
-The route sits outside the `guest` group and carries no `auth` middleware: a visitor with an open session has to reach the confirmation. The exchange goes out on a bare `DioNetworkDriver` with the `Http` facade driver's origin, timeout and default headers but none of its interceptors, so magic's `AuthInterceptor` neither attaches the open session's bearer nor answers a 401 with its refresh-or-logout path, and no devtools recorder keeps the answer, which carries the new token. The code, the token and the handed email are never logged; the email (or name) appears only on the confirmation. An app overrides the page through the registry key `auth.handoff`.
+The route sits outside the `guest` group and carries no `auth` middleware: a visitor with an open session has to reach the confirmation. The exchange goes out on a bare `DioNetworkDriver` with the `Http` facade driver's origin, timeout, default headers and HTTP adapter but none of its interceptors, so magic's `AuthInterceptor` neither attaches the open session's bearer nor answers a 401 with its refresh-or-logout path, and no devtools recorder keeps the answer, which carries the new token. The code, the token and the handed email are never logged; the email (or name) appears only on the confirmation. An app overrides the page through the registry key `auth.handoff`.
 
 The code stays in the browser history entry of `/auth/handoff?code=...`. It is single use, but removing it from history is the app's job; the starter does not rewrite the address bar. A web host should also send `<meta name="referrer" content="strict-origin">` so the code never rides a same-origin `Referer` into a server log.
 
@@ -456,7 +456,8 @@ The backend refuses a second send to one recipient inside its `magic-starter.otp
 - a sent code starts it from `magic_starter.otp.resend_seconds` (default `30`, keep it at least the backend's);
 - a 429 starts it from its `Retry-After` when it names one, and no other refusal starts it;
 - while it runs, `sendOtp` to the same recipient sends nothing and sets the "too many requests" message; another phone number or address goes out, since the backend limits each recipient on its own;
-- `resetToPhoneInput()` and `forgetRecipient()` stop it.
+- `resetToPhoneInput()` and `forgetRecipient()` stop it;
+- it reads the clock as well as its ticks, so time the app spent suspended counts.
 
 Its ticks do not notify the controller's listeners, so a view of your own listens to it directly:
 
@@ -499,7 +500,7 @@ await MagicStarterOtpController.instance.verifyOtp(
 
 `phone:` or `email:` may be passed to name the recipient; without one, the remembered recipient is sent.
 
-A session answer is logged in and navigates home. A `two_factor` answer opens the two-factor challenge, as after a password sign-in, so keep `two_factor` on when the backend has it. A refusal (401 wrong or expired code, 404 nobody holds the recipient and registration by code is off, 409 `email_unconfirmed`, 429 throttled) shows the server's message on the step it belongs to. A signed-in device (a guest signing in to an account) verifies without the app's network interceptors, the locale headers aside, so the 401 of a wrong code does not end its session. Call `controller.resetToPhoneInput()` to restart the flow, or `controller.forgetRecipient()` to drop the recipient too, as the shipped screen does when it closes; either way the answer of a request still out is dropped, and a session it carries is revoked.
+A session answer is logged in and navigates home. A `two_factor` answer opens the two-factor challenge, as after a password sign-in, so keep `two_factor` on when the backend has it. A refusal (401 wrong or expired code, 404 nobody holds the recipient and registration by code is off, 409 `email_unconfirmed`, 429 throttled) shows the server's message on the step it belongs to. A signed-in device (a guest signing in to an account) verifies without the app's network interceptors, so the 401 of a wrong code does not end its session: the bearer and the headers they add are left off (the locale headers aside), and their logging or error reporting does not see the request. It keeps the `Http` driver's default headers and HTTP adapter. A network driver that is not a `DioNetworkDriver`, `Http.fake()` included, sends it as any other request. Call `controller.resetToPhoneInput()` to restart the flow, or `controller.forgetRecipient()` to drop the recipient too, as the shipped screen does when it closes; either way the answer of a request still out is dropped, and a session it carries is revoked.
 
 > [!NOTE]
 > The `OtpStep` enum drives the view state. Check `controller.step` to determine which input (recipient or code) to display.
