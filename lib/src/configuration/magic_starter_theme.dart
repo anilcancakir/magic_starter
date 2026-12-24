@@ -888,13 +888,28 @@ class MagicStarterPageHeaderTheme {
   /// scale factor it takes. Defaults to `1.5`; `1` keeps it at its own size.
   ///
   /// A large title is already big, so it grows less than the body text, as
-  /// the platform's does. It reaches no other text: the subtitle, the actions
-  /// and the compact bar scale as the reader set them. A word still wider than
-  /// the title's room at that size shrinks the whole title until it fits, even
-  /// below the unscaled size, rather than break inside the word. A title kept
-  /// on one line (`truncate`, `line-clamp-1`) is cut at its end instead, and
-  /// one whose class sets a width or `selectable` can still break in a word.
+  /// the platform's does. It reaches no other text: the subtitle and the
+  /// actions scale as the reader set them, and the compact bar title has
+  /// [compactTitleMaxScale]. A word still wider than the title's room at that
+  /// size shrinks the whole title until it fits, even below the unscaled size,
+  /// rather than break inside the word. A title kept on one line (`truncate`,
+  /// `line-clamp-1`) is cut at its end instead, and one whose class sets a
+  /// width or `selectable` can still break in a word.
   final double largeTitleMaxScale;
+
+  /// How far the compact bar title follows the reader's text size: the highest
+  /// text scale factor it takes. Defaults to `1.2`; `1` keeps it at its own
+  /// size.
+  ///
+  /// The bar keeps its 44 pt height and one line, so a title that grew with
+  /// the reader's size would lose its end, as the platform's navigation bar
+  /// title stays put at the accessibility sizes. It reaches no other text: the
+  /// actions beside it scale as the reader set them. A title still too wide at
+  /// that size is cut at its end as [compactTitleClassName] says, with an
+  /// ellipsis by default, and a screen reader hears it whole. A `large-text:`
+  /// class there reads the capped size, so it needs a maximum of at least the
+  /// Wind theme's `largeTextScale` (1.3 by default).
+  final double compactTitleMaxScale;
 
   /// The compact title bar's container className, translucent by default.
   ///
@@ -936,6 +951,7 @@ class MagicStarterPageHeaderTheme {
     this.largeTitle = false,
     this.largeTitleClassName = 'text-4xl lg:text-3xl font-bold text-gray-900 dark:text-white line-clamp-2',
     this.largeTitleMaxScale = 1.5,
+    this.compactTitleMaxScale = 1.2,
     this.compactBarClassName = 'px-2 bg-white/80 dark:bg-gray-900/80 border-b border-gray-200 dark:border-gray-700',
     this.compactBarOpaqueClassName = 'px-2 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700',
     this.compactTitleClassName =
@@ -944,6 +960,10 @@ class MagicStarterPageHeaderTheme {
   }) : assert(
          largeTitleMaxScale >= 1,
          'largeTitleMaxScale caps how far the title grows, so it is 1 or more',
+       ),
+       assert(
+         compactTitleMaxScale >= 1,
+         'compactTitleMaxScale caps how far the title grows, so it is 1 or more',
        );
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -961,6 +981,7 @@ class MagicStarterPageHeaderTheme {
     bool? largeTitle,
     String? largeTitleClassName,
     double? largeTitleMaxScale,
+    double? compactTitleMaxScale,
     String? compactBarClassName,
     String? compactBarOpaqueClassName,
     String? compactTitleClassName,
@@ -979,6 +1000,7 @@ class MagicStarterPageHeaderTheme {
       largeTitle: largeTitle ?? this.largeTitle,
       largeTitleClassName: largeTitleClassName ?? this.largeTitleClassName,
       largeTitleMaxScale: largeTitleMaxScale ?? this.largeTitleMaxScale,
+      compactTitleMaxScale: compactTitleMaxScale ?? this.compactTitleMaxScale,
       compactBarClassName: compactBarClassName ?? this.compactBarClassName,
       compactBarOpaqueClassName:
           compactBarOpaqueClassName ?? this.compactBarOpaqueClassName,
