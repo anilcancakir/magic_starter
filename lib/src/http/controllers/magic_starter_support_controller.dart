@@ -33,8 +33,18 @@ class _SupportThread {
   MagicStarterSupportConversation? conversation;
 }
 
+/// One help article as the controller holds it, keyed by its slug.
+class _SupportArticle {
+  /// Bumped by every read of this article; only the newest one publishes.
+  int read = 0;
+
+  MagicStarterSupportReadStatus status = MagicStarterSupportReadStatus.idle;
+
+  MagicStarterSupportArticleDetail? article;
+}
+
 /// Backs the support desk screens: the opener's conversation list, the threads
-/// read so far, and the writes that touch a thread.
+/// read so far, the writes that touch a thread, and the help articles.
 ///
 /// ## Threads and surfaces
 ///
@@ -116,6 +126,20 @@ class MagicStarterSupportController extends MagicController
 
   List<MagicStarterSupportArticle> _articleSuggestions = const [];
 
+  /// Bumped by every [loadArticleSections]; only the newest one publishes.
+  int _sectionsRead = 0;
+
+  MagicStarterSupportReadStatus _sectionsStatus =
+      MagicStarterSupportReadStatus.idle;
+  List<MagicStarterSupportArticleSection>? _articleSections;
+
+  /// Every article read this session, by slug.
+  Map<String, _SupportArticle> _articles = <String, _SupportArticle>{};
+
+  /// The slug asked for last, kept across [resetForSession] for the reason
+  /// [_activeThreadId] is: it is where the page is, not session data.
+  String? _lastArticleSlug;
+
   String? _writeError;
 
   MagicStarterSupportReadStatus get listStatus => _listStatus;
@@ -158,6 +182,32 @@ class MagicStarterSupportController extends MagicController
   /// Empty while nothing is suggested, which includes a failed lookup.
   List<MagicStarterSupportArticle> get articleSuggestions =>
       _articleSuggestions;
+
+  /// The help articles by section as last read; null until they were, and
+  /// after the backend said it serves none.
+  List<MagicStarterSupportArticleSection>? get articleSections =>
+      _articleSections;
+
+  /// Whether there are [articleSections] to draw.
+  bool get articleSectionsAvailable => _articleSections != null;
+
+  /// How the newest [loadArticleSections] ended; idle before it was called.
+  /// [MagicStarterSupportReadStatus.notFound] is a backend that serves no
+  /// articles.
+  MagicStarterSupportReadStatus get articleSectionsStatus => _sectionsStatus;
+
+  /// The article [slug] as last read, or null while it has not loaded.
+  MagicStarterSupportArticleDetail? articleFor(String slug) =>
+      _articles[slug]?.article;
+
+  /// How the newest read of article [slug] ended; idle before it was read.
+  MagicStarterSupportReadStatus articleStatusFor(String slug) =>
+      _articles[slug]?.status ?? MagicStarterSupportReadStatus.idle;
+
+  /// Whether the backend answered that it has no article [slug], which covers
+  /// a hidden article and a backend that serves none alike.
+  bool articleMissing(String slug) =>
+      articleStatusFor(slug) == MagicStarterSupportReadStatus.notFound;
 
   /// Whether the AI still owes the open thread an answer, for the typing
   /// indicator. False when no thread is loaded.
@@ -407,6 +457,115 @@ class MagicStarterSupportController extends MagicController
     refreshUI();
   }
 
+  /// Reads the help articles by section in the app's locale into
+  /// [articleSections].
+  ///
+  /// A 404 means the backend serves no articles: the sections are dropped and
+  /// nothing is logged. Any other failure keeps the sections already held.
+  /// [quietStart] marks the read loading without notifying (see
+  /// [loadConversation]).
+  Future<void> loadArticleSections({bool quietStart = false}) async {
+    final generation = _sessionGeneration;
+    final Object? userId = Auth.id();
+    final read = ++_sectionsRead;
+    bool current() =>
+        read == _sectionsRead && _isSameSession(generation, userId);
+
+    _sectionsStatus = MagicStarterSupportReadStatus.loading;
+    if (!quietStart) refreshUI();
+
+    try {
+      final response = await Http.get(
+        '/support/article-sections',
+        query: {'locale': Lang.current.languageCode},
+      );
+      if (!current()) return;
+
+      if (response.notFound) {
+        _articleSections = null;
+        _sectionsStatus = MagicStarterSupportReadStatus.notFound;
+      } else if (!response.successful) {
+        Log.warning(
+          '[MagicStarterSupportController.loadArticleSections] '
+          '${response.statusCode}',
+        );
+        _sectionsStatus = MagicStarterSupportReadStatus.failed;
+      } else {
+        _articleSections = [
+          for (final row in _payload(response) as List<dynamic>)
+            MagicStarterSupportArticleSection.fromMap(
+              row as Map<String, dynamic>,
+            ),
+        ];
+        _sectionsStatus = MagicStarterSupportReadStatus.loaded;
+      }
+    } catch (e, stackTrace) {
+      Log.error(
+        '[MagicStarterSupportController.loadArticleSections] $e\n$stackTrace',
+      );
+      if (!current()) return;
+      _sectionsStatus = MagicStarterSupportReadStatus.failed;
+    }
+
+    refreshUI();
+  }
+
+  /// Reads the article [slug] in the app's locale into [articleFor], and
+  /// answers it, or null when it stored nothing: a 404 (then [articleMissing]),
+  /// a failure, a newer read of the same slug, or a session change.
+  ///
+  /// A failure keeps the copy already held. [quietStart] marks the read loading
+  /// without notifying (see [loadConversation]).
+  Future<MagicStarterSupportArticleDetail?> loadArticle(
+    String slug, {
+    bool quietStart = false,
+  }) async {
+    final generation = _sessionGeneration;
+    final Object? userId = Auth.id();
+    final held = _articles.putIfAbsent(slug, _SupportArticle.new);
+    final read = ++held.read;
+    bool current() => read == held.read && _isSameSession(generation, userId);
+
+    _lastArticleSlug = slug;
+    held.status = MagicStarterSupportReadStatus.loading;
+    if (!quietStart) refreshUI();
+
+    try {
+      final response = await Http.get(
+        '/support/articles/${Uri.encodeComponent(slug)}',
+        query: {'locale': Lang.current.languageCode},
+      );
+      if (!current()) return null;
+
+      if (response.notFound) {
+        held
+          ..article = null
+          ..status = MagicStarterSupportReadStatus.notFound;
+      } else if (!response.successful) {
+        Log.warning(
+          '[MagicStarterSupportController.loadArticle] ${response.statusCode}',
+        );
+        held.status = MagicStarterSupportReadStatus.failed;
+      } else {
+        held
+          ..article = MagicStarterSupportArticleDetail.fromMap(
+            _payload(response) as Map<String, dynamic>,
+          )
+          ..status = MagicStarterSupportReadStatus.loaded;
+      }
+    } catch (e, stackTrace) {
+      Log.error('[MagicStarterSupportController.loadArticle] $e\n$stackTrace');
+      if (!current()) return null;
+      held.status = MagicStarterSupportReadStatus.failed;
+    }
+
+    refreshUI();
+
+    return held.status == MagicStarterSupportReadStatus.loaded
+        ? held.article
+        : null;
+  }
+
   /// Drops the suggestions and abandons any lookup still in flight, so what it
   /// finds later is not shown. [notify] false is for a screen's `onInit`, which
   /// runs while the screen is being built (see [forgetWriteError]).
@@ -636,8 +795,9 @@ class MagicStarterSupportController extends MagicController
   /// screen. Silent because it runs while the screen is being built.
   void forgetWriteError() => _writeError = null;
 
-  /// Drops every row of the previous session, then refetches the list when one
-  /// had been read (see [SessionScoped]).
+  /// Drops every row of the previous session, then refetches the list, the
+  /// help sections and the last article asked for, when they had been read
+  /// (see [SessionScoped]).
   ///
   /// Clears BEFORE refetching, so a failed refetch leaves the screens empty
   /// rather than populated with the previous user's conversations.
@@ -646,10 +806,15 @@ class MagicStarterSupportController extends MagicController
     _sessionGeneration++;
 
     final hadList = _listStatus != MagicStarterSupportReadStatus.idle;
+    final hadSections = _sectionsStatus != MagicStarterSupportReadStatus.idle;
+    final String? openSlug = _articles.isEmpty ? null : _lastArticleSlug;
 
     _conversations = const [];
     _threads = <String, _SupportThread>{};
     _articleSuggestions = const [];
+    _articleSections = null;
+    _sectionsStatus = MagicStarterSupportReadStatus.idle;
+    _articles = <String, _SupportArticle>{};
     _listStatus = MagicStarterSupportReadStatus.idle;
     _listPage = 0;
     _listLastPage = 0;
@@ -659,8 +824,18 @@ class MagicStarterSupportController extends MagicController
     clearErrors();
     refreshUI();
 
-    if (hadList) await loadConversations();
+    await Future.wait<void>([
+      if (hadList) loadConversations(),
+      if (hadSections) loadArticleSections(),
+      if (openSlug != null) loadArticle(openSlug),
+    ]);
   }
+
+  /// Whether an answer to a read made under [generation] by [userId] still
+  /// belongs to the session on screen. [SessionScope] resets only when a new
+  /// identity arrives, so a sign-out alone moves no generation.
+  bool _isSameSession(int generation, Object? userId) =>
+      generation == _sessionGeneration && Auth.id() == userId;
 
   /// Runs one write under the [surface] lock and answers its response, or null
   /// after recording why the backend refused it (or why the client did not

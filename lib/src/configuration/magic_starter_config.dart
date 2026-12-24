@@ -850,6 +850,16 @@ class MagicStarterConfig {
   static String supportThreadPath(Object id) =>
       supportThreadRoute().replaceFirst(':id', '$id');
 
+  /// Full path to the help page, the knowledge base by section.
+  static String supportHelpRoute() => '${supportRoute()}/help';
+
+  /// Full path pattern for one help article.
+  static String supportArticleRoute() => '${supportHelpRoute()}/:slug';
+
+  /// Full path to the help article [slug], the route to navigate to.
+  static String supportArticlePath(String slug) =>
+      supportArticleRoute().replaceFirst(':slug', Uri.encodeComponent(slug));
+
   /// Full path for team creation page.
   static String teamCreateRoute() => '${teamsPrefix()}/create';
 
