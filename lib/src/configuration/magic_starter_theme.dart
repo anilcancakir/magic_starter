@@ -906,7 +906,9 @@ class MagicStarterPageHeaderTheme {
   /// title stays put at the accessibility sizes. It reaches no other text: the
   /// actions beside it scale as the reader set them. A title still too wide at
   /// that size is cut at its end as [compactTitleClassName] says, with an
-  /// ellipsis by default, and a screen reader hears it whole.
+  /// ellipsis by default, and a screen reader hears it whole. A `large-text:`
+  /// class there reads the capped size, so it needs a maximum of at least the
+  /// Wind theme's `largeTextScale` (1.3 by default).
   final double compactTitleMaxScale;
 
   /// The compact title bar's container className, translucent by default.

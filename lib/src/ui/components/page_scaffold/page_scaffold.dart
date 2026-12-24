@@ -191,13 +191,15 @@ class MSPageScaffold extends StatelessWidget {
   /// Optional leading widget of the compact bar alone, forwarded to it as
   /// [MSPageHeader.leading].
   ///
-  /// For a page that floats its own control over the top corner: pass that
-  /// control, or a box of its width, and the bar lays the title out beside it
-  /// instead of under the floating one. The large header never shows it, so it
-  /// appears only once the title has collapsed. It takes the place of the back
-  /// control there when [backLabel] and [backFallback] are set too. Where the
-  /// scaffold draws no compact bar (no large title, [scrollable] false,
-  /// host-owned chrome) it does nothing.
+  /// For a page that floats its own control over the leading top corner: pass
+  /// an empty box of its width, and the bar lays the title out beside the
+  /// control instead of under it. The control itself goes here only when the
+  /// page stops floating it once the title has collapsed, or it is drawn and
+  /// announced twice. The large header never shows it, and it is built anew
+  /// each time the bar appears, so its state belongs in the page. It takes the
+  /// place of the back control there when [backLabel] and [backFallback] are
+  /// set too. Where the scaffold draws no compact bar (no large title,
+  /// [scrollable] false, host-owned chrome) it does nothing.
   final Widget? compactLeading;
 
   /// Creates a [MSPageScaffold].
