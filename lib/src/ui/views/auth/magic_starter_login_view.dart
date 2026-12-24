@@ -187,7 +187,7 @@ class _MagicStarterLoginViewState
                     // padding is inside it: the outline is as tall as the link.
                     child: WDiv(
                       className:
-                          'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+                          '${MagicStarter.formTheme.focusRingOf(context)} py-3',
                       child: WText(
                         trans('auth.forgot_password'),
                         className: MagicStarter.formTheme.linkClassName,

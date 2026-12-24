@@ -312,7 +312,7 @@ class _MagicStarterVerifyEmailNoticeViewState
       onTap: onTap,
       // The padding is part of the link, for a thumb, and inside the ring.
       child: WDiv(
-        className: 'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+        className: '${MagicStarter.formTheme.focusRingOf(context)} py-3',
         child: WText(label, className: MagicStarter.formTheme.linkClassName),
       ),
     );

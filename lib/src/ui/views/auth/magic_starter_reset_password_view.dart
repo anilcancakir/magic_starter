@@ -115,7 +115,7 @@ class _MagicStarterResetPasswordViewState
             // an arrow key otherwise.
             autofocus: true,
             child: WDiv(
-              className: 'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+              className: '${MagicStarter.formTheme.focusRingOf(context)} py-3',
               child: WText(
                 trans('auth.back_to_login'),
                 className: MagicStarter.formTheme.linkClassName,

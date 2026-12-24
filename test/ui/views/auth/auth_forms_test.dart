@@ -405,6 +405,13 @@ void main() {
             null,
           ),
           (
+            'one-time code step, send again',
+            _CodeStepOtp.new,
+            const MagicStarterOtpVerifyView(),
+            'magic_starter.otp.resend_link',
+            null,
+          ),
+          (
             'one-time code step, back',
             _CodeStepOtp.new,
             const MagicStarterOtpVerifyView(),

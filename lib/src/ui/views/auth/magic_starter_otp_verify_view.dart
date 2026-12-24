@@ -173,6 +173,8 @@ class _MagicStarterOtpVerifyViewState
                 className: 'text-center',
               ),
             ),
+            // Keeps the top of a ring off the button, which has its colour.
+            const WSpacer(className: 'h-1'),
             if (_hasBothChannels)
               WAnchor(
                 onTap: _switchChannel,
@@ -182,7 +184,7 @@ class _MagicStarterOtpVerifyViewState
                   // The gap around the link is the padding inside its ring.
                   child: WDiv(
                     className:
-                        'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+                        '${MagicStarter.formTheme.focusRingOf(context)} py-3',
                     child: WText(
                       trans(
                         asksForEmail
@@ -200,7 +202,7 @@ class _MagicStarterOtpVerifyViewState
                 className: 'flex flex-row justify-center',
                 child: WDiv(
                   className:
-                      'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+                      '${MagicStarter.formTheme.focusRingOf(context)} py-3',
                   child: WText(
                     trans('auth.back_to_login'),
                     className: MagicStarter.formTheme.linkClassName,
@@ -312,7 +314,7 @@ class _MagicStarterOtpVerifyViewState
                 className: 'text-center',
               ),
             ),
-            const WSpacer(className: 'h-4'),
+            const WSpacer(className: 'h-1'),
             WAnchor(
               onTap: _resendCode,
               isDisabled: isLoading,
@@ -322,7 +324,7 @@ class _MagicStarterOtpVerifyViewState
               child: WDiv(
                 className:
                     'flex flex-row justify-center '
-                    '${MagicStarter.formTheme.focusRingOf(context)}',
+                    '${MagicStarter.formTheme.focusRingOf(context)} py-3',
                 child: WText(
                   trans('magic_starter.otp.resend_link'),
                   className:
@@ -337,7 +339,7 @@ class _MagicStarterOtpVerifyViewState
                 className: 'flex flex-row justify-center',
                 child: WDiv(
                   className:
-                      'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+                      '${MagicStarter.formTheme.focusRingOf(context)} py-3',
                   child: WText(
                     trans('magic_starter.otp.back_button'),
                     className: MagicStarter.formTheme.linkClassName,

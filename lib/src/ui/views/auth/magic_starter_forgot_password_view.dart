@@ -268,14 +268,17 @@ class _MagicStarterForgotPasswordViewState
                 ),
               ],
             ),
+            // Keeps the top of the ring off the button, which has its colour.
+            const WSpacer(className: 'h-1'),
             WAnchor(
               onTap: _backToSignIn,
               child: WDiv(
                 className: MagicStarter.authTheme.linkRowClassName,
-                // The gap above is the padding inside the ring, for a thumb.
+                // The rest of the gap is the padding inside the ring, for a
+                // thumb.
                 child: WDiv(
                   className:
-                      'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+                      '${MagicStarter.formTheme.focusRingOf(context)} py-3',
                   child: WText(
                     trans('auth.back_to_login'),
                     className: MagicStarter.formTheme.linkClassName,

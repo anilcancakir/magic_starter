@@ -122,10 +122,11 @@ class _MagicStarterTwoFactorChallengeViewState
             placeholderClassName: MagicStarter.formTheme.placeholderClassName,
             labelClassName: MagicStarter.formTheme.labelClassName,
           ),
-          // Its own column, without the gap: the space between the button and
-          // the toggle link is the padding inside the link's ring.
+          // Its own column: most of the space between the button and the
+          // toggle link is the padding inside the link's ring. The small gap
+          // keeps the top of the ring off the button, which has its colour.
           WDiv(
-            className: 'flex flex-col',
+            className: 'flex flex-col gap-1',
             children: [
               // Submit button
               MSButton(
@@ -149,7 +150,7 @@ class _MagicStarterTwoFactorChallengeViewState
                     isDisabled: isLoading,
                     child: WDiv(
                       className:
-                          'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+                          '${MagicStarter.formTheme.focusRingOf(context)} py-3',
                       child: WText(
                         _useRecoveryCode
                             ? trans('auth.use_authentication_code')
