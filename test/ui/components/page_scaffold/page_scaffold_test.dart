@@ -1658,6 +1658,9 @@ void main() {
     const double room = 327;
     const double edge = 24;
 
+    /// Linux rounds glyph positions to a fraction of a pixel, macOS does not.
+    const double rounding = 0.1;
+
     /// The width of [word] in the 36 px large title grown by [factor].
     double widthOf(String word, double factor) =>
         word.length * (36 * factor + 0.25);
@@ -1871,14 +1874,14 @@ void main() {
       await tester.pumpWidget(page(scaffold('Tea')));
       expect(
         tester.getRect(find.text('Tea')).width,
-        closeTo(widthOf('Tea', 1.2), 0.01),
+        closeTo(widthOf('Tea', 1.2), rounding),
       );
 
       tester.platformDispatcher.textScaleFactorTestValue = 3;
       await tester.pump();
       expect(
         tester.getRect(find.text('Tea')).width,
-        closeTo(widthOf('Tea', 1.5), 0.01),
+        closeTo(widthOf('Tea', 1.5), rounding),
       );
     });
 
@@ -1892,7 +1895,7 @@ void main() {
 
       expect(
         tester.getRect(find.text('Tea')).width,
-        closeTo(widthOf('Tea', 2), 0.01),
+        closeTo(widthOf('Tea', 2), rounding),
       );
     });
 
