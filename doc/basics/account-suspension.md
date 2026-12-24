@@ -17,7 +17,7 @@ The opt-in `suspensions` feature: one full-screen page the app stops at while th
 <a name="basic-usage"></a>
 ## Basic Usage
 
-The feature needs a `magic-starter-laravel` release with `Features::suspensions()`, or a backend that answers the same way. Turn it on in `lib/config/magic_starter.dart`:
+The feature needs `magic-starter-laravel` 1.10.0 with `Features::suspensions()`, or a backend that answers the same way. Turn it on in `lib/config/magic_starter.dart`:
 
 ```dart
 'features': {

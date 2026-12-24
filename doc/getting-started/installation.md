@@ -19,7 +19,7 @@ The Dart and Flutter floors are inherited from `magic`: a package cannot resolve
 |:-----------|:-----------|
 | Dart SDK | `>=3.13.0 <4.0.0` |
 | Flutter | `>=3.47.0` |
-| `magic` | `^1.17.1` |
+| `magic` | `^1.18.0` |
 | `dowel` | `^1.0.0` |
 | `magic_notifications` | `^1.3.1` |
 | `magic_payments` | `^2.2.0` |
