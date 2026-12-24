@@ -638,6 +638,9 @@ void main() {
       await dragFrom(tester, listPoint(tester), 120);
       expect(bodyScroll(tester).pixels, greaterThan(80));
       expect(sheetHeight(tester), isHalf(tester));
+
+      // The handle still moves the sheet.
+      await grow(tester);
     });
 
     for (final travel in const [0.3, 0.7]) {

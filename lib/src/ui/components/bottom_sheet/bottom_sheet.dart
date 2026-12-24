@@ -119,10 +119,11 @@ class MSBottomSheet extends StatelessWidget {
   /// the view, leave the controller out.
   ///
   /// Give it to one scroll view at a time. The sheet owns it, so do not dispose
-  /// it. A horizontal or `reverse: true` view given it keeps its own drags. A
-  /// sheet with room for one height only (a phone in landscape) still answers
-  /// it: there a pull down at the top closes the sheet, unless `canDismiss`
-  /// refuses.
+  /// it. A horizontal view given it keeps its own drags, and so does a
+  /// `reverse: true` one (a chat, a log): it scrolls on its own and the handle
+  /// still drags the sheet. A sheet with room for one height only (a phone in
+  /// landscape) still answers it: there a pull down at the top closes the
+  /// sheet, unless `canDismiss` refuses.
   static ScrollController? scrollControllerOf(BuildContext context) =>
       ExpandableSheet.scrollControllerOf(context);
 
