@@ -26,8 +26,10 @@ import '../../widgets/magic_starter_auth_form_card.dart';
 /// Opening it only looks the route's `code` up, once per visit: it never
 /// approves, and the URL's `entry` is not read. A visit to another location of
 /// this route (a new `code`, or none) drops what the last one left and starts
-/// over. With no code it shows a field to type the one
-/// on the TV. With one it shows what the device reported about itself (its
+/// over. With no code it shows a field to type the one on the TV, unless the
+/// host has just handed one over with
+/// [MagicStarterDeviceApproveController.openTyped], which opens on its facts.
+/// With one it shows what the device reported about itself (its
 /// client and the name it gave, under one "reported" marker) apart from the
 /// server's own facts (both countries, how long ago), asks the person to
 /// approve only if the code is the one on the TV, and gives Approve and Deny
@@ -59,6 +61,10 @@ class _MagicStarterDeviceApproveViewState
   /// The location this screen last opened on.
   Uri? _opened;
 
+  /// Whether the controller has opened on [_opened]. Until then it still holds
+  /// what came before this visit, which may be another account's.
+  bool _isOpen = false;
+
   /// Whether the identity prompt [_approve] opened is still up.
   bool _prompting = false;
 
@@ -76,6 +82,7 @@ class _MagicStarterDeviceApproveViewState
     final Uri location = GoRouterState.of(context).uri;
     if (location == _opened) return;
     _opened = location;
+    _isOpen = false;
 
     final String? code = location.queryParameters['code'];
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -88,6 +95,7 @@ class _MagicStarterDeviceApproveViewState
           rootNavigator: true,
         ).popUntil((Route<dynamic> route) => route is! PopupRoute);
       }
+      _isOpen = true;
       controller.open(code: code);
     });
   }
@@ -112,10 +120,14 @@ class _MagicStarterDeviceApproveViewState
 
   @override
   Widget build(BuildContext context) {
+    final MagicStarterDeviceApproveStatus status = _isOpen
+        ? controller.status
+        : MagicStarterDeviceApproveStatus.looking;
+
     // Two columns carry the heading in their side column, so the card leaves
     // it out.
     final bool columns =
-        controller.status == MagicStarterDeviceApproveStatus.ready &&
+        status == MagicStarterDeviceApproveStatus.ready &&
         _isAtLeast(
           MagicStarter.deviceTheme.approveColumnsBreakpoint,
           'approveColumnsBreakpoint',
@@ -124,8 +136,8 @@ class _MagicStarterDeviceApproveViewState
     return MagicStarterAuthFormCard(
       title: columns ? null : trans('magic_starter.titles.device_approve'),
       subtitle: columns ? null : trans('magic_starter.device_approve.subtitle'),
-      errorMessage: controller.error,
-      child: switch (controller.status) {
+      errorMessage: _isOpen ? controller.error : null,
+      child: switch (status) {
         MagicStarterDeviceApproveStatus.entering => _buildEntering(),
         MagicStarterDeviceApproveStatus.looking => _buildLooking(),
         MagicStarterDeviceApproveStatus.ready => _buildReady(columns: columns),

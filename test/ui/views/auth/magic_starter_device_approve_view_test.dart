@@ -273,6 +273,7 @@ void main() {
     WidgetTester tester, [
     Map<String, String> query = const {},
     WindThemeData? theme,
+    bool settle = true,
   ]) async {
     tester.view.physicalSize = const Size(1200, 1800);
     tester.view.devicePixelRatio = 1.0;
@@ -299,7 +300,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   Finder text(String key, [Map<String, String>? replace]) =>
@@ -307,6 +308,49 @@ void main() {
 
   Finder button(String key) =>
       find.ancestor(of: text(key), matching: find.byType(MSButton));
+
+  group('a code typed on a screen of the host', () {
+    testWidgets('opens on its facts, from another network too', (tester) async {
+      arrange(lookup: _facts(sameNetwork: false));
+      final controller = MagicStarterDeviceApproveController.instance;
+      expect(await controller.openTyped(_code), isTrue);
+
+      await visit(tester);
+
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsOneWidget,
+      );
+      expect(controller.canApprove, isTrue);
+      expect(posts(), isEmpty);
+      expect(server.recorded, hasLength(1));
+    });
+
+    testWidgets('is on no frame of another account', (tester) async {
+      arrange();
+      final controller = MagicStarterDeviceApproveController.instance;
+      await controller.openTyped(_code);
+      Auth.fake(
+        user: MagicStarter.createUser({'id': 'user-bob', 'name': 'Bob'}),
+      );
+
+      await visit(tester, const {}, null, false);
+
+      // The router needs frames of its own before the first of the screen.
+      final Finder screen = find.byType(MagicStarterDeviceApproveView);
+      for (int frame = 0; frame < 10 && screen.evaluate().isEmpty; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(screen, findsOneWidget);
+      expect(find.byType(MSSpinner), findsOneWidget);
+      expect(find.textContaining('Living room TV'), findsNothing);
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EditableText), findsOneWidget);
+      expect(find.textContaining('Living room TV'), findsNothing);
+    });
+  });
 
   group('opening the screen', () {
     testWidgets('with no code shows the code field and sends nothing', (
