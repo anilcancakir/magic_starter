@@ -512,6 +512,48 @@ void main() {
     }
   });
 
+  group('MagicStarterTeamInvitationAcceptView, opened over a mounted page', () {
+    for (final (String name, Widget under) in <(String, Widget)>[
+      ('another invitation', const MagicStarterTeamInvitationAcceptView()),
+      ('team settings', const MagicStarterTeamSettingsView()),
+      ('team create', const MagicStarterTeamCreateView()),
+    ]) {
+      testWidgets('over $name it notifies nobody mid-build', (tester) async {
+        signInAs('grace@example.com');
+        serve();
+        MagicRoute.page('/under', () => Scaffold(body: under));
+        // With a transition the page beneath is still on stage while this one
+        // is built, so it takes a notification at once.
+        MagicRoute.page(
+          '/invitations/:token/accept',
+          () => const Scaffold(body: MagicStarterTeamInvitationAcceptView()),
+        ).transition(RouteTransition.fade);
+        MagicRouter.instance.setInitialLocation('/under');
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerConfig: MagicRouter.instance.routerConfig,
+            builder: (context, child) =>
+                WindTheme(data: WindThemeData(), child: child!),
+          ),
+        );
+        await tester.pumpAndSettle();
+        controller.setError('stale refusal');
+        await tester.pump();
+
+        MagicRouter.instance.routerConfig.push('/invitations/tok2/accept');
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        // The page beneath is offstage now, so what is found is the new one.
+        expect(
+          find.byType(MagicStarterTeamInvitationAcceptView),
+          findsOneWidget,
+        );
+        expect(find.text('stale refusal'), findsNothing);
+      });
+    }
+  });
+
   group('MagicStarterTeamInvitationAcceptView — the invitation token', () {
     testWidgets('accepts the token of its own route across two shells', (
       tester,

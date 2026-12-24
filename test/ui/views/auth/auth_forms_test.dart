@@ -235,6 +235,112 @@ void main() {
     });
   });
 
+  group('a page opened over a mounted one on the same controller', () {
+    setUp(() {
+      Auth.fake();
+      Http.fake((request) => Http.response(<String, dynamic>{'message': 'ok'}));
+    });
+
+    tearDown(() {
+      Http.unfake();
+      Auth.unfake();
+    });
+
+    Widget page(Widget view) =>
+        Scaffold(body: SingleChildScrollView(child: view));
+
+    const Widget login = MagicStarterLoginView();
+    const Widget otp = MagicStarterOtpVerifyView();
+    final String hash = 'a' * 40;
+
+    for (final (String name, Widget under, Widget over, String query)
+        in <(String, Widget, Widget, String)>[
+          ('a second sign-in', login, const MagicStarterLoginView(), ''),
+          ('register', login, const MagicStarterRegisterView(), ''),
+          (
+            'forgot password',
+            login,
+            const MagicStarterForgotPasswordView(),
+            '',
+          ),
+          (
+            'reset password',
+            login,
+            const MagicStarterResetPasswordView(),
+            '?token=t&email=a%40example.test',
+          ),
+          (
+            'two factor',
+            login,
+            const MagicStarterTwoFactorChallengeView(),
+            '?two_factor_token=t',
+          ),
+          (
+            'the verification notice',
+            login,
+            const MagicStarterVerifyEmailNoticeView(),
+            '',
+          ),
+          (
+            'a mailed verification link',
+            login,
+            const MagicStarterVerifyEmailView(),
+            '?id=7&hash=$hash&expires=99&signature=sig',
+          ),
+          (
+            'a broken verification link',
+            login,
+            const MagicStarterVerifyEmailView(),
+            '',
+          ),
+          (
+            'a second one-time code',
+            otp,
+            const MagicStarterOtpVerifyView(),
+            '',
+          ),
+        ]) {
+      testWidgets(name, (tester) async {
+        final MagicStarterAuthController auth = MagicStarterAuthController();
+        final MagicStarterOtpController code = MagicStarterOtpController();
+        Magic.put(auth);
+        Magic.put(code);
+        MagicRoute.page('/under', () => page(under));
+        // With a transition the page beneath is still on stage while this one
+        // is built, so it takes a notification at once.
+        MagicRoute.page(
+          '/over',
+          () => page(over),
+        ).transition(RouteTransition.fade);
+        MagicRouter.instance.setInitialLocation('/under');
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerConfig: MagicRouter.instance.routerConfig,
+            builder: (context, child) =>
+                WindTheme(data: WindThemeData(), child: child!),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // A failed attempt of the page beneath, which the reset has to clear.
+        final MagicStateMixin controller = under == otp ? code : auth;
+        (controller as ValidatesRequests).validationErrors = {'email': 'taken'};
+        controller.setError('stale refusal');
+        await tester.pump();
+        expect(find.text('stale refusal'), findsOneWidget);
+
+        MagicRouter.instance.routerConfig.push('/over$query');
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        // The page beneath is offstage now, so what is found is the new one.
+        expect(find.byType(over.runtimeType), findsOneWidget);
+        expect(find.text('stale refusal'), findsNothing);
+        expect((controller as ValidatesRequests).validationErrors, isEmpty);
+      });
+    }
+  });
+
   group('a link that changes the form waits for the request', () {
     // The one with the tap: a text with a `hover:` class has its own.
     Finder anchorOf(String key) => find

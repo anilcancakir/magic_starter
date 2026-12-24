@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Opening a sign-in page over another no longer rebuilds the one beneath in the middle of a build** ([#423](https://github.com/anilcancakir/magic_starter/issues/423)). The sign-in, registration, password, one-time code, two-factor, email verification and team invitation views reset their shared controller as they mounted and told its listeners, so a second page of the same controller reported "setState() or markNeedsBuild() called during build". They now reset it without notifying, and the page of a mailed verification link sends its request after its first frame. A view published earlier has to be published again to get this. (`lib/src/ui/views/auth/`, `lib/src/ui/views/teams/magic_starter_team_invitation_accept_view.dart`)
+
 ## [2.1.0] - 2026-12-24
 
 ### Added

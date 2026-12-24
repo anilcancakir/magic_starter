@@ -41,8 +41,7 @@ class _MagicStarterTeamInvitationAcceptViewState
 
   @override
   void onInit() {
-    controller.clearErrors();
-    controller.setEmpty();
+    controller.resetQuietly();
   }
 
   // The route state cannot be read in initState. Read on the first call only,
