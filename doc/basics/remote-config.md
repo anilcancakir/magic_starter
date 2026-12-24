@@ -40,7 +40,7 @@ With the toggle on, every request through the `Http` facade carries:
 
 A value the backend would not take is left out: the platform on macOS, Windows, Linux and tvOS, a build number that is no such number (`1.4.0`, `007`), and the build until the platform has reported it, moments after the start. A backend without remote switches ignores both.
 
-Two kinds of request go without them. Requests sent while an earlier provider boots, such as the read of the signed-in user, come before the starter adds the headers. Requests the starter sends without your network interceptors (a sign-in while a guest session is open, the guest claim, the sign-in handoff and the device-code exchange) carry no interceptor's headers. A switch limited to a platform or a build does not reach either.
+Two kinds of request go without them. Requests sent while an earlier provider boots, such as the read of the signed-in user, come before the starter adds the headers. Requests the starter sends without your network interceptors (the guest claim, the sign-in handoff and the device-code exchange) carry no interceptor's headers. A switch limited to a platform or a build does not reach either.
 
 To send neither header, leave the toggle out or set it to `false`.
 
