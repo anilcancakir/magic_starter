@@ -38,10 +38,10 @@ import 'refusal_message.dart';
 ///
 /// A read that fails is logged and keeps the last good answer, which is also
 /// kept in magic's `Cache` for the next start; a host that binds none keeps it
-/// for the run. A resume may read again [retryInterval] after the failure, or
-/// after the interval when that is shorter. Without any answer, a switch
-/// follows its [register]ed default. With the feature off every switch is on,
-/// as it is on a server without them.
+/// for the run. A resume may read again a minute after the failure, or after
+/// the interval when that is shorter. Without any answer, a switch follows its
+/// [register]ed default. With the feature off every switch is on, as it is on a
+/// server without them.
 class MagicStarterRemoteConfig extends ChangeNotifier {
   MagicStarterRemoteConfig._();
 
@@ -61,7 +61,7 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
   static const String dismissedKey = 'magic_starter.remote_config.dismissed';
 
   /// The least time between a read that failed and the next one on a resume.
-  static const Duration retryInterval = Duration(minutes: 1);
+  static const Duration _retryInterval = Duration(minutes: 1);
 
   /// A cache write without a lifetime takes the store's own, an hour in the
   /// shipped config.
@@ -233,7 +233,7 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
   }
 
   /// Reads unless the last read began inside the interval, or failed inside
-  /// [retryInterval] when that is the shorter of the two.
+  /// [_retryInterval] when that is the shorter of the two.
   ///
   /// Read off the clock and not a timer, which stands still while the device
   /// sleeps. A clock that was set back makes the read due.
@@ -244,8 +244,8 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
       final Duration interval = Duration(
         minutes: MagicStarterConfig.remoteConfigIntervalMinutes(),
       );
-      final Duration wait = _hasFailed && retryInterval < interval
-          ? retryInterval
+      final Duration wait = _hasFailed && _retryInterval < interval
+          ? _retryInterval
           : interval;
       if (!elapsed.isNegative && elapsed < wait) return;
     }
@@ -253,7 +253,7 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
     unawaited(_read());
   }
 
-  /// Makes the next read due [retryInterval] from now.
+  /// Makes the next read due [_retryInterval] from now.
   void _markFailed() {
     _lastReadAt = Carbon.now().toDateTime;
     _hasFailed = true;
