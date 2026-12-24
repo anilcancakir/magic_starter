@@ -65,7 +65,13 @@ abstract class MagicStarterConfigHelper {
     'handoff',
     'device_code',
     'device_code_signed_in',
+    'client_context_headers',
+    'remote_config',
   ];
+
+  /// The [featureKeys] `MagicStarterConfig` reads as on when the config names
+  /// none. The installer writes them on as well, whatever `--features` lists.
+  static const Set<String> defaultOnFeatureKeys = {'client_context_headers'};
 
   /// Parses feature toggles from config content.
   ///
