@@ -135,7 +135,7 @@ for (final MagicStarterAnnouncement notice in config.announcements)
 
 `dismiss(id)` hides a notice on this device, across restarts and sign-ins, until its `endsAt` has passed; an end that staff move later counts from the next read that lists the notice. It does nothing for a notice with `dismissible: false`, and one that staff make non-dismissible later is listed again.
 
-A notice whose `endsAt` has passed is not listed. Nothing notifies at that moment, so a screen left open shows it until its next build or the next read.
+A notice whose `endsAt` has passed is not listed. Nothing notifies at that moment, so a screen left open shows it until it is built again, until the next successful read or until a `dismiss` call. The announcement strip below drops it at the next successful read, when the strip itself is built again, or on a dismiss.
 
 <a name="ready-made-views"></a>
 ## Ready-Made Views
@@ -153,13 +153,20 @@ if (off != null) await MagicStarterSwitchedOffView.show(context, off);
 
 It shows the reason staff wrote, or `magic_starter.switched_off.description` when they wrote none, and a button that closes it. It opens as a bottom sheet, and as a dialog where the modal theme's presentation is `adaptive` and the screen is wide.
 
-**The announcement strip.** Place it where the notices belong, usually above the page content:
+**The announcement strip.** Place it where the notices belong, usually above the page content, inside the page's own scroll view:
 
 ```dart
-const MagicStarterAnnouncementStrip()
+SingleChildScrollView(
+  child: Column(
+    children: [
+      const MagicStarterAnnouncementStrip(),
+      content,
+    ],
+  ),
+)
 ```
 
-It follows the reader and draws nothing without a live notice. A warning has its own icon, tint and screen reader name. A dismissible notice has a button that calls `dismiss(id)`. It adds no safe area, so put it under an app bar or inside your own `SafeArea`; many long notices need a scrolling parent.
+It follows the reader and draws nothing without a live notice. A warning has its own icon, tint and screen reader name. A dismissible notice has a button that calls `dismiss(id)`, named after its title. It adds no safe area, so put it under an app bar or inside your own `SafeArea`. Keep it in a scroll view: one long notice at large text is enough to overflow a screen that pins it above the page.
 
 **Your own look.** Register a builder under the view's key in a provider's `boot()`:
 
@@ -177,7 +184,7 @@ MagicStarter.view.registerFor<List<MagicStarterAnnouncement>>(
 
 Your announcement view receives the live notices only and calls `MagicStarterRemoteConfig.instance.dismiss(id)` itself.
 
-The words come from `magic_starter.switched_off.title`, `.description` and `.close`, and `magic_starter.announcements.dismiss`, `.info` and `.warning`. An app that installed before adds them to each of its language files.
+The words come from `magic_starter.switched_off.title`, `.description` and `.close`, and `magic_starter.announcements.dismiss`, `.info` and `.warning`; `dismiss` takes the notice's title as `:title`. An app that installed before adds them to each of its language files.
 
 <a name="when-it-reads"></a>
 ## When It Reads

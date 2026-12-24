@@ -5,16 +5,23 @@ import '../../models/magic_starter_announcement.dart';
 import '../../support/remote_config.dart';
 
 /// The announcements `MagicStarterRemoteConfig` holds, wherever a host places
-/// it, usually above the page content. It adds no safe area of its own.
+/// it, usually above the page content and inside the page's scroll view, since
+/// one long notice at large text is enough to need it. It adds no safe area of
+/// its own.
 ///
 /// It follows the reader and draws nothing while there is no live notice, and
 /// with `magic_starter.features.remote_config` off. The notices are drawn by
 /// the view registered under [viewKey], `MagicStarterAnnouncementsView` by
 /// default, so an app replaces the look and keeps when it shows. A notice that
-/// ends on an open screen goes at the next build or read.
+/// ends on an open screen goes at the next successful read, when the strip
+/// itself is built again, or on a dismiss.
 ///
 /// ```dart
-/// Column(children: [const MagicStarterAnnouncementStrip(), Expanded(child: page)]);
+/// SingleChildScrollView(
+///   child: Column(
+///     children: [const MagicStarterAnnouncementStrip(), content],
+///   ),
+/// );
 /// ```
 class MagicStarterAnnouncementStrip extends StatelessWidget {
   /// Creates a [MagicStarterAnnouncementStrip].

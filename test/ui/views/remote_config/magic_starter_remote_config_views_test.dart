@@ -161,6 +161,26 @@ void main() {
 
   Finder dismiss() => find.byType(WButton);
 
+  /// The contrast of the icon [data] against the fill of its notice.
+  double iconContrast(WidgetTester tester, IconData data) {
+    final Finder icon = find.byIcon(data);
+    final Color foreground = IconTheme.of(tester.element(icon)).color!;
+    final Color fill = tester
+        .widgetList<DecoratedBox>(
+          find.ancestor(of: icon, matching: find.byType(DecoratedBox)),
+        )
+        .map((box) => (box.decoration as BoxDecoration).color)
+        .nonNulls
+        .first;
+    final Color painted = tester.widget<Icon>(icon).color ?? foreground;
+    final List<double> luminances = <double>[
+      Color.alphaBlend(painted, fill).computeLuminance(),
+      fill.computeLuminance(),
+    ]..sort();
+
+    return (luminances.last + 0.05) / (luminances.first + 0.05);
+  }
+
   group('switched off sheet', () {
     testWidgets('shows the reason staff wrote and closes', (tester) async {
       await mount(
@@ -211,6 +231,35 @@ void main() {
         ModalRoute.of(tester.element(find.text('Temporarily off'))),
         isA<ModalBottomSheetRoute<dynamic>>(),
       );
+    });
+
+    testWidgets('leaves room above the title in a dialog', (tester) async {
+      MagicStarter.useModalTheme(
+        MagicStarter.manager.modalTheme.copyWith(
+          presentation: MagicStarterModalPresentation.adaptive,
+        ),
+      );
+      await mount(
+        tester,
+        opener(const MagicStarterSwitchedOff(key: 'photo_upload')),
+        size: const Size(1440, 900),
+      );
+
+      await open(tester);
+
+      final double card = tester
+          .getRect(
+            find
+                .descendant(
+                  of: find.byType(Dialog),
+                  matching: find.byType(WDiv),
+                )
+                .first,
+          )
+          .top;
+
+      // The default `headlessBodyClassName`, `pt-6`.
+      expect(tester.getRect(find.text('Temporarily off')).top - card, 24);
     });
 
     testWidgets('draws the view an app registers', (tester) async {
@@ -289,13 +338,42 @@ void main() {
       await start(tester);
       await mount(tester, strip());
 
-      await tester.tap(find.bySemanticsLabel('Dismiss announcement'));
+      await tester.tap(find.bySemanticsLabel('Dismiss announcement: Notice a'));
       await tester.pumpAndSettle();
 
       expect(find.text('Notice a'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       await mount(tester, strip());
+
+      expect(find.text('Notice a'), findsNothing);
+    });
+
+    testWidgets('names each dismiss button after its notice', (tester) async {
+      notices = <Map<String, dynamic>>[_notice('a'), _notice('b')];
+      await start(tester);
+      await mount(tester, strip());
+
+      expect(
+        find.bySemanticsLabel('Dismiss announcement: Notice a'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Dismiss announcement: Notice b'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('takes a notice that ended off the screen on dismiss', (
+      tester,
+    ) async {
+      notices = <Map<String, dynamic>>[_notice('a')];
+      await start(tester);
+      await mount(tester, strip());
+      Carbon.setTestNow(Carbon.fromDateTime(DateTime.utc(2027, 1, 2)));
+
+      await tester.tap(dismiss());
+      await tester.pumpAndSettle();
 
       expect(find.text('Notice a'), findsNothing);
     });
@@ -320,7 +398,10 @@ void main() {
 
       expect(find.text('Notice a'), findsOneWidget);
       expect(dismiss(), findsNothing);
-      expect(find.bySemanticsLabel('Dismiss announcement'), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('^Dismiss announcement')),
+        findsNothing,
+      );
     });
 
     testWidgets('rebuilds when the reader notifies', (tester) async {
@@ -362,29 +443,46 @@ void main() {
       expect(find.text(_long), findsNWidgets(2));
     });
 
-    testWidgets('keeps both severities readable in dark mode', (tester) async {
-      notices = <Map<String, dynamic>>[
-        _notice('a'),
-        _notice('b', severity: 'warning'),
-      ];
-      await start(tester);
-      await mount(tester, strip(), brightness: Brightness.dark);
+    for (final Brightness brightness in Brightness.values) {
+      testWidgets('keeps both severities readable in ${brightness.name} mode', (
+        tester,
+      ) async {
+        notices = <Map<String, dynamic>>[
+          _notice('a'),
+          _notice('b', severity: 'warning'),
+        ];
+        await start(tester);
+        await mount(tester, strip(), brightness: brightness);
 
-      for (final String title in <String>['Notice a', 'Notice b']) {
-        final Color? colour = tester
-            .widget<RichText>(
-              find.descendant(
-                of: find.text(title),
-                matching: find.byType(RichText),
-              ),
-            )
-            .text
-            .style
-            ?.color;
+        for (final IconData icon in <IconData>[
+          Icons.info_outlined,
+          Icons.warning_amber_outlined,
+        ]) {
+          expect(
+            iconContrast(tester, icon),
+            greaterThanOrEqualTo(3),
+            reason: '$icon',
+          );
+        }
 
-        expect(colour?.computeLuminance(), greaterThan(0.6), reason: title);
-      }
-    });
+        if (brightness != Brightness.dark) return;
+
+        for (final String title in <String>['Notice a', 'Notice b']) {
+          final Color? colour = tester
+              .widget<RichText>(
+                find.descendant(
+                  of: find.text(title),
+                  matching: find.byType(RichText),
+                ),
+              )
+              .text
+              .style
+              ?.color;
+
+          expect(colour?.computeLuminance(), greaterThan(0.6), reason: title);
+        }
+      });
+    }
   });
 
   group('registry', () {

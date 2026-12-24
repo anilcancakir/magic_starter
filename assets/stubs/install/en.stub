@@ -384,7 +384,7 @@
       "verify_error": "Failed to verify code. Please try again."
     },
     "announcements": {
-      "dismiss": "Dismiss announcement",
+      "dismiss": "Dismiss announcement: :title",
       "info": "Information",
       "warning": "Warning"
     },

@@ -130,7 +130,8 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
   /// and the ones that ended.
   ///
   /// Nothing notifies at the moment one ends, so a screen left open shows it
-  /// until its next build or the next read.
+  /// until it is built again, until the next successful read or until a
+  /// [dismiss] call.
   List<MagicStarterAnnouncement> get announcements {
     final DateTime now = Carbon.now().toDateTime;
 
@@ -143,8 +144,9 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
     );
   }
 
-  /// Hides the announcement [id] on this device until it ends. Does nothing for
-  /// one that is not listed or not dismissible.
+  /// Hides the announcement [id] on this device until it ends. Stores nothing
+  /// for one that is not listed or not dismissible, but still tells the
+  /// listeners when a notice they show has ended meanwhile.
   ///
   /// It is hidden at once; the future ends when the device has stored it. A
   /// refused write is logged, and the notice then returns on the next start.
@@ -152,7 +154,9 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
     final MagicStarterAnnouncement? notice = announcements
         .where((notice) => notice.id == id && notice.dismissible)
         .firstOrNull;
-    if (notice == null) return;
+    // A screen may still show a notice that ended: tell it, or its close button
+    // does nothing.
+    if (notice == null) return _change(() {});
 
     _change(() => _keepDismissed(id, notice.endsAt));
     await _storeDismissed();

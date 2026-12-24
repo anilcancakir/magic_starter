@@ -778,6 +778,22 @@ void main() {
       expect(listed(), <String>['10']);
     });
 
+    test('that ended meanwhile tells the listeners, which drop it', () async {
+      notices = <Map<String, dynamic>>[
+        _notice('9', endsAt: _start.add(const Duration(minutes: 1))),
+      ];
+      await boot();
+      await settle();
+      int told = 0;
+      config().addListener(() => told++);
+
+      at(const Duration(minutes: 2));
+      await config().dismiss('9');
+
+      expect(told, 1);
+      expect(listed(), isEmpty);
+    });
+
     test('cannot be one the server says to keep', () async {
       notices = <Map<String, dynamic>>[_notice('9', dismissible: false)];
       await boot();

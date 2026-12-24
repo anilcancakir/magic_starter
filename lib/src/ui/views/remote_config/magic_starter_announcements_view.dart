@@ -49,8 +49,9 @@ class MagicStarterAnnouncementsView extends StatelessWidget {
     final String fill = role(
       isWarning ? 'bg-warning-soft' : 'bg-primary-container',
     );
+    // `text-primary` is under 2:1 on the primary container in dark mode.
     final String iconColour = role(
-      isWarning ? 'text-warning-soft-foreground' : 'text-primary',
+      isWarning ? 'text-warning-soft-foreground' : 'text-fg',
     );
 
     return Semantics(
@@ -82,7 +83,7 @@ class MagicStarterAnnouncementsView extends StatelessWidget {
               WText(notice.body, className: 'text-sm ${role('text-fg')}'),
             ],
           ),
-          if (notice.dismissible) _buildDismiss(context, notice.id, role),
+          if (notice.dismissible) _buildDismiss(context, notice, role),
         ],
       ),
     );
@@ -90,7 +91,7 @@ class MagicStarterAnnouncementsView extends StatelessWidget {
 
   Widget _buildDismiss(
     BuildContext context,
-    String id,
+    MagicStarterAnnouncement notice,
     String Function(String token) role,
   ) {
     final String ring = MagicStarterTokens.focusRing(
@@ -100,8 +101,11 @@ class MagicStarterAnnouncementsView extends StatelessWidget {
 
     return WButton(
       // The reader logs a refused write, so nothing is left to await.
-      onTap: () => unawaited(MagicStarterRemoteConfig.instance.dismiss(id)),
-      semanticLabel: trans('magic_starter.announcements.dismiss'),
+      onTap: () =>
+          unawaited(MagicStarterRemoteConfig.instance.dismiss(notice.id)),
+      semanticLabel: trans('magic_starter.announcements.dismiss', {
+        'title': notice.title,
+      }),
       className:
           'w-11 h-11 shrink-0 rounded-md flex items-center justify-center '
           'hover:opacity-70 focus:ring-2 $ring',
