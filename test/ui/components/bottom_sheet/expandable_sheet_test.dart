@@ -391,6 +391,674 @@ void main() {
     });
   }
 
+  group('a body that scrolls itself and takes the sheet\'s controller', () {
+    const Key listKey = Key('list');
+
+    /// A view built below the sheet, so it can ask for the sheet's controller.
+    Widget taking(Widget Function(ScrollController? controller) view) =>
+        Builder(
+          builder: (context) => view(MSBottomSheet.scrollControllerOf(context)),
+        );
+
+    /// A pinned row above a list that fills what is left of the body.
+    Widget pinnedAbove(Widget list) => Column(
+      children: [
+        const SizedBox(height: 40, child: Text('Pinned')),
+        Expanded(child: list),
+      ],
+    );
+
+    Widget optedIn({Widget? child, bool reverse = false}) => pinnedAbove(
+      taking(
+        (controller) => SingleChildScrollView(
+          key: listKey,
+          controller: controller,
+          reverse: reverse,
+          child: child ?? rows(60),
+        ),
+      ),
+    );
+
+    Offset listPoint(WidgetTester tester) =>
+        tester.getCenter(find.byKey(listKey));
+
+    for (final size in const [Size(390, 844), Size(375, 667)]) {
+      group('at ${size.width.toInt()}x${size.height.toInt()}', () {
+        testWidgets('a drag up grows the sheet before the list scrolls, and a '
+            'drag down at its top shrinks it', (tester) async {
+          setScreen(tester, size);
+          await open(tester, scrollable: false, body: optedIn());
+          final double half = usable(tester) / 2;
+
+          final TestGesture gesture = await tester.startGesture(
+            listPoint(tester),
+          );
+          await gesture.moveBy(const Offset(0, -30));
+          await gesture.moveBy(Offset(0, -half / 2));
+          await tester.pump();
+          expect(sheetHeight(tester), greaterThan(half * 1.4));
+          expect(bodyScroll(tester).pixels, 0);
+
+          await gesture.moveBy(Offset(0, -half / 2 - 60));
+          await tester.pump();
+          expect(sheetHeight(tester), isFull(tester));
+          expect(bodyScroll(tester).pixels, inInclusiveRange(50, 90));
+          await tester.pump(const Duration(seconds: 1));
+          await gesture.up();
+          await tester.pumpAndSettle();
+
+          // A further drag scrolls the list and leaves the sheet alone.
+          final double scrolled = bodyScroll(tester).pixels;
+          await dragFrom(tester, listPoint(tester), -120);
+          expect(sheetHeight(tester), isFull(tester));
+          expect(bodyScroll(tester).pixels, greaterThan(scrolled + 80));
+
+          // Back to the top, then on down to half.
+          bodyScroll(tester).jumpTo(0);
+          await tester.pump();
+          await dragFrom(tester, listPoint(tester), half * 0.7);
+          expect(sheetHeight(tester), isHalf(tester));
+          expect(bodyScroll(tester).pixels, 0);
+        });
+
+        testWidgets('the pinned row stays in place while the list scrolls', (
+          tester,
+        ) async {
+          setScreen(tester, size);
+          await open(tester, scrollable: false, body: optedIn());
+          await flingFrom(tester, listPoint(tester), -60);
+          expect(sheetHeight(tester), isFull(tester));
+          final Rect pinned = tester.getRect(find.text('Pinned'));
+
+          await dragFrom(tester, listPoint(tester), -200);
+
+          expect(bodyScroll(tester).pixels, greaterThan(150));
+          expect(tester.getRect(find.text('Pinned')), pinned);
+          expect(find.text('Pinned').hitTestable(), findsOneWidget);
+        });
+      });
+    }
+
+    testWidgets('the list keeps its offset while the sheet changes height', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      await open(tester, scrollable: false, body: optedIn());
+      await grow(tester);
+      await dragFrom(tester, listPoint(tester), -200);
+      final double scrolled = bodyScroll(tester).pixels;
+      expect(scrolled, greaterThan(150));
+
+      await flingFrom(tester, handle(tester), 60);
+      expect(sheetHeight(tester), isHalf(tester));
+      expect(bodyScroll(tester).pixels, scrolled);
+
+      // A drag up on the scrolled list grows the sheet before it scrolls on.
+      await dragFrom(tester, listPoint(tester), -usable(tester) * 0.35);
+      expect(sheetHeight(tester), isFull(tester));
+      expect(bodyScroll(tester).pixels, scrolled);
+    });
+
+    testWidgets('a list that fits still moves the sheet', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: optedIn(child: const SizedBox(height: 10)),
+      );
+
+      await flingFrom(tester, listPoint(tester), -60);
+      expect(sheetHeight(tester), isFull(tester));
+
+      await flingFrom(tester, listPoint(tester), 60);
+      expect(sheetHeight(tester), isHalf(tester));
+    });
+
+    testWidgets(
+      'two at once, as while one replaces the other, do not throw on a phone',
+      (tester) async {
+        const Key otherKey = Key('other');
+        setScreen(tester, const Size(390, 844));
+        await open(
+          tester,
+          scrollable: false,
+          body: Column(
+            children: [
+              for (final key in [listKey, otherKey])
+                Expanded(
+                  child: taking(
+                    (controller) => SingleChildScrollView(
+                      key: key,
+                      controller: controller,
+                      child: Column(
+                        children: [
+                          for (int i = 0; i < 60; i++)
+                            SizedBox(height: 50, child: Text('${key}_$i')),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+        ScrollPosition position(Key key) => tester
+            .state<ScrollableState>(
+              find.descendant(
+                of: find.byKey(key),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .position;
+
+        await flingFrom(tester, listPoint(tester), -60);
+        expect(sheetHeight(tester), isFull(tester));
+        await dragFrom(tester, tester.getCenter(find.byKey(otherKey)), -120);
+
+        expect(tester.takeException(), isNull);
+        expect(position(listKey).pixels, 0);
+        expect(position(otherKey).pixels, greaterThan(80));
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    testWidgets('a horizontal one keeps its drags to itself', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: pinnedAbove(
+          taking(
+            (controller) => SingleChildScrollView(
+              key: listKey,
+              controller: controller,
+              scrollDirection: Axis.horizontal,
+              child: const SizedBox(width: 2000, height: 40, child: Text('r0')),
+            ),
+          ),
+        ),
+      );
+
+      await tester.timedDragFrom(
+        listPoint(tester),
+        const Offset(-150, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+
+      expect(bodyScroll(tester).pixels, greaterThan(100));
+      expect(sheetHeight(tester), isHalf(tester));
+    });
+
+    testWidgets('a wind scroll container takes it through scrollPrimary', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: pinnedAbove(
+          taking((controller) {
+            final Widget list = WDiv(
+              key: listKey,
+              className: 'w-full overflow-y-auto',
+              scrollPrimary: true,
+              child: rows(60),
+            );
+
+            return controller == null
+                ? list
+                : PrimaryScrollController(controller: controller, child: list);
+          }),
+        ),
+      );
+
+      await dragFrom(tester, listPoint(tester), -usable(tester) * 0.35);
+      expect(sheetHeight(tester), isFull(tester));
+      expect(bodyScroll(tester).pixels, 0);
+
+      await dragFrom(tester, listPoint(tester), -120);
+      expect(bodyScroll(tester).pixels, greaterThan(80));
+    });
+
+    testWidgets('a reversed list keeps its own drags', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(tester, scrollable: false, body: optedIn(reverse: true));
+
+      await dragFrom(tester, listPoint(tester), -100);
+      expect(sheetHeight(tester), isHalf(tester));
+
+      await flingFrom(tester, listPoint(tester), -100);
+      expect(sheetHeight(tester), isHalf(tester));
+
+      // A finger going down is what scrolls a reversed list on.
+      await dragFrom(tester, listPoint(tester), 120);
+      expect(bodyScroll(tester).pixels, greaterThan(80));
+      expect(sheetHeight(tester), isHalf(tester));
+
+      // The handle still moves the sheet.
+      await grow(tester);
+    });
+
+    for (final travel in const [0.3, 0.7]) {
+      testWidgets('a list removed in mid-drag, ${(travel * 100).toInt()}% of '
+          'the way up, settles the sheet', (tester) async {
+        setScreen(tester, const Size(390, 844));
+        final loading = ValueNotifier<bool>(false);
+        addTearDown(loading.dispose);
+        await open(
+          tester,
+          scrollable: false,
+          body: ValueListenableBuilder<bool>(
+            valueListenable: loading,
+            builder: (context, busy, _) =>
+                busy ? const Text('Loading') : optedIn(),
+          ),
+        );
+        final double half = usable(tester) / 2;
+
+        final TestGesture gesture = await tester.startGesture(
+          listPoint(tester),
+        );
+        await gesture.moveBy(const Offset(0, -30));
+        await gesture.moveBy(Offset(0, -half * travel));
+        await tester.pump();
+        loading.value = true;
+        await tester.pumpAndSettle();
+
+        final Matcher rest = travel < 0.5 ? isHalf(tester) : isFull(tester);
+        expect(tester.takeException(), isNull);
+        expect(sheetHeight(tester), rest);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(sheetHeight(tester), rest);
+      });
+    }
+
+    for (final change in const ['is reversed', 'gives the controller back']) {
+      testWidgets('a list that $change in mid-drag settles the sheet', (
+        tester,
+      ) async {
+        setScreen(tester, const Size(390, 844));
+        final changed = ValueNotifier<bool>(false);
+        addTearDown(changed.dispose);
+        await open(
+          tester,
+          scrollable: false,
+          body: pinnedAbove(
+            taking(
+              (controller) => ValueListenableBuilder<bool>(
+                valueListenable: changed,
+                builder: (context, isChanged, _) => SingleChildScrollView(
+                  key: listKey,
+                  controller: isChanged && change != 'is reversed'
+                      ? null
+                      : controller,
+                  primary: false,
+                  reverse: isChanged && change == 'is reversed',
+                  child: rows(60),
+                ),
+              ),
+            ),
+          ),
+        );
+        final double half = usable(tester) / 2;
+
+        final TestGesture gesture = await tester.startGesture(
+          listPoint(tester),
+        );
+        await gesture.moveBy(const Offset(0, -30));
+        await gesture.moveBy(Offset(0, -half * 0.3));
+        await tester.pump();
+        expect(sheetHeight(tester), greaterThan(half + 50));
+        changed.value = true;
+        await tester.pump();
+        await gesture.moveBy(const Offset(0, -20));
+        await tester.pumpAndSettle();
+        expect(sheetHeight(tester), isHalf(tester));
+
+        // The rest of the drag is the list's own.
+        await gesture.moveBy(const Offset(0, -40));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(sheetHeight(tester), isHalf(tester));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    // Flutter builds a new position for new physics and hands it the drag.
+    for (final startsLocked in [true, false]) {
+      testWidgets('a list whose physics ${startsLocked ? 'unlock' : 'lock'} in '
+          'mid-drag still settles the sheet', (tester) async {
+        setScreen(tester, const Size(390, 844));
+        final locked = ValueNotifier<bool>(startsLocked);
+        addTearDown(locked.dispose);
+        await open(
+          tester,
+          scrollable: false,
+          body: pinnedAbove(
+            taking(
+              (controller) => ValueListenableBuilder<bool>(
+                valueListenable: locked,
+                builder: (context, isLocked, _) => SingleChildScrollView(
+                  key: listKey,
+                  controller: controller,
+                  physics: isLocked
+                      ? const NeverScrollableScrollPhysics()
+                      : null,
+                  child: rows(60),
+                ),
+              ),
+            ),
+          ),
+        );
+        final double half = usable(tester) / 2;
+        final ScrollPosition before = bodyScroll(tester);
+
+        final TestGesture gesture = await tester.startGesture(
+          listPoint(tester),
+        );
+        await gesture.moveBy(const Offset(0, -30));
+        await gesture.moveBy(Offset(0, -half * 0.3));
+        await tester.pump();
+        locked.value = !startsLocked;
+        await tester.pump();
+        expect(bodyScroll(tester), isNot(same(before)));
+        await gesture.moveBy(Offset(0, -half * 0.4));
+        await tester.pump(const Duration(seconds: 1));
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(sheetHeight(tester), isFull(tester));
+      });
+    }
+
+    testWidgets('a sheet closed in mid-drag settles nothing', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(tester, scrollable: false, body: optedIn());
+
+      final TestGesture gesture = await tester.startGesture(listPoint(tester));
+      await gesture.moveBy(const Offset(0, -30));
+      await gesture.moveBy(const Offset(0, -60));
+      await tester.pump();
+      Navigator.of(tester.element(panel)).pop();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(panel, findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.text('Open'), findsOneWidget);
+    });
+
+    // A pop cancels live pointers first; a root swapped out does not.
+    testWidgets('a sheet torn down with its app in mid-drag settles nothing', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      await open(tester, scrollable: false, body: optedIn());
+
+      final TestGesture gesture = await tester.startGesture(listPoint(tester));
+      await gesture.moveBy(const Offset(0, -30));
+      await gesture.moveBy(const Offset(0, -60));
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      await gesture.up();
+    });
+
+    for (final guarded in [false, true]) {
+      testWidgets('a sheet with one height keeps the controller, and a pull at '
+          'the top ${guarded ? 'is held by the guard' : 'closes it'}', (
+        tester,
+      ) async {
+        setScreen(tester, const Size(844, 390));
+        await open(
+          tester,
+          scrollable: false,
+          canDismiss: ValueNotifier<bool>(!guarded),
+          body: taking(
+            (controller) => SingleChildScrollView(
+              key: listKey,
+              controller: controller,
+              child: rows(60),
+            ),
+          ),
+        );
+        expect(sheetHeight(tester), isFull(tester));
+
+        await dragFrom(tester, listPoint(tester), -120);
+        expect(bodyScroll(tester).pixels, greaterThan(80));
+        expect(sheetHeight(tester), isFull(tester));
+
+        bodyScroll(tester).jumpTo(0);
+        await tester.pump();
+        await dragFrom(tester, listPoint(tester), usable(tester) * 0.8);
+        if (guarded) {
+          expect(sheetHeight(tester), isFull(tester));
+        } else {
+          expect(panel, findsNothing);
+        }
+      });
+    }
+
+    final Map<String, ({bool expandable, bool scrollable, String? breakpoint})>
+    without = {
+      'a sheet that is not expandable': (
+        expandable: false,
+        scrollable: false,
+        breakpoint: null,
+      ),
+      'a sheet that scrolls its body': (
+        expandable: true,
+        scrollable: true,
+        breakpoint: null,
+      ),
+      'a dialog': (expandable: true, scrollable: false, breakpoint: 'sm'),
+    };
+
+    for (final entry in without.entries) {
+      testWidgets('there is none in ${entry.key}', (tester) async {
+        setScreen(tester, const Size(700, 900));
+        Object? seen = #unread;
+        await open(
+          tester,
+          expandable: entry.value.expandable,
+          scrollable: entry.value.scrollable,
+          dialogBreakpoint: entry.value.breakpoint,
+          body: taking((controller) {
+            seen = controller;
+
+            return const SizedBox(height: 40);
+          }),
+        );
+
+        expect(seen, isNull);
+      });
+    }
+
+    final Map<String, Widget Function(Widget body)> nested = {
+      'plain sheet': (body) => MSBottomSheet(scrollable: false, body: body),
+      'dialog': (body) => MSDialog(scrollable: false, body: body),
+    };
+
+    for (final entry in nested.entries) {
+      testWidgets('there is none in a ${entry.key} drawn inside the body', (
+        tester,
+      ) async {
+        setScreen(tester, const Size(390, 844));
+        Object? seen = #unread;
+        await open(
+          tester,
+          scrollable: false,
+          body: entry.value(
+            taking((controller) {
+              seen = controller;
+
+              return const SizedBox(height: 40);
+            }),
+          ),
+        );
+
+        expect(seen, isNull);
+      });
+    }
+
+    // Without semantics nothing else asks for the frame that settles it.
+    testWidgets(
+      'a list that gives the controller back under a still finger '
+      'settles the sheet',
+      semanticsEnabled: false,
+      (tester) async {
+        setScreen(tester, const Size(390, 844));
+        final own = ValueNotifier<bool>(false);
+        addTearDown(own.dispose);
+        await open(
+          tester,
+          scrollable: false,
+          body: pinnedAbove(
+            taking(
+              (controller) => ValueListenableBuilder<bool>(
+                valueListenable: own,
+                builder: (context, isOwn, _) => SingleChildScrollView(
+                  key: listKey,
+                  controller: isOwn ? null : controller,
+                  primary: false,
+                  child: rows(60),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final TestGesture gesture = await tester.startGesture(
+          listPoint(tester),
+        );
+        await gesture.moveBy(const Offset(0, -30));
+        await gesture.moveBy(const Offset(0, -80));
+        await tester.pump();
+        own.value = true;
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(sheetHeight(tester), isHalf(tester));
+      },
+    );
+
+    testWidgets('there is none outside a sheet, or in its footer', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      Object? body;
+      await open(
+        tester,
+        scrollable: false,
+        body: taking((controller) {
+          body = controller;
+
+          return const SizedBox(height: 40);
+        }),
+      );
+
+      expect(body, isA<ScrollController>());
+      expect(
+        MSBottomSheet.scrollControllerOf(tester.element(find.text('Apply'))),
+        isNull,
+      );
+      expect(
+        MSBottomSheet.scrollControllerOf(
+          tester.element(find.text('Open', skipOffstage: false)),
+        ),
+        isNull,
+      );
+    });
+
+    testWidgets('one that is not primary keeps its own drags', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: pinnedAbove(
+          SingleChildScrollView(key: listKey, primary: false, child: rows(60)),
+        ),
+      );
+
+      await dragFrom(tester, listPoint(tester), -120);
+
+      expect(bodyScroll(tester).pixels, greaterThan(80));
+      expect(sheetHeight(tester), isHalf(tester));
+    }, variant: TargetPlatformVariant.mobile());
+
+    testWidgets('one that names no primary keeps its own drags on a phone', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: pinnedAbove(SingleChildScrollView(key: listKey, child: rows(60))),
+      );
+
+      await dragFrom(tester, listPoint(tester), -120);
+
+      expect(bodyScroll(tester).pixels, greaterThan(80));
+      expect(sheetHeight(tester), isHalf(tester));
+    }, variant: TargetPlatformVariant.mobile());
+  });
+
+  group('a body that scrolls itself and does not ask for the controller', () {
+    testWidgets('a Scrollbar with no controller takes a drag', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: Scrollbar(child: ListView(children: [rows(60)])),
+      );
+
+      await dragFrom(tester, bodyPoint(tester), -120);
+
+      expect(tester.takeException(), isNull);
+      expect(bodyScroll(tester).pixels, greaterThan(80));
+      expect(sheetHeight(tester), isHalf(tester));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('Page Down right after opening scrolls its list', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: ListView(children: [rows(60)]),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+
+      expect(bodyScroll(tester).pixels, greaterThan(0));
+    }, variant: TargetPlatformVariant.mobile());
+
+    testWidgets('a primary list keeps its own drags', (tester) async {
+      setScreen(tester, const Size(390, 844));
+      await open(
+        tester,
+        scrollable: false,
+        body: SingleChildScrollView(primary: true, child: rows(60)),
+      );
+
+      await dragFrom(tester, bodyPoint(tester), -120);
+
+      expect(bodyScroll(tester).pixels, greaterThan(80));
+      expect(sheetHeight(tester), isHalf(tester));
+    }, variant: TargetPlatformVariant.mobile());
+  });
+
   testWidgets('a keyboard that belongs to the page below leaves it at half', (
     tester,
   ) async {

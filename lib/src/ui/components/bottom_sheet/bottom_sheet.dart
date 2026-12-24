@@ -95,6 +95,38 @@ class MSBottomSheet extends StatelessWidget {
     required this._canDismiss,
   });
 
+  /// The controller of the expandable sheet around [context], for a body shown
+  /// with `scrollable: false` whose own vertical scroll view should share the
+  /// sheet's drag: up grows the sheet before the view scrolls, and a pull down
+  /// at its top shrinks it.
+  ///
+  /// Null outside such a sheet, in a sheet that is not expandable or draws its
+  /// own scroll view, and in the dialog that stands in for a sheet, so the
+  /// result can be passed straight to a scroll view's `controller`. [context]
+  /// has to be below the sheet: the opener's is not, so ask from a widget of
+  /// the body, such as a `Builder`:
+  ///
+  /// ```dart
+  /// body: Builder(
+  ///   builder: (context) => SingleChildScrollView(
+  ///     controller: MSBottomSheet.scrollControllerOf(context),
+  ///     child: filters,
+  ///   ),
+  /// ),
+  /// ```
+  ///
+  /// The view given it always accepts a drag, whatever its `physics`: to lock
+  /// the view, leave the controller out.
+  ///
+  /// Give it to one scroll view at a time. The sheet owns it, so do not dispose
+  /// it. A horizontal view given it keeps its own drags, and so does a
+  /// `reverse: true` one (a chat, a log): it scrolls on its own and the handle
+  /// still drags the sheet. A sheet with room for one height only (a phone in
+  /// landscape) still answers it: there a pull down at the top closes the
+  /// sheet, unless `canDismiss` refuses.
+  static ScrollController? scrollControllerOf(BuildContext context) =>
+      ExpandableSheet.scrollControllerOf(context);
+
   /// Opens the bottom sheet and resolves when it is dismissed.
   ///
   /// With [dialogBreakpoint] set (a Wind breakpoint name such as `'lg'`), a
@@ -132,10 +164,13 @@ class MSBottomSheet extends StatelessWidget {
   /// the way it was thrown. A drag down from full stops at half; from half it
   /// closes the sheet as on any other, unless [canDismiss] refuses, which
   /// still lets a drag move it between the two. A [scrollable] body grows the
-  /// sheet before it scrolls and shrinks it when pulled down at its top; a
+  /// sheet before it scrolls and shrinks it when pulled down at its top. A
   /// body that owns its scrolling keeps its own drags and is laid out in the
-  /// current height, so it has to fit half of a small phone. The handle is a
-  /// button that toggles the heights, named by `magic_starter.sheet.handle`.
+  /// current height, so what it does not scroll has to fit half of a small
+  /// phone. A vertical scroll view in it shares the sheet's drag the way a
+  /// [scrollable] body does when it is given [scrollControllerOf]. The handle
+  /// is a button that toggles the heights, named by
+  /// `magic_starter.sheet.handle`.
   /// When the keyboard opens for a field in the sheet, the sheet grows to full
   /// so the field stays in view, and stays there. The snap is immediate under
   /// the platform's reduced motion setting. A call presented as a dialog
