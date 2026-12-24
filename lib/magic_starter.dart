@@ -73,8 +73,11 @@ export 'src/ui/views/settings/security/magic_starter_sessions_view.dart'
 export 'src/ui/views/support/chat/magic_starter_support_chat_launcher.dart';
 export 'src/ui/views/support/chat/magic_starter_support_chat_panel.dart';
 export 'src/ui/views/support/magic_starter_feedback_view.dart';
+export 'src/ui/views/support/magic_starter_support_article_body.dart';
+export 'src/ui/views/support/magic_starter_support_article_view.dart';
 export 'src/ui/views/support/magic_starter_support_create_form.dart';
 export 'src/ui/views/support/magic_starter_support_create_view.dart';
+export 'src/ui/views/support/magic_starter_support_help_view.dart';
 export 'src/ui/views/support/magic_starter_support_index_view.dart';
 export 'src/ui/views/support/magic_starter_support_thread_body.dart';
 export 'src/ui/views/support/magic_starter_support_thread_view.dart';

@@ -68,6 +68,9 @@ dependencies:
   # 1.19.0 is the first release where `place-items-center` centres in a grid,
   # which the settings row's leading icon is written with.
   wind_kit: ^1.19.0
+  # Parses a help article's body. A pure Dart parser with no widgets of its own,
+  # so the article is drawn with Wind and raw HTML stays literal text.
+  markdown: ^7.3.0
   # `MaterialApp`, `ThemeData` and `Colors`: `wind_kit` builds on `material_ui`,
   # so `lib/` imports it rather than `flutter/material.dart`.
   material_ui: ^1.11.0
