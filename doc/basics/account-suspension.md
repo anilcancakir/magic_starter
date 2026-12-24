@@ -62,7 +62,7 @@ The app never signs the person out because of a suspension.
 <a name="while-the-gate-is-closed"></a>
 ## While the Gate Is Closed
 
-Every navigation leads to the suspended page: a push, a deep link, a tapped notification and the back button. The page that was open, or the last link that arrived meanwhile, is where the app continues once the gate opens.
+Every navigation leads to the suspended page: a push, a deep link, a tapped notification and the back button. The page that was open, or the last link that arrived meanwhile, is where the app continues once the gate opens; a link without a page leads home, unless the app has a not-found page.
 
 The [required-update gate](./releases.md#required-update) wins while both are closed. The suspended page follows when the update gate opens.
 

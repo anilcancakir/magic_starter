@@ -193,7 +193,7 @@ abstract final class RequiredUpdateGate {
     // `backTo` replaces the stack without recording the gate in the history,
     // so a later `back()` cannot return to it.
     MagicRoute.backTo(
-      MagicStarterNextPath.parse(held) ?? MagicStarterConfig.homeRoute(),
+      MagicStarterNextPath.parseRouted(held) ?? MagicStarterConfig.homeRoute(),
     );
   }
 

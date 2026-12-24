@@ -479,6 +479,62 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('at home when the last link has no page', (tester) async {
+      await bootAndMount(tester);
+      await suspend(tester);
+      MagicRoute.to('/nope');
+      await tester.pumpAndSettle();
+      expectOnlyTheGate();
+
+      serverSuspension = null;
+      await SuspensionGate.checkAgain();
+      await tester.pumpAndSettle();
+      expect(home, findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('at home when the last link has no page and an open path is '
+        'left', (tester) async {
+      await bootAndMount(tester);
+      await suspend(tester);
+      MagicRoute.to('/nope');
+      await tester.pumpAndSettle();
+      MagicRoute.push(MagicStarterConfig.billingRoute());
+      await tester.pumpAndSettle();
+
+      serverSuspension = null;
+      await SuspensionGate.checkAgain();
+      await tester.pumpAndSettle();
+      expect(find.text('billing'), findsOneWidget);
+
+      MagicRoute.back(fallback: '/');
+      await tester.pumpAndSettle();
+      expect(home, findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('at home for an account that takes over on an open path', (
+      tester,
+    ) async {
+      await bootAndMount(tester);
+      MagicRoute.to('/inbox');
+      await tester.pumpAndSettle();
+      await suspend(tester);
+      MagicRoute.push(MagicStarterConfig.billingRoute());
+      await tester.pumpAndSettle();
+      serverSuspension = null;
+      await SuspensionGate.checkAgain();
+      await tester.pumpAndSettle();
+      expect(find.text('billing'), findsOneWidget);
+
+      Auth.guard().setUser(account(id: 2));
+      await tester.pumpAndSettle();
+
+      expect(home, findsOneWidget);
+      expect(find.text('inbox'), findsNothing);
+      await finish(tester);
+    });
+
     testWidgets('under an open path, which stays until it is left', (
       tester,
     ) async {

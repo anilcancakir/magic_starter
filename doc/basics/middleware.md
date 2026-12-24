@@ -94,7 +94,7 @@ Both need `features.email_verification`. The server decides who is held: the gua
 
 An account that signed up before your server asked for a proof counts as unproven too, so it is held from the day you turn this on. To let those in, override `requiresEmailVerification()` on the server's user model.
 
-Support, the starter's own sign-in pages, the mailed link and your own `routes.account_deletion` page stay open to a held account, so the guard can be registered globally too. A page of yours under the auth prefix is not among them, nor is one at the path of a sign-in page whose feature is off. It guards the screens only: refuse the requests on the server as well, where `RequireVerifiedEmail` of `magic-starter-laravel` answers on the same rule.
+Support, the starter's own sign-in pages, the mailed link and your own `routes.account_deletion` page stay open to a held account, so the guard can be registered globally too. While the account is suspended, the [paths that stay open](./account-suspension.md#paths-that-stay-open) do as well. A page of yours under the auth prefix is not among them, nor is one at the path of a sign-in page whose feature is off. It guards the screens only: refuse the requests on the server as well, where `RequireVerifiedEmail` of `magic-starter-laravel` answers on the same rule.
 
 The notice page is the `auth.verify_email_notice` view (see [Authentication](./authentication.md#verify-email-notice)). `RedirectIfEmailVerified` sits on its route and sends an account with nothing to prove on to the page it asked for, else home, also when the proof arrived from another device.
 

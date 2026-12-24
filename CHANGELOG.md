@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **The required-update page opens at home when the last link that arrived has no page** ([#463](https://github.com/anilcancakir/magic_starter/pull/463)). In an app without a not-found page such a link left the screen blank once the installed build was supported again, until another link or a restart. (`lib/src/support/required_update_gate.dart`, `lib/src/http/controllers/concerns/navigates_routes.dart`)
 - **The account link at the foot of the sign-in and register screens wraps at a large text size** ([#462](https://github.com/anilcancakir/magic_starter/issues/462), [#463](https://github.com/anilcancakir/magic_starter/pull/463)). "Don't have an account? Sign up" and "Already have an account? Sign in" ran off a phone's edge at a text scale of 2 and cut the action off. The two parts now take two centred lines when they do not fit, with one focus ring around both; where they fit nothing moves. `MagicStarterAuthTheme.linkRowClassName` and `linkRowContentClassName` default to `flex flex-col items-center` and `wrap justify-center gap-x-1`. A theme that sets either keeps its own: a `flex flex-row` row still does not let the line wrap. (`lib/src/ui/views/auth/magic_starter_login_view.dart`, `lib/src/configuration/magic_starter_theme.dart`)
 
 ## [2.2.0] - 2026-12-24

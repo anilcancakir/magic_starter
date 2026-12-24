@@ -55,6 +55,9 @@ abstract final class SuspensionGate {
   /// intended url, which a sign-in and the required-update gate both use.
   static String? _heldUrl;
 
+  /// The id of the account [_heldUrl] was held for.
+  static String? _heldFor;
+
   static AppLifecycleListener? _lifecycle;
 
   /// The auth notifier [_judgeHeldUser] is listening to.
@@ -79,10 +82,13 @@ abstract final class SuspensionGate {
   /// Whether the app is stopped at the suspended view.
   static bool get isClosed => _held?.value != null;
 
-  /// Where the app continues, `null` when it is no page of the app. The guard
-  /// reads it too: leaving an open path after the gate has opened asks the
-  /// guard about the route beneath before [_settle] runs.
-  static String? get heldPage => MagicStarterNextPath.parse(_heldUrl);
+  /// Where the app continues, `null` when it is no page of the app or was held
+  /// for another account. The guard reads it too: leaving an open path after
+  /// the gate has opened asks the guard about the route beneath before
+  /// [_settle] runs.
+  static String? get heldPage => _heldFor == '${Auth.id()}'
+      ? MagicStarterNextPath.parseRouted(_heldUrl)
+      : null;
 
   // -------------------------------------------------------------------------
   // Wiring
@@ -130,6 +136,7 @@ abstract final class SuspensionGate {
     _held = null;
     _account = null;
     _heldUrl = null;
+    _heldFor = null;
     _check = null;
     _lastCheckAt = null;
     _lastRequest = 0;
@@ -301,6 +308,7 @@ abstract final class SuspensionGate {
       path: path,
       query: uri.hasQuery ? uri.query : null,
     ).toString();
+    _heldFor = '${Auth.id()}';
   }
 
   static void _close() {
@@ -323,7 +331,7 @@ abstract final class SuspensionGate {
 
     // The required-update gate continues at the router's intended url.
     if (RequiredUpdateGate.isClosed) {
-      final String? held = _heldUrl;
+      final String? held = heldPage;
       if (held != null) MagicRouter.instance.setIntendedUrl(held);
       _heldUrl = null;
       _stopWatchingStack();
@@ -363,8 +371,8 @@ abstract final class SuspensionGate {
   /// Closed, it holds the gate and open paths alone, and the gate once: a page
   /// whose `canDismiss` refused has closed, or a push the guard redirected put
   /// a second copy on the first. Open, the gate may still lie under an open
-  /// path, and is left when that one closes, or at once when the user changed
-  /// enough for the app to reload.
+  /// path, and is left when that one closes, or at once on a change of the auth
+  /// state, which has the router ask its guards again.
   static void _settle() {
     final List<String> pages = _pages;
     final int gates = pages.where(MagicStarterConfig.isSuspendedRoute).length;
