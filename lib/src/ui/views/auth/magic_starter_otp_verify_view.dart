@@ -369,8 +369,9 @@ class _MagicStarterOtpVerifyViewState
                     'time': _clock(seconds),
                   })
                 : trans('magic_starter.otp.resend_link'),
+            // `flex-1` bounds the label, so a long one wraps in the row.
             className:
-                'text-sm font-medium text-fg-muted '
+                'flex-1 text-center text-sm font-medium text-fg-muted '
                 'hover:text-primary dark:hover:text-primary '
                 'disabled:opacity-50',
           ),
@@ -379,11 +380,15 @@ class _MagicStarterOtpVerifyViewState
     );
   }
 
-  /// [seconds] as `m:ss`.
+  /// [seconds] as `m:ss`, or `h:mm:ss` from an hour up: the server's day limit
+  /// makes waits that long.
   static String _clock(int seconds) {
-    final String rest = '${seconds % 60}'.padLeft(2, '0');
+    String two(int part) => '$part'.padLeft(2, '0');
 
-    return '${seconds ~/ 60}:$rest';
+    final int minutes = seconds ~/ 60;
+    if (minutes < 60) return '$minutes:${two(seconds % 60)}';
+
+    return '${minutes ~/ 60}:${two(minutes % 60)}:${two(seconds % 60)}';
   }
 
   // -------------------------------------------------------------------------

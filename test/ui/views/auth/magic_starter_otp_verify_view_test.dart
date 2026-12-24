@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -11,7 +12,10 @@ import 'package:magic_starter/magic_starter.dart';
 /// `trans()` reads, so a key the screen uses that the stub lacks renders raw
 /// and fails here.
 class _ShippedCatalogueLoader implements TranslationLoader {
-  const _ShippedCatalogueLoader();
+  const _ShippedCatalogueLoader([this.overrides = const {}]);
+
+  /// Sentences an app words its own way.
+  final Map<String, String> overrides;
 
   @override
   Future<Map<String, dynamic>> load(Locale _) async {
@@ -34,7 +38,7 @@ class _ShippedCatalogueLoader implements TranslationLoader {
 
     walk('', stub);
 
-    return flat;
+    return {...flat, ...overrides};
   }
 }
 
@@ -390,6 +394,71 @@ void _channelTests() {
       await tap(tester, 'Resend code');
 
       expect(find.text('Resend code · 1:15'), findsOneWidget);
+    });
+
+    for (final (int wait, String clock) in [
+      (3599, '59:59'),
+      (3600, '1:00:00'),
+      (86400, '24:00:00'),
+    ]) {
+      testWidgets('a wait of $wait seconds reads $clock', (tester) async {
+        enable(email: true);
+        await mount(tester);
+        await send(tester, _emailLabel, _address);
+        await waitForResend(tester);
+        sendStatus = 429;
+        sendHeaders = {'retry-after': '$wait'};
+
+        await tap(tester, 'Resend code');
+
+        expect(find.text('Resend code · $clock'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a long resend label wraps on a small phone with large text', (
+      tester,
+    ) async {
+      // A real font: the test font draws every character a full em wide.
+      final String root = Platform.environment['FLUTTER_ROOT']!;
+      final File roboto = File(
+        '$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
+      );
+      final FontLoader loader = FontLoader('Roboto')
+        ..addFont(
+          Future<ByteData>.value(
+            ByteData.sublistView(roboto.readAsBytesSync()),
+          ),
+        );
+      await tester.runAsync(loader.load);
+      Translator.reset();
+      Translator.instance.setLoader(
+        const _ShippedCatalogueLoader({
+          'magic_starter.otp.resend_link_in': 'Kodu yeniden gönder · :time',
+        }),
+      );
+      await Translator.instance.setLocale(const Locale('en'));
+      enable(email: true);
+      await MagicStarterOtpController.instance.sendOtp(email: _address);
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WindTheme(
+            data: WindThemeData(),
+            child: const Scaffold(
+              body: SingleChildScrollView(child: MagicStarterOtpVerifyView()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Kodu yeniden gönder · 0:30'), findsOneWidget);
     });
 
     testWidgets('leaving a second page over the first stops the countdown '
