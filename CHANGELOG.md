@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-25
+
 ### BREAKING
 
 - **`magic` 1.18.0 is required** ([#463](https://github.com/anilcancakir/magic_starter/pull/463)). Read its BREAKING section: a title set with `MagicRoute.setTitle()` goes with the page it was set on, and `MagicRoute.back()` closes an open dialog before the page on the web too. (`pubspec.yaml`)
