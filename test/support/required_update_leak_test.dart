@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
+import 'package:magic_starter/src/support/store_release_check.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The package's own English copy, so the default views render real labels.
@@ -159,9 +161,35 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> unmount(WidgetTester tester) async {
+  /// Ends a test as the docs ask a host to: unmount, then [reset] in the body,
+  /// because Flutter before 3.50 looks for pending timers ahead of
+  /// `addTearDown`.
+  Future<void> unmount(
+    WidgetTester tester, {
+    void Function() reset = MagicStarterRequiredUpdate.resetForTesting,
+  }) async {
     await tester.pumpWidget(const SizedBox());
+    reset();
     debugDefaultTargetPlatformOverride = null;
+  }
+
+  /// A feed whose answer waits for the returned completer.
+  Completer<void> heldFeed() {
+    final answer = Completer<void>();
+    Http.fake((request) async {
+      feedReads++;
+      await answer.future;
+
+      return Http.response(<String, dynamic>{
+        'data': <Map<String, dynamic>>[],
+        'meta': <String, dynamic>{
+          'latest_build': <String, dynamic>{'ios': 15},
+          'minimum_build': <String, dynamic>{'ios': 15},
+        },
+      });
+    });
+
+    return answer;
   }
 
   final Finder gate = find.byType(MagicStarterRequiredUpdateView);
@@ -172,7 +200,6 @@ void main() {
     testWidgets('stopped at the update page, leaves nothing behind', (
       tester,
     ) async {
-      addTearDown(MagicStarterRequiredUpdate.resetForTesting);
       feed(minimum: 15);
       await bootAndMount(tester);
 
@@ -181,7 +208,6 @@ void main() {
     });
 
     testWidgets('closes and opens again after a reset', (tester) async {
-      addTearDown(MagicStarterRequiredUpdate.resetForTesting);
       feed(minimum: 15);
       await bootAndMount(tester);
       expect(gate, findsOneWidget);
@@ -208,27 +234,58 @@ void main() {
       await unmount(tester);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('a read that answers after the reset stores nothing', (
+      tester,
+    ) async {
+      final Completer<void> answer = heldFeed();
+      await bootAndMount(tester);
+      expect(feedReads, 1);
+      await unmount(tester);
+
+      answer.complete();
+      await tester.pump();
+
+      expect(StoreReleaseCheck.reading.value, isNull);
+      StoreReleaseCheck.resetForTesting();
+    });
   });
 
   group('the update banner', () {
+    const void Function() reset = MagicStarterAppUpdateBanner.resetForTesting;
+
     setUp(() => Config.set('magic_starter.features.required_update', false));
 
-    testWidgets('showing an offer, leaves nothing behind', (tester) async {
-      addTearDown(MagicStarterAppUpdateBanner.resetForTesting);
+    testWidgets('offers again after a reset, leaves nothing behind', (
+      tester,
+    ) async {
       feed();
       await mountBanner(tester);
-
       expect(banner, findsOneWidget);
-      await unmount(tester);
+      await unmount(tester, reset: reset);
+
+      await mountBanner(tester);
+      expect(banner, findsOneWidget);
+      expect(feedReads, 2);
+      await unmount(tester, reset: reset);
     });
 
-    testWidgets('offers again after a reset', (tester) async {
-      addTearDown(MagicStarterAppUpdateBanner.resetForTesting);
+    testWidgets('a check that ends after the reset stores nothing', (
+      tester,
+    ) async {
+      final Completer<void> answer = heldFeed();
+      await mountBanner(tester);
+      expect(feedReads, 1);
+      await unmount(tester, reset: reset);
+
+      // The tracker reports a notifier the late check would create.
+      answer.complete();
+      await tester.pump();
+
       feed();
       await mountBanner(tester);
-
       expect(banner, findsOneWidget);
-      await unmount(tester);
+      await unmount(tester, reset: reset);
     });
 
     testWidgets('reset while mounted, unmounts cleanly', (tester) async {
@@ -238,7 +295,7 @@ void main() {
       MagicStarterAppUpdateBanner.resetForTesting();
       await tester.pumpAndSettle();
 
-      await unmount(tester);
+      await unmount(tester, reset: reset);
       expect(tester.takeException(), isNull);
     });
   });

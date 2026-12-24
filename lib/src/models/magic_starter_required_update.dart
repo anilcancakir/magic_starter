@@ -39,8 +39,9 @@ class MagicStarterRequiredUpdate {
   /// verdict and the notifiers, which the next boot creates again. A mounted
   /// view is not told.
   ///
-  /// Register it with `addTearDown`: a `tearDown` runs after a widget test has
-  /// already failed on the pending cooldown.
+  /// Call it at the end of the test body, after unmounting: a `tearDown`, and
+  /// before Flutter 3.50 an `addTearDown`, runs after the test has failed on
+  /// the pending cooldown.
   @visibleForTesting
   static void resetForTesting() => RequiredUpdateGate.resetForTesting();
 

@@ -265,14 +265,16 @@ The gate and the banner keep listeners, notifiers and a 15 minute cooldown for a
 
 ```dart
 testWidgets('a build below the minimum stops at the update page', (tester) async {
-  addTearDown(MagicStarterRequiredUpdate.resetForTesting);
-  // Boot MagicStarterServiceProvider and pump the app.
+  // Boot MagicStarterServiceProvider, pump the app and expect the update page.
+
+  await tester.pumpWidget(const SizedBox());
+  MagicStarterRequiredUpdate.resetForTesting();
 });
 ```
 
-Register the call with `addTearDown` inside the test. A `tearDown` runs after Flutter has looked for pending timers, so the test has already failed on the cooldown by then. With `LeakTesting.enable()` the calls also dispose what the tracker would report.
+Make the call the last step of the test body, after unmounting the app. A `tearDown` runs after Flutter has looked for pending timers, so the test has already failed on the cooldown by then, and so does an `addTearDown` before Flutter 3.50. With `LeakTesting.enable()` the calls also dispose the notifiers and the listener the gate and the banner created; the router of `magic` before 1.17.0 still reports one of its own.
 
-A reset tells no listener: a mounted view stays as it was, and the next boot or banner starts from nothing.
+A reset tells no listener, and a read still under way stores nothing afterwards. A view or banner that is still mounted keeps what it drew, and a mounted banner still checks when the app resumes, so unmount first.
 
 <a name="translations"></a>
 ## Translations

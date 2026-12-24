@@ -119,10 +119,15 @@ abstract final class StoreReleaseCheck {
     if (!isSupported || _notFromStore) return;
     if (_cooldown?.isActive ?? false) return;
 
-    final Timer cooldown = _cooldown = Timer(interval, () {});
+    _cooldown = Timer(interval, () {});
+
+    // A reset during this read replaces the notifier; the read then ends
+    // without touching the session that follows.
+    final ValueNotifier<StoreReleaseReading?> session = reading;
 
     // 1. Only a store install can be replaced by the store's build.
     final PackageInfo? info = await MagicStarterAppBuild.info();
+    if (!identical(session, _reading)) return;
     if (info == null || !MagicStarterAppBuild.isStoreInstall(info)) {
       _notFromStore = true;
       return;
@@ -134,16 +139,14 @@ abstract final class StoreReleaseCheck {
 
     final MagicStarterReleaseFeed? feed =
         await MagicStarterReleasesController.readFeed();
+    if (!identical(session, _reading)) return;
     if (feed == null) {
-      // Unless a reset has replaced or cancelled this read's cooldown.
-      if (identical(_cooldown, cooldown)) {
-        cooldown.cancel();
-        _cooldown = Timer(retryInterval, () {});
-      }
+      _cooldown?.cancel();
+      _cooldown = Timer(retryInterval, () {});
       return;
     }
 
-    reading.value = StoreReleaseReading(
+    session.value = StoreReleaseReading(
       info: info,
       installedBuild: installed,
       feed: feed,
@@ -151,7 +154,8 @@ abstract final class StoreReleaseCheck {
   }
 
   /// Forgets the session, cancels the cooldown and disposes [reading] without
-  /// telling its listeners, which stop hearing later reads.
+  /// telling its listeners, which stop hearing later reads. A read still under
+  /// way stores nothing.
   static void resetForTesting() {
     _cooldown?.cancel();
     _cooldown = null;
