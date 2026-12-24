@@ -45,7 +45,9 @@ enum MagicStarterOtpFailure {
   /// spent, so only a new one can work.
   notCompleted,
 
-  /// Any other refusal: a 5xx, no connection.
+  /// Any other refusal: a 404, a 5xx, no connection, an answer that is not
+  /// JSON. The server may have spent the code before it, so a screen offers a
+  /// new one when the same digits are refused next.
   unavailable,
 }
 
@@ -248,9 +250,10 @@ class MagicStarterOtpController extends MagicController
   /// and the cancelled-deletion toast, or the two-factor challenge for an
   /// account that has it on).
   /// On failure: sets error state and [lastFailure]; step remains
-  /// [OtpStep.codeInput]. A 429 does not start [resendCountdown], since asking
-  /// for a new code is what lifts it. The 401 of a wrong code leaves an open session, a
-  /// guest's included, signed in.
+  /// [OtpStep.codeInput]. A 429 does not start [resendCountdown], since a new
+  /// code is what lifts the limit of one code (the backend's limit per address
+  /// of the network only passes with time). The 401 of a wrong code leaves an
+  /// open session, a guest's included, signed in.
   /// An answer after [resetToPhoneInput] or [forgetRecipient] is dropped, and
   /// a session it carries is revoked: whoever left the step no longer waits
   /// for it.
@@ -312,6 +315,8 @@ class MagicStarterOtpController extends MagicController
       );
       if (epoch != _flowEpoch) return;
       if (!concluded) {
+        // Before the error notifies: a listener may lead back to step 1.
+        _isConcluding = false;
         _lastFailure = MagicStarterOtpFailure.notCompleted;
         setError(trans('magic_starter.otp.verify_error'));
         return;
@@ -327,6 +332,7 @@ class MagicStarterOtpController extends MagicController
       _lastFailure ??= _isConcluding
           ? MagicStarterOtpFailure.notCompleted
           : MagicStarterOtpFailure.unavailable;
+      _isConcluding = false;
       setError(trans('errors.unexpected'));
     } finally {
       if (epoch == _flowEpoch) {

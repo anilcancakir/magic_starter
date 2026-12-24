@@ -134,9 +134,14 @@ class MockGuard implements Guard {
   /// Holds a login back until it completes, as storing the token does.
   Future<void>? loginGate;
 
+  /// Thrown by a login, as a device that cannot store the token does.
+  Object? loginFailure;
+
   @override
   Future<void> login(Map<String, dynamic> data, Authenticatable user) async {
     await loginGate;
+    final Object? thrown = loginFailure;
+    if (thrown != null) throw thrown;
     lastLoginData = data;
     mockToken = data['token'] as String?;
     _user = user;
@@ -1097,6 +1102,55 @@ void main() {
 
         expect(controller.lastFailure, MagicStarterOtpFailure.unavailable);
       });
+
+      test(
+        'verifyOtp: a session that cannot be stored is notCompleted',
+        () async {
+          mockGuard.loginFailure = StateError('the vault is locked');
+          mockDriver.mockResponse(
+            statusCode: 200,
+            data: {
+              'data': {
+                'token': 'token-1',
+                'user': {'id': 1, 'name': 'Ayse'},
+              },
+            },
+          );
+
+          await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+
+          expect(controller.lastFailure, MagicStarterOtpFailure.notCompleted);
+          expect(controller.isError, isTrue);
+        },
+      );
+
+      test('verifyOtp: a 200 that is not an object is notCompleted', () async {
+        mockDriver.mockResponse(statusCode: 200, data: <Object>[]);
+
+        await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
+
+        expect(controller.lastFailure, MagicStarterOtpFailure.notCompleted);
+        expect(controller.isError, isTrue);
+      });
+
+      for (final (String name, Object body) in [
+        ('without a session', <String, dynamic>{'message': 'OK'}),
+        ('that is not an object', <Object>[]),
+      ]) {
+        test('a listener can go back to step 1 on a 200 $name', () async {
+          mockDriver.mockResponse(statusCode: 200, data: {});
+          await controller.sendOtp(email: 'ayse@example.com');
+          controller.addListener(() {
+            if (controller.isError) controller.resetToPhoneInput();
+          });
+          mockDriver.mockResponse(statusCode: 200, data: body);
+
+          await controller.verifyOtp(code: '123456');
+
+          expect(controller.step, OtpStep.phoneInput);
+          expect(controller.isError, isFalse);
+        });
+      }
 
       test('verifyOtp: a 429 keeps its Retry-After', () async {
         mockDriver.mockResponse(
