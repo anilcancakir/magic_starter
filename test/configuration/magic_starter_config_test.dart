@@ -373,6 +373,16 @@ void main() {
         expect(MagicStarterConfig.isOpenWhileSuspended('/goodbye'), isFalse);
       });
 
+      test('suspensionOpenPaths() reads the untyped lists of a config map', () {
+        final Map<String, dynamic> config = <String, dynamic>{'open_paths': []};
+        Config.set('magic_starter.suspension', config);
+        expect(MagicStarterConfig.suspensionOpenPaths(), isEmpty);
+
+        config['open_paths'] = <dynamic>['/export'];
+        Config.set('magic_starter.suspension', config);
+        expect(MagicStarterConfig.suspensionOpenPaths(), <String>['/export']);
+      });
+
       test('requiredUpdateRoute() follows routes.required_update', () {
         expect(MagicStarterConfig.requiredUpdateRoute(), '/required-update');
 

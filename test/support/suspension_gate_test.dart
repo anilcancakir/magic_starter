@@ -407,6 +407,40 @@ void main() {
       expect(find.text('inbox'), findsOneWidget);
       await finish(tester);
     });
+
+    testWidgets('the email gate leaves an open path to it', (tester) async {
+      Config.set('magic_starter.features.email_verification', true);
+      addTearDown(
+        () => Config.set('magic_starter.features.email_verification', null),
+      );
+      await bootAndMount(tester);
+      final EnsureEmailVerified guard = EnsureEmailVerified();
+      String? redirect(String path) =>
+          guard.redirectTargetFor(Uri(path: path), path);
+      final String billing = MagicStarterConfig.billingRoute();
+      final String notice = MagicStarterConfig.verifyEmailNoticeRoute();
+
+      Auth.guard().setUser(
+        MagicStarterAuthUser.fromMap(<String, dynamic>{
+          'id': 1,
+          'requires_email_verification': true,
+        }),
+      );
+      expect(redirect(billing), notice);
+
+      Auth.guard().setUser(
+        MagicStarterAuthUser.fromMap(<String, dynamic>{
+          'id': 1,
+          'requires_email_verification': true,
+          'suspension': spam,
+        }),
+      );
+      expect(SuspensionGate.isClosed, isTrue);
+      expect(redirect(billing), isNull);
+      expect(redirect('/inbox'), notice);
+      await tester.pumpAndSettle();
+      await finish(tester);
+    });
   });
 
   group('opens', () {
@@ -462,6 +496,61 @@ void main() {
       await tester.pumpAndSettle();
       expect(home, findsOneWidget);
       expect(gate, findsNothing);
+      await finish(tester);
+    });
+
+    for (final (String how, Future<void> Function(WidgetTester) leave)
+        in <(String, Future<void> Function(WidgetTester))>[
+          ('MagicRoute.back()', (_) async => MagicRoute.back(fallback: '/')),
+          (
+            'the system back',
+            (tester) async => tester.binding.handlePopRoute(),
+          ),
+        ]) {
+      testWidgets('on the held page when $how leaves the open path', (
+        tester,
+      ) async {
+        await bootAndMount(tester);
+        MagicRoute.to('/inbox', query: <String, String>{'tab': 'new'});
+        await tester.pumpAndSettle();
+        await suspend(tester);
+        MagicRoute.push(MagicStarterConfig.billingRoute());
+        await tester.pumpAndSettle();
+
+        serverSuspension = null;
+        await SuspensionGate.checkAgain();
+        await tester.pumpAndSettle();
+        expect(find.text('billing'), findsOneWidget);
+
+        await leave(tester);
+        await tester.pumpAndSettle();
+        expect(MagicRouter.instance.currentLocation, '/inbox?tab=new');
+        expect(tester.takeException(), isNull);
+        await finish(tester);
+      });
+    }
+
+    testWidgets('on the held page when the lift reloads the app over an open '
+        'path', (tester) async {
+      await boot();
+      await tester.pumpWidget(
+        MagicApplication(
+          title: 'test',
+          windTheme: WindThemeData(aliases: MagicStarterTokens.defaultAliases),
+        ),
+      );
+      await tester.pumpAndSettle();
+      MagicRoute.to('/inbox');
+      await tester.pumpAndSettle();
+      await suspend(tester);
+      MagicRoute.push(MagicStarterConfig.billingRoute());
+      await tester.pumpAndSettle();
+
+      serverSuspension = null;
+      await SuspensionGate.checkAgain();
+      await tester.pumpAndSettle();
+
+      expect(MagicRouter.instance.currentLocation, '/inbox');
       await finish(tester);
     });
 

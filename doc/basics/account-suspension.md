@@ -90,7 +90,7 @@ A list replaces both. An app with a data export page adds it like this:
 },
 ```
 
-Paths are compared whole, so a page below an open one is closed. Open a path only when the backend's `open_routes` answers what its page asks for.
+An empty list opens nothing. Paths are compared whole, so a page below an open one is closed. An account that still has to prove its address may open them too. Open a path only when the backend's `open_routes` answers what its page asks for.
 
 <a name="what-opens-the-gate"></a>
 ## What Opens the Gate
@@ -176,7 +176,6 @@ The page also uses `magic_starter.profile.delete_account.button` and `auth.logou
 | Closing `GET auth/user` in the backend's `open_routes` | Magic's guard signs the person out when that route answers `403`, so they never see the page. Keep `magic-starter.auth.user` open. |
 | Expecting the gate to stop a request | It only covers the interface. The backend refuses the account. |
 | Reading a suspension through a driver built apart from `Http` | Its refusals are not seen. The next read of the user finds the suspension. |
-| Registering `verified` as a global guard | An unproven account is sent from an open path to the notice page, which leads back to the suspended page. |
 
 <a name="related-documentation"></a>
 ## Related Documentation

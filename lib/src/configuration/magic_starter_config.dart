@@ -888,8 +888,10 @@ class MagicStarterConfig {
   /// or [profileRoute] without one) and [billingRoute]: the server still
   /// answers there. A list replaces both, and an empty one opens nothing.
   static List<String> suspensionOpenPaths() {
+    // A list in a config map is a `List<dynamic>`, an empty one above all.
     final List<String> paths =
-        Config.get<List<String>>('magic_starter.suspension.open_paths') ??
+        Config.get<List<dynamic>>('magic_starter.suspension.open_paths')
+            ?.cast<String>() ??
         <String>[accountDeletionRoute() ?? profileRoute(), billingRoute()];
 
     return <String>[for (final String path in paths) Uri(path: path).path];

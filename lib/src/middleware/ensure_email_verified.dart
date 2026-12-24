@@ -2,6 +2,7 @@ import 'package:magic/magic.dart';
 
 import '../configuration/magic_starter_config.dart';
 import '../facades/magic_starter.dart';
+import '../support/suspension_gate.dart';
 
 /// Middleware that holds an account at the email notice page until its address
 /// is proven.
@@ -18,7 +19,7 @@ import '../facades/magic_starter.dart';
 /// The page asked for is kept as the router's intended url, so
 /// `MagicStarterAuthController.checkVerification` continues there. Sign-in,
 /// support, account deletion and the mailed link stay open, so the guard can
-/// be registered globally too.
+/// be registered globally too. So do the open paths of a suspended account.
 ///
 /// ```dart
 /// MagicRoute.group(
@@ -87,6 +88,12 @@ class EnsureEmailVerified extends MagicMiddleware {
   bool _staysOpen(String location) {
     if (MagicStarterConfig.isRequiredUpdateRoute(location)) return true;
     if (MagicStarterConfig.isSuspendedRoute(location)) return true;
+    // The notice page is closed to a suspended account, so holding it there
+    // would only lead back to the gate.
+    if (SuspensionGate.isClosed &&
+        MagicStarterConfig.isOpenWhileSuspended(location)) {
+      return true;
+    }
 
     final String support = MagicStarterConfig.supportRoute();
     final String auth = MagicStarterConfig.authPrefix();

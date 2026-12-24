@@ -79,6 +79,11 @@ abstract final class SuspensionGate {
   /// Whether the app is stopped at the suspended view.
   static bool get isClosed => _held?.value != null;
 
+  /// Where the app continues, `null` when it is no page of the app. The guard
+  /// reads it too: leaving an open path after the gate has opened asks the
+  /// guard about the route beneath before [_settle] runs.
+  static String? get heldPage => MagicStarterNextPath.parse(_heldUrl);
+
   // -------------------------------------------------------------------------
   // Wiring
   // -------------------------------------------------------------------------
@@ -358,7 +363,8 @@ abstract final class SuspensionGate {
   /// Closed, it holds the gate and open paths alone, and the gate once: a page
   /// whose `canDismiss` refused has closed, or a push the guard redirected put
   /// a second copy on the first. Open, the gate may still lie under an open
-  /// path, and is left when that one closes.
+  /// path, and is left when that one closes, or at once when the user changed
+  /// enough for the app to reload.
   static void _settle() {
     final List<String> pages = _pages;
     final int gates = pages.where(MagicStarterConfig.isSuspendedRoute).length;
@@ -386,7 +392,7 @@ abstract final class SuspensionGate {
       return;
     }
 
-    final String? held = MagicStarterNextPath.parse(_heldUrl);
+    final String? held = heldPage;
     _heldUrl = null;
     _stopWatchingStack();
 
