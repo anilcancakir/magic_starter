@@ -448,6 +448,8 @@ await MagicStarterOtpController.instance.sendOtp(email: 'ayse@example.com');
 
 On success, the controller transitions from `OtpStep.phoneInput` to `OtpStep.codeInput` and remembers the recipient for step 2, readable as `phoneNumber` or `email`. `OtpStep.phoneInput` is the first step on both channels. The backend answers the same for a known and an unknown recipient. A refused send leaves the step and the recipient as they were.
 
+`codeLifetime` is how long the code last sent works, as a `Duration`, for a sentence such as "The code works for 5 minutes". It is `null` when the backend does not say (`expires_in`, from `magic-starter-laravel` 1.8.0), and after `resetToPhoneInput()` and `forgetRecipient()`. A backend with its own `VerifiesOtpCodes` still sends the package's five minutes.
+
 <a name="resend-countdown"></a>
 ### Resend countdown
 
@@ -479,7 +481,7 @@ A host view reads why a call was refused from `lastFailure`, a `MagicStarterOtpF
 
 | Value | When | Read with it |
 |:------|:-----|:-------------|
-| `invalidCode` | A verify answered 401: the code is wrong or has expired. | |
+| `invalidCode` | A verify answered 401: the code is wrong or has expired. | `codeLifetime`, against the time since the send |
 | `throttled` | A send or a verify answered 429, or `sendOtp` was held back by the countdown. | `lastRetryAfter` |
 | `refused` | A verify answered 409: a right code, but this way in is refused for the account. | `lastRefusalCode` |
 | `unavailable` | Any other refusal: a 5xx, no connection, an unreadable answer. | |
@@ -683,7 +685,7 @@ Authentication features are controlled by these configuration toggles. All defau
 |-----------|----------|-------------|
 | `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`, `lastLoginRetryAfter`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `checkResetToken()`, `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
-| `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email`, `resendCountdown`, `lastFailure`, `lastRetryAfter`, `lastRefusalCode` |
+| `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email`, `codeLifetime`, `resendCountdown`, `lastFailure`, `lastRetryAfter`, `lastRefusalCode` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |
 | `MagicStarterDeviceCodeController` | `.instance` | `start()`, `cancel()`, `useEmail()`, `status`, `userCode`, `verificationUri`, `verificationUriComplete`, `secondsRemaining` |
 | `MagicStarterDeviceApproveController` | `.instance` | `open()`, `lookup()`, `approve()`, `deny()`, `forget()`, `status`, `facts`, `mustType`, `canApprove` |
