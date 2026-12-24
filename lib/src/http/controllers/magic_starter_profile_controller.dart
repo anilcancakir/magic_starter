@@ -8,6 +8,7 @@ import '../../configuration/magic_starter_config.dart';
 import '../../contracts/magic_starter_social_auth.dart';
 import '../../facades/magic_starter.dart';
 import '../../support/refusal_message.dart';
+import '../../support/unfinished_sign_out.dart';
 import '../../support/social_failure_message.dart';
 import 'concerns/navigates_routes.dart';
 import 'concerns/stops_notification_services.dart';
@@ -524,9 +525,16 @@ class MagicStarterProfileController extends MagicController
 
       // 1. The token and the held user go first. The shipped guards end the
       //    session before they throw; a custom one has to do the same, or its
-      //    user stays signed in.
+      //    user stays signed in. The next start finishes what storage refused.
       MagicStarterAuthController.dropVerification();
-      await _afterDeletion('sign-out', Auth.logout);
+      await _afterDeletion('sign-out', () async {
+        try {
+          await Auth.logout();
+        } catch (_) {
+          if (!Auth.check()) await UnfinishedSignOut.remember();
+          rethrow;
+        }
+      });
 
       // 2. With no page of the app's own, the toast is the only place the
       //    viewer learns that the account is not gone yet.

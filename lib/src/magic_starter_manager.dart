@@ -15,6 +15,7 @@ import 'models/magic_starter_required_update.dart';
 import 'models/magic_starter_team.dart';
 import 'support/required_update_gate.dart';
 import 'support/support_page_ref.dart';
+import 'support/unfinished_sign_out.dart';
 import 'ui/layouts/magic_starter_app_layout.dart';
 import 'ui/layouts/magic_starter_guest_layout.dart';
 import 'ui/widgets/magic_starter_confirm_dialog.dart';
@@ -193,13 +194,32 @@ class MagicStarterManager {
   /// runs the hooks itself, stops the notification services when that feature
   /// is on, calls `Auth.logout()` and navigates to the login route; running the
   /// hooks here too would release a push device twice.
+  ///
+  /// A callback whose storage refused ([MagicVaultException]) after its session
+  /// ended still lands on the login route, where the person is told, and the
+  /// next start tries again. Any other error is the callback's own and is
+  /// rethrown, and so is one that left the session open.
   Future<void> signOut() async {
     MagicStarterAuthController.dropVerification();
     final customLogout = onLogout;
 
     if (customLogout != null) {
       await runBeforeLogoutHooks();
-      await customLogout();
+      try {
+        await customLogout();
+      } on MagicVaultException catch (error, stackTrace) {
+        if (Auth.check()) rethrow;
+
+        final bool willRetry = await UnfinishedSignOut.record(
+          'MagicStarterManager.signOut',
+          error,
+          stackTrace,
+        );
+        MagicStarterAuthController.instance.navigateTo(
+          MagicStarterConfig.loginRoute(),
+        );
+        UnfinishedSignOut.tell(willRetry: willRetry);
+      }
       return;
     }
 

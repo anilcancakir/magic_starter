@@ -16,6 +16,7 @@ import '../../middleware/redirect_if_email_verified.dart';
 import '../../support/announce_refusal.dart';
 import '../../support/refusal_message.dart';
 import '../../support/social_failure_message.dart';
+import '../../support/unfinished_sign_out.dart';
 
 /// Why a [MagicStarterAuthController.doLogin] attempt failed, for a host view
 /// that words the failure itself.
@@ -634,12 +635,16 @@ class MagicStarterAuthController extends MagicController
   /// the proven address. The server may answer that read with a 401, because
   /// proving an address can end the account's sessions. This still succeeds
   /// then, with nobody signed in.
+  ///
+  /// Takes over from a call of the notice page still out, whose answer is
+  /// dropped.
   Future<void> doVerifyEmail({
     required String id,
     required String hash,
     required String expires,
     required String signature,
   }) async {
+    dropVerification();
     if (_isSubmitting) return;
     _isSubmitting = true;
     setLoading();
@@ -1036,6 +1041,10 @@ class MagicStarterAuthController extends MagicController
   /// 1. Run the before-logout hooks while the token is still valid.
   /// 2. Stop notification services when the feature is active.
   /// 3. Clear authentication tokens and navigate to login.
+  ///
+  /// Ends on the login page also when the device's storage refused: the person
+  /// is told there, and the next start tries again. An error that left the
+  /// session open signed nobody out and is rethrown.
   Future<void> logout() async {
     dropVerification();
 
@@ -1047,13 +1056,27 @@ class MagicStarterAuthController extends MagicController
     await stopNotificationServices('MagicStarterAuthController.logout');
 
     // 3. Clear authentication tokens and navigate to login.
-    await Auth.logout();
+    bool finished = true;
+    bool willRetry = false;
+    try {
+      await Auth.logout();
+    } catch (error, stackTrace) {
+      if (Auth.check()) rethrow;
+
+      finished = false;
+      willRetry = await UnfinishedSignOut.record(
+        'MagicStarterAuthController.logout',
+        error,
+        stackTrace,
+      );
+    }
 
     // The intended url this sign-out just recorded is dropped by
     // `MagicStarterServiceProvider`, which listens to the one notifier all
     // three logout paths pass through, including the passive 401 one no call
     // site can see.
     navigateTo(MagicStarterConfig.loginRoute());
+    if (!finished) UnfinishedSignOut.tell(willRetry: willRetry);
   }
 
   /// Applies the correct identity fields (email and/or phone) to [payload]

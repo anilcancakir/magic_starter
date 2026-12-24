@@ -7,6 +7,7 @@ import 'concerns/navigates_routes.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
 import '../../support/refusal_message.dart';
+import '../../support/unfinished_sign_out.dart';
 
 /// Controller managing guest authentication and device-ID-based upgrade flows.
 ///
@@ -85,8 +86,12 @@ class MagicStarterGuestAuthController extends MagicController
   /// The single attempt [openGuestSession] shares between its callers.
   Future<bool> _openGuestSession() async {
     try {
-      // 1. Keep any session already held; see [openGuestSession].
-      if (Auth.check() || await Auth.hasToken()) return true;
+      // 1. Keep any session already held; see [openGuestSession]. A sign-out
+      //    that did not finish left none.
+      if (Auth.check()) return true;
+      if (!await UnfinishedSignOut.isPending() && await Auth.hasToken()) {
+        return true;
+      }
 
       setLoading();
       clearErrors();

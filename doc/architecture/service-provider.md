@@ -62,14 +62,15 @@ void register() {
 `boot()` is `async`. In order, it:
 
 1. with `analytics` on, throws a `StateError` when the host has not set `MagicStarter.manager.applyAnalyticsOptOut`,
-2. warns about a missing team resolver,
-3. defines the Gate abilities,
-4. schedules the primary colour fallback,
-5. installs the modal presentation resolver on magic's router (`MagicRoute.useOverlayPresentation`), so an overlay route follows the modal theme's `presentation`,
-6. on the web, primes the app build when `app_update` or `releases` is on,
-7. with `required_update` on, starts the minimum build check without waiting for its answer,
-8. attaches the auth state listeners and the before-logout hooks described below,
-9. with `analytics` on, applies the opt-out cached on this device, so a cold start stays off before the account answers.
+2. finishes a sign-out that the device's storage refused in an earlier run (see [Logout](../basics/authentication.md#logout)),
+3. warns about a missing team resolver,
+4. defines the Gate abilities,
+5. schedules the primary colour fallback,
+6. installs the modal presentation resolver on magic's router (`MagicRoute.useOverlayPresentation`), so an overlay route follows the modal theme's `presentation`,
+7. on the web, primes the app build when `app_update` or `releases` is on,
+8. with `required_update` on, starts the minimum build check without waiting for its answer,
+9. attaches the auth state listeners and the before-logout hooks described below,
+10. with `analytics` on, applies the opt-out cached on this device, so a cold start stays off before the account answers.
 
 <a name="teams-feature-warning"></a>
 ### Teams Feature Warning

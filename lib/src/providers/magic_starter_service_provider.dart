@@ -15,6 +15,7 @@ import '../magic_starter_manager.dart';
 import '../support/app_build.dart';
 import '../middleware/ensure_email_verified.dart';
 import '../support/required_update_gate.dart';
+import '../support/unfinished_sign_out.dart';
 import '../ui/components/dialog/modal_presenter.dart';
 
 /// Reloads the app when `Auth.restore()`'s background user sync CHANGED the
@@ -91,11 +92,19 @@ class _CallOnLoginHook extends MagicListener<AuthLogin> {
 /// record. The claim does network work and runs unawaited:
 /// `EventDispatcher.dispatch` awaits every listener, so awaiting it here would
 /// hold `Auth.login` for a round trip.
+///
+/// After a sign-out that did not finish, the record may be the one that
+/// sign-out should have dropped, so it is dropped here and nothing is claimed.
 class _RecordOrClaimGuest extends MagicListener<AuthLogin> {
   @override
   Future<void> handle(AuthLogin event) async {
     if (event.user.get<bool>('is_guest') == true) {
       await MagicStarterGuestClaim.instance.record(event.user);
+      return;
+    }
+
+    if (await UnfinishedSignOut.isPending()) {
+      await MagicStarterGuestClaim.forget();
       return;
     }
 
@@ -124,6 +133,13 @@ class _ClaimGuestOnRestore extends MagicListener<AuthRestored> {
 class _ForgetGuestOnLogout extends MagicListener<AuthLogout> {
   @override
   Future<void> handle(AuthLogout event) => MagicStarterGuestClaim.forget();
+}
+
+/// Drops the reminder of an unfinished sign-out once somebody signs in, so the
+/// next start does not end their session.
+class _ForgetUnfinishedSignOut extends MagicListener<AuthLogin> {
+  @override
+  Future<void> handle(AuthLogin event) => UnfinishedSignOut.forget();
 }
 
 /// Applies the account's "Share usage data" choice on this device once a
@@ -190,6 +206,11 @@ class MagicStarterServiceProvider extends ServiceProvider {
         ..register(AuthLogout, [() => _ForgetGuestOnLogout()]);
     }
 
+    // After the guest listener, which reads what this one clears.
+    EventDispatcher.instance.register(AuthLogin, [
+      () => _ForgetUnfinishedSignOut(),
+    ]);
+
     // The flag alone decides registration. The host's `applyAnalyticsOptOut`
     // hook is read when an event arrives, and `boot()` refuses a missing one.
     if (MagicStarterConfig.hasAnalyticsFeatures()) {
@@ -240,6 +261,9 @@ class MagicStarterServiceProvider extends ServiceProvider {
     if (MagicStarterConfig.hasAnalyticsFeatures()) {
       MagicStarterAnalyticsPreferenceController.requireApplyHook();
     }
+
+    // First, so nothing below declares or reads a session that is over.
+    await UnfinishedSignOut.finish();
 
     final teamsEnabled =
         Config.get<bool>('magic_starter.features.teams', false) ?? false;

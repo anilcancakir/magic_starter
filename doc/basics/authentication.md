@@ -486,7 +486,7 @@ With `guest_auth` on, what a guest accumulated moves to the account they sign in
 
 1. **Guest sign-in** (`AuthLogin` for a user whose `is_guest` is `true`): the guest's bearer token and user id are written to `Vault` under `MagicStarterGuestClaim.tokenKey` (`guest_claim_token`) and `MagicStarterGuestClaim.userKey` (`guest_claim_user`). The write is local and awaited.
 2. **Sign-in or restore of a real account** (`AuthLogin` for a non-guest, or `AuthRestored`): `claimIfPending()` runs unawaited, so it never holds up `Auth.login` or a cold-boot `Magic.init`. When the recorded id equals the signed-in id (registration promoted the guest row in place), the record is dropped with no request. Otherwise it posts `POST /auth/guest/claim` with `{'guest_token': <guest token>}` and `Authorization: Bearer <signed-in token>`. A 2xx settles as `claimed`, a 404 (the backend has no claim route) or a 422 settles as `refused`, and either drops the record; anything else keeps it for the next sign-in or restore.
-3. **Sign-out** (`AuthLogout`): `MagicStarterGuestClaim.forget()` deletes the record before `Auth.logout()` returns, so the next person to sign in on the device cannot claim the previous viewer's rows. It also ends the session a claim in flight belongs to: that claim's answer is dropped, it settles as `none`, it never touches a guest recorded after it, and the next sign-in starts its own claim.
+3. **Sign-out** (`AuthLogout`): `MagicStarterGuestClaim.forget()` deletes the record before `Auth.logout()` returns, so the next person to sign in on the device cannot claim the previous viewer's rows. It also ends the session a claim in flight belongs to: that claim's answer is dropped, it settles as `none`, it never touches a guest recorded after it, and the next sign-in starts its own claim. A record that cannot be deleted is overwritten, and the sign-in after a [sign-out that did not finish](#logout) claims nothing.
 
 Every outcome but `GuestClaimOutcome.none` reaches `MagicStarter.useGuestClaimed()` (see [Guest Claim Callback](../architecture/manager.md#guest-claim-callback)).
 
@@ -511,6 +511,10 @@ There are two sign-out entry points. The controller's ends in `Auth.logout()`, a
 ```dart
 await MagicStarter.signOut();
 ```
+
+A device's storage can refuse to delete the token. Both paths still end on the login route then: the error is logged by its type, a message (`auth.logout_unfinished`) says that the sign-out on this device did not finish, and `MagicStarterServiceProvider` finishes the sign-out at the next start. An accepted account deletion is finished the same way. The reminder for it is kept in the cache when one is bound and in `Vault` otherwise, and signing in drops it. When the reminder could not be saved either, the message is `auth.logout_unfinished_no_retry`, which asks the person to sign in and out again. List `CacheServiceProvider` before `MagicStarterServiceProvider`, or the reminder is not read at boot.
+
+An error that left the session open signed nobody out, so both paths hand it to their caller. For an `onLogout` the same goes for any error other than the `MagicVaultException` of `Auth.logout()`.
 
 `MagicStarter.isGuest()` answers whether the signed-in user is a guest session (`is_guest` on `Auth.user()`, whichever model `useUserModel()` registered); it is `false` with nobody signed in.
 
