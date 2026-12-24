@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -339,6 +341,114 @@ void main() {
         expect((controller as ValidatesRequests).validationErrors, isEmpty);
       });
     }
+  });
+
+  group('a page uncovered again shows what the one above it reset', () {
+    setUp(() {
+      Auth.fake();
+      Http.fake((request) => Http.response(<String, dynamic>{'message': 'ok'}));
+    });
+
+    tearDown(() {
+      Http.unfake();
+      Auth.unfake();
+    });
+
+    Widget page(Widget view) =>
+        Scaffold(body: SingleChildScrollView(child: view));
+
+    Future<void> mountUnder(
+      WidgetTester tester,
+      Widget under,
+      Widget over,
+    ) async {
+      MagicRoute.page('/under', () => page(under));
+      MagicRoute.page(
+        '/over',
+        () => page(over),
+      ).transition(RouteTransition.fade);
+      MagicRouter.instance.setInitialLocation('/under');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) =>
+              WindTheme(data: WindThemeData(), child: child!),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // Fixed frames, not a settle: a button left busy spins forever.
+    Future<void> openAndClose(WidgetTester tester) async {
+      MagicRouter.instance.routerConfig.push('/over');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      MagicRouter.instance.routerConfig.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    for (final (String name, Widget under, Widget over)
+        in <(String, Widget, Widget)>[
+          (
+            'one-time code',
+            const MagicStarterOtpVerifyView(),
+            const MagicStarterOtpVerifyView(),
+          ),
+          (
+            'forgot password',
+            const MagicStarterForgotPasswordView(),
+            const MagicStarterLoginView(),
+          ),
+          (
+            'the verification notice',
+            const MagicStarterVerifyEmailNoticeView(),
+            const MagicStarterLoginView(),
+          ),
+        ]) {
+      testWidgets('$name drops its old banner', (tester) async {
+        final MagicStarterAuthController auth = MagicStarterAuthController();
+        final MagicStarterOtpController code = MagicStarterOtpController();
+        Magic.put(auth);
+        Magic.put(code);
+        await mountUnder(tester, under, over);
+
+        final MagicStateMixin controller = under is MagicStarterOtpVerifyView
+            ? code
+            : auth;
+        controller.setError('stale refusal');
+        await tester.pump();
+        expect(find.text('stale refusal'), findsOneWidget);
+
+        await openAndClose(tester);
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(under.runtimeType), findsOneWidget);
+        expect(find.text('stale refusal'), findsNothing);
+      });
+    }
+
+    testWidgets('the one-time code button is not left busy by a send whose '
+        'answer is dropped', (tester) async {
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      Http.fake((request) => answer.future);
+      Magic.put(MagicStarterOtpController());
+      await mountUnder(
+        tester,
+        const MagicStarterOtpVerifyView(),
+        const MagicStarterOtpVerifyView(),
+      );
+      await tester.enterText(find.byType(EditableText), '+905550000000');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(tester.widget<MSButton>(find.byType(MSButton)).isLoading, isTrue);
+
+      await openAndClose(tester);
+      answer.complete(Http.response(<String, dynamic>{'message': 'ok'}));
+      await tester.pump();
+
+      expect(tester.widget<MSButton>(find.byType(MSButton)).isLoading, isFalse);
+    });
   });
 
   group('a link that changes the form waits for the request', () {

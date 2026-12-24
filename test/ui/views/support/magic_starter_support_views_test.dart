@@ -1427,6 +1427,126 @@ void main() {
     });
   });
 
+  group('the thread mounting over the list on the same controller', () {
+    testWidgets('does not rebuild the list in the middle of that build', (
+      tester,
+    ) async {
+      fakeBackend({
+        'GET /support/conversations': (_) => ok(<Map<String, dynamic>>[]),
+        'GET /support/conversations/7': (_) => ok(conversationJson(id: 7)),
+        'POST /support/conversations/7/seen': (_) => ok(null),
+      });
+      Magic.put(MagicStarterSupportController());
+      MagicRoute.page(
+        MagicStarterConfig.supportRoute(),
+        () => MagicStarter.view.make('support.index'),
+      );
+      // With a transition the list is still on stage while the thread is
+      // built, so it takes a notification at once.
+      MagicRoute.page(
+        MagicStarterConfig.supportThreadRoute(),
+        () => MagicStarter.view.make('support.thread'),
+      ).transition(RouteTransition.fade);
+      MagicRouter.instance.setInitialLocation('/support');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) =>
+              WindTheme(data: WindThemeData(), child: child!),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      MagicRouter.instance.routerConfig.push('/support/7');
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Cannot add a monitor'), findsOneWidget);
+    });
+
+    /// Pushes [at] and draws up to the first frame that holds the thread page.
+    Future<void> pushFirstFrame(WidgetTester tester, String at) async {
+      MagicRoute.page('/elsewhere', () => const Text('Elsewhere'));
+      MagicRoute.page(
+        MagicStarterConfig.supportThreadRoute(),
+        () => MagicStarter.view.make('support.thread'),
+      );
+      MagicRouter.instance.setInitialLocation('/elsewhere');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: MagicRouter.instance.routerConfig,
+          builder: (context, child) =>
+              WindTheme(data: WindThemeData(), child: child!),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      MagicRouter.instance.routerConfig.push(at);
+      // A new route draws its first frame offstage, so the finders look there.
+      final Finder thread = find.byType(
+        MagicStarterSupportThreadView,
+        skipOffstage: false,
+      );
+      for (var frame = 0; frame < 5 && thread.evaluate().isEmpty; frame++) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      expect(thread, findsOneWidget);
+    }
+
+    testWidgets('never shows the thread opened before on its first frame', (
+      tester,
+    ) async {
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      Http.fake((request) async {
+        if (request.url == '/support/conversations/7') {
+          return ok(conversationJson(id: 7, subject: 'Thread seven'));
+        }
+        if (request.url == '/support/conversations/8') return answer.future;
+
+        return Http.response(<String, dynamic>{});
+      });
+      final MagicStarterSupportController controller =
+          MagicStarterSupportController();
+      Magic.put(controller);
+      await controller.loadConversation(7);
+
+      await pushFirstFrame(tester, '/support/8');
+
+      expect(find.text('Thread seven', skipOffstage: false), findsNothing);
+      expect(find.byType(MSSkeleton, skipOffstage: false), findsOneWidget);
+
+      answer.complete(ok(conversationJson(id: 8)));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('never shows an old failure of the same thread on its first '
+        'frame', (tester) async {
+      var failing = true;
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      Http.fake((request) async {
+        if (request.url != '/support/conversations/8') {
+          return Http.response(<String, dynamic>{});
+        }
+        if (failing) return Http.response(<String, dynamic>{}, 500);
+
+        return answer.future;
+      });
+      final MagicStarterSupportController controller =
+          MagicStarterSupportController();
+      Magic.put(controller);
+      await controller.loadConversation(8);
+      failing = false;
+
+      await pushFirstFrame(tester, '/support/8');
+
+      expect(find.byType(MSErrorState, skipOffstage: false), findsNothing);
+      expect(find.byType(MSSkeleton, skipOffstage: false), findsOneWidget);
+
+      answer.complete(ok(conversationJson(id: 8)));
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('the thread as a chat', () {
     Rect rectOf(WidgetTester tester, String key) =>
         tester.getRect(find.byKey(ValueKey<String>(key)));

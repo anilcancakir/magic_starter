@@ -98,7 +98,9 @@ class _MagicStarterSupportThreadViewState
 
   /// Points the page at its thread, reads it, and marks it seen when unread.
   Future<void> _open(String id) async {
-    await controller.loadConversation(id);
+    // Quietly: this runs while the route is being built. The page still moves
+    // to [id] before its first frame.
+    await controller.loadConversation(id, quietStart: true);
     await _markSeen(id);
   }
 

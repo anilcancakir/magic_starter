@@ -147,7 +147,10 @@ class _MagicStarterProfileSettingsViewState
     }
 
     if (MagicStarterConfig.hasNewsletterFeatures()) {
-      MagicStarterNewsletterController.instance.getNewsletterStatus();
+      // Quietly: the newsletter page may be mounted beneath on it.
+      MagicStarterNewsletterController.instance.getNewsletterStatus(
+        quietStart: true,
+      );
     }
     if (controller.isTwoFactorEnabled) {
       _twoFactorState = 'enabled';

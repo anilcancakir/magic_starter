@@ -69,6 +69,10 @@ class _MagicStarterForgotPasswordViewState
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild when a page opened over this one closes again: its quiet reset of
+    // the shared controller sent no notification.
+    ModalRoute.isCurrentOf(context);
+
     // Once a link went out the page stays on the result: a resend in flight
     // or refused keeps the address, the countdown and the actions in place.
     if (controller.resetLinkEmail case final String sentTo) {

@@ -108,6 +108,10 @@ class _MagicStarterVerifyEmailNoticeViewState
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild when a page opened over this one closes again: its quiet reset of
+    // the shared controller sent no notification.
+    ModalRoute.isCurrentOf(context);
+
     final authTheme = MagicStarter.authTheme;
     final Widget? header = MagicStarter.view.buildSlot(
       _viewKey,

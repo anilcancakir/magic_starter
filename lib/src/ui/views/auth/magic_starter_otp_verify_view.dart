@@ -98,6 +98,10 @@ class _MagicStarterOtpVerifyViewState
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild when a page opened over this one closes again: its quiet reset of
+    // the shared controller sent no notification.
+    ModalRoute.isCurrentOf(context);
+
     // Re-render whenever controller state changes (loading / error / step).
     return controller.renderState(
       (_) => _buildCurrentStep(context),
