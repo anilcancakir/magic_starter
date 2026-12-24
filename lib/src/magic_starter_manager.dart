@@ -1405,6 +1405,7 @@ MagicStarterButtonTheme _mergeButton(_WindMerge<MagicStarterButtonTheme> m) {
     ghostClassName: m.pick((t) => t.ghostClassName),
     intentSizeClassNames: m.pick((t) => t.intentSizeClassNames),
     focusRingClassName: m.pick((t) => t.focusRingClassName),
+    disabledClassNames: m.pick((t) => t.disabledClassNames),
   );
 }
 
