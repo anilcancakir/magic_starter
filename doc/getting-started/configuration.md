@@ -392,6 +392,18 @@ The `otp` block feeds the one-time code screen (see [Resend countdown](../basics
 
 `resend_seconds` is how long "Resend code" is held back after a code went out; keep it at least the backend's `magic-starter.otp.resend_seconds`, inside which another send to the same recipient is refused with a 429. It defaults to `30` and is read through `MagicStarterConfig.otpResendSeconds()`.
 
+The `device_code` block is the shape of the code a TV shows (see [The Shape of the Code](../basics/device-code-sign-in.md#code-shape)):
+
+```dart
+'device_code': {
+  'alphabet': '23456789abcdefghjkmnpqrstuvwxyz',
+  'length': 6,
+  'group': 0,
+},
+```
+
+It has to equal the backend's `magic-starter.device_code.user_code`, so change both together. Each key defaults to `null`, the shipped shape. They are read through `MagicStarterConfig.deviceCodeAlphabet()`, `deviceCodeLength()` and `deviceCodeGroup()`.
+
 The `email_verification` block feeds the notice page an account waits at (see [Middleware](../basics/middleware.md#ensureemailverified)):
 
 ```dart

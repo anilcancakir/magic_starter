@@ -96,6 +96,11 @@ Map<String, dynamic> get magicStarterConfig => {
     // announcements on a resume; a failed read is tried again after one. Needs
     // the remote_config feature.
     'remote_config': {'interval_minutes': 5},
+    // The shape of a device-code sign-in's code, the backend's
+    // magic-starter.device_code.user_code: change both together. group is the
+    // number of characters between dashes, 0 for none. Null keeps the shipped
+    // shape: eight consonants, shown XXXX-XXXX.
+    'device_code': {'alphabet': null, 'length': null, 'group': null},
     // gate_routes: hold an account the server wants a proven address from at
     // routes.verify_email_notice instead of the settings, team and
     // notification pages. Needs the email_verification feature. resend_seconds:
