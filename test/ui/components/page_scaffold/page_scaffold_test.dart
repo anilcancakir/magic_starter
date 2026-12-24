@@ -1974,6 +1974,36 @@ void main() {
       expect(title.didExceedMaxLines, isFalse);
     });
 
+    testWidgets('compactLeading keeps the compact title clear of a corner '
+        'control', (tester) async {
+      // Centred in an empty bar, this title would start under the control.
+      const Key corner = Key('corner');
+      setPhone(tester, textScale: 2);
+      await tester.pumpWidget(
+        page(
+          const MSPageScaffold(
+            title: 'Weekly planner',
+            largeTitle: true,
+            compactLeading: SizedBox(key: corner, width: 48),
+            children: [SizedBox(height: 2000)],
+          ),
+        ),
+      );
+      expect(find.byKey(corner), findsNothing);
+
+      final RenderParagraph title = await scrolledBarTitle(
+        tester,
+        'Weekly planner',
+      );
+
+      expect(find.byKey(corner), findsOneWidget);
+      expect(title.didExceedMaxLines, isFalse);
+      expect(
+        title.localToGlobal(Offset.zero).dx,
+        greaterThanOrEqualTo(tester.getRect(find.byKey(corner)).right),
+      );
+    });
+
     testWidgets('a compact title too long for the bar ends in an ellipsis and '
         'is heard whole', (tester) async {
       final SemanticsHandle handle = tester.ensureSemantics();

@@ -188,6 +188,18 @@ class MSPageScaffold extends StatelessWidget {
   /// is not handed it: that bar keeps its own geometry.
   final String? headerClassName;
 
+  /// Optional leading widget of the compact bar alone, forwarded to it as
+  /// [MSPageHeader.leading].
+  ///
+  /// For a page that floats its own control over the top corner: pass that
+  /// control, or a box of its width, and the bar lays the title out beside it
+  /// instead of under the floating one. The large header never shows it, so it
+  /// appears only once the title has collapsed. It takes the place of the back
+  /// control there when [backLabel] and [backFallback] are set too. Where the
+  /// scaffold draws no compact bar (no large title, [scrollable] false,
+  /// host-owned chrome) it does nothing.
+  final Widget? compactLeading;
+
   /// Creates a [MSPageScaffold].
   const MSPageScaffold({
     super.key,
@@ -205,6 +217,7 @@ class MSPageScaffold extends StatelessWidget {
     this.scrollable = true,
     this.containerClassName,
     this.headerClassName,
+    this.compactLeading,
   });
 
   /// Whether this scaffold uses the large title, resolving the theme default.
@@ -214,20 +227,22 @@ class MSPageScaffold extends StatelessWidget {
   /// The page header in [headerSize], keyed when the large-title frame needs
   /// to measure it.
   ///
-  /// The compact bar is built without [headerClassName]: its geometry is its own.
+  /// The compact bar is built without [headerClassName], as its geometry is its
+  /// own, and alone takes [compactLeading].
   MSPageHeader _header(MSPageHeaderSize headerSize, {Key? key}) {
+    final bool compact = headerSize == MSPageHeaderSize.compact;
+
     return MSPageHeader(
       key: key,
       title: title,
       subtitle: subtitle,
+      leading: compact ? compactLeading : null,
       actions: actions,
       inlineActions: inlineActions,
       backLabel: backLabel,
       backFallback: backFallback,
       size: headerSize,
-      className: headerSize == MSPageHeaderSize.compact
-          ? null
-          : headerClassName,
+      className: compact ? null : headerClassName,
     );
   }
 
