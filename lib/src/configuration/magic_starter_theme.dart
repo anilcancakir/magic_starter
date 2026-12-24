@@ -878,6 +878,16 @@ class MagicStarterPageHeaderTheme {
   /// sits beside a sidebar and a phone-sized title would crowd it.
   final String largeTitleClassName;
 
+  /// How far the large title follows the reader's text size: the highest text
+  /// scale factor it takes. Defaults to `1.5`; `1` keeps it at its own size.
+  ///
+  /// A large title is already big, so it grows less than the body text, as
+  /// the platform's does. It reaches no other text: the subtitle, the actions
+  /// and the compact bar scale as the reader set them. A word still wider than
+  /// the title's room at that size shrinks the whole title until it fits, even
+  /// below the unscaled size, rather than break inside the word.
+  final double largeTitleMaxScale;
+
   /// The compact title bar's container className, translucent by default.
   ///
   /// The bar is the one a large title collapses into once it has scrolled
@@ -917,12 +927,16 @@ class MagicStarterPageHeaderTheme {
     this.inlineActions = false,
     this.largeTitle = false,
     this.largeTitleClassName = 'text-4xl lg:text-3xl font-bold text-gray-900 dark:text-white line-clamp-2',
+    this.largeTitleMaxScale = 1.5,
     this.compactBarClassName = 'px-2 bg-white/80 dark:bg-gray-900/80 border-b border-gray-200 dark:border-gray-700',
     this.compactBarOpaqueClassName = 'px-2 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700',
     this.compactTitleClassName =
         'text-base font-semibold text-gray-900 dark:text-white truncate',
     this.compactBarBlurSigma = 20.0,
-  });
+  }) : assert(
+         largeTitleMaxScale >= 1,
+         'largeTitleMaxScale caps how far the title grows, so it is 1 or more',
+       );
 
   /// Returns a copy of this theme with the given fields replaced.
   ///
@@ -938,6 +952,7 @@ class MagicStarterPageHeaderTheme {
     bool? inlineActions,
     bool? largeTitle,
     String? largeTitleClassName,
+    double? largeTitleMaxScale,
     String? compactBarClassName,
     String? compactBarOpaqueClassName,
     String? compactTitleClassName,
@@ -955,6 +970,7 @@ class MagicStarterPageHeaderTheme {
       inlineActions: inlineActions ?? this.inlineActions,
       largeTitle: largeTitle ?? this.largeTitle,
       largeTitleClassName: largeTitleClassName ?? this.largeTitleClassName,
+      largeTitleMaxScale: largeTitleMaxScale ?? this.largeTitleMaxScale,
       compactBarClassName: compactBarClassName ?? this.compactBarClassName,
       compactBarOpaqueClassName:
           compactBarOpaqueClassName ?? this.compactBarOpaqueClassName,

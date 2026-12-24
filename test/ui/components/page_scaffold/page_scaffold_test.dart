@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:magic/magic.dart';
+import 'package:magic/magic.dart' hide TextDirection;
 import 'package:magic_starter/src/facades/magic_starter.dart';
 import 'package:magic_starter/src/configuration/magic_starter_theme.dart';
 import 'package:magic_starter/src/magic_starter_manager.dart';
@@ -1643,6 +1643,329 @@ void main() {
         tester.getBottomLeft(find.text('composer')).dy,
         greaterThan(tester.getBottomLeft(bar()).dy),
       );
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Large title at large text sizes
+  // -------------------------------------------------------------------------
+
+  // The test font draws every glyph as a square of the font size, and
+  // Material's body style adds 0.25 of letter spacing, which text scaling
+  // leaves alone. At 375 px the title has 327: the page's px-4 and the header's
+  // p-2 take 24 on each side.
+  group('large title at large text sizes', () {
+    const double room = 327;
+    const double edge = 24;
+
+    /// The width of [word] in the 36 px large title grown by [factor].
+    double widthOf(String word, double factor) =>
+        word.length * (36 * factor + 0.25);
+
+    Widget page(
+      Widget scaffold, {
+      TextDirection textDirection = TextDirection.ltr,
+    }) {
+      return MaterialApp(
+        home: WindTheme(
+          data: WindThemeData(),
+          child: Directionality(
+            textDirection: textDirection,
+            child: Scaffold(body: scaffold),
+          ),
+        ),
+      );
+    }
+
+    Widget scaffold(String title, {String? subtitle}) {
+      return MSPageScaffold(
+        title: title,
+        subtitle: subtitle,
+        largeTitle: true,
+        children: const [SizedBox(height: 2000)],
+      );
+    }
+
+    void setPhone(WidgetTester tester, {double textScale = 1}) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(375, 667);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+
+    RenderParagraph paragraph(WidgetTester tester, String title) {
+      return tester.renderObject<RenderParagraph>(find.text(title));
+    }
+
+    /// The line of [title] that each of its [words] sits on, counted from 0.
+    /// A word split over two lines reports both.
+    List<Set<int>> linesOfWords(
+      WidgetTester tester,
+      String title,
+      List<String> words,
+    ) {
+      final RenderParagraph render = paragraph(tester, title);
+      List<double> tops(int start, int end) => render
+          .getBoxesForSelection(
+            TextSelection(baseOffset: start, extentOffset: end),
+          )
+          .map((TextBox box) => box.top)
+          .toList();
+      final List<double> lines = tops(0, title.length).toSet().toList()..sort();
+
+      return <Set<int>>[
+        for (final String word in words)
+          tops(
+            title.indexOf(word),
+            title.indexOf(word) + word.length,
+          ).map(lines.indexOf).toSet(),
+      ];
+    }
+
+    /// How much the title is drawn smaller than it was laid out.
+    double shrinkOf(WidgetTester tester, String title) {
+      return tester.getRect(find.text(title)).height /
+          paragraph(tester, title).size.height;
+    }
+
+    for (final double textScale in const <double>[2, 3]) {
+      testWidgets('one long word stays whole at text scale $textScale', (
+        tester,
+      ) async {
+        setPhone(tester, textScale: textScale);
+
+        await tester.pumpWidget(page(scaffold('Workspace')));
+
+        expect(tester.takeException(), isNull);
+        expect(linesOfWords(tester, 'Workspace', ['Workspace']), [
+          {0},
+        ]);
+        final Rect title = tester.getRect(find.text('Workspace'));
+        expect(title.left, closeTo(edge, 0.01));
+        expect(title.width, closeTo(room, 1));
+        expect(title.right, lessThanOrEqualTo(edge + room + 0.01));
+      });
+    }
+
+    testWidgets('words that fit wrap between words at full size', (
+      tester,
+    ) async {
+      setPhone(tester, textScale: 2);
+
+      await tester.pumpWidget(page(scaffold('Team plan')));
+
+      expect(linesOfWords(tester, 'Team plan', ['Team', 'plan']), [
+        {0},
+        {1},
+      ]);
+      expect(shrinkOf(tester, 'Team plan'), closeTo(1, 0.001));
+      expect(paragraph(tester, 'Team plan').textScaler.scale(36), 54);
+    });
+
+    testWidgets('the longest of two words decides how far the title shrinks', (
+      tester,
+    ) async {
+      setPhone(tester, textScale: 2);
+
+      await tester.pumpWidget(page(scaffold('Workspace plan')));
+
+      expect(linesOfWords(tester, 'Workspace plan', ['Workspace', 'plan']), [
+        {0},
+        {1},
+      ]);
+      expect(
+        shrinkOf(tester, 'Workspace plan'),
+        closeTo(room / widthOf('Workspace', 1.5), 0.01),
+      );
+    });
+
+    testWidgets('a title that fits keeps its size at the plain text scale', (
+      tester,
+    ) async {
+      setPhone(tester);
+
+      await tester.pumpWidget(page(scaffold('Stock')));
+      final Size drawn = tester.getRect(find.text('Stock')).size;
+
+      await tester.pumpWidget(
+        page(
+          Align(
+            alignment: Alignment.topLeft,
+            child: WText(
+              'Stock',
+              className:
+                  const MagicStarterPageHeaderTheme().largeTitleClassName,
+            ),
+          ),
+        ),
+      );
+
+      expect(drawn, tester.getRect(find.text('Stock')).size);
+      expect(drawn.width, widthOf('Stock', 1));
+    });
+
+    testWidgets('a long word shrinks below the plain size only as far as it '
+        'has to', (tester) async {
+      setPhone(tester);
+
+      await tester.pumpWidget(page(scaffold('Workspaces')));
+
+      expect(linesOfWords(tester, 'Workspaces', ['Workspaces']), [
+        {0},
+      ]);
+      expect(
+        shrinkOf(tester, 'Workspaces'),
+        closeTo(room / widthOf('Workspaces', 1), 0.01),
+      );
+    });
+
+    testWidgets('the large title grows to the maximum factor and no further', (
+      tester,
+    ) async {
+      setPhone(tester, textScale: 1.2);
+      await tester.pumpWidget(page(scaffold('Tea')));
+      expect(
+        tester.getRect(find.text('Tea')).width,
+        closeTo(widthOf('Tea', 1.2), 0.01),
+      );
+
+      tester.platformDispatcher.textScaleFactorTestValue = 3;
+      await tester.pump();
+      expect(
+        tester.getRect(find.text('Tea')).width,
+        closeTo(widthOf('Tea', 1.5), 0.01),
+      );
+    });
+
+    testWidgets('the theme sets the maximum factor', (tester) async {
+      MagicStarter.usePageHeaderTheme(
+        const MagicStarterPageHeaderTheme(largeTitleMaxScale: 2),
+      );
+      setPhone(tester, textScale: 3);
+
+      await tester.pumpWidget(page(scaffold('Tea')));
+
+      expect(
+        tester.getRect(find.text('Tea')).width,
+        closeTo(widthOf('Tea', 2), 0.01),
+      );
+    });
+
+    testWidgets('the subtitle and the compact bar title scale as before', (
+      tester,
+    ) async {
+      setPhone(tester, textScale: 3);
+      await tester.pumpWidget(
+        page(scaffold('Stock', subtitle: 'Everything you own')),
+      );
+
+      expect(paragraph(tester, 'Everything you own').textScaler.scale(14), 42);
+
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -600),
+      );
+      await tester.pumpAndSettle();
+
+      final Finder barTitle = find.descendant(
+        of: find.byType(NavigationToolbar),
+        matching: find.text('Stock'),
+      );
+      expect(
+        tester.renderObject<RenderParagraph>(barTitle).textScaler.scale(16),
+        48,
+      );
+    });
+
+    testWidgets('a title that changes while mounted is fitted again', (
+      tester,
+    ) async {
+      setPhone(tester, textScale: 2);
+      final ValueNotifier<String> title = ValueNotifier<String>('Tea');
+      addTearDown(title.dispose);
+
+      await tester.pumpWidget(
+        page(
+          ValueListenableBuilder<String>(
+            valueListenable: title,
+            builder: (_, String value, _) => scaffold(value),
+          ),
+        ),
+      );
+      expect(shrinkOf(tester, 'Tea'), closeTo(1, 0.001));
+
+      title.value = 'Workspace';
+      await tester.pump();
+      expect(
+        shrinkOf(tester, 'Workspace'),
+        closeTo(room / widthOf('Workspace', 1.5), 0.01),
+      );
+      expect(linesOfWords(tester, 'Workspace', ['Workspace']), [
+        {0},
+      ]);
+
+      title.value = 'Tea';
+      await tester.pump();
+      expect(shrinkOf(tester, 'Tea'), closeTo(1, 0.001));
+    });
+
+    testWidgets('a long word stays inside the page right to left', (
+      tester,
+    ) async {
+      setPhone(tester, textScale: 2);
+
+      await tester.pumpWidget(
+        page(scaffold('Workspace'), textDirection: TextDirection.rtl),
+      );
+
+      final Rect title = tester.getRect(find.text('Workspace'));
+      expect(title.right, closeTo(375 - edge, 0.01));
+      expect(title.width, closeTo(room, 1));
+      expect(linesOfWords(tester, 'Workspace', ['Workspace']), [
+        {0},
+      ]);
+    });
+
+    testWidgets('a shrunk title is still one heading with the whole text', (
+      tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      setPhone(tester, textScale: 3);
+
+      await tester.pumpWidget(page(scaffold('Workspace plan')));
+
+      expect(
+        _headerNodes(tester)
+            .map((SemanticsNode n) => n.getSemanticsData().label)
+            .toList(),
+        ['Workspace plan'],
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the header answers an intrinsic height query', (tester) async {
+      setPhone(tester, textScale: 2);
+
+      await tester.pumpWidget(
+        page(
+          const SingleChildScrollView(
+            child: IntrinsicHeight(
+              child: MSPageHeader(
+                title: 'Workspace',
+                size: MSPageHeaderSize.large,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(IntrinsicHeight)).height,
+        tester.getSize(find.byType(MSPageHeader)).height,
+      );
+      expect(shrinkOf(tester, 'Workspace'), lessThan(1));
     });
   });
 }

@@ -6,6 +6,7 @@ import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
 import '../../magic_starter_page_chrome.dart';
+import 'fit_longest_word.dart';
 import 'page_header.recipe.dart';
 
 /// Reusable page header for Magic Starter views.
@@ -213,10 +214,25 @@ class MSPageHeader extends StatefulWidget {
   /// The header role is what lets a screen reader's heading navigation land on
   /// the page title, in every [MSPageHeaderSize]. The text itself is always
   /// read; only a [MSPageHeaderHeadingScope] above can take the role off.
-  Widget _buildTitle(BuildContext context, String className) {
+  ///
+  /// A [large] title follows the text size only up to
+  /// `MagicStarter.pageHeaderTheme.largeTitleMaxScale`, and shrinks rather
+  /// than break inside a word.
+  Widget _buildTitle(
+    BuildContext context,
+    String className, {
+    bool large = false,
+  }) {
+    final Widget text = WText(title, className: className);
+
     return Semantics(
       header: MSPageHeaderHeadingScope.isHeadingOf(context),
-      child: WText(title, className: className),
+      child: large
+          ? MediaQuery.withClampedTextScaling(
+              maxScaleFactor: MagicStarter.pageHeaderTheme.largeTitleMaxScale,
+              child: FitLongestWord(child: text),
+            )
+          : text,
     );
   }
 
@@ -364,7 +380,11 @@ class MSPageHeader extends StatefulWidget {
             WDiv(
               className: 'flex flex-col gap-1 flex-initial min-w-0',
               children: [
-                _buildTitle(context, titleClassName),
+                _buildTitle(
+                  context,
+                  titleClassName,
+                  large: resolvedSize == MSPageHeaderSize.large,
+                ),
                 if (subtitle != null) _buildSubtitle(subtitle!),
               ],
             ),
