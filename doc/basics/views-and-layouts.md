@@ -65,7 +65,7 @@ MagicStarter.view.registerLayout('layout.app', (child) => MyAppShell(child: chil
 | `settings.security.connected_accounts` | `social_login` |
 | `teams.create`, `teams.settings`, `teams.invitation_accept` | `teams` |
 | `teams.billing` | `billing` |
-| `support.index`, `support.create`, `support.thread` | `support` |
+| `support.index`, `support.create`, `support.thread`, `support.help`, `support.article` | `support` |
 | `support.feedback` | `support` and `support_feedback` |
 | `support.chat`, `support.chat_panel` | `support` and `support_chat` |
 

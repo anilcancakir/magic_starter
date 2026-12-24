@@ -86,6 +86,130 @@ class MagicStarterSupportArticle {
   }
 }
 
+/// One knowledge-base article as a row to open, as `magic-starter-laravel`
+/// lists it in a section and among an article's related ones.
+@immutable
+class MagicStarterSupportArticleSummary {
+  /// Backend key. Untyped for the same reason as [MagicStarterSupportMessage.id].
+  final dynamic id;
+
+  final String slug;
+
+  final String question;
+
+  const MagicStarterSupportArticleSummary({
+    required this.id,
+    required this.slug,
+    required this.question,
+  });
+
+  factory MagicStarterSupportArticleSummary.fromMap(Map<String, dynamic> map) {
+    return MagicStarterSupportArticleSummary(
+      id: map['id'],
+      slug: map['slug'] as String,
+      question: map['question'] as String,
+    );
+  }
+}
+
+/// One section of the knowledge base with its articles.
+@immutable
+class MagicStarterSupportArticleSection {
+  /// The stored key, null for the articles that have no section.
+  final String? section;
+
+  /// The section's name, null when the backend has none configured for it.
+  final String? sectionLabel;
+
+  /// Every article of the section; [articles] is cut at the backend's limit.
+  final int articlesCount;
+
+  final List<MagicStarterSupportArticleSummary> articles;
+
+  const MagicStarterSupportArticleSection({
+    required this.section,
+    required this.articlesCount,
+    required this.articles,
+    this.sectionLabel,
+  });
+
+  factory MagicStarterSupportArticleSection.fromMap(Map<String, dynamic> map) {
+    return MagicStarterSupportArticleSection(
+      section: map['section'] as String?,
+      sectionLabel: map['section_label'] as String?,
+      articlesCount: (map['articles_count'] as num).toInt(),
+      articles: [
+        for (final article in map['articles'] as List<dynamic>)
+          MagicStarterSupportArticleSummary.fromMap(
+            article as Map<String, dynamic>,
+          ),
+      ],
+    );
+  }
+}
+
+/// One knowledge-base article in full.
+@immutable
+class MagicStarterSupportArticleDetail {
+  /// Backend key. Untyped for the same reason as [MagicStarterSupportMessage.id].
+  final dynamic id;
+
+  final String slug;
+
+  /// The stored section key, null for an article without one.
+  final String? section;
+
+  /// The section's name, null when the backend has none configured for it.
+  final String? sectionLabel;
+
+  final String question;
+
+  /// The answer as staff wrote it, in [bodyFormat]. The backend leaves any
+  /// HTML typed into it, so draw it with raw HTML off.
+  final String body;
+
+  /// Wire string, `markdown` today.
+  final String bodyFormat;
+
+  /// The public page the article is read on. Null when the host has configured
+  /// no public page.
+  final String? url;
+
+  /// Other articles of the same section.
+  final List<MagicStarterSupportArticleSummary> related;
+
+  const MagicStarterSupportArticleDetail({
+    required this.id,
+    required this.slug,
+    required this.question,
+    required this.body,
+    required this.bodyFormat,
+    this.section,
+    this.sectionLabel,
+    this.url,
+    this.related = const <MagicStarterSupportArticleSummary>[],
+  });
+
+  factory MagicStarterSupportArticleDetail.fromMap(Map<String, dynamic> map) {
+    return MagicStarterSupportArticleDetail(
+      id: map['id'],
+      slug: map['slug'] as String,
+      section: map['section'] as String?,
+      sectionLabel: map['section_label'] as String?,
+      question: map['question'] as String,
+      body: map['body'] as String,
+      bodyFormat: map['body_format'] as String,
+      url: map['url'] as String?,
+      related: [
+        for (final article in map['related'] as List<dynamic>)
+          MagicStarterSupportArticleSummary.fromMap(
+            article as Map<String, dynamic>,
+          ),
+      ],
+    );
+  }
+}
+
 /// One message in a support conversation, as `magic-starter-laravel` serialises
 /// it.
 @immutable

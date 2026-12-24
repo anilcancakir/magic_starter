@@ -7,6 +7,7 @@ import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../../support/masked_email.dart';
+import '../../../support/wait_clock.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// The forgot-password page (`/auth/forgot-password`).
@@ -199,19 +200,14 @@ class _MagicStarterForgotPasswordViewState
         className: MagicStarter.authTheme.resendButtonClassName,
         child: WText(
           seconds > 0
-              ? trans('auth.resend_reset_link_in', {'time': _clock(seconds)})
+              ? trans('auth.resend_reset_link_in', {
+                  'time': magicStarterWaitClock(seconds),
+                })
               : trans('auth.resend_reset_link'),
           className: 'text-center',
         ),
       ),
     );
-  }
-
-  /// [seconds] as `m:ss`.
-  static String _clock(int seconds) {
-    final String rest = '${seconds % 60}'.padLeft(2, '0');
-
-    return '${seconds ~/ 60}:$rest';
   }
 
   Widget _buildForm(BuildContext context, {String? errorMessage}) {
