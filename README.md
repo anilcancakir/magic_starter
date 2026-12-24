@@ -101,7 +101,7 @@ Failure modes:
 
 ## Features
 
-Every toggle in `lib/config/magic_starter.dart` defaults to `false`, except `client_context_headers`, which shows nothing. A toggle that is off registers no route and no view key and shows no UI; two pages are shared: Email & privacy, whose route and `settings.newsletter` key register while either `newsletter` or `analytics` is on, and the one-time code page, whose route and `auth.otp_verify` key register while either `phone_otp` or `email_otp` is on.
+Every toggle in `lib/config/magic_starter.dart` defaults to `false`; the config of a new app turns `client_context_headers`, which shows nothing, on. A toggle that is off registers no route and no view key and shows no UI; two pages are shared: Email & privacy, whose route and `settings.newsletter` key register while either `newsletter` or `analytics` is on, and the one-time code page, whose route and `auth.otp_verify` key register while either `phone_otp` or `email_otp` is on.
 
 | Toggle | Turns on |
 |--------|----------|
@@ -125,7 +125,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`, except `cli
 | `store_review` | The native review prompt and the Rate us item; Android, iOS and macOS, never on the web. |
 | `releases`, `app_update` | A "What's new" page and version caption; an update banner (a new web deploy from `version.json`, a newer store build). |
 | `required_update` | A screen that stops a store build below the backend's minimum until it is updated. |
-| `client_context_headers` (on by default) | `X-Client-Platform` and `X-Client-Build` on every request, for the backend's remote switches. A cross-origin backend that lists its allowed headers has to list both. |
+| `client_context_headers` (on in a new app; an app that updates adds the line) | `X-Client-Platform` and `X-Client-Build` on every request, so a remote switch limited to a platform or a range of builds reaches the app. A cross-origin backend that lists its allowed headers has to list both. |
 | `remote_config` | `MagicStarterRemoteConfig`: the capabilities staff switched off and the announcements they published, read at the start and on resume. No screen of its own yet. |
 
 Failure modes:

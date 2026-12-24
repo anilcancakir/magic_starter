@@ -19,17 +19,19 @@ The capabilities staff switched off and the notices they published, read from th
 
 `magic-starter-laravel` 1.5.0 lets staff turn a capability off for everyone or for chosen platforms and builds, and publish an announcement for a while, both without a release. The server refuses the routes of a capability that is off with a 503. The starter adds the client half in two toggles:
 
-| Toggle | Default | Does |
-|:-------|:--------|:-----|
-| `client_context_headers` | `true` | Names the platform and the build on every request |
-| `remote_config` | `false` | Reads the switches and the announcements into `MagicStarterRemoteConfig` |
+| Toggle | Absent key | New app | Does |
+|:-------|:-----------|:--------|:-----|
+| `client_context_headers` | `false` | `true` | Names the platform and the build on every request |
+| `remote_config` | `false` | `false` | Reads the switches and the announcements into `MagicStarterRemoteConfig` |
 
 There is no screen for either yet: you draw the notice, and hide the button.
 
 <a name="the-client-headers"></a>
 ## The Client Headers
 
-Every request through the `Http` facade carries:
+A new app sends them: `starter:install` and the published config write `'client_context_headers': true`. An app that updates adds that line under `magic_starter.features`. A switch limited to a platform or a range of builds only reaches an app that sends the headers.
+
+With the toggle on, every request through the `Http` facade carries:
 
 | Header | Value |
 |:-------|:------|
@@ -40,7 +42,7 @@ A value the backend would not take is left out: the platform on macOS, Windows, 
 
 Two kinds of request go without them. Requests sent while an earlier provider boots, such as the read of the signed-in user, come before the starter adds the headers. Requests the starter sends without your network interceptors (a sign-in while a guest session is open, the guest claim, the sign-in handoff and the device-code exchange) carry no interceptor's headers. A switch limited to a platform or a build does not reach either.
 
-To send neither header, set `'client_context_headers': false`.
+To send neither header, leave the toggle out or set it to `false`.
 
 <a name="cross-origin-web-builds"></a>
 ### Cross-Origin Web Builds
@@ -55,7 +57,7 @@ A browser asks the API whether it accepts a custom header before it sends one to
 ```
 
 > [!WARNING]
-> With a list that lacks them, the browser refuses every request of a web build on another origin. Change the backend first, or turn the headers off. Native builds, and a web build on the API's own origin, are not affected.
+> With a list that lacks them, the browser refuses every request of a web build on another origin. Add them to the list before you turn the headers on, or leave the headers off. Native builds, and a web build on the API's own origin, are not affected.
 
 <a name="enabling"></a>
 ## Enabling
@@ -130,14 +132,15 @@ for (final MagicStarterAnnouncement notice in config.announcements)
   ),
 ```
 
-`dismiss(id)` hides a notice on this device, across restarts, until the server stops sending it. It does nothing for a notice with `dismissible: false`, and one that staff make non-dismissible later is listed again.
+`dismiss(id)` hides a notice on this device, across restarts and sign-ins, until its `endsAt` has passed; an end that staff move later counts from the next read that lists the notice. It does nothing for a notice with `dismissible: false`, and one that staff make non-dismissible later is listed again.
 
 A notice whose `endsAt` has passed is not listed. Nothing notifies at that moment, so a screen left open shows it until its next build or the next read.
 
 <a name="when-it-reads"></a>
 ## When It Reads
 
-- Once at the start, without holding up the first page, and on a resume when the last read began at least `remote_config.interval_minutes` ago (default 5). A failed read counts, so a backend that is down is asked no more often.
+- Once at the start, without holding up the first page, and on a resume when the last read began at least `remote_config.interval_minutes` ago (default 5).
+- After a failed read, on a resume a minute after the failure, or after the interval when that is shorter.
 - At once after a sign-in and a sign-out, whatever the interval says, because the server chooses the announcements per person. The ones of the account before are dropped before the read.
 
 A read that fails changes nothing and is logged as a warning. A read that began later, a change of account and a test reset each make an earlier read's answer count for nothing.
@@ -147,7 +150,7 @@ The texts come in the language of the read, so after a language switch they chan
 <a name="what-the-device-keeps"></a>
 ## What the Device Keeps
 
-The last good answer and the ids of the dismissed notices are kept in magic's `Cache`, so the next start knows them before the first answer. A sign-out deletes the announcements of that account from the device; the switches stay, since the server judges them by platform and build alone. A host that binds no cache keeps both for the run.
+The last good answer and the dismissed notices, each id with the end of its notice, are kept in magic's `Cache`, so the next start knows them before the first answer. Writes run one after another. A sign-out has deleted the announcements of that account from the device before `Auth.logout()` returns; the switches stay, since the server judges them by platform and build alone. A host that binds no cache keeps both for the run.
 
 <a name="testing"></a>
 ## Testing
@@ -166,6 +169,7 @@ It also forgets the registered defaults and drops the answer of a read still und
 | Mistake | Fix |
 |:--------|:----|
 | Turning `remote_config` on against a backend older than 1.5.0 | It lists no switch and no announcement, so every switch is on. Update the backend. |
+| Expecting a platform or build rule to reach an app that updated | Add `'client_context_headers': true`; an absent key sends no header. |
 | Expecting a platform rule to reach the web build of another origin | The headers have to be [allowed by CORS](#cross-origin-web-builds). |
 | Expecting a build rule to reach a build without a number | Set a build number (`--build-number`); without a valid one only the rules without a build range apply. |
 | Holding on to `announcements` in a field | Read it in `build`: the list leaves out what ended or was dismissed since. |
