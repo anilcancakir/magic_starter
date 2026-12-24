@@ -402,9 +402,15 @@ class MagicStarterOtpController extends MagicController
   /// session and sign the guest out. A signed-in device therefore posts without
   /// the app's interceptors, keeping the locale headers: the server words the
   /// refusal and sets up a new account by them.
+  ///
+  /// Only a [DioNetworkDriver] is stepped around. Anything else bound as the
+  /// network driver, `Http.fake()` above all, is what the app means to send by.
   Future<MagicResponse> _postCode(Map<String, dynamic> data) {
     const String path = '/auth/otp/verify';
-    if (!Auth.check()) return Http.post(path, data: data);
+    if (!Auth.check() ||
+        Magic.make<NetworkDriver>('network') is! DioNetworkDriver) {
+      return Http.post(path, data: data);
+    }
 
     final NetworkDriver driver = _driver()
       ..addInterceptor(LocalizationInterceptor());

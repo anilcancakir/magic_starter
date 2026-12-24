@@ -1,8 +1,14 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:magic/magic.dart';
 
 /// The seconds a "send again" button stays held back, one tick a second.
+///
+/// The seconds left are the smaller of the count the ticks reached and the time
+/// until the end fixed at [start], so the ticks a suspended app never got are
+/// not added to the wait, and a clock moved back does not lengthen it.
 ///
 /// Its ticks notify the listeners of [seconds] alone, never a controller's.
 class ResendCountdown {
@@ -18,12 +24,17 @@ class ResendCountdown {
     if (_isDisposed) return;
 
     _ticker?.cancel();
-    _seconds.set(from < 0 ? 0 : from);
+    _seconds.set(max(0, from));
     if (_seconds.value == 0) return;
 
+    final DateTime end = Carbon.now().toDateTime.add(Duration(seconds: from));
     _ticker = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      if (_seconds.value <= 1) timer.cancel();
-      _seconds.set(_seconds.value - 1);
+      final Duration left = end.difference(Carbon.now().toDateTime);
+      final int byClock = (left.inMicroseconds / Duration.microsecondsPerSecond)
+          .ceil();
+      final int next = max(0, min(_seconds.value - 1, byClock));
+      if (next == 0) timer.cancel();
+      _seconds.set(next);
     });
   }
 

@@ -759,6 +759,30 @@ void main() {
       expect(mockGuard.check(), isFalse);
     });
 
+    test(
+      'verifyOtp: a signed-in device is still answered by Http.fake',
+      () async {
+        mockGuard.setUser(
+          MagicStarterAuthUser.fromMap({'id': 7, 'is_guest': true}),
+        );
+        final FakeNetworkDriver server = Http.fake(
+          (MagicRequest request) => Http.response({'message': 'Wrong.'}, 401),
+        );
+        addTearDown(Http.unfake);
+        // The default driver, as an app's own test builds it.
+        final MagicStarterOtpController guest = MagicStarterOtpController();
+        addTearDown(guest.dispose);
+
+        await guest.verifyOtp(email: 'ayse@example.com', code: '000000');
+
+        expect(server.recorded.map((entry) => entry.$1.url), [
+          '/auth/otp/verify',
+        ]);
+        expect(guest.lastFailure, MagicStarterOtpFailure.invalidCode);
+        expect(mockGuard.check(), isTrue);
+      },
+    );
+
     // -----------------------------------------------------------------------
     // Resend countdown
     // -----------------------------------------------------------------------
@@ -934,6 +958,28 @@ void main() {
         expect(controller.resendCountdown.value, 0);
         expect(notified, 0);
       });
+
+      /// Freezes the clock [away] from the instant a code went out, which is
+      /// what a suspended app comes back to: time passed, no tick ran.
+      for (final (String name, Duration away, int left) in [
+        ('40 seconds away', const Duration(seconds: 40), 0),
+        ('20 seconds away', const Duration(seconds: 20), 10),
+        ('a clock moved back an hour', const Duration(hours: -1), 29),
+      ]) {
+        testWidgets('after $name the next tick reads $left', (tester) async {
+          final Carbon sent = Carbon.now();
+          Carbon.setTestNow(sent);
+          addTearDown(Carbon.setTestNow);
+          mockDriver.mockResponse(statusCode: 200);
+          await controller.sendOtp(email: 'ayse@example.com');
+
+          Carbon.setTestNow(sent.addSeconds(away.inSeconds));
+          await passSeconds(tester, 1);
+
+          expect(controller.resendCountdown.value, left);
+          controller.forgetRecipient();
+        });
+      }
 
       testWidgets('a stop reads 0 at once and tells its listeners after '
           'the call', (tester) async {
