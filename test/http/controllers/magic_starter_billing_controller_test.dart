@@ -501,6 +501,21 @@ void main() {
       });
     }
 
+    test('a store-funded check that is not served stays an error', () async {
+      final FakeLogManager log = Log.fake();
+      addTearDown(Log.unfake);
+      final MagicStarterBillingController controller = build(
+        storeFundedTeamReader: () async =>
+            throw const BillingException('no such route', statusCode: 404),
+      );
+
+      await controller.loadStoreFundedTeam();
+
+      expect(log.entries.single.level, 'error');
+      expect(log.entries.single.message, contains('storeFundedTeamReader'));
+      controller.dispose();
+    });
+
     test('an Error out of the invoices read does not escape either', () async {
       // The test above cannot see this: it throws a `BillingException`, and the
       // paginator catches `on Exception` and parks it on `error`, so the read

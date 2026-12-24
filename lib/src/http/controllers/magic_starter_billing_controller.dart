@@ -1394,7 +1394,7 @@ class MagicStarterBillingController extends MagicController
     } catch (error) {
       if (session != _sessionGeneration) return;
       if (!_latestRead.isCurrent(readToken, _storeFundedTeamKey)) return;
-      _reportDegradation('storeFundedTeamReader', error);
+      _reportDegradation('storeFundedTeamReader', error, quietNotServed: false);
     }
   }
 
@@ -1750,9 +1750,14 @@ class MagicStarterBillingController extends MagicController
   ///
   /// A read the backend does not serve ([BillingException.notServed], a backend
   /// with billing off for example) is logged at debug: it is how that backend
-  /// is set up, and an error for every visit would hide the real ones.
-  void _reportDegradation(String read, Object error) {
-    if (error is BillingException && error.notServed) {
+  /// is set up, and an error for every visit would hide the real ones. A read
+  /// that guards a purchase passes [quietNotServed] false and stays an error.
+  void _reportDegradation(
+    String read,
+    Object error, {
+    bool quietNotServed = true,
+  }) {
+    if (quietNotServed && error is BillingException && error.notServed) {
       Log.debug(
         '[MagicStarterBillingController] the backend does not serve $read, so '
         'its section keeps last-known state for this session: $error',
