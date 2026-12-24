@@ -25,7 +25,7 @@ The Dart and Flutter floors are inherited from `magic`: a package cannot resolve
 | `magic_payments` | `^2.0.0` |
 | `magic_picker` | `>=1.0.0 <3.0.0` |
 | `magic_socket` | `^1.0.0` |
-| `wind_kit` | `^1.19.0` |
+| `wind_kit` | `^1.25.0` |
 | `args` | `^2.7.0` |
 | `path` | `^1.9.1` |
 | `in_app_review` | `^2.0.12` |

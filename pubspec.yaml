@@ -66,8 +66,10 @@ dependencies:
   # makes a labelled `WFormCheckbox` one focus stop that lights the box's
   # `focus:` ring, which the auth screens' remember-me and newsletter rows need.
   # 1.19.0 is the first release where `place-items-center` centres in a grid,
-  # which the settings row's leading icon is written with.
-  wind_kit: ^1.19.0
+  # which the settings row's leading icon is written with. 1.25.0 gives `WSpan`
+  # an `onTap`, which the help article's links inside a sentence are written
+  # with.
+  wind_kit: ^1.25.0
   # Parses a help article's body. A pure Dart parser with no widgets of its own,
   # so the article is drawn with Wind and raw HTML stays literal text.
   markdown: ^7.3.0

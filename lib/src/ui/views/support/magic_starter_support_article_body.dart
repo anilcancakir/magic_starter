@@ -1,7 +1,6 @@
 import 'dart:async' show unawaited;
 import 'dart:convert' show LineSplitter;
 
-import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -14,8 +13,8 @@ import 'package:markdown/markdown.dart' as md;
 /// reads as plain text. An image loads only from an `http` or `https` url with
 /// a host, and reads as its alt text otherwise.
 ///
-/// A paragraph is a native [Text.rich] rather than `WText.rich`, because a
-/// `WSpan` takes no tap and a link has to be tappable inside its sentence.
+/// A link inside a paragraph is read as a link and taps, but takes no keyboard
+/// focus: Flutter gives focus to widgets, never to a part of a text.
 class MagicStarterSupportArticleBody extends StatefulWidget {
   const MagicStarterSupportArticleBody(this.markdown, {super.key});
 
@@ -49,10 +48,6 @@ class _MagicStarterSupportArticleBodyState
 
   late List<md.Node> _nodes;
 
-  /// One per link drawn, kept so a rebuild does not drop a tap in progress.
-  final Map<md.Element, TapGestureRecognizer> _recognizers =
-      <md.Element, TapGestureRecognizer>{};
-
   @override
   void initState() {
     super.initState();
@@ -62,23 +57,14 @@ class _MagicStarterSupportArticleBodyState
   @override
   void didUpdateWidget(MagicStarterSupportArticleBody oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.markdown == widget.markdown) return;
-
-    _disposeRecognizers();
-    _nodes = _parse();
-  }
-
-  @override
-  void dispose() {
-    _disposeRecognizers();
-    super.dispose();
+    if (oldWidget.markdown != widget.markdown) _nodes = _parse();
   }
 
   @override
   Widget build(BuildContext context) {
     return WDiv(
       className: 'w-full flex flex-col gap-3',
-      children: _blocks(_nodes, _style('text-base text-fg')),
+      children: _blocks(_nodes, 'text-base text-fg'),
     );
   }
 
@@ -90,31 +76,21 @@ class _MagicStarterSupportArticleBodyState
     ).parseLines(const LineSplitter().convert(widget.markdown));
   }
 
-  void _disposeRecognizers() {
-    for (final recognizer in _recognizers.values) {
-      recognizer.dispose();
-    }
-    _recognizers.clear();
-  }
-
-  TextStyle _style(String className) =>
-      WindParser.parse(className, context).toTextStyle();
-
   /// [nodes] as widgets: each block element by its tag, and every stretch of
-  /// inline nodes between them as one paragraph.
-  List<Widget> _blocks(List<md.Node> nodes, TextStyle style) {
+  /// inline nodes between them as one paragraph in [className].
+  List<Widget> _blocks(List<md.Node> nodes, String className) {
     final List<Widget> blocks = <Widget>[];
     final List<md.Node> run = <md.Node>[];
 
     void endRun() {
-      blocks.addAll(_paragraph(run, style));
+      blocks.addAll(_paragraph(run, className));
       run.clear();
     }
 
     for (final md.Node node in nodes) {
       if (node is md.Element && _blockTags.contains(node.tag)) {
         endRun();
-        blocks.add(_block(node, style));
+        blocks.add(_block(node, className));
       } else {
         run.add(node);
       }
@@ -124,17 +100,17 @@ class _MagicStarterSupportArticleBodyState
     return blocks;
   }
 
-  Widget _block(md.Element element, TextStyle style) {
+  Widget _block(md.Element element, String className) {
     final List<md.Node> children = element.children ?? const <md.Node>[];
 
     return switch (element.tag) {
-      'h1' => _heading(children, style.merge(_style('text-xl font-bold'))),
-      'h2' => _heading(children, style.merge(_style('text-lg font-semibold'))),
+      'h1' => _heading(children, '$className text-xl font-bold'),
+      'h2' => _heading(children, '$className text-lg font-semibold'),
       'h3' ||
       'h4' ||
       'h5' ||
-      'h6' => _heading(children, style.merge(_style('font-semibold'))),
-      'ul' || 'ol' => _list(element, style),
+      'h6' => _heading(children, '$className font-semibold'),
+      'ul' || 'ol' => _list(element, className),
       'pre' => WDiv(
         className: 'w-full rounded-lg bg-surface-container-high p-3',
         child: WText(
@@ -145,11 +121,11 @@ class _MagicStarterSupportArticleBodyState
       'blockquote' => WDiv(
         className:
             'w-full flex flex-col gap-2 pl-3 border-l-4 border-color-border',
-        children: _blocks(children, style),
+        children: _blocks(children, className),
       ),
       'hr' => const WDiv(className: 'w-full border-t border-color-border'),
-      'table' => _table(element, style),
-      _ => _column(_blocks(children, style)),
+      'table' => _table(element, className),
+      _ => _column(_blocks(children, className)),
     };
   }
 
@@ -157,11 +133,14 @@ class _MagicStarterSupportArticleBodyState
     return WDiv(className: 'w-full flex flex-col gap-2', children: children);
   }
 
-  Widget _heading(List<md.Node> children, TextStyle style) {
-    return Semantics(header: true, child: _column(_blocks(children, style)));
+  Widget _heading(List<md.Node> children, String className) {
+    return Semantics(
+      header: true,
+      child: _column(_blocks(children, className)),
+    );
   }
 
-  Widget _list(md.Element list, TextStyle style) {
+  Widget _list(md.Element list, String className) {
     int number = int.tryParse(list.attributes['start'] ?? '') ?? 1;
 
     return _column([
@@ -175,7 +154,7 @@ class _MagicStarterSupportArticleBodyState
             ),
             WDiv(
               className: 'flex-1 min-w-0 flex flex-col gap-2',
-              children: _blocks(item.children ?? const <md.Node>[], style),
+              children: _blocks(item.children ?? const <md.Node>[], className),
             ),
           ],
         ),
@@ -184,8 +163,8 @@ class _MagicStarterSupportArticleBodyState
 
   /// The columns share the width evenly and their text wraps, so a wide table
   /// stays inside a phone.
-  Widget _table(md.Element table, TextStyle style) {
-    final TextStyle heading = style.merge(_style('font-semibold'));
+  Widget _table(md.Element table, String className) {
+    final String heading = '$className font-semibold';
 
     return Table(
       defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
@@ -202,7 +181,7 @@ class _MagicStarterSupportArticleBodyState
                     child: _column(
                       _blocks(
                         cell.children ?? const <md.Node>[],
-                        cell.tag == 'th' ? heading : style,
+                        cell.tag == 'th' ? heading : className,
                       ),
                     ),
                   ),
@@ -214,20 +193,22 @@ class _MagicStarterSupportArticleBodyState
 
   /// Inline [nodes] as one paragraph, broken where an image sits, which takes a
   /// line of its own. Nothing for a run that holds only white space.
-  List<Widget> _paragraph(List<md.Node> nodes, TextStyle style) {
+  List<Widget> _paragraph(List<md.Node> nodes, String className) {
     final List<Widget> blocks = <Widget>[];
-    List<InlineSpan> spans = <InlineSpan>[];
+    List<WSpan> spans = <WSpan>[];
 
     void endText() {
-      if (spans.any((span) => span.toPlainText().trim().isNotEmpty)) {
-        blocks.add(Text.rich(TextSpan(children: spans), style: style));
+      if (spans.any((span) => span.text.trim().isNotEmpty)) {
+        blocks.add(WText.rich(spans, className: className));
       }
-      spans = <InlineSpan>[];
+      spans = <WSpan>[];
     }
 
-    void walk(md.Node node, TextStyle inline, TapGestureRecognizer? link) {
+    // [inline] holds the classes of every inline element around the node, so a
+    // bold link or a code span inside a link keeps both looks.
+    void walk(md.Node node, String inline, VoidCallback? link) {
       void write(String text) {
-        spans.add(TextSpan(text: text, style: inline, recognizer: link));
+        spans.add(WSpan(text, className: inline, onTap: link));
       }
 
       if (node is! md.Element) {
@@ -235,8 +216,8 @@ class _MagicStarterSupportArticleBodyState
         return;
       }
 
-      TextStyle childStyle = inline;
-      TapGestureRecognizer? childLink = link;
+      String childClassName = inline;
+      VoidCallback? childLink = link;
 
       switch (node.tag) {
         case 'br':
@@ -250,43 +231,32 @@ class _MagicStarterSupportArticleBodyState
             write(alt);
           } else {
             endText();
-            blocks.add(_image(src, alt, link?.onTap));
+            blocks.add(_image(src, alt, link));
           }
         case 'a':
           final VoidCallback? open = _opener(node.attributes['href'] ?? '');
           if (open != null) {
-            childLink = _recognizers.putIfAbsent(
-              node,
-              () => TapGestureRecognizer()..onTap = open,
-            );
-            childStyle = inline.merge(
-              _style('text-primary-600 dark:text-primary-400 underline'),
-            );
+            childLink = open;
+            childClassName =
+                '$inline text-primary-600 dark:text-primary-400 underline';
           }
         case 'em':
-          childStyle = inline.merge(_style('italic'));
+          childClassName = '$inline italic';
         case 'strong':
-          childStyle = inline.merge(_style('font-semibold'));
+          childClassName = '$inline font-semibold';
         case 'del':
-          childStyle = inline.merge(_style('line-through'));
+          childClassName = '$inline line-through';
         case 'code':
-          childStyle = inline.merge(
-            _style('font-mono').copyWith(
-              backgroundColor: WindParser.parse(
-                'bg-surface-container-high',
-                context,
-              ).decoration?.color,
-            ),
-          );
+          childClassName = '$inline font-mono bg-surface-container-high';
       }
 
       for (final md.Node child in node.children ?? const <md.Node>[]) {
-        walk(child, childStyle, childLink);
+        walk(child, childClassName, childLink);
       }
     }
 
     for (final md.Node node in nodes) {
-      walk(node, const TextStyle(), null);
+      walk(node, '', null);
     }
     endText();
 

@@ -190,7 +190,10 @@ void main() {
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),
-          child: WindTheme(data: WindThemeData(), child: child!),
+          child: WindTheme(
+            data: WindThemeData(aliases: MagicStarterTokens.defaultAliases),
+            child: child!,
+          ),
         ),
       ),
     );
@@ -219,6 +222,29 @@ void main() {
 
   SemanticsNode semanticsOf(String label) =>
       find.semantics.byLabel(label).evaluate().single;
+
+  /// The style each piece of paragraph text is drawn in, ancestors merged.
+  Map<String, TextStyle> drawnStyles(WidgetTester tester) {
+    final Map<String, TextStyle> styles = <String, TextStyle>{};
+
+    void walk(InlineSpan span, TextStyle inherited) {
+      final TextStyle style = inherited.merge(span.style);
+      if (span is! TextSpan) return;
+
+      if (span.text case final String text) styles[text] = style;
+      for (final InlineSpan child in span.children ?? const <InlineSpan>[]) {
+        walk(child, style);
+      }
+    }
+
+    for (final paragraph in tester.widgetList<RichText>(
+      find.byType(RichText),
+    )) {
+      walk(paragraph.text, const TextStyle());
+    }
+
+    return styles;
+  }
 
   group('the help page', () {
     testWidgets('lists the sections with headings a screen reader can reach', (
@@ -440,6 +466,43 @@ void main() {
       }
       expect(find.textContaining('**'), findsNothing);
       semantics.dispose();
+    });
+
+    testWidgets('a nested style keeps the looks around it', (tester) async {
+      await open(
+        tester,
+        '## The [linked heading](https://example.com/a)\n\n'
+        'Read [**bold link**](https://example.com/b), '
+        '[`code link`](https://example.com/c) and ~~*struck*~~.',
+      );
+
+      final light = drawnStyles(tester);
+      final Color linkColor = light['bold link']!.color!;
+
+      expect(light['linked heading']!.fontSize, 18);
+      expect(light['linked heading']!.fontWeight, FontWeight.w600);
+      expect(light['linked heading']!.decoration, TextDecoration.underline);
+      expect(light['linked heading']!.color, linkColor);
+      expect(light['bold link']!.fontWeight, FontWeight.w600);
+      expect(light['bold link']!.decoration, TextDecoration.underline);
+      expect(light['code link']!.decoration, TextDecoration.underline);
+      expect(light['code link']!.color, linkColor);
+      expect(light['code link']!.fontFamily, isNot(light['Read ']!.fontFamily));
+      expect(light['code link']!.backgroundColor, isNotNull);
+      expect(light['struck']!.decoration, TextDecoration.lineThrough);
+      expect(light['struck']!.fontStyle, FontStyle.italic);
+      expect(light['Read ']!.color, isNot(linkColor));
+
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await tester.pumpAndSettle();
+
+      final dark = drawnStyles(tester);
+      expect(dark['bold link']!.color, isNot(linkColor));
+      expect(
+        dark['code link']!.backgroundColor,
+        isNot(light['code link']!.backgroundColor),
+      );
     });
 
     testWidgets('typed HTML stays literal text', (tester) async {
