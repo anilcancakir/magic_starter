@@ -324,8 +324,9 @@ class MagicStarterModalTheme {
   final String bodyClassName;
 
   /// Padding className around the body of an `MSBottomSheet` drawn as a dialog
-  /// (an overlay route under [MagicStarterModalPresentation.adaptive]) that has
-  /// no title and no description.
+  /// (by `MSBottomSheet.show`, or in an overlay route under
+  /// [MagicStarterModalPresentation.adaptive]) that has no title and no
+  /// description.
   ///
   /// The sheet has a drag handle above such a body; the dialog has none, so a
   /// page's own header would sit flush against the card's top edge. Read only
