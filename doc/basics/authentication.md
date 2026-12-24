@@ -532,7 +532,7 @@ class ShowSessionEnded extends MagicListener<AuthLogout> {
 }
 ```
 
-An ordinary sign-out fires `AuthLogout` too and answers `false` here, so the app marks its own: set the mark in a `MagicStarter.beforeLogout` hook and clear it in a `finally` in the `onLogout` callback. A wrapper around the app's own `MagicStarter.signOut()` calls is not enough, because the profile dropdown and other pages of the starter sign out by themselves. `MagicRoute.isBuilt` needs `magic` 1.13.0.
+An ordinary sign-out fires `AuthLogout` too and answers `false` here, so the app marks its own: set the mark in a `MagicStarter.beforeLogout` hook and clear it in a `finally` in the `onLogout` callback. A wrapper around the app's own `MagicStarter.signOut()` calls is not enough, because the profile dropdown and other pages of the starter sign out by themselves. Such an app signs out through `MagicStarter.signOut()` only: `MagicStarterAuthController.instance.logout()` runs the hooks but not `onLogout`, so the mark would stay and hide the next session the server really ends. `MagicRoute.isBuilt` needs `magic` 1.13.0.
 
 List `CacheServiceProvider` before `AuthServiceProvider` as well, or the reminder cannot be read while the session is restored. After a restart the answer is `true` only when the reminder could be saved, so not after `auth.logout_unfinished_no_retry`.
 
