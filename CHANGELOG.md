@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-24
+
 ### BREAKING
 
 - **`magic` 1.17.0 is required** ([#460](https://github.com/anilcancakir/magic_starter/pull/460)). Read the BREAKING sections of `magic` 1.14.0 and 1.17.0: among others, a token refresh endpoint has to refuse with a 4xx to end a session, and a guard factory of your own has to build a new guard on each call. (`pubspec.yaml`)
