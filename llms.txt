@@ -2,7 +2,7 @@
 
 > Ready-made Magic screens for sign-in, profile and security settings, teams, notifications, billing and support. Each feature is an opt-in toggle in `lib/config/magic_starter.dart` (all default `false`), every screen, layout and modal is replaceable by key through `MagicStarter.view`, and the screens are the client of `magic-starter-laravel`'s `api/v1` routes.
 
-**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.12.0 · Runtime deps: `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `pretty_qr_code`, `args`, `path` · Pure Dart, no native code · A `magic-starter-laravel` backend (or one serving the same routes) for anything that signs in.
+**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.12.0 · Runtime deps: `magic`, `magic_notifications`, `magic_payments`, `magic_picker`, `magic_socket`, `wind_kit`, `material_ui`, `dowel`, `in_app_review`, `package_info_plus`, `web`, `pretty_qr_code`, `markdown`, `args`, `path` · Pure Dart, no native code · A `magic-starter-laravel` backend (or one serving the same routes) for anything that signs in.
 
 **Setup**:
 
@@ -91,7 +91,7 @@ class AppServiceProvider extends ServiceProvider {
 - [Connected Accounts](https://anilcancakir.com/magic/docs/starter/basics/connected-accounts.md): linking and removing a social provider.
 - [Teams](https://anilcancakir.com/magic/docs/starter/basics/teams.md): create, switch, invite and the team resolver.
 - [Notifications](https://anilcancakir.com/magic/docs/starter/basics/notifications.md): the `magic_notifications` screens and bell, polling and the push identity.
-- [Support](https://anilcancakir.com/magic/docs/starter/basics/support.md): the support desk, chat popup, ratings, attachments and feedback.
+- [Support](https://anilcancakir.com/magic/docs/starter/basics/support.md): the support desk, chat popup, help articles, ratings, attachments and feedback.
 - [Releases](https://anilcancakir.com/magic/docs/starter/basics/releases.md): the "What's new" page, the build caption and the update banner.
 - [Session Scope](https://anilcancakir.com/magic/docs/starter/basics/session-scope.md): resetting cached per-user and per-team state when the identity changes.
 - [Middleware](https://anilcancakir.com/magic/docs/starter/basics/middleware.md): `EnsureAuthenticated`, `RedirectIfAuthenticated`, `EnsureEmailVerified` and their aliases.

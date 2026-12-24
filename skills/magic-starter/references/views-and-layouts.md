@@ -33,6 +33,7 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `teams.create`, `teams.settings`, `teams.invitation_accept` | `teams` | `MagicStarterTeamCreateView`, `MagicStarterTeamSettingsView`, `MagicStarterTeamInvitationAcceptView` |
 | `teams.billing` | `billing` | `MagicStarterBillingView` (no route; the host mounts it) |
 | `support.index`, `support.create`, `support.thread` | `support` | `MagicStarterSupportIndexView`, `MagicStarterSupportCreateView`, `MagicStarterSupportThreadView` |
+| `support.help`, `support.article` | `support` | `MagicStarterSupportHelpView`, `MagicStarterSupportArticleView` (an override draws the body with `MagicStarterSupportArticleBody`, which keeps typed HTML literal) |
 | `support.feedback` | `support` and `support_feedback` | `MagicStarterFeedbackView` |
 | `support.chat`, `support.chat_panel` | `support` and `support_chat` | `MagicStarterSupportChatLauncher` (the host mounts it once), `MagicStarterSupportChatPanel` |
 
