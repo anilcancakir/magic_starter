@@ -173,15 +173,16 @@ class _MagicStarterOtpVerifyViewState
                 className: 'text-center',
               ),
             ),
-            if (_hasBothChannels) ...[
-              const WSpacer(className: 'h-4'),
+            if (_hasBothChannels)
               WAnchor(
                 onTap: _switchChannel,
                 isDisabled: isLoading,
                 child: WDiv(
                   className: 'flex flex-row justify-center',
+                  // The gap around the link is the padding inside its ring.
                   child: WDiv(
-                    className: MagicStarter.formTheme.focusRingOf(context),
+                    className:
+                        'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
                     child: WText(
                       trans(
                         asksForEmail
@@ -193,14 +194,13 @@ class _MagicStarterOtpVerifyViewState
                   ),
                 ),
               ),
-            ],
             WAnchor(
               onTap: () => MagicRoute.backTo(MagicStarterConfig.loginRoute()),
-              // The gap above is part of the link, for a thumb.
               child: WDiv(
-                className: 'flex flex-row justify-center pt-6',
+                className: 'flex flex-row justify-center',
                 child: WDiv(
-                  className: MagicStarter.formTheme.focusRingOf(context),
+                  className:
+                      'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
                   child: WText(
                     trans('auth.back_to_login'),
                     className: MagicStarter.formTheme.linkClassName,
@@ -331,13 +331,13 @@ class _MagicStarterOtpVerifyViewState
                 ),
               ),
             ),
-            const WSpacer(className: 'h-2'),
             WAnchor(
               onTap: _goBack,
               child: WDiv(
                 className: 'flex flex-row justify-center',
                 child: WDiv(
-                  className: MagicStarter.formTheme.focusRingOf(context),
+                  className:
+                      'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
                   child: WText(
                     trans('magic_starter.otp.back_button'),
                     className: MagicStarter.formTheme.linkClassName,

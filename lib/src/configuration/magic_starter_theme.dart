@@ -811,7 +811,9 @@ class MagicStarterPageHeaderTheme {
 
   /// Subtitle text className.
   ///
-  /// Defaults to `'text-sm text-gray-600 dark:text-gray-400 line-clamp-2'`.
+  /// Defaults to `'text-sm text-gray-600 dark:text-gray-400'`. It carries no
+  /// line clamp: beside a wide action on a phone the column is narrow, and a
+  /// clamp cut the sentence off.
   final String subtitleClassName;
 
   /// Action buttons container className.
@@ -909,8 +911,7 @@ class MagicStarterPageHeaderTheme {
     this.containerInlineClassName = 'w-full flex flex-row items-center justify-between gap-4 p-2 lg:p-4 border-b border-gray-200 dark:border-gray-700',
     this.titleClassName =
         'text-2xl font-bold text-gray-900 dark:text-white line-clamp-2',
-    this.subtitleClassName =
-        'text-sm text-gray-600 dark:text-gray-400 line-clamp-2',
+    this.subtitleClassName = 'text-sm text-gray-600 dark:text-gray-400',
     this.actionContainerClassName = 'flex flex-row items-center gap-2',
     this.backControlClassName = 'flex items-center justify-center size-9 text-2xl text-fg-muted hover:text-fg',
     this.inlineActions = false,
@@ -3460,7 +3461,7 @@ class MagicStarterTheme {
         containerInlineClassName:
             'w-full flex flex-row items-center justify-between gap-4 p-2 lg:p-4 border-b $border',
         titleClassName: 'text-2xl font-bold $fg line-clamp-2',
-        subtitleClassName: 'text-sm $fgMuted line-clamp-2',
+        subtitleClassName: 'text-sm $fgMuted',
         backControlClassName:
             'flex items-center justify-center size-9 text-2xl $fgMuted $hoverFg',
         largeTitleClassName: 'text-4xl lg:text-3xl font-bold $fg line-clamp-2',

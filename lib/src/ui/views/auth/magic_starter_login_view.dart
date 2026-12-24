@@ -183,15 +183,14 @@ class _MagicStarterLoginViewState
                     onTap: () => MagicRoute.to(
                       '${MagicStarterConfig.authPrefix()}/forgot-password',
                     ),
-                    // A WText paints no ring, so the div around it does.
+                    // A WText paints no ring, so the div around it does. The
+                    // padding is inside it: the outline is as tall as the link.
                     child: WDiv(
-                      className: 'py-3',
-                      child: WDiv(
-                        className: MagicStarter.formTheme.focusRingOf(context),
-                        child: WText(
-                          trans('auth.forgot_password'),
-                          className: MagicStarter.formTheme.linkClassName,
-                        ),
+                      className:
+                          'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+                      child: WText(
+                        trans('auth.forgot_password'),
+                        className: MagicStarter.formTheme.linkClassName,
                       ),
                     ),
                   ),

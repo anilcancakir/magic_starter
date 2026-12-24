@@ -109,14 +109,13 @@ class _MagicStarterResetPasswordViewState
             trans('auth.password_reset_success'),
             className: MagicStarter.authTheme.successMessageClassName,
           ),
-          const WSpacer(className: 'h-2'),
           WAnchor(
             onTap: () => MagicRoute.backTo(MagicStarterConfig.loginRoute()),
             // The only control on the page: a remote has nothing focused until
             // an arrow key otherwise.
             autofocus: true,
             child: WDiv(
-              className: MagicStarter.formTheme.focusRingOf(context),
+              className: 'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
               child: WText(
                 trans('auth.back_to_login'),
                 className: MagicStarter.formTheme.linkClassName,

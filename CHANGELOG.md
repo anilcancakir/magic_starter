@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A page header no longer cuts its subtitle off beside a wide action** ([#427](https://github.com/anilcancakir/magic_starter/issues/427)). With `inlineActions` on a phone, a button such as "Mark all as read" leaves the title column narrow, and the default `subtitleClassName` clamped the subtitle to two lines. It has no clamp now, in the default theme and under `useWindTheme()`; a subtitle that already fitted looks as before, and a theme that sets its own `subtitleClassName` keeps it. (`lib/src/configuration/magic_starter_theme.dart`)
+- **The focus outline of the sign-in pages' text links is 44 pixels high** ([#427](https://github.com/anilcancakir/magic_starter/issues/427)). "Forgot password?" and "Back to login" drew a ring as tall as the text, and the code channel switch, the code step's "Back", the recovery code toggle and the link after a password reset were that short to touch as well. The padding is inside the ring now and is taken from the gap around the link; only the two one-time code steps grow, by 8 and 16 pixels. A view published earlier has to be published again to get this. (`lib/src/ui/views/auth/`)
+
 ## [2.1.0] - 2026-12-24
 
 ### Added

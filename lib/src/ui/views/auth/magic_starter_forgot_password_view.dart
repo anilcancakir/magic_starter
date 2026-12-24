@@ -270,17 +270,15 @@ class _MagicStarterForgotPasswordViewState
             ),
             WAnchor(
               onTap: _backToSignIn,
-              // The gap above is part of the link, for a thumb.
               child: WDiv(
-                className: 'pt-6',
+                className: MagicStarter.authTheme.linkRowClassName,
+                // The gap above is the padding inside the ring, for a thumb.
                 child: WDiv(
-                  className: MagicStarter.authTheme.linkRowClassName,
-                  child: WDiv(
-                    className: MagicStarter.formTheme.focusRingOf(context),
-                    child: WText(
-                      trans('auth.back_to_login'),
-                      className: MagicStarter.formTheme.linkClassName,
-                    ),
+                  className:
+                      'py-3 ${MagicStarter.formTheme.focusRingOf(context)}',
+                  child: WText(
+                    trans('auth.back_to_login'),
+                    className: MagicStarter.formTheme.linkClassName,
                   ),
                 ),
               ),
