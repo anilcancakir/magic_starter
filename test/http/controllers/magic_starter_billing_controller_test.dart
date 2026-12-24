@@ -43,6 +43,9 @@ class _FakeBilling
   /// is the shape a consumer's own bad cast takes.
   bool throwInvoicesError = false;
 
+  /// The HTTP status a failed read is refused with, null for no answer.
+  int? failureStatus;
+
   /// Held open to park every read before it resolves.
   Completer<void>? gate;
 
@@ -115,7 +118,9 @@ class _FakeBilling
   @override
   Future<List<UsageStat>> getUsage() async {
     await _enter(_usageRead);
-    if (failUsage) throw const BillingException('usage read failed');
+    if (failUsage) {
+      throw BillingException('usage read failed', statusCode: failureStatus);
+    }
 
     return const <UsageStat>[
       UsageStat(key: 'seats', used: 3, limit: 10),
@@ -126,7 +131,9 @@ class _FakeBilling
   @override
   Future<BillingInvoicesPage> getInvoices({String? cursor}) async {
     await _enter(_invoicesRead);
-    if (failInvoices) throw const BillingException('invoices read failed');
+    if (failInvoices) {
+      throw BillingException('invoices read failed', statusCode: failureStatus);
+    }
     if (throwInvoicesError) throw StateError('invoices read blew up');
 
     return BillingInvoicesPage.fromMap(<String, dynamic>{
@@ -454,6 +461,58 @@ void main() {
       await controller.loadInvoices();
 
       expect(log.entries.single.message, contains('invoices read failed'));
+      controller.dispose();
+    });
+
+    for (final (int? status, String level) in const <(int?, String)>[
+      (404, 'debug'),
+      (405, 'debug'),
+      (403, 'error'),
+      (500, 'error'),
+      (null, 'error'),
+    ]) {
+      test('a read refused with $status is logged at $level', () async {
+        final FakeLogManager log = Log.fake();
+        addTearDown(Log.unfake);
+        billing
+          ..failUsage = true
+          ..failInvoices = true
+          ..failureStatus = status;
+        final MagicStarterBillingController controller = build();
+
+        await controller.load();
+
+        expect(
+          log.entries.map((FakeLogEntry entry) => (entry.level, entry.message)),
+          unorderedEquals(<Matcher>[
+            isA<(String, String)>()
+                .having((entry) => entry.$1, 'level', level)
+                .having((entry) => entry.$2, 'message', contains('getUsage')),
+            isA<(String, String)>()
+                .having((entry) => entry.$1, 'level', level)
+                .having(
+                  (entry) => entry.$2,
+                  'message',
+                  contains('getInvoices'),
+                ),
+          ]),
+        );
+        controller.dispose();
+      });
+    }
+
+    test('a store-funded check that is not served stays an error', () async {
+      final FakeLogManager log = Log.fake();
+      addTearDown(Log.unfake);
+      final MagicStarterBillingController controller = build(
+        storeFundedTeamReader: () async =>
+            throw const BillingException('no such route', statusCode: 404),
+      );
+
+      await controller.loadStoreFundedTeam();
+
+      expect(log.entries.single.level, 'error');
+      expect(log.entries.single.message, contains('storeFundedTeamReader'));
       controller.dispose();
     });
 
