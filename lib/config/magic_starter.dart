@@ -84,6 +84,9 @@ Map<String, dynamic> get magicStarterConfig => {
     // states, the backend's auth.passwords.users.expire; resend_seconds is how
     // long it holds "Resend" back, the backend's auth.passwords.users.throttle.
     'password_reset': {'link_expires_minutes': 60, 'resend_seconds': 60},
+    // How long "Resend code" is held back after a one-time code went out, the
+    // backend's magic-starter.otp.resend_seconds.
+    'otp': {'resend_seconds': 30},
     // gate_routes: hold an account the server wants a proven address from at
     // routes.verify_email_notice instead of the settings, team and
     // notification pages. Needs the email_verification feature. resend_seconds:

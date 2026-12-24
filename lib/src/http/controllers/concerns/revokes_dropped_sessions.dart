@@ -56,17 +56,27 @@ Future<void> _revokeToken(
   }
 }
 
-/// A driver on the facade driver's origin, timeout and default headers, with
-/// none of its interceptors; from `network.drivers.api` when the facade driver
-/// is not a [DioNetworkDriver].
+/// A driver on the facade driver's origin, timeout, default headers and HTTP
+/// adapter, with none of its interceptors; from `network.drivers.api` when the
+/// facade driver is not a [DioNetworkDriver].
+///
+/// The adapter is where an app pins its certificate or trusts a private CA. It
+/// stays the facade's, so nothing may close this driver's Dio.
 NetworkDriver bareNetworkDriver() {
   final NetworkDriver facade = Magic.make<NetworkDriver>('network');
   if (facade is DioNetworkDriver) {
-    return DioNetworkDriver(
+    final DioNetworkDriver bare = DioNetworkDriver(
       baseUrl: facade.baseUrl,
       timeout: facade.timeout,
       defaultHeaders: facade.defaultHeaders,
     );
+    facade.configureDriver((source) {
+      bare.configureDriver(
+        (target) => target.httpClientAdapter = source.httpClientAdapter,
+      );
+    });
+
+    return bare;
   }
 
   final Map<String, dynamic> config =

@@ -33,7 +33,7 @@ lib/
     ├── providers/               # MagicStarterServiceProvider: auth listeners, push identity, Gate abilities
     ├── routes/                  # registerMagicStarter*Routes(), MagicStarterLayoutIds
     ├── middleware/              # EnsureAuthenticated, RedirectIfAuthenticated, EnsureEmailVerified
-    ├── http/                    # Controllers, concerns/ (CompletesSignIn, NavigatesRoutes, the unexported revoke of a dropped session and notification stop), guest claim
+    ├── http/                    # Controllers, concerns/ (CompletesSignIn, NavigatesRoutes; unexported: revoke of a dropped session, notification stop, resend countdown, Retry-After reader), guest claim
     ├── contracts/               # MagicStarterSocialAuth bridge
     ├── support/                 # Step-up proof, plan upgrade, store review, support sync, app build
     ├── testing/                 # setUpMagicStarterForTests

@@ -6,6 +6,7 @@ import 'package:magic_starter/magic_starter.dart' show ButtonSize, MSButton;
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_otp_controller.dart';
+import '../../../support/wait_clock.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// Multi-step view for one-time code authentication, by phone or email.
@@ -17,7 +18,9 @@ import '../../widgets/magic_starter_auth_form_card.dart';
 ///   - **Step 2** ([OtpStep.codeInput]): user enters the 6-digit code and taps
 ///     "Verify" to trigger [MagicStarterOtpController.verifyOtp]. A "Back" link
 ///     lets the user return to step 1 via
-///     [MagicStarterOtpController.resetToPhoneInput].
+///     [MagicStarterOtpController.resetToPhoneInput]. "Resend code" is closed
+///     and shows the seconds left while
+///     [MagicStarterOtpController.resendCountdown] runs.
 ///
 /// Step 1 asks for the channel that is on. With both on it starts on the phone
 /// field and a text action switches to the email field and back, dropping what
@@ -321,24 +324,7 @@ class _MagicStarterOtpVerifyViewState
               ),
             ),
             const WSpacer(className: 'h-1'),
-            WAnchor(
-              onTap: _resendCode,
-              isDisabled: isLoading,
-              // The ring goes on the row, not around the text: the text's
-              // hover: reads the nearest anchor, and a wrapper of its own would
-              // shrink the hover area from the row to the glyphs.
-              child: WDiv(
-                className:
-                    'flex flex-row justify-center '
-                    '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-                child: WText(
-                  trans('magic_starter.otp.resend_link'),
-                  className:
-                      'text-sm font-medium text-fg-muted '
-                      'hover:text-primary dark:hover:text-primary',
-                ),
-              ),
-            ),
+            _buildResend(context),
             WAnchor(
               onTap: _goBack,
               child: WDiv(
@@ -358,6 +344,38 @@ class _MagicStarterOtpVerifyViewState
               footerSlot,
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  // The one part that moves every second, so the only part a tick rebuilds.
+  Widget _buildResend(BuildContext context) {
+    final isLoading = controller.isLoading;
+    final String ring = MagicStarter.formTheme.focusRingOf(context);
+
+    return ValueListenableBuilder<int>(
+      valueListenable: controller.resendCountdown,
+      builder: (context, seconds, _) => WAnchor(
+        onTap: _resendCode,
+        isDisabled: isLoading || seconds > 0,
+        // The ring goes on the row, not around the text: the text's hover:
+        // reads the nearest anchor, and a wrapper of its own would shrink the
+        // hover area from the row to the glyphs.
+        child: WDiv(
+          className: 'flex flex-row justify-center $ring py-3',
+          child: WText(
+            seconds > 0
+                ? trans('magic_starter.otp.resend_link_in', {
+                    'time': magicStarterWaitClock(seconds),
+                  })
+                : trans('magic_starter.otp.resend_link'),
+            // `flex-1` bounds the label, so a long one wraps in the row.
+            className:
+                'flex-1 text-center text-sm font-medium text-fg-muted '
+                'hover:text-primary dark:hover:text-primary '
+                'disabled:opacity-50',
+          ),
         ),
       ),
     );

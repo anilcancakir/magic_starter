@@ -804,6 +804,22 @@ void main() {
       });
     });
 
+    group('otpResendSeconds()', () {
+      tearDown(() {
+        Config.set('magic_starter.otp.resend_seconds', null);
+      });
+
+      test('returns 30 by default, the backend\'s otp.resend_seconds', () {
+        expect(MagicStarterConfig.otpResendSeconds(), equals(30));
+      });
+
+      test('follows magic_starter.otp.resend_seconds', () {
+        Config.set('magic_starter.otp.resend_seconds', 90);
+
+        expect(MagicStarterConfig.otpResendSeconds(), equals(90));
+      });
+    });
+
     group('the email notice page', () {
       tearDown(() {
         for (final String key in <String>[
