@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -40,6 +41,27 @@ class _BrokenCache extends CacheManager {
   @override
   Future<void> put(String key, dynamic value, {Duration? ttl}) async =>
       throw StateError('disk full');
+}
+
+/// A cache whose writes stay open until the test ends them, as a slow disk
+/// does. A value reaches [disk] when its write ends.
+class _HeldCache extends CacheManager {
+  final Map<String, dynamic> disk = <String, dynamic>{};
+  final List<Completer<void>> writes = <Completer<void>>[];
+
+  @override
+  dynamic get(String key, {dynamic defaultValue}) => disk[key] ?? defaultValue;
+
+  @override
+  bool has(String key) => disk.containsKey(key);
+
+  @override
+  Future<void> put(String key, dynamic value, {Duration? ttl}) async {
+    final Completer<void> gate = Completer<void>();
+    writes.add(gate);
+    await gate.future;
+    disk[key] = value;
+  }
 }
 
 void main() {
@@ -512,6 +534,173 @@ void main() {
     });
   });
 
+  group('after a failed read', () {
+    test('a resume tries again after a minute, and a read that worked holds '
+        'the interval again', () async {
+      settingsFail = true;
+      await boot();
+      await settle();
+
+      at(const Duration(seconds: 59));
+      resume();
+      await settle();
+      expect(reads('/settings'), 1);
+
+      settingsFail = false;
+      at(const Duration(minutes: 1));
+      resume();
+      await settle();
+      expect(reads('/settings'), 2);
+
+      at(const Duration(minutes: 5, seconds: 59));
+      resume();
+      await settle();
+      expect(reads('/settings'), 2);
+
+      at(const Duration(minutes: 6));
+      resume();
+      await settle();
+      expect(reads('/settings'), 3);
+    });
+
+    test('of the announcements alone it tries again after a minute', () async {
+      noticesFail = true;
+      await boot();
+      await settle();
+
+      at(const Duration(minutes: 1));
+      resume();
+      await settle();
+
+      expect(reads('/announcements'), 2);
+    });
+
+    test('the minute counts from the failure, not from the start', () async {
+      settingsFail = true;
+      final List<Completer<void>> held = serveHeld();
+      await boot();
+      await settle();
+
+      at(const Duration(seconds: 40));
+      held.single.complete();
+      await settle();
+
+      at(const Duration(seconds: 99));
+      resume();
+      await settle();
+      expect(reads('/settings'), 1);
+
+      at(const Duration(seconds: 100));
+      resume();
+      await settle();
+      expect(reads('/settings'), 2);
+    });
+
+    test('a shorter interval wins', () async {
+      Config.set('magic_starter.remote_config.interval_minutes', 0);
+      settingsFail = true;
+      await boot();
+      await settle();
+
+      resume();
+      await settle();
+
+      expect(reads('/settings'), 2);
+    });
+  });
+
+  group('the writes to the device', () {
+    late _HeldCache cache;
+
+    setUp(() {
+      cache = _HeldCache();
+      Magic.app.setInstance('cache', cache);
+    });
+
+    /// Ends every write that is open or starts because one ended.
+    Future<void> endWrites() async {
+      await settle();
+      while (cache.writes.any((gate) => !gate.isCompleted)) {
+        cache.writes.firstWhere((gate) => !gate.isCompleted).complete();
+        await settle();
+      }
+    }
+
+    test('run one at a time, a failed one included', () async {
+      notices = <Map<String, dynamic>>[_notice('9'), _notice('10')];
+      await boot();
+      await endWrites();
+      final int before = cache.writes.length;
+
+      final Future<void> first = config().dismiss('9');
+      final Future<void> second = config().dismiss('10');
+      await settle();
+      expect(cache.writes, hasLength(before + 1));
+
+      cache.writes.last.completeError(StateError('disk full'));
+      await settle();
+      expect(cache.writes, hasLength(before + 2));
+
+      cache.writes.last.complete();
+      await first;
+      await second;
+      expect(
+        (cache.disk[MagicStarterRemoteConfig.dismissedKey] as Map).keys,
+        <String>['9', '10'],
+      );
+    });
+
+    test('hold the announcements back until the switches are stored', () async {
+      await boot();
+      await settle();
+
+      expect(cache.writes, hasLength(1));
+      expect(reads('/announcements'), 0);
+
+      // A newer read overtakes the one that is still storing.
+      at(const Duration(minutes: 5));
+      resume();
+      await endWrites();
+
+      expect(reads('/announcements'), 1);
+    });
+
+    test(
+      'keep a sign-out waiting until the announcements are off the device',
+      () async {
+        notices = <Map<String, dynamic>>[_notice('members')];
+        await signIn(1);
+        await boot();
+        await settle();
+        cache.writes[0].complete();
+        await settle();
+        expect(cache.writes, hasLength(2), reason: 'the members answer');
+
+        settingsFail = true;
+        bool isSignedOut = false;
+        final Future<void> signOut = Auth.logout().then(
+          (_) => isSignedOut = true,
+        );
+        await settle();
+        expect(cache.writes, hasLength(2), reason: 'it waits its turn');
+        expect(isSignedOut, isFalse);
+
+        cache.writes[1].complete();
+        await settle();
+        expect(cache.writes, hasLength(3));
+        expect(isSignedOut, isFalse);
+
+        cache.writes[2].complete();
+        await signOut;
+
+        final Map<String, dynamic> stored = jsonDecode(
+          cache.disk[MagicStarterRemoteConfig.answerKey] as String,
+        ) as Map<String, dynamic>;
+        expect(stored['announcements'], isEmpty);
+      },
+    );
+  });
+
   group('a refused route', () {
     MagicResponse refusal([String? message]) => MagicResponse(
       statusCode: 503,
@@ -600,20 +789,84 @@ void main() {
       expect(listed(), <String>['9']);
     });
 
-    test('is forgotten once the server no longer sends it', () async {
-      notices = <Map<String, dynamic>>[_notice('9'), _notice('10')];
+    test('stays hidden after a sign-out, a restart and a sign-in', () async {
+      notices = <Map<String, dynamic>>[_notice('members')];
+      await signIn(1);
+      await boot();
+      await settle();
+      await config().dismiss('members');
+
+      // Signed out, the server does not list it.
+      notices = <Map<String, dynamic>>[];
+      await Auth.logout();
+      await settle();
+      await restart();
+
+      notices = <Map<String, dynamic>>[_notice('members')];
+      await signIn(1);
+      await settle();
+
+      expect(listed(), isEmpty);
+    });
+
+    test('is forgotten once its notice ended', () async {
+      notices = <Map<String, dynamic>>[
+        _notice('9', endsAt: _start.add(const Duration(hours: 1))),
+        _notice('10'),
+      ];
       await boot();
       await settle();
       await config().dismiss('9');
       await config().dismiss('10');
 
-      notices = <Map<String, dynamic>>[_notice('10')];
+      notices = <Map<String, dynamic>>[];
+      at(const Duration(hours: 1));
       await restart();
-      expect(Cache.get(MagicStarterRemoteConfig.dismissedKey), <String>['10']);
 
-      notices = <Map<String, dynamic>>[_notice('9'), _notice('10')];
+      expect(
+        (Cache.get(MagicStarterRemoteConfig.dismissedKey) as Map).keys,
+        <String>['10'],
+      );
+    });
+
+    test('is kept until the later end the server moved it to', () async {
+      notices = <Map<String, dynamic>>[
+        _notice('9', endsAt: _start.add(const Duration(hours: 1))),
+      ];
+      await boot();
+      await settle();
+      await config().dismiss('9');
+
+      final Map<String, dynamic> moved = _notice(
+        '9',
+        endsAt: _start.add(const Duration(hours: 3)),
+      );
+      notices = <Map<String, dynamic>>[moved];
+      at(const Duration(hours: 2));
       await restart();
-      expect(listed(), <String>['9']);
+      expect(listed(), isEmpty);
+
+      notices = <Map<String, dynamic>>[];
+      at(const Duration(hours: 2, minutes: 30));
+      await restart();
+      notices = <Map<String, dynamic>>[moved];
+      await restart();
+
+      expect(listed(), isEmpty);
+    });
+
+    test('that the device kept in another shape counts as not kept', () async {
+      notices = <Map<String, dynamic>>[_notice('9'), _notice('10')];
+
+      for (final Object kept in <Object>[
+        <String>['9'],
+        <String, dynamic>{'9': 'soon', '10': 7},
+      ]) {
+        await Cache.put(MagicStarterRemoteConfig.dismissedKey, kept);
+        await restart();
+
+        expect(listed(), <String>['9', '10']);
+      }
     });
 
     test('is remembered through a failed read', () async {

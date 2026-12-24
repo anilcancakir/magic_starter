@@ -38,8 +38,10 @@ import 'refusal_message.dart';
 ///
 /// A read that fails is logged and keeps the last good answer, which is also
 /// kept in magic's `Cache` for the next start; a host that binds none keeps it
-/// for the run. Without any, a switch follows its [register]ed default. With
-/// the feature off every switch is on, as it is on a server without them.
+/// for the run. A resume may read again [retryInterval] after the failure, or
+/// after the interval when that is shorter. Without any answer, a switch
+/// follows its [register]ed default. With the feature off every switch is on,
+/// as it is on a server without them.
 class MagicStarterRemoteConfig extends ChangeNotifier {
   MagicStarterRemoteConfig._();
 
@@ -53,9 +55,13 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
   @visibleForTesting
   static const String answerKey = 'magic_starter.remote_config.answer';
 
-  /// The `Cache` key of the ids of the dismissed announcements.
+  /// The `Cache` key of the dismissed announcements: each id with the end of its
+  /// notice.
   @visibleForTesting
   static const String dismissedKey = 'magic_starter.remote_config.dismissed';
+
+  /// The least time between a read that failed and the next one on a resume.
+  static const Duration retryInterval = Duration(minutes: 1);
 
   /// A cache write without a lifetime takes the store's own, an hour in the
   /// shipped config.
@@ -74,14 +80,24 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
   List<MagicStarterAnnouncement> _announcements =
       const <MagicStarterAnnouncement>[];
 
-  final Set<String> _dismissed = <String>{};
+  /// The end of each dismissed announcement by id. An id is forgotten once that
+  /// moment has passed, and not before: an answer may lack the notice only
+  /// because it is for somebody else.
+  final Map<String, DateTime> _dismissed = <String, DateTime>{};
+
+  /// The last write asked for. Each one starts after it, since magic's file
+  /// store rewrites its one file on every write without a queue.
+  Future<void> _writes = Future<void>.value();
 
   AppLifecycleListener? _lifecycle;
 
   /// Identifies the read whose answer still counts.
   Object? _currentRead;
 
+  /// When the last read began, or failed when [_hasFailed].
   DateTime? _lastReadAt;
+
+  bool _hasFailed = false;
 
   /// Says what [off] answers for [key] while no answer of the server is known:
   /// off with [failsClosed], on without it.
@@ -122,24 +138,30 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
       _announcements.where(
         (notice) =>
             !notice.hasEndedAt(now) &&
-            !(notice.dismissible && _dismissed.contains(notice.id)),
+            !(notice.dismissible && _dismissed.containsKey(notice.id)),
       ),
     );
   }
 
-  /// Hides the announcement [id] on this device for good. Does nothing for one
-  /// that is not listed or not dismissible.
+  /// Hides the announcement [id] on this device until it ends. Does nothing for
+  /// one that is not listed or not dismissible.
   ///
   /// It is hidden at once; the future ends when the device has stored it. A
   /// refused write is logged, and the notice then returns on the next start.
   Future<void> dismiss(String id) async {
-    final bool isDismissible = announcements.any(
-      (notice) => notice.id == id && notice.dismissible,
-    );
-    if (!isDismissible) return;
+    final MagicStarterAnnouncement? notice = announcements
+        .where((notice) => notice.id == id && notice.dismissible)
+        .firstOrNull;
+    if (notice == null) return;
 
-    _change(() => _dismissed.add(id));
+    _change(() => _keepDismissed(id, notice.endsAt));
     await _storeDismissed();
+  }
+
+  /// Keeps the dismissal of [id] until [endsAt], or a later end already kept.
+  void _keepDismissed(String id, DateTime endsAt) {
+    final DateTime? kept = _dismissed[id];
+    if (kept == null || endsAt.isAfter(kept)) _dismissed[id] = endsAt;
   }
 
   /// Takes the answer kept on the device, then reads now and on every resume
@@ -159,17 +181,21 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
   /// switches stay: the server judges them by platform and build alone.
   ///
   /// Called by the service provider on a sign-in and on a sign-out. Before
-  /// [start], when magic ends a stored session at boot, it only drops.
+  /// [start], when magic ends a stored session at boot, it only drops. The
+  /// future ends when the device no longer holds them, without waiting for the
+  /// read.
   @internal
-  void forgetAccount() {
+  Future<void> forgetAccount() {
     final bool isStarted = _lifecycle != null;
     if (!isStarted) _restore();
 
     _currentRead = null;
     _change(() => _announcements = const <MagicStarterAnnouncement>[]);
-    unawaited(_storeAnswer());
+    final Future<void> stored = _storeAnswer();
 
     if (isStarted) unawaited(_read());
+
+    return stored;
   }
 
   /// Marks the switch a refused [response] names as off until the next read,
@@ -206,8 +232,8 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
     _instance = null;
   }
 
-  /// Reads unless the last read, failed ones included, began inside the
-  /// interval.
+  /// Reads unless the last read began inside the interval, or failed inside
+  /// [retryInterval] when that is the shorter of the two.
   ///
   /// Read off the clock and not a timer, which stands still while the device
   /// sleeps. A clock that was set back makes the read due.
@@ -218,10 +244,19 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
       final Duration interval = Duration(
         minutes: MagicStarterConfig.remoteConfigIntervalMinutes(),
       );
-      if (!elapsed.isNegative && elapsed < interval) return;
+      final Duration wait = _hasFailed && retryInterval < interval
+          ? retryInterval
+          : interval;
+      if (!elapsed.isNegative && elapsed < wait) return;
     }
 
     unawaited(_read());
+  }
+
+  /// Makes the next read due [retryInterval] from now.
+  void _markFailed() {
+    _lastReadAt = Carbon.now().toDateTime;
+    _hasFailed = true;
   }
 
   /// Reads both endpoints. A read that began later, a change of account and a
@@ -229,6 +264,7 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
   Future<void> _read() async {
     final Object read = _currentRead = Object();
     _lastReadAt = Carbon.now().toDateTime;
+    _hasFailed = false;
 
     // The server may have judged the switches before a refusal that arrives
     // while this read is under way, so only the ones known now are settled.
@@ -242,7 +278,11 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
 
     // 2. The switches, and whether the backend serves announcements at all.
     final _Settings? settings = await _fetch('/settings', _Settings.fromMap);
-    if (settings == null || !identical(read, _currentRead)) return;
+    if (!identical(read, _currentRead)) return;
+    if (settings == null) {
+      _markFailed();
+      return;
+    }
 
     _change(() {
       _refused.removeWhere((key, off) => identical(settled[key], off));
@@ -251,8 +291,8 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
         _announcements = const <MagicStarterAnnouncement>[];
       }
     });
-    unawaited(_storeAnswer());
-    if (!settings.servesAnnouncements) return;
+    await _storeAnswer();
+    if (!settings.servesAnnouncements || !identical(read, _currentRead)) return;
 
     // 3. A notice limited to a platform is only answered to one that names it.
     final String? platform = MagicStarterAppBuild.clientPlatform;
@@ -261,19 +301,29 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
       (payload) => _decodeAnnouncements(payload['data']),
       query: <String, dynamic>{'platform': ?platform},
     );
-    if (notices == null || !identical(read, _currentRead)) return;
+    if (!identical(read, _currentRead)) return;
+    if (notices == null) {
+      _markFailed();
+      return;
+    }
 
-    // An id the server no longer sends has nothing left to hide.
-    final int remembered = _dismissed.length;
+    // 4. A dismissal lasts as long as its notice: this answer may have moved an
+    // end later, and only then are the ended ones forgotten.
+    final Map<String, DateTime> before = Map.of(_dismissed);
     _change(() {
       _announcements = notices;
-      _dismissed.retainAll(notices.map((notice) => notice.id));
+      for (final MagicStarterAnnouncement notice in notices) {
+        if (_dismissed.containsKey(notice.id)) {
+          _keepDismissed(notice.id, notice.endsAt);
+        }
+      }
+      final DateTime now = Carbon.now().toDateTime;
+      _dismissed.removeWhere((id, endsAt) => !endsAt.isAfter(now));
     });
-    final bool hasForgotten = _dismissed.length != remembered;
+    final bool hasChanged = !mapEquals(before, _dismissed);
 
-    // One after the other: the file store rewrites one file on every write.
     await _storeAnswer();
-    if (hasForgotten) await _storeDismissed();
+    if (hasChanged) await _storeDismissed();
   }
 
   /// Answers what [decode] makes of the body of [url], or `null` when the
@@ -358,8 +408,15 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
 
     try {
       final Object? dismissed = Cache.get(dismissedKey);
-      if (dismissed is List<dynamic>) {
-        _dismissed.addAll(dismissed.cast<String>());
+      if (dismissed is Map<dynamic, dynamic>) {
+        for (final MapEntry<dynamic, dynamic> entry in dismissed.entries) {
+          final Object? id = entry.key;
+          final Object? end = entry.value;
+          final DateTime? endsAt = end is String
+              ? DateTime.tryParse(end)
+              : null;
+          if (id is String && endsAt != null) _keepDismissed(id, endsAt);
+        }
       }
 
       final Object? stored = Cache.get(answerKey);
@@ -397,11 +454,18 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
     );
   }
 
-  Future<void> _storeDismissed() =>
-      _store(dismissedKey, _dismissed.toList(growable: false));
+  Future<void> _storeDismissed() => _store(dismissedKey, <String, String>{
+    for (final MapEntry<String, DateTime> entry in _dismissed.entries)
+      entry.key: entry.value.toIso8601String(),
+  });
 
-  /// Logged rather than rethrown: the answer still holds for this run.
-  static Future<void> _store(String key, Object value) async {
+  /// Writes [value] once every write asked for before it has ended.
+  Future<void> _store(String key, Object value) =>
+      _writes = _writes.then((_) => _write(key, value));
+
+  /// Logged rather than rethrown: the answer still holds for this run, and the
+  /// writes that follow still run.
+  static Future<void> _write(String key, Object value) async {
     if (!Magic.bound('cache')) return;
 
     try {

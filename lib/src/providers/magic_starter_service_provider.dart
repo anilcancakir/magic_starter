@@ -178,13 +178,16 @@ class _ForgetAnalyticsPreferenceOnLogout extends MagicListener<AuthLogout> {
 }
 
 /// Drops the announcements of the account that is gone, on a sign-in and on a
-/// sign-out. The read that follows runs unawaited inside.
+/// sign-out.
+///
+/// Awaited as far as the device, so they are off it before `Auth.logout()`
+/// returns. The read that follows runs unawaited inside: a sign-in never waits
+/// for the backend.
 class _ForgetRemoteConfigAccount<E extends MagicEvent>
     extends MagicListener<E> {
   @override
-  Future<void> handle(E event) async {
-    MagicStarterRemoteConfig.instance.forgetAccount();
-  }
+  Future<void> handle(E event) =>
+      MagicStarterRemoteConfig.instance.forgetAccount();
 }
 
 /// Service provider for Magic Starter.
