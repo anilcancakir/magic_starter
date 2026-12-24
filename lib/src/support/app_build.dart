@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show
         TargetPlatform,
         defaultTargetPlatform,
+        internal,
         kIsWeb,
         kReleaseMode,
         visibleForTesting;
@@ -87,6 +88,7 @@ class MagicStarterAppBuild {
   /// The platform as the backend's client headers and its announcement feed
   /// name it: `ios`, `android` or `web`. `null` anywhere else, tvOS included,
   /// which reports as iOS.
+  @internal
   static String? get clientPlatform {
     if (isWeb) return 'web';
     if (MagicPlatform.isTvOS) return null;
@@ -109,6 +111,7 @@ class MagicStarterAppBuild {
 
   /// The build number as the backend takes it, from 1 to 2147483647. `null`
   /// for any other build number and until [prime] has read it.
+  @internal
   static int? get clientBuild => _clientBuild;
 
   static int? _parseClientBuild(String? number) {
