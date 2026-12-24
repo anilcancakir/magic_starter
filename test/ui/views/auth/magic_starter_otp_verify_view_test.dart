@@ -345,6 +345,36 @@ void _channelTests() {
       });
     }
 
+    testWidgets('a spent code empties the field and asks for a new one', (
+      tester,
+    ) async {
+      enable(email: true);
+      verifyStatus = 200;
+      verifyBody = {'message': 'OK'};
+      await mount(tester);
+      await send(tester, _emailLabel, _address);
+
+      await verify(tester);
+
+      expect(find.textContaining('Ask for a new code.'), findsOneWidget);
+      expect(typed(tester, 'Verification Code'), isEmpty);
+    });
+
+    testWidgets('an outage keeps the code, which may still work', (
+      tester,
+    ) async {
+      enable(email: true);
+      verifyStatus = 500;
+      verifyBody = {};
+      await mount(tester);
+      await send(tester, _emailLabel, _address);
+
+      await verify(tester);
+
+      expect(find.textContaining('Ask for a new code.'), findsNothing);
+      expect(typed(tester, 'Verification Code'), '123456');
+    });
+
     testWidgets('a 429 on send shows the server message on step one', (
       tester,
     ) async {

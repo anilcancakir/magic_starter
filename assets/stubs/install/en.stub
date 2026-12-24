@@ -372,6 +372,7 @@
       "email_code_title": "Verify Email Address",
       "email_subtitle": "Enter your email address to receive a verification code.",
       "email_title": "Email Verification",
+      "not_completed": "Your code was right, but the sign-in could not be completed. Ask for a new code.",
       "phone_subtitle": "Enter your phone number to receive a verification code.",
       "phone_title": "Phone Verification",
       "resend_link": "Resend code",
@@ -382,6 +383,11 @@
       "use_phone": "Use phone number instead",
       "verify_button": "Verify Code",
       "verify_error": "Failed to verify code. Please try again."
+    },
+    "announcements": {
+      "dismiss": "Dismiss announcement: :title",
+      "info": "Information",
+      "warning": "Warning"
     },
     "app_update": {
       "later": "Later",
@@ -445,6 +451,11 @@
     },
     "sheet": {
       "handle": "Sheet handle"
+    },
+    "switched_off": {
+      "close": "Close",
+      "description": "This is switched off for now. Please try again later.",
+      "title": "Temporarily off"
     },
     "support": {
       "article_load_error": "We could not load this article.",

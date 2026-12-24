@@ -433,7 +433,7 @@ The screens read a `social.*` group (`continue_with`, `connect`, `disconnect`, `
 
 The one-time code flow is a two-step process managed by `MagicStarterOtpController`: a code goes to a phone number or an email address, and the code signs the person in. Each channel has its own flag, `magic_starter.features.phone_otp` and `magic_starter.features.email_otp`, matching the backend features of the same names. The `/auth/otp` route and the `auth.otp_verify` registry key exist while either is on.
 
-`MagicStarterOtpVerifyView` asks for the channel that is on. With both on it starts on the phone field and offers a text action that switches to the email field and back; switching drops what was typed and any error. The code step names the email address the code went to, and "Resend code" sends a new one from there: a refusal keeps the field, since the last code still works. Leaving the screen forgets the recipient. While `resendCountdown` runs, "Resend code" is closed and reads `magic_starter.otp.resend_link_in` with `:time` as `m:ss`.
+`MagicStarterOtpVerifyView` asks for the channel that is on. With both on it starts on the phone field and offers a text action that switches to the email field and back; switching drops what was typed and any error. The code step names the email address the code went to, and "Resend code" sends a new one from there: a refusal keeps the field, since the last code still works. A right code whose sign-in could not be completed (`notCompleted` below) is spent, so the screen empties the field and asks for a new one with `magic_starter.otp.not_completed`. Leaving the screen forgets the recipient. While `resendCountdown` runs, "Resend code" is closed and reads `magic_starter.otp.resend_link_in` with `:time` as `m:ss`.
 
 <a name="sending-an-otp"></a>
 ### Sending an OTP
@@ -486,9 +486,10 @@ A host view reads why a call was refused from `lastFailure`, a `MagicStarterOtpF
 | `invalidCode` | A verify answered 401: the code is wrong or has expired. | `codeLifetime`, against the time since the send |
 | `throttled` | A send or a verify answered 429, or `sendOtp` was held back by the countdown. | `lastRetryAfter` |
 | `refused` | A verify answered 409: a right code, but this way in is refused for the account. | `lastRefusalCode` |
-| `unavailable` | Any other refusal: a 5xx, no connection, an unreadable answer. | |
+| `notCompleted` | A right code, but the sign-in could not be completed on this device: the answer held no session, or the session could not be stored. The code is spent, so ask for a new one. | |
+| `unavailable` | Any other refusal: a 404, a 5xx, no connection, an answer that is not JSON. The code may be spent, so offer a new one when the same digits are refused next. | |
 
-It is `null` after a success and after a 422, whose field errors say what is wrong. It is cleared when the next call starts and by `resetToPhoneInput()` and `forgetRecipient()`. A verify's 429 does not start the countdown: the backend counts guesses across codes, so a new code does not lift it. On the web, `lastRetryAfter` needs `Retry-After` in the API's CORS `exposed_headers`.
+It is `null` after a success and after a 422, whose field errors say what is wrong. It is cleared when the next call starts and by `resetToPhoneInput()` and `forgetRecipient()`. A verify's 429 does not start the countdown: since `magic-starter-laravel` 1.3.0 the backend counts guesses per sent code, so asking for a new one lifts it (its limit of 30 guesses a minute per IP stays). On the web, `lastRetryAfter` needs `Retry-After` in the API's CORS `exposed_headers`.
 
 <a name="verifying-an-otp"></a>
 ### Verifying an OTP

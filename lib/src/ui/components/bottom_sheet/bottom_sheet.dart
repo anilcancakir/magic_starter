@@ -214,7 +214,7 @@ class MSBottomSheet extends StatelessWidget {
         builder: (_) => MSDialog(
           title: title,
           description: description,
-          body: body,
+          body: _dialogBody(title, description, body),
           footerBuilder: footerBuilder,
           scrollable: scrollable,
         ),
@@ -238,6 +238,19 @@ class MSBottomSheet extends StatelessWidget {
     );
   }
 
+  /// The [body] of the sheet drawn as a dialog. With no title or description it
+  /// is the top of the card, where the sheet had its drag handle: a page's own
+  /// header would sit flush against the edge, so it takes the theme's headless
+  /// padding.
+  static Widget _dialogBody(String? title, String? description, Widget body) {
+    if (title != null || description != null) return body;
+
+    return WDiv(
+      className: MagicStarter.manager.modalTheme.headlessBodyClassName,
+      child: body,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // An overlay route builds its page's sheet itself, so the route decides
@@ -245,21 +258,10 @@ class MSBottomSheet extends StatelessWidget {
     // draw as the dialog shell (what `MSDialog` does in a sheet route, the
     // other way round). Anywhere else, the sheet panel.
     if (ModalRoute.of(context) is RawDialogRoute) {
-      // With no title or description the body is the top of the card, where
-      // the sheet had its drag handle: a page's own header would sit flush
-      // against the edge, so the body takes the theme's headless padding.
-      final bool headless = title == null && description == null;
-
       return MSDialog(
         title: title,
         description: description,
-        body: headless
-            ? WDiv(
-                className:
-                    MagicStarter.manager.modalTheme.headlessBodyClassName,
-                child: body,
-              )
-            : body,
+        body: _dialogBody(title, description, body),
         footerBuilder: footerBuilder,
         scrollable: scrollable,
       );

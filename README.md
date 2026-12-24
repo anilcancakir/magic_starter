@@ -126,7 +126,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`; the config 
 | `releases`, `app_update` | A "What's new" page and version caption; an update banner (a new web deploy from `version.json`, a newer store build). |
 | `required_update` | A screen that stops a store build below the backend's minimum until it is updated. |
 | `client_context_headers` (on in a new app; an app that updates adds the line) | `X-Client-Platform` and `X-Client-Build` on every request, so a remote switch limited to a platform or a range of builds reaches the app. A cross-origin backend that lists its allowed headers has to list both. |
-| `remote_config` | `MagicStarterRemoteConfig`: the capabilities staff switched off and the announcements they published, read at the start and on resume. No screen of its own yet. |
+| `remote_config` | `MagicStarterRemoteConfig`: the capabilities staff switched off and the announcements they published, read at the start and on resume. A switched-off sheet (`MagicStarterSwitchedOffView.show`) and an announcement strip (`MagicStarterAnnouncementStrip`) are ready to place. |
 
 Failure modes:
 
