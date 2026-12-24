@@ -76,6 +76,10 @@ class ExpandableSheet extends StatefulWidget {
     this.canDismiss,
   });
 
+  /// See `MSBottomSheet.scrollControllerOf`.
+  static ScrollController? scrollControllerOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_SheetScroll>()?.controller;
+
   @override
   State<ExpandableSheet> createState() => _ExpandableSheetState();
 }
@@ -336,7 +340,7 @@ class _ExpandableSheetState extends State<ExpandableSheet>
                 description: widget.description,
                 body: widget.scrollable
                     ? widget.body
-                    : _offerScroll(widget.body),
+                    : _SheetScroll(controller: _scroll, child: widget.body),
                 scrollable: widget.scrollable,
                 footerBuilder: widget.footerBuilder,
                 footerKey: widget.footerKey,
@@ -350,15 +354,6 @@ class _ExpandableSheetState extends State<ExpandableSheet>
       ),
     );
   }
-
-  /// Lets a scroll view of a body that scrolls itself share the sheet's drag,
-  /// by naming `primary: true`. No platform inherits it unasked, so every other
-  /// scroll view in the body keeps its own drags.
-  Widget _offerScroll(Widget body) => PrimaryScrollController(
-    controller: _scroll,
-    automaticallyInheritForPlatforms: const <TargetPlatform>{},
-    child: body,
-  );
 
   /// The handle as a control: the way to both heights for a person who cannot
   /// drag. With one height to rest at it is a mark only.
@@ -389,8 +384,20 @@ class _ExpandableSheetState extends State<ExpandableSheet>
   }
 }
 
+/// Holds the controller for a body that scrolls itself to ask for. Unlike a
+/// `PrimaryScrollController` it changes nothing for a body that does not.
+class _SheetScroll extends InheritedWidget {
+  final ScrollController controller;
+
+  const _SheetScroll({required this.controller, required super.child});
+
+  @override
+  bool updateShouldNotify(_SheetScroll oldWidget) =>
+      controller != oldWidget.controller;
+}
+
 /// The controller of the scroll view the sheet draws around a scrollable body,
-/// or of the ones a body that scrolls itself marks as primary.
+/// or of the one a body that scrolls itself asks for.
 class _SheetScrollController extends ScrollController {
   final _ExpandableSheetState sheet;
 
@@ -434,9 +441,10 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
     // A screen reader's scroll action arrives as a drag with no pointer kind.
     // It asks for the next page of the body: taken as a drag it would nudge the
     // sheet, which then settles back with nothing scrolled.
-    // A horizontal view that names `primary: true` gets this position too, and
-    // its drags say nothing about the sheet's height.
-    _movesSheet = details.kind != null && axis == Axis.vertical;
+    // A horizontal or reversed view given the controller has this position
+    // too. The first says nothing about the sheet's height, and Flutter negates
+    // the second's deltas, which would move the sheet against the finger.
+    _movesSheet = details.kind != null && axisDirection == AxisDirection.down;
     if (_movesSheet) {
       sheet._startDrag();
     }
@@ -480,6 +488,19 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
       _movesSheet = false;
       sheet._endDrag(0);
     }
+  }
+
+  /// A view taken out in mid-drag (a list swapped for a spinner) is released by
+  /// nothing, so the sheet is settled here, after the frame that removed it: a
+  /// move calls `setState`. The sheet itself may be what is leaving.
+  @override
+  void dispose() {
+    if (_movesSheet && activity is DragScrollActivity) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (sheet.mounted) sheet._endDrag(0);
+      });
+    }
+    super.dispose();
   }
 
   /// Scroll velocities point the other way from a finger's: a positive one is
