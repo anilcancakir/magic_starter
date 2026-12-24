@@ -341,6 +341,9 @@ class MagicStarter {
   /// ```dart
   /// if (await MagicStarter.hasUnfinishedSignOut()) return;
   /// ```
+  ///
+  /// After a restart it is true only when the reminder could be saved on the
+  /// device, which `auth.logout_unfinished_no_retry` says it could not.
   static Future<bool> hasUnfinishedSignOut() => UnfinishedSignOut.isPending();
 
   /// Whether the signed-in user is a device-bound guest session.

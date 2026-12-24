@@ -520,7 +520,7 @@ At that start `AuthLogout` fires for a session the person already left: from the
 class ShowSessionEnded extends MagicListener<AuthLogout> {
   @override
   Future<void> handle(AuthLogout event) async {
-    if (_isOwnSignOut) return; // The app's own mark around MagicStarter.signOut().
+    if (_isOwnSignOut) return; // The app's own mark, see below.
     if (await MagicStarter.hasUnfinishedSignOut()) return;
 
     if (MagicRoute.isBuilt) {
@@ -532,7 +532,9 @@ class ShowSessionEnded extends MagicListener<AuthLogout> {
 }
 ```
 
-An ordinary sign-out fires `AuthLogout` too and answers `false` here, so the app marks its own. List `CacheServiceProvider` before `AuthServiceProvider` as well, or the reminder cannot be read while the session is restored.
+An ordinary sign-out fires `AuthLogout` too and answers `false` here, so the app marks its own: set the mark in a `MagicStarter.beforeLogout` hook and clear it in a `finally` in the `onLogout` callback. A wrapper around the app's own `MagicStarter.signOut()` calls is not enough, because the profile dropdown and other pages of the starter sign out by themselves. `MagicRoute.isBuilt` needs `magic` 1.13.0.
+
+List `CacheServiceProvider` before `AuthServiceProvider` as well, or the reminder cannot be read while the session is restored. After a restart the answer is `true` only when the reminder could be saved, so not after `auth.logout_unfinished_no_retry`.
 
 An error that left the session open signed nobody out, so both paths hand it to their caller. For an `onLogout` the same goes for any error other than the `MagicVaultException` of `Auth.logout()`.
 
