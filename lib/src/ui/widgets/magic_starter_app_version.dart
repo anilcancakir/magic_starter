@@ -23,8 +23,18 @@ class MagicStarterAppVersion extends StatefulWidget {
   /// centred line).
   final String? className;
 
+  /// Whether the caption also names [MagicStarterAppBuild.platformLabel],
+  /// through `magic_starter.releases.version_caption_platform`. Without a label,
+  /// or without that key in the app's language files, the caption stays as it
+  /// is when this is off.
+  final bool withPlatform;
+
   /// Creates a [MagicStarterAppVersion].
-  const MagicStarterAppVersion({super.key, this.className});
+  const MagicStarterAppVersion({
+    super.key,
+    this.className,
+    this.withPlatform = false,
+  });
 
   @override
   State<MagicStarterAppVersion> createState() => _MagicStarterAppVersionState();
@@ -33,6 +43,9 @@ class MagicStarterAppVersion extends StatefulWidget {
 class _MagicStarterAppVersionState extends State<MagicStarterAppVersion> {
   /// The default caption style; `text-fg-muted` carries its dark pair.
   static const String _defaultClassName = 'text-xs text-fg-muted text-center';
+
+  static const String _platformCaptionKey =
+      'magic_starter.releases.version_caption_platform';
 
   late final Future<PackageInfo?> _info;
 
@@ -54,12 +67,29 @@ class _MagicStarterAppVersionState extends State<MagicStarterAppVersion> {
         }
 
         return WText(
-          trans('magic_starter.releases.version_caption', {
-            'version': MagicStarterAppBuild.label(info),
-          }),
+          _caption(info),
           className: widget.className ?? _defaultClassName,
         );
       },
     );
+  }
+
+  String _caption(PackageInfo info) {
+    final String version = MagicStarterAppBuild.label(info);
+    final String? platform = widget.withPlatform
+        ? MagicStarterAppBuild.platformLabel()
+        : null;
+
+    // An app with its own language files may not carry the newer key yet.
+    if (platform == null || !Lang.has(_platformCaptionKey)) {
+      return trans('magic_starter.releases.version_caption', {
+        'version': version,
+      });
+    }
+
+    return trans(_platformCaptionKey, {
+      'version': version,
+      'platform': platform,
+    });
   }
 }

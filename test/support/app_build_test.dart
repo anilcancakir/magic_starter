@@ -68,6 +68,95 @@ void main() {
     });
   });
 
+  group('platformLabel', () {
+    String? labelFor(TargetPlatform platform, String osVersion) {
+      debugDefaultTargetPlatformOverride = platform;
+      MagicStarterAppBuild.debugOperatingSystemVersionOverride = osVersion;
+
+      return MagicStarterAppBuild.platformLabel();
+    }
+
+    test('names iOS with its major and minor version', () {
+      expect(
+        labelFor(TargetPlatform.iOS, 'Version 26.1 (Build 23B85)'),
+        'iOS 26.1',
+      );
+    });
+
+    test('keeps the patch version', () {
+      expect(
+        labelFor(TargetPlatform.iOS, 'Version 18.0.1 (Build 22A3370)'),
+        'iOS 18.0.1',
+      );
+    });
+
+    test('reads the number from a string in the device language', () {
+      expect(
+        labelFor(TargetPlatform.iOS, 'Sürüm 26.1 (Yapı 23B85)'),
+        'iOS 26.1',
+      );
+    });
+
+    test('names macOS with its version', () {
+      expect(
+        labelFor(TargetPlatform.macOS, 'Version 26.1 (Build 25B78)'),
+        'macOS 26.1',
+      );
+    });
+
+    test('names tvOS on an Apple TV, which reports as iOS', () {
+      MagicPlatform.debugTvOSOverride = true;
+
+      expect(
+        labelFor(TargetPlatform.iOS, 'Version 26.1 (Build 23J579)'),
+        'tvOS 26.1',
+      );
+    });
+
+    test('is just the name when the string holds no version', () {
+      for (final String raw in <String>[
+        '',
+        'nonsense',
+        'Version 26 (Build 23B85)',
+        'Version 1.2.3.4',
+        'Version 26.1beta',
+      ]) {
+        expect(labelFor(TargetPlatform.iOS, raw), 'iOS', reason: raw);
+      }
+    });
+
+    test('is just Android, whose kernel string is not the release', () {
+      expect(
+        labelFor(
+          TargetPlatform.android,
+          'Linux 5.10.157-android13-4 #1 SMP PREEMPT aarch64',
+        ),
+        'Android',
+      );
+    });
+
+    test('is just the name on Windows and Linux', () {
+      expect(
+        labelFor(TargetPlatform.windows, '"Windows 10 Pro" 10.0 (Build 22631)'),
+        'Windows',
+      );
+      expect(
+        labelFor(TargetPlatform.linux, 'Linux 6.8.0-51-generic #52-Ubuntu SMP'),
+        'Linux',
+      );
+    });
+
+    test('is Web in a browser, whatever device the browser runs on', () {
+      MagicStarterAppBuild.debugIsWebOverride = true;
+
+      expect(labelFor(TargetPlatform.iOS, 'Version 26.1 (Build 23B85)'), 'Web');
+    });
+
+    test('is null on a platform it does not know', () {
+      expect(labelFor(TargetPlatform.fuchsia, 'Fuchsia 1.2'), isNull);
+    });
+  });
+
   group('isStoreInstall', () {
     test('is true for an App Store install on iOS', () {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
