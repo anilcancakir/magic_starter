@@ -49,9 +49,13 @@ void main() {
     await provider.boot();
   }
 
-  /// Starts the app again, on a new guard.
-  Future<void> startAgain() async {
+  /// Starts the app again, on a new guard, with [onLogout] as the app's own
+  /// listener for the end of a session.
+  Future<void> startAgain({void Function()? onLogout}) async {
     EventDispatcher.instance.clear();
+    if (onLogout != null) {
+      Event.listen<AuthLogout>(() => _OnLogout(onLogout));
+    }
     useGuard(storageGuard());
     await Auth.restore();
     await bootProvider();
@@ -357,6 +361,10 @@ void main() {
   testWidgets('an ordinary sign-out says nothing', (tester) async {
     await signIn();
     await pumpApp(tester);
+    final List<bool> heard = [];
+    Event.listen<AuthLogout>(
+      () => _OnLogout(() => heard.add(MagicStarter.isFinishingSignOut)),
+    );
 
     await MagicStarterAuthController.instance.logout();
     await tester.pump();
@@ -365,6 +373,7 @@ void main() {
     expect(find.text('login'), findsOneWidget);
     expect(find.textContaining(notice), findsNothing);
     expect(loggedFailures(), isEmpty);
+    expect(heard, [false]);
   });
 
   group('the next start', () {
@@ -395,6 +404,23 @@ void main() {
         await vault.put('auth_token', 'account-token');
         await startAgain();
         expect(await vault.get('auth_token'), 'account-token');
+      });
+    }
+
+    for (final bool refusesAgain in [true, false]) {
+      testWidgets('tells a listener that it finishes a sign-out, with storage '
+          'that refuses again: $refusesAgain', (tester) async {
+        await leaveUnfinished(tester);
+        if (!refusesAgain) vault.failing.clear();
+        final List<bool> heard = [];
+
+        expect(MagicStarter.isFinishingSignOut, isFalse);
+        await startAgain(
+          onLogout: () => heard.add(MagicStarter.isFinishingSignOut),
+        );
+
+        expect(heard, [true]);
+        expect(MagicStarter.isFinishingSignOut, isFalse);
       });
     }
 
@@ -492,6 +518,16 @@ void main() {
       }
     });
   }
+}
+
+/// An app's listener for the end of a session.
+class _OnLogout extends MagicListener<AuthLogout> {
+  _OnLogout(this.heard);
+
+  final void Function() heard;
+
+  @override
+  Future<void> handle(AuthLogout event) async => heard();
 }
 
 /// Storage that refuses to delete the keys in [failing].

@@ -10,6 +10,7 @@ import '../magic_starter_manager.dart';
 import '../models/magic_starter_team.dart';
 import '../models/magic_starter_nav_item.dart';
 import '../support/support_page_ref.dart';
+import '../support/unfinished_sign_out.dart';
 import '../ui/magic_starter_page_chrome.dart';
 import '../ui/magic_starter_view_registry.dart';
 
@@ -328,6 +329,17 @@ class MagicStarter {
   /// await MagicStarter.signOut();
   /// ```
   static Future<void> signOut() => manager.signOut();
+
+  /// Whether the start is finishing a sign-out that an earlier run could not.
+  ///
+  /// True while `MagicStarterServiceProvider.boot()` ends that session. The
+  /// `AuthLogout` it fires is the person's own sign-out, so a listener that
+  /// tells people their session was ended reads this first:
+  ///
+  /// ```dart
+  /// if (MagicStarter.isFinishingSignOut) return;
+  /// ```
+  static bool get isFinishingSignOut => UnfinishedSignOut.isFinishing;
 
   /// Whether the signed-in user is a device-bound guest session.
   ///

@@ -514,6 +514,19 @@ await MagicStarter.signOut();
 
 A device's storage can refuse to delete the token. Both paths still end on the login route then: the error is logged by its type, a message (`auth.logout_unfinished`) says that the sign-out on this device did not finish, and `MagicStarterServiceProvider` finishes the sign-out at the next start. An accepted account deletion is finished the same way. The reminder for it is kept in the cache when one is bound and in `Vault` otherwise, and signing in drops it. When the reminder could not be saved either, the message is `auth.logout_unfinished_no_retry`, which asks the person to sign in and out again. List `CacheServiceProvider` before `MagicStarterServiceProvider`, or the reminder is not read at boot.
 
+Finishing it fires `AuthLogout` during boot. An app that opens a "your session ended" page from a listener skips it then, as it does for a sign-out the person just asked for:
+
+```dart
+class ShowSessionEnded extends MagicListener<AuthLogout> {
+  @override
+  Future<void> handle(AuthLogout event) async {
+    if (MagicStarter.isFinishingSignOut) return;
+
+    MagicRoute.to('/session-ended');
+  }
+}
+```
+
 An error that left the session open signed nobody out, so both paths hand it to their caller. For an `onLogout` the same goes for any error other than the `MagicVaultException` of `Auth.logout()`.
 
 `MagicStarter.isGuest()` answers whether the signed-in user is a guest session (`is_guest` on `Auth.user()`, whichever model `useUserModel()` registered); it is `false` with nobody signed in.
