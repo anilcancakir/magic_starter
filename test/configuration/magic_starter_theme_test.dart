@@ -1409,6 +1409,7 @@ void main() {
                   _changedBuilder,
                   Icons.mail_outline,
                   _changedIntentSizes,
+                  _changedDisabledClassNames,
                   MagicStarterDeviceQrSide.start,
                   MagicStarterDeviceActionLayout.stacked,
                   ButtonIntent.secondary,
@@ -2249,6 +2250,11 @@ void main() {
             (t) => t.focusRingClassName,
             (t) => t.copyWith(focusRingClassName: 'changed'),
           ),
+          field(
+            'disabledClassNames',
+            (t) => t.disabledClassNames,
+            (t) => t.copyWith(disabledClassNames: _changedDisabledClassNames),
+          ),
         ],
         original: const MagicStarterButtonTheme(
           shapeClassName: 'button-shape',
@@ -2261,6 +2267,7 @@ void main() {
             ButtonIntent.ghost: {ButtonSize.md: 'button-ghost-md'},
           },
           focusRingClassName: 'button-ring',
+          disabledClassNames: {ButtonIntent.ghost: 'button-ghost-closed'},
         ),
         defaults: const MagicStarterButtonTheme(),
         copy: (t) => t.copyWith(),
@@ -3103,6 +3110,8 @@ Widget _changedBuilder(BuildContext context) => const SizedBox();
 const _changedIntentSizes = {
   ButtonIntent.primary: {ButtonSize.sm: 'changed'},
 };
+
+const _changedDisabledClassNames = {ButtonIntent.primary: 'changed'};
 
 Widget _originalAside(BuildContext context) => const SizedBox();
 

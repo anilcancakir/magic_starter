@@ -824,6 +824,7 @@ void main() {
             ButtonIntent.ghost: {ButtonSize.md: 'px-4 py-3 min-h-11'},
           },
           focusRingClassName: 'focus:ring-2 focus:ring-primary',
+          disabledClassNames: {ButtonIntent.primary: 'text-fg-disabled'},
         );
         const field = MagicStarterFieldTheme(inputSizeClassName: 'py-[11px]');
         MagicStarter.useButtonTheme(button);
@@ -841,6 +842,9 @@ void main() {
         );
         expect(MagicStarter.buttonTheme.intentSizeClassNames, {
           ButtonIntent.ghost: {ButtonSize.md: 'px-4 py-3 min-h-11'},
+        });
+        expect(MagicStarter.buttonTheme.disabledClassNames, {
+          ButtonIntent.primary: 'text-fg-disabled',
         });
 
         // A second call reads the map as the host's again, not as derived.
