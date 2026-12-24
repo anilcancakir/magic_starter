@@ -50,10 +50,11 @@ import 'page_scaffold.recipe.dart';
 /// renders as [MSPageHeaderSize.large] and collapses into a
 /// [MSPageHeaderSize.compact] bar pinned over the top of the page once the
 /// large header has passed under it, by a scroll or by a change of layout, and
-/// fades back out when the header returns. The bar spans the page edge to edge, outside the container, and is unmounted
-/// while hidden, so the title and actions exist once in the tree whenever the
-/// bar is not on screen. While it is, they exist twice: an action carrying a
-/// `GlobalKey` cannot be used here. For assistive technology only one of the
+/// fades back out when the header returns. The bar spans the page edge to
+/// edge, outside the container, and is unmounted while hidden, so the title and
+/// actions exist once in the tree whenever the bar is not on screen. While it
+/// is, they exist twice: an action carrying a `GlobalKey` cannot be used here.
+/// For assistive technology only one of the
 /// two is the page heading at a time: the large title gives up the role while
 /// the bar shows (its text and the subtitle stay readable, as the bar has no
 /// subtitle), and the bar is left out of the semantics tree while it fades out.
