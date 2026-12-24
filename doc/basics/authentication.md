@@ -448,7 +448,7 @@ await MagicStarterOtpController.instance.sendOtp(email: 'ayse@example.com');
 
 On success, the controller transitions from `OtpStep.phoneInput` to `OtpStep.codeInput` and remembers the recipient for step 2, readable as `phoneNumber` or `email`. `OtpStep.phoneInput` is the first step on both channels. The backend answers the same for a known and an unknown recipient. A refused send leaves the step and the recipient as they were.
 
-`codeLifetime` is how long the code last sent works, as a `Duration`, for a sentence such as "The code works for 5 minutes". It is `null` when the backend does not say (`expires_in`, from `magic-starter-laravel` 1.8.0), and after `resetToPhoneInput()` and `forgetRecipient()`.
+`codeLifetime` is how long the code last sent works, as a `Duration`, for a sentence such as "The code works for 5 minutes". It is `null` when the backend does not say (`expires_in`, from `magic-starter-laravel` 1.8.0), and after `resetToPhoneInput()` and `forgetRecipient()`. A backend with its own `VerifiesOtpCodes` still sends the package's five minutes.
 
 <a name="resend-countdown"></a>
 ### Resend countdown

@@ -269,7 +269,7 @@ void main() {
       await controller.sendOtp(email: 'ayse@example.com');
       expect(controller.codeLifetime, const Duration(minutes: 5));
 
-      // The code before a refused send still works.
+      // The first recipient's code still works.
       mockDriver.mockResponse(statusCode: 500, data: {});
       await controller.sendOtp(email: 'bora@example.com');
       expect(controller.codeLifetime, const Duration(minutes: 5));
