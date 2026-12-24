@@ -21,6 +21,8 @@ The feature-gated sign-in surface of the starter: login, registration, password 
     - [The MagicStarterSocialAuth Contract](#the-magicstartersocialauth-contract)
 - [OTP Flow](#otp-flow)
     - [Sending an OTP](#sending-an-otp)
+    - [Resend countdown](#resend-countdown)
+    - [Refusals](#refusals)
     - [Verifying an OTP](#verifying-an-otp)
 - [Guest Sessions](#guest-sessions)
 - [Guest Claim](#guest-claim)
@@ -429,7 +431,7 @@ The screens read a `social.*` group (`continue_with`, `connect`, `disconnect`, `
 
 The one-time code flow is a two-step process managed by `MagicStarterOtpController`: a code goes to a phone number or an email address, and the code signs the person in. Each channel has its own flag, `magic_starter.features.phone_otp` and `magic_starter.features.email_otp`, matching the backend features of the same names. The `/auth/otp` route and the `auth.otp_verify` registry key exist while either is on.
 
-`MagicStarterOtpVerifyView` asks for the channel that is on. With both on it starts on the phone field and offers a text action that switches to the email field and back; switching drops what was typed and any error. The code step names the email address the code went to, and "Resend code" sends a new one from there: a refusal keeps the field, since the last code still works. Leaving the screen forgets the recipient.
+`MagicStarterOtpVerifyView` asks for the channel that is on. With both on it starts on the phone field and offers a text action that switches to the email field and back; switching drops what was typed and any error. The code step names the email address the code went to, and "Resend code" sends a new one from there: a refusal keeps the field, since the last code still works. Leaving the screen forgets the recipient. While `resendCountdown` runs, "Resend code" is closed and reads `magic_starter.otp.resend_link_in` with `:time` as `m:ss`.
 
 <a name="sending-an-otp"></a>
 ### Sending an OTP
@@ -446,6 +448,43 @@ await MagicStarterOtpController.instance.sendOtp(email: 'ayse@example.com');
 
 On success, the controller transitions from `OtpStep.phoneInput` to `OtpStep.codeInput` and remembers the recipient for step 2, readable as `phoneNumber` or `email`. `OtpStep.phoneInput` is the first step on both channels. The backend answers the same for a known and an unknown recipient. A refused send leaves the step and the recipient as they were.
 
+<a name="resend-countdown"></a>
+### Resend countdown
+
+The backend refuses a second send to one recipient inside its `magic-starter.otp.resend_seconds` with a 429. `resendCountdown` (a `ValueListenable<int>` of seconds, 0 when a send may go out) covers that wait:
+
+- a sent code starts it from `magic_starter.otp.resend_seconds` (default `30`, keep it at least the backend's);
+- a 429 starts it from its `Retry-After` when it names one, and no other refusal starts it;
+- while it runs, `sendOtp` to the same recipient sends nothing and sets the "too many requests" message; another phone number or address goes out, since the backend limits each recipient on its own;
+- `resetToPhoneInput()` and `forgetRecipient()` stop it.
+
+Its ticks do not notify the controller's listeners, so a view of your own listens to it directly:
+
+```dart
+ValueListenableBuilder<int>(
+  valueListenable: controller.resendCountdown,
+  builder: (context, left, _) => MSButton(
+    disabled: left > 0,
+    onPressed: () => controller.sendOtp(email: controller.email),
+    child: WText(trans('magic_starter.otp.resend_link')),
+  ),
+)
+```
+
+<a name="refusals"></a>
+### Refusals
+
+A host view reads why a call was refused from `lastFailure`, a `MagicStarterOtpFailure?`, instead of matching the server's sentence:
+
+| Value | When | Read with it |
+|:------|:-----|:-------------|
+| `invalidCode` | A verify answered 401: the code is wrong or has expired. | |
+| `throttled` | A send or a verify answered 429, or `sendOtp` was held back by the countdown. | `lastRetryAfter` |
+| `refused` | A verify answered 409: a right code, but this way in is refused for the account. | `lastRefusalCode` |
+| `unavailable` | Any other refusal: a 5xx, no connection, an unreadable answer. | |
+
+It is `null` after a success and after a 422, whose field errors say what is wrong. It is cleared when the next call starts and by `resetToPhoneInput()` and `forgetRecipient()`. A verify's 429 does not start the countdown: the backend counts guesses across codes, so a new code does not lift it. On the web, `lastRetryAfter` needs `Retry-After` in the API's CORS `exposed_headers`.
+
 <a name="verifying-an-otp"></a>
 ### Verifying an OTP
 
@@ -460,7 +499,7 @@ await MagicStarterOtpController.instance.verifyOtp(
 
 `phone:` or `email:` may be passed to name the recipient; without one, the remembered recipient is sent.
 
-A session answer is logged in and navigates home. A `two_factor` answer opens the two-factor challenge, as after a password sign-in, so keep `two_factor` on when the backend has it. A refusal (401 wrong or expired code, 404 nobody holds the recipient and registration by code is off, 409 `email_unconfirmed`, 429 throttled) shows the server's message on the step it belongs to. Call `controller.resetToPhoneInput()` to restart the flow, or `controller.forgetRecipient()` to drop the recipient too, as the shipped screen does when it closes; either way the answer of a request still out is dropped, and a session it carries is revoked.
+A session answer is logged in and navigates home. A `two_factor` answer opens the two-factor challenge, as after a password sign-in, so keep `two_factor` on when the backend has it. A refusal (401 wrong or expired code, 404 nobody holds the recipient and registration by code is off, 409 `email_unconfirmed`, 429 throttled) shows the server's message on the step it belongs to. A signed-in device (a guest signing in to an account) verifies without the app's network interceptors, the locale headers aside, so the 401 of a wrong code does not end its session. Call `controller.resetToPhoneInput()` to restart the flow, or `controller.forgetRecipient()` to drop the recipient too, as the shipped screen does when it closes; either way the answer of a request still out is dropped, and a session it carries is revoked.
 
 > [!NOTE]
 > The `OtpStep` enum drives the view state. Check `controller.step` to determine which input (recipient or code) to display.
@@ -643,7 +682,7 @@ Authentication features are controlled by these configuration toggles. All defau
 |-----------|----------|-------------|
 | `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`, `lastLoginRetryAfter`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `checkResetToken()`, `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
-| `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email` |
+| `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email`, `resendCountdown`, `lastFailure`, `lastRetryAfter`, `lastRefusalCode` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |
 | `MagicStarterDeviceCodeController` | `.instance` | `start()`, `cancel()`, `useEmail()`, `status`, `userCode`, `verificationUri`, `verificationUriComplete`, `secondsRemaining` |
 | `MagicStarterDeviceApproveController` | `.instance` | `open()`, `lookup()`, `approve()`, `deny()`, `forget()`, `status`, `facts`, `mustType`, `canApprove` |
