@@ -6,6 +6,7 @@ import 'package:magic_starter/magic_starter.dart' show ButtonSize, MSButton;
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_otp_controller.dart';
+import '../../../support/wait_clock.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// Multi-step view for one-time code authentication, by phone or email.
@@ -366,7 +367,7 @@ class _MagicStarterOtpVerifyViewState
           child: WText(
             seconds > 0
                 ? trans('magic_starter.otp.resend_link_in', {
-                    'time': _clock(seconds),
+                    'time': magicStarterWaitClock(seconds),
                   })
                 : trans('magic_starter.otp.resend_link'),
             // `flex-1` bounds the label, so a long one wraps in the row.
@@ -378,17 +379,6 @@ class _MagicStarterOtpVerifyViewState
         ),
       ),
     );
-  }
-
-  /// [seconds] as `m:ss`, or `h:mm:ss` from an hour up: the server's day limit
-  /// makes waits that long.
-  static String _clock(int seconds) {
-    String two(int part) => '$part'.padLeft(2, '0');
-
-    final int minutes = seconds ~/ 60;
-    if (minutes < 60) return '$minutes:${two(seconds % 60)}';
-
-    return '${minutes ~/ 60}:${two(minutes % 60)}:${two(seconds % 60)}';
   }
 
   // -------------------------------------------------------------------------
