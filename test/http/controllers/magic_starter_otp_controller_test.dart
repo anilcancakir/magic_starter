@@ -1120,7 +1120,10 @@ void main() {
           await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
 
           expect(controller.lastFailure, MagicStarterOtpFailure.notCompleted);
-          expect(controller.isError, isTrue);
+          expect(
+            controller.rxStatus.message,
+            'magic_starter.otp.not_completed',
+          );
         },
       );
 
@@ -1130,7 +1133,7 @@ void main() {
         await controller.verifyOtp(email: 'ayse@example.com', code: '123456');
 
         expect(controller.lastFailure, MagicStarterOtpFailure.notCompleted);
-        expect(controller.isError, isTrue);
+        expect(controller.rxStatus.message, 'magic_starter.otp.not_completed');
       });
 
       for (final (String name, Object body) in [

@@ -403,6 +403,11 @@ class _MagicStarterOtpVerifyViewState
   Future<void> _submitCode() async {
     if (!_codeForm.validate()) return;
     await controller.verifyOtp(code: _codeForm.get('code'));
+    // The code is spent: typed again it could only be refused.
+    if (mounted &&
+        controller.lastFailure == MagicStarterOtpFailure.notCompleted) {
+      _codeForm.set('code', '');
+    }
   }
 
   /// Swaps the recipient field, leaving no value or error of the other channel.

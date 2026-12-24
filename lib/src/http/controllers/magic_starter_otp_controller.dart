@@ -318,7 +318,7 @@ class MagicStarterOtpController extends MagicController
         // Before the error notifies: a listener may lead back to step 1.
         _isConcluding = false;
         _lastFailure = MagicStarterOtpFailure.notCompleted;
-        setError(trans('magic_starter.otp.verify_error'));
+        setError(trans('magic_starter.otp.not_completed'));
         return;
       }
 
@@ -333,7 +333,13 @@ class MagicStarterOtpController extends MagicController
           ? MagicStarterOtpFailure.notCompleted
           : MagicStarterOtpFailure.unavailable;
       _isConcluding = false;
-      setError(trans('errors.unexpected'));
+      setError(
+        trans(
+          _lastFailure == MagicStarterOtpFailure.notCompleted
+              ? 'magic_starter.otp.not_completed'
+              : 'errors.unexpected',
+        ),
+      );
     } finally {
       if (epoch == _flowEpoch) {
         _isSubmitting = false;

@@ -372,6 +372,7 @@
       "email_code_title": "Verify Email Address",
       "email_subtitle": "Enter your email address to receive a verification code.",
       "email_title": "Email Verification",
+      "not_completed": "Your code was right, but the sign-in could not be completed. Ask for a new code.",
       "phone_subtitle": "Enter your phone number to receive a verification code.",
       "phone_title": "Phone Verification",
       "resend_link": "Resend code",
