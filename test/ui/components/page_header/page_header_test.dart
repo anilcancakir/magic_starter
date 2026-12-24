@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -317,6 +318,55 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  // A wide action beside the title leaves the text column about 100 px on a
+  // phone, where a two-line clamp cut the sentence off.
+  group('an inline subtitle beside a wide action', () {
+    const String subtitle = 'View and manage your notifications';
+    const String action = 'Mark all as read';
+
+    for (final (String name, void Function() theme)
+        in <(String, void Function())>[
+          ('the default theme', () {}),
+          (
+            'useWindTheme()',
+            () => MagicStarter.useWindTheme(
+              WindThemeData(aliases: MagicStarterTokens.defaultAliases),
+            ),
+          ),
+        ]) {
+      testWidgets('is shown in full under $name', (tester) async {
+        tester.view.physicalSize = const Size(393, 852);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        theme();
+
+        await tester.pumpWidget(
+          wrap(
+            MSPageHeader(
+              title: 'Notifications',
+              subtitle: subtitle,
+              inlineActions: true,
+              actions: [MSButton(onPressed: () {}, child: const WText(action))],
+            ),
+          ),
+        );
+
+        final RenderParagraph text = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(subtitle),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(text.didExceedMaxLines, isFalse);
+        expect(
+          tester.getRect(find.text(subtitle)).right,
+          lessThanOrEqualTo(tester.getRect(find.byType(MSButton)).left + 0.01),
+        );
+      });
+    }
   });
 
   // ---------------------------------------------------------------------------

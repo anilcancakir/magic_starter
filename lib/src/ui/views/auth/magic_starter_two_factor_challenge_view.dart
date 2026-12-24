@@ -124,34 +124,44 @@ class _MagicStarterTwoFactorChallengeViewState
             placeholderClassName: MagicStarter.formTheme.placeholderClassName,
             labelClassName: MagicStarter.formTheme.labelClassName,
           ),
-          // Submit button
-          MSButton(
-            isLoading: isLoading,
-            onPressed: _submit,
-            size: ButtonSize.lg,
-            className: MagicStarter.formTheme.primaryButtonClassName,
-            child: WText(trans('auth.verify'), className: 'text-center'),
-          ),
-          // Toggle link
+          // Its own column: most of the space between the button and the
+          // toggle link is the padding inside the link's ring. The small gap
+          // keeps the top of the ring off the button, which has its colour.
           WDiv(
-            className: 'flex flex-row justify-center',
+            className: 'flex flex-col gap-1',
             children: [
-              WAnchor(
-                onTap: () => setState(() {
-                  _useRecoveryCode = !_useRecoveryCode;
-                  _codeController.clear();
-                }),
-                // The answer under way belongs to the code still in the field.
-                isDisabled: isLoading,
-                child: WDiv(
-                  className: MagicStarter.formTheme.focusRingOf(context),
-                  child: WText(
-                    _useRecoveryCode
-                        ? trans('auth.use_authentication_code')
-                        : trans('auth.use_recovery_code'),
-                    className: MagicStarter.formTheme.linkClassName,
+              // Submit button
+              MSButton(
+                isLoading: isLoading,
+                onPressed: _submit,
+                size: ButtonSize.lg,
+                className: MagicStarter.formTheme.primaryButtonClassName,
+                child: WText(trans('auth.verify'), className: 'text-center'),
+              ),
+              // Toggle link
+              WDiv(
+                className: 'flex flex-row justify-center',
+                children: [
+                  WAnchor(
+                    onTap: () => setState(() {
+                      _useRecoveryCode = !_useRecoveryCode;
+                      _codeController.clear();
+                    }),
+                    // The answer under way belongs to the code still in the
+                    // field.
+                    isDisabled: isLoading,
+                    child: WDiv(
+                      className:
+                          '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+                      child: WText(
+                        _useRecoveryCode
+                            ? trans('auth.use_authentication_code')
+                            : trans('auth.use_recovery_code'),
+                        className: MagicStarter.formTheme.linkClassName,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),

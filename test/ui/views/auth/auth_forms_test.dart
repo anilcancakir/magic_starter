@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
@@ -72,6 +74,41 @@ class _CodeStepOtp extends MagicStarterOtpController {
     required String code,
     String? name,
   }) async => submitted.add('verify $code');
+}
+
+/// The package's shipped English catalogue, flattened to the dotted keys
+/// `trans()` reads.
+class _ShippedCatalogueLoader implements TranslationLoader {
+  const _ShippedCatalogueLoader([this.overrides = const {}]);
+
+  /// Sentences replaced for the test font, which draws every character a full
+  /// em wide.
+  final Map<String, String> overrides;
+
+  @override
+  Future<Map<String, dynamic>> load(Locale _) async {
+    final Map<String, dynamic> flat = {};
+
+    void walk(String prefix, Map<String, dynamic> node) {
+      for (final MapEntry<String, dynamic> entry in node.entries) {
+        final String key = prefix.isEmpty ? entry.key : '$prefix.${entry.key}';
+        final Object? value = entry.value;
+        if (value is Map<String, dynamic>) {
+          walk(key, value);
+        } else {
+          flat[key] = value;
+        }
+      }
+    }
+
+    walk(
+      '',
+      jsonDecode(File('assets/stubs/install/en.stub').readAsStringSync())
+          as Map<String, dynamic>,
+    );
+
+    return {...flat, ...overrides};
+  }
 }
 
 /// What the auth forms share: they stay on screen while a request runs, Enter
@@ -507,6 +544,145 @@ void main() {
 
       await expectClosedWhileLoading(tester, auth, ['auth.use_recovery_code']);
     });
+  });
+
+  // The focus outline is drawn by the div around the text, so padding outside
+  // it made a link 44 high to a finger and 20 high to a keyboard or a remote.
+  group('a text link and its focus outline are at least 44 high', () {
+    final auth = MagicStarterAuthController.new;
+    final otp = MagicStarterOtpController.new;
+
+    void succeed(MagicStateMixin controller) => controller.setSuccess(true);
+
+    for (final (
+          String name,
+          MagicController Function() make,
+          Widget view,
+          String link,
+          void Function(MagicStateMixin)? then,
+        )
+        in <
+          (
+            String,
+            MagicController Function(),
+            Widget,
+            String,
+            void Function(MagicStateMixin)?,
+          )
+        >[
+          (
+            'login, forgot password',
+            auth,
+            const MagicStarterLoginView(),
+            'auth.forgot_password',
+            null,
+          ),
+          (
+            'forgot password, back',
+            auth,
+            const MagicStarterForgotPasswordView(),
+            'auth.back_to_login',
+            null,
+          ),
+          (
+            'reset password done, back',
+            auth,
+            const MagicStarterResetPasswordView(),
+            'auth.back_to_login',
+            succeed,
+          ),
+          (
+            'two factor, recovery code',
+            auth,
+            const MagicStarterTwoFactorChallengeView(),
+            'auth.use_recovery_code',
+            null,
+          ),
+          (
+            'the verification notice, sign out',
+            auth,
+            const MagicStarterVerifyEmailNoticeView(),
+            'auth.logout',
+            null,
+          ),
+          (
+            'one-time code, back',
+            otp,
+            const MagicStarterOtpVerifyView(),
+            'auth.back_to_login',
+            null,
+          ),
+          (
+            'one-time code, the other channel',
+            otp,
+            const MagicStarterOtpVerifyView(),
+            'magic_starter.otp.use_email',
+            null,
+          ),
+          (
+            'one-time code step, send again',
+            _CodeStepOtp.new,
+            const MagicStarterOtpVerifyView(),
+            'magic_starter.otp.resend_link',
+            null,
+          ),
+          (
+            'one-time code step, back',
+            _CodeStepOtp.new,
+            const MagicStarterOtpVerifyView(),
+            'magic_starter.otp.back_button',
+            null,
+          ),
+        ]) {
+      testWidgets(name, (tester) async {
+        tester.view.physicalSize = const Size(393, 852);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        Config.set('magic_starter.features.phone_otp', true);
+        Config.set('magic_starter.features.email_otp', true);
+        addTearDown(() {
+          Config.set('magic_starter.features.phone_otp', false);
+          Config.set('magic_starter.features.email_otp', false);
+        });
+        // The real sentences: a raw key is wider than a phone. Two of sign in
+        // are too long for it in the test font, one overflowing its row and
+        // one wrapping, which would hide a short outline.
+        Translator.instance.setLoader(
+          const _ShippedCatalogueLoader({
+            'auth.dont_have_account': 'New?',
+            'auth.forgot_password': 'Forgot?',
+          }),
+        );
+        await Translator.instance.setLocale(const Locale('en'));
+        addTearDown(Translator.reset);
+        Auth.fake();
+        addTearDown(Auth.unfake);
+        final MagicController controller = make();
+        if (controller is MagicStarterAuthController) Magic.put(controller);
+        if (controller is MagicStarterOtpController) Magic.put(controller);
+        await mount(tester, view);
+        if (then != null) {
+          then(controller as MagicStateMixin);
+          await tester.pumpAndSettle();
+        }
+
+        final Finder text = find.text(trans(link));
+        final Finder tappable = find.ancestor(
+          of: text,
+          matching: find.byWidgetPredicate(
+            (Widget widget) => widget is WAnchor && widget.onTap != null,
+          ),
+        );
+        final Finder outline = find.ancestor(
+          of: text,
+          matching: find.byType(WDiv),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(tappable.first).height, greaterThanOrEqualTo(44));
+        expect(tester.getSize(outline.first).height, greaterThanOrEqualTo(44));
+      });
+    }
   });
 
   group('a link under a form is at least 44 high', () {

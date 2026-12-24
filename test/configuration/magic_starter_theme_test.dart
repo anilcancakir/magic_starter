@@ -256,10 +256,10 @@ void main() {
         expect(theme.titleClassName, isNot(contains('truncate')));
       });
 
-      test('subtitleClassName uses line-clamp-2 instead of truncate', () {
+      test('subtitleClassName neither truncates nor clamps', () {
         const theme = MagicStarterPageHeaderTheme();
 
-        expect(theme.subtitleClassName, contains('line-clamp-2'));
+        expect(theme.subtitleClassName, isNot(contains('line-clamp')));
         expect(theme.subtitleClassName, isNot(contains('truncate')));
       });
 

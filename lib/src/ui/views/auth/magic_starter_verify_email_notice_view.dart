@@ -316,13 +316,10 @@ class _MagicStarterVerifyEmailNoticeViewState
   Widget _buildLink(BuildContext context, String label, VoidCallback onTap) {
     return WAnchor(
       onTap: onTap,
-      // The padding is part of the link, for a thumb.
+      // The padding is part of the link, for a thumb, and inside the ring.
       child: WDiv(
-        className: 'py-3',
-        child: WDiv(
-          className: MagicStarter.formTheme.focusRingOf(context),
-          child: WText(label, className: MagicStarter.formTheme.linkClassName),
-        ),
+        className: '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+        child: WText(label, className: MagicStarter.formTheme.linkClassName),
       ),
     );
   }
