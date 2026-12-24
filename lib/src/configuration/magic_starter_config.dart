@@ -105,6 +105,11 @@ class MagicStarterConfig {
   /// The backend's `magic-starter.otp.resend_seconds`.
   static const int _defaultOtpResendSeconds = 30;
 
+  /// The backend's `magic-starter.device_code.user_code`.
+  static const String _defaultDeviceCodeAlphabet = 'BCDFGHJKLMNPQRSTVWXZ';
+  static const int _defaultDeviceCodeLength = 8;
+  static const int _defaultDeviceCodeGroup = 4;
+
   static const int _defaultStoreReviewMinAccountDays = 7;
   static const int _defaultStoreReviewIntervalDays = 120;
 
@@ -557,6 +562,38 @@ class MagicStarterConfig {
           _defaultOtpResendSeconds,
         ) ??
         _defaultOtpResendSeconds;
+  }
+
+  /// Returns the characters a device code is made of, in the case the backend
+  /// keeps them in (`magic_starter.device_code.alphabet`).
+  ///
+  /// This, [deviceCodeLength] and [deviceCodeGroup] are the shape the backend
+  /// draws a code in (its `magic-starter.device_code.user_code`): change both
+  /// sides together, or the approval screen drops characters it does not know
+  /// and no code is found.
+  static String deviceCodeAlphabet() {
+    final String configured =
+        Config.get<String>('magic_starter.device_code.alphabet')?.trim() ?? '';
+
+    return configured.isEmpty ? _defaultDeviceCodeAlphabet : configured;
+  }
+
+  /// Returns how many characters a device code has, dashes excluded
+  /// (`magic_starter.device_code.length`).
+  static int deviceCodeLength() {
+    final int configured =
+        Config.get<int>('magic_starter.device_code.length') ?? 0;
+
+    return configured < 1 ? _defaultDeviceCodeLength : configured;
+  }
+
+  /// Returns how many characters stand between two dashes of a device code, `0`
+  /// for a code shown without one (`magic_starter.device_code.group`).
+  static int deviceCodeGroup() {
+    final int configured =
+        Config.get<int>('magic_starter.device_code.group') ?? -1;
+
+    return configured < 0 ? _defaultDeviceCodeGroup : configured;
   }
 
   /// Returns whether the starter's own settings, team and notification pages

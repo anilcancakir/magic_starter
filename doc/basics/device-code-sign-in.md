@@ -6,6 +6,7 @@ How a device that cannot type in (an Apple TV) signs in by showing a code that a
 - [Enabling It](#enabling-it)
 - [The TV Screen](#the-tv-screen)
 - [The Approval Screen](#the-approval-screen)
+- [The Shape of the Code](#code-shape)
 - [Proximity and Typed Codes](#proximity)
 - [Step-Up on Approve](#step-up)
 - [Theming the Screens](#theming-the-screens)
@@ -72,7 +73,20 @@ Opening the page only ever looks the code up: it never approves. Approve and Den
 
 Approve acts only on the code whose facts are on screen. A typed code other than that one hides the facts and turns Approve into **Continue**, which looks the new code up and shows its facts first. A request that gets no answer (offline, a timeout) leaves the screen where it was with the failure sentence, so the person can press the same button again. A `429` from the backend's throttle does the same with its own sentence, "Too many attempts. Wait a minute and try again." (`magic_starter.device_approve.throttled`), for the lookup, Approve and Deny alike. Every visit to another location of the route (a new `code`, or none after a finished approval) drops what the last one left and opens again, and a code it carries is only looked up, as above; an answer that arrives after the screen was left or a newer lookup began is dropped.
 
-The code is normalised before it goes anywhere: upper case, then every character outside the alphabet `BCDFGHJKLMNPQRSTVWXZ` dropped, so `bcdf-ghjk` and `BCDFGHJK` are the same code. A code that is not eight characters long costs no request. The backend answers `404 invalid_code` identically for a wrong, expired or already decided code, and the screen sends the person back to the field with one sentence.
+The code is normalised before it goes anywhere: put in the case of the alphabet, then every character outside it dropped, so `bcdf-ghjk` and `BCDFGHJK` are the same code. A code of another length than the shape's costs no request. The backend answers `404 invalid_code` identically for a wrong, expired or already decided code, and the screen sends the person back to the field with one sentence.
+
+<a name="code-shape"></a>
+### The Shape of the Code
+
+The backend draws the code, and `magic-starter-laravel` 1.9.0 can give it another shape than `XXXX-XXXX`. The approval screen reads a code by the same shape, from the `magic_starter.device_code` block:
+
+| Key | Default | Meaning |
+|:----|:--------|:--------|
+| `alphabet` | `BCDFGHJKLMNPQRSTVWXZ` | The characters of a code, in the case the backend keeps them in. A person types either case. |
+| `length` | `8` | How many characters it has, dashes excluded. |
+| `group` | `4` | How many stand between two dashes; `0` shows the code without one. |
+
+Set all three to the values of the backend's `device_code.user_code`. An app that was built with another shape cannot approve a code until it is updated. The field's placeholder is copy: change `magic_starter.device_approve.code_placeholder` in every language file with it. The TV screen shows whatever code and addresses the backend answers and needs nothing.
 
 <a name="proximity"></a>
 ## Proximity and Typed Codes
@@ -255,6 +269,7 @@ The backend's `device_code` config holds the code lifetime, the poll interval, t
 | Relying on `entry=typed` in a URL to skip the typing step | The screen ignores `entry`: any code in the route is a link code, and from another network it must be typed from the TV. |
 | Calling `Auth.login` with the polled token | Use the controller: the session concludes through `completeSignIn`, which every sign-in shares. |
 | Reading `device_code` or `user_code` into a log or breadcrumb | Neither belongs there; the controllers log only a status or an error type. |
+| Changing the code's shape on the backend alone | The approval screen drops the characters its own alphabet lacks and finds no code. Set `magic_starter.device_code` to the same shape. |
 | Comparing a typed code as it stands | Normalise it with `MagicStarterDeviceApproveController.normaliseCode`; the dash and the case are not part of the code. |
 | Calling `MagicStarter.view.make('auth.device_code')` with the toggle off | It throws `StateError`; check `MagicStarterConfig.hasDeviceCodeFeatures()` first. |
 | Logging the session in yourself to show who signed in on the TV | The guest redirect leaves the screen at once. Turn on `features.device_code_signed_in`, which holds the session until **Continue**. |

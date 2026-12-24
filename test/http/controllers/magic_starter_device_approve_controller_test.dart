@@ -654,6 +654,64 @@ void main() {
     });
   });
 
+  group('a code shape of the host', () {
+    void shape(Map<String, Object?> shape) =>
+        Config.set('magic_starter.device_code', shape);
+
+    test('is read, looked up and shown in that shape', () async {
+      shape({
+        'alphabet': '23456789abcdefghjkmnpqrstuvwxyz',
+        'length': 6,
+        'group': 0,
+      });
+      arrange();
+
+      await controller.open(code: 'K7M2XP');
+
+      expect(controller.codeController.text, 'k7m2xp');
+      expect(sent().single.url, endsWith(_path('k7m2xp')));
+      expect(controller.lookedUpCode, 'k7m2xp');
+      expect(controller.canApprove, isTrue);
+      expect(
+        MagicStarterDeviceApproveController.normaliseCode(' k7M-2xp 01lo'),
+        'k7m2xp',
+      );
+    });
+
+    test('costs no request while the code is not that long', () async {
+      shape({
+        'alphabet': '23456789abcdefghjkmnpqrstuvwxyz',
+        'length': 6,
+        'group': 0,
+      });
+      arrange();
+      controller.codeController.text = 'k7m2x';
+
+      await controller.lookup();
+
+      expect(sent(), isEmpty);
+      expect(controller.error, trans('magic_starter.device_approve.invalid'));
+    });
+
+    test('puts the dashes where the group says', () async {
+      shape({'group': 3});
+      arrange();
+
+      await controller.open(code: _code);
+
+      expect(controller.lookedUpCode, 'BCD-FGH-JK');
+    });
+
+    test('left out, blank or out of range is the shipped one', () async {
+      shape({'alphabet': ' ', 'length': 0, 'group': -1});
+      arrange();
+
+      await controller.open(code: 'bcdf-ghjk');
+
+      expect(controller.lookedUpCode, 'BCDF-GHJK');
+    });
+  });
+
   group('the approve route', () {
     RouteDefinition? approveRoute() {
       MagicRouter.reset();
