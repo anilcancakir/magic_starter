@@ -36,6 +36,8 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `support.feedback` | `support` and `support_feedback` | `MagicStarterFeedbackView` |
 | `support.chat`, `support.chat_panel` | `support` and `support_chat` | `MagicStarterSupportChatLauncher` (the host mounts it once), `MagicStarterSupportChatPanel` |
 
+For a version line on a page of your own, `MagicStarterAppVersion` draws the version and build; `withPlatform: true` adds the platform (`Version 1.4.0 (212) · iOS 26.1`, key `magic_starter.releases.version_caption_platform` in every language file). `MagicStarterAppBuild.platformLabel()` answers the platform alone.
+
 `profile.settings` is not registered. `MagicStarterProfileSettingsView` is exported and publishable, but nothing mounts it, and `MagicStarterProfileController.profile()` still asks the registry for that key, so it throws until a host registers it.
 
 `notifications.list` and `notifications.preferences` live on `magic_notifications`' `Notify.view`. `registerMagicStarterNotificationRoutes()` re-registers them there wrapped in this package's page geometry unless the host already chose one (`Notify.view.hasOverride`), so a host override lands whether it runs before or after the routes.

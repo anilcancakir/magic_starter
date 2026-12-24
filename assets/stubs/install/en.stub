@@ -435,7 +435,8 @@
         "improved": "Improved",
         "new": "New"
       },
-      "version_caption": "Version :version"
+      "version_caption": "Version :version",
+      "version_caption_platform": "Version :version · :platform"
     },
     "settings": {
       "account_section": "Account",
