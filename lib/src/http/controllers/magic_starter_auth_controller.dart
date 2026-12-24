@@ -8,6 +8,8 @@ import 'package:magic/magic.dart';
 
 import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
+import 'concerns/reads_retry_after.dart';
+import 'concerns/resend_countdown.dart';
 import 'concerns/stops_notification_services.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../contracts/magic_starter_social_auth.dart';
@@ -70,8 +72,8 @@ class MagicStarterAuthController extends MagicController
   MagicStarterLoginFailure? _lastLoginFailure;
   Duration? _lastLoginRetryAfter;
   String? _resetLinkEmail;
-  final _ResendCountdown _resetResend = _ResendCountdown();
-  final _ResendCountdown _verificationResend = _ResendCountdown();
+  final ResendCountdown _resetResend = ResendCountdown();
+  final ResendCountdown _verificationResend = ResendCountdown();
 
   /// The address [changeVerificationEmail] sent a link to ([to]), kept while
   /// the server still reports the one it had then ([from]).
@@ -201,7 +203,7 @@ class MagicStarterAuthController extends MagicController
         final kind = _loginFailureForStatus(response.statusCode);
         _lastLoginFailure = kind;
         if (kind == MagicStarterLoginFailure.throttled) {
-          _lastLoginRetryAfter = _retryAfter(response.headers);
+          _lastLoginRetryAfter = readRetryAfter(response.headers);
         }
         handleApiError(
           response,
@@ -268,31 +270,6 @@ class MagicStarterAuthController extends MagicController
     MagicStarterLoginFailure.network => trans('errors.network_error'),
     _ => trans('errors.unexpected'),
   };
-
-  /// Reads `Retry-After` as whole seconds or an HTTP date. Header names ignore
-  /// case, and a stub or another adapter may not lower them or join a list.
-  static Duration? _retryAfter(Map<String, dynamic> headers) {
-    for (final MapEntry(:key, :value) in headers.entries) {
-      if (key.toLowerCase() != 'retry-after') continue;
-
-      final Object? raw = value is List ? value.firstOrNull : value;
-      final int? seconds = int.tryParse('$raw');
-      if (seconds != null) {
-        return seconds < 0 ? null : Duration(seconds: seconds);
-      }
-
-      try {
-        final Duration left = HttpDate.parse('$raw')
-            .difference(Carbon.now().toDateTime);
-
-        return left.isNegative ? Duration.zero : left;
-      } on HttpException {
-        return null;
-      }
-    }
-
-    return null;
-  }
 
   /// Signs in with [provider] through the registered social login bridge.
   ///
@@ -774,7 +751,7 @@ class MagicStarterAuthController extends MagicController
 
         if (response.statusCode == 429) {
           _holdVerificationMail(
-            _retryAfter(response.headers)?.inSeconds ??
+            readRetryAfter(response.headers)?.inSeconds ??
                 MagicStarterConfig.verificationResendSeconds(),
           );
         }
@@ -1112,33 +1089,5 @@ class MagicStarterAuthController extends MagicController
         payload['phone'] = resolvedPhone;
       }
     }
-  }
-}
-
-/// The seconds a "send again" button stays held back, one tick a second.
-class _ResendCountdown {
-  final ValueNotifier<int> seconds = ValueNotifier<int>(0);
-  Timer? _ticker;
-  bool _isDisposed = false;
-
-  /// Counts down from [from], or stops at once for 0 and less. Does nothing
-  /// once disposed: a page leaves after its controller closed.
-  void start(int from) {
-    if (_isDisposed) return;
-
-    _ticker?.cancel();
-    seconds.value = from < 0 ? 0 : from;
-    if (seconds.value == 0) return;
-
-    _ticker = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      if (seconds.value <= 1) timer.cancel();
-      seconds.value--;
-    });
-  }
-
-  void dispose() {
-    _isDisposed = true;
-    _ticker?.cancel();
-    seconds.dispose();
   }
 }
