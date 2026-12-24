@@ -675,6 +675,53 @@ void main() {
       });
     }
 
+    // Flutter builds a new position for new physics and hands it the drag.
+    for (final startsLocked in [true, false]) {
+      testWidgets('a list whose physics ${startsLocked ? 'unlock' : 'lock'} in '
+          'mid-drag still settles the sheet', (tester) async {
+        setScreen(tester, const Size(390, 844));
+        final locked = ValueNotifier<bool>(startsLocked);
+        addTearDown(locked.dispose);
+        await open(
+          tester,
+          scrollable: false,
+          body: pinnedAbove(
+            taking(
+              (controller) => ValueListenableBuilder<bool>(
+                valueListenable: locked,
+                builder: (context, isLocked, _) => SingleChildScrollView(
+                  key: listKey,
+                  controller: controller,
+                  physics: isLocked
+                      ? const NeverScrollableScrollPhysics()
+                      : null,
+                  child: rows(60),
+                ),
+              ),
+            ),
+          ),
+        );
+        final double half = usable(tester) / 2;
+        final ScrollPosition before = bodyScroll(tester);
+
+        final TestGesture gesture = await tester.startGesture(
+          listPoint(tester),
+        );
+        await gesture.moveBy(const Offset(0, -30));
+        await gesture.moveBy(Offset(0, -half * 0.3));
+        await tester.pump();
+        locked.value = !startsLocked;
+        await tester.pump();
+        expect(bodyScroll(tester), isNot(same(before)));
+        await gesture.moveBy(Offset(0, -half * 0.4));
+        await tester.pump(const Duration(seconds: 1));
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(sheetHeight(tester), isFull(tester));
+      });
+    }
+
     testWidgets('a sheet closed in mid-drag settles nothing', (tester) async {
       setScreen(tester, const Size(390, 844));
       await open(tester, scrollable: false, body: optedIn());

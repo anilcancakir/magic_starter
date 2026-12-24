@@ -115,6 +115,9 @@ class MSBottomSheet extends StatelessWidget {
   /// ),
   /// ```
   ///
+  /// The view given it always accepts a drag, whatever its `physics`: to lock
+  /// the view, leave the controller out.
+  ///
   /// Give it to one scroll view at a time. The sheet owns it, so do not dispose
   /// it. A horizontal or `reverse: true` view given it keeps its own drags. A
   /// sheet with room for one height only (a phone in landscape) still answers

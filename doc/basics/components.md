@@ -255,6 +255,7 @@ await MSBottomSheet.show<void>(
 
   - The accessor answers null outside such a sheet, in a sheet that is not expandable or scrolls its body itself, and in a dialog, so the result passes straight to `controller`.
   - Give it to one scroll view at a time, and do not dispose it: the sheet owns it.
+  - Page Down and the scroll arrow keys (plain on the web, with Ctrl, or Cmd on Apple platforms, elsewhere) scroll the view once focus is inside it, not right after the sheet opens. A `Scrollbar` around the view needs the same controller.
   - A horizontal or `reverse: true` view given it keeps its own drags.
   - A sheet with room for one height only (see below) still answers it: there a pull down at the top of the view closes the sheet, unless `canDismiss` refuses.
 - **Too short for half.** Where half leaves less than 200 above the safe area (a phone in landscape, a small one with the keyboard up), the sheet rests at full only, a drag down closes it from there, and the handle is a mark instead of a button. That height holds a one-line header and a one-row footer, not a longer header.

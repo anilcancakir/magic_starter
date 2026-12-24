@@ -436,6 +436,16 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
     super.oldPosition,
   });
 
+  /// New physics in mid-drag make a new position that takes the drag over, and
+  /// what that drag may do comes with it.
+  @override
+  void absorb(ScrollPosition other) {
+    super.absorb(other);
+    if (other is _SheetScrollPosition) {
+      _movesSheet = other._movesSheet;
+    }
+  }
+
   @override
   Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
     // A screen reader's scroll action arrives as a drag with no pointer kind.
