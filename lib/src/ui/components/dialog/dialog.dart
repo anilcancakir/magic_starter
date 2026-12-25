@@ -51,8 +51,10 @@ class MSDialog extends StatelessWidget {
   final String? description;
 
   /// A control at the start of the header. With it or [trailing] the header is
-  /// the row `MSBottomSheet.leading` describes, pinned above the body as the
-  /// plain header is.
+  /// the row `MSBottomSheet.leading` describes. As the plain header does, it
+  /// stays above the scrolling body while the whole header, description
+  /// included, takes at most half of the scroll view, and scrolls with the
+  /// body above that.
   final Widget? leading;
 
   /// A control at the end of the header; see [leading].
@@ -90,11 +92,15 @@ class MSDialog extends StatelessWidget {
   ///
   /// With `MagicStarterModalTheme.presentation` set to
   /// [MagicStarterModalPresentation.sheet] the same content opens as a bottom
-  /// sheet instead; a scrim tap or a drag down closes it with `null`.
+  /// sheet instead; a scrim tap or a drag down closes it with `null`. The
+  /// dialog is on the root navigator, so a [leading] or [trailing] control
+  /// that pops it takes its context from a `Builder`.
   static Future<T?> show<T>(
     BuildContext context, {
     String? title,
     String? description,
+    Widget? leading,
+    Widget? trailing,
     required Widget body,
     Widget Function(BuildContext dialogContext)? footerBuilder,
     bool scrollable = true,
@@ -104,6 +110,8 @@ class MSDialog extends StatelessWidget {
       builder: (_) => MSDialog(
         title: title,
         description: description,
+        leading: leading,
+        trailing: trailing,
         body: body,
         footerBuilder: footerBuilder,
         scrollable: scrollable,

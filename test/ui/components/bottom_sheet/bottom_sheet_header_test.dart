@@ -175,6 +175,75 @@ void main() {
       expect(tester.getRect(find.byKey(trailingKey)).left, 24);
     });
 
+    testWidgets('follows a change of language while open', (tester) async {
+      phone(tester);
+      const Widget sheet = MSBottomSheet(
+        title: 'Title',
+        leading: leading,
+        trailing: trailing,
+        body: Text('body'),
+      );
+
+      await tester.pumpWidget(wrap(sheet));
+      expect(tester.getRect(find.byKey(leadingKey)).left, 24);
+
+      await tester.pumpWidget(wrap(sheet, direction: TextDirection.rtl));
+      expect(tester.getRect(find.byKey(leadingKey)).right, 376);
+    });
+
+    testWidgets('answers a dry layout with the size it takes', (tester) async {
+      phone(tester);
+
+      await tester.pumpWidget(
+        wrap(
+          const MSBottomSheet(
+            title: 'Title',
+            leading: leading,
+            trailing: trailing,
+            body: Text('body'),
+          ),
+        ),
+      );
+
+      final RenderBox row = tester.renderObject<RenderBox>(
+        find
+            .ancestor(
+              of: find.byKey(leadingKey),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is SlottedMultiChildRenderObjectWidget,
+              ),
+            )
+            .first,
+      );
+      expect(row.getDryLayout(row.constraints), row.size);
+    });
+
+    testWidgets('MSDialog.show passes the slots on', (tester) async {
+      phone(tester, const Size(1200, 800));
+
+      await tester.pumpWidget(
+        wrap(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => MSDialog.show<void>(
+                context,
+                title: 'Title',
+                leading: leading,
+                trailing: trailing,
+                body: const Text('body'),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(leadingKey), findsOneWidget);
+      expect(find.byKey(trailingKey), findsOneWidget);
+    });
+
     testWidgets('a button in the header takes its taps', (tester) async {
       phone(tester);
       int taps = 0;

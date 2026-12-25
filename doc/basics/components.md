@@ -212,7 +212,11 @@ await MSBottomSheet.show<void>(
 );
 ```
 
-The sheet sits on the root navigator, so a control that pops it takes its context from a `Builder`, as above. The dialog that `dialogBreakpoint` or the `adaptive` presentation draws keeps the row above the scrolling body, as the sheet does: `MSDialog` takes the same `leading` and `trailing`.
+The sheet sits on the root navigator, so a control that pops it takes its context from a `Builder`, as above. The dialog that `dialogBreakpoint` or the `adaptive` presentation draws has the same row: `MSDialog` and `MSDialog.show` take the same `leading` and `trailing`.
+
+The row stays above the scrolling body, in the sheet and in the dialog, while the whole header takes at most half of the scroll view. A taller one (a long `description` on a small phone with the keyboard up) scrolls away with the body, the controls included, so keep the `description` short where a control must stay in reach.
+
+The wider control takes its width off both sides of the title. Keep both narrow: on a phone 320 wide, a control of 128 or more leaves the title no room.
 
 <a name="expandable-sheet"></a>
 #### Expandable sheet

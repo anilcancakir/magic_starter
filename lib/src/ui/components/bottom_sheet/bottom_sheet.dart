@@ -55,8 +55,10 @@ class MSBottomSheet extends StatelessWidget {
   /// With it or [trailing] the header is a row: the [title] on one line,
   /// centred on the sheet's full width whatever the controls' widths, and the
   /// [description] centred under it. Each control takes its own size, up to
-  /// half the row. The sheet sits on the root navigator, so one that pops it
-  /// takes its context from a `Builder`, not from the opener.
+  /// half the row, and the wider one takes its width off both sides of the
+  /// title, so a control near half the row leaves the title no room. The sheet
+  /// sits on the root navigator, so one that pops it takes its context from a
+  /// `Builder`, not from the opener.
   final Widget? leading;
 
   /// A control at the end of the header, such as a round or text button; see
