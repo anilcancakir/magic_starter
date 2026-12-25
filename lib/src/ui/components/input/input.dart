@@ -11,12 +11,13 @@ import 'input.recipe.dart';
 /// Wraps [WInput] with a [WindRecipe] that applies semantic tokens for
 /// background and border. Use [state] to signal validation errors.
 ///
-/// ### Height and type
+/// ### Height, type and fill
 ///
-/// The padding and the type of the text, placeholder and typed value alike, come
-/// from `MagicStarter.fieldTheme` ([MagicStarterFieldTheme.inputSizeClassName]),
-/// so a host sets one standard for every input. A [className] is appended after
-/// the theme and wins.
+/// The padding and the type of the text, placeholder and typed value alike, and
+/// the fill come from `MagicStarter.fieldTheme`
+/// ([MagicStarterFieldTheme.inputSizeClassName] and
+/// [MagicStarterFieldTheme.fillClassName]), so a host sets one standard for every
+/// input. A [className] is appended after the theme and wins.
 ///
 /// ### Basic usage
 ///

@@ -2304,16 +2304,20 @@ class MagicStarterButtonTheme {
 // Field theme
 // ---------------------------------------------------------------------------
 
-/// Theme configuration for the height and type of the form controls:
-/// [MSInput], [MSSelect], [MSCombobox] and [MSSegmentedControl].
+/// Theme configuration for the height, type and fill of the form controls:
+/// [MSInput], [MSSelect], [MSCombobox] and [MSSegmentedControl], and the fill of
+/// [MSTextarea].
 ///
-/// Size only. The colours, the border and the corner radius stay in the control
+/// The other colours, the border and the corner radius stay in the control
 /// recipes, written as semantic aliases, so a host re-skins them through its
-/// alias map and [MagicStarter.useWindTheme] has nothing to derive here.
+/// alias map and [MagicStarter.useWindTheme] has nothing to derive here. The
+/// fill is here because its alias, `bg-surface-container-high`, also paints
+/// surfaces that have to stay opaque, such as [MSTooltip]: a host that wants
+/// translucent fields sets [fillClassName] and leaves the alias alone.
 ///
-/// Each field is one run of tokens in a recipe: the padding, the minimum height
-/// if any, and the type (`text-*`, `leading-*`, `font-*`) of one control. The
-/// field REPLACES that run, so a host string states the whole size and a
+/// Each other field is one run of tokens in a recipe: the padding, the minimum
+/// height if any, and the type (`text-*`, `leading-*`, `font-*`) of one control.
+/// The field REPLACES that run, so a host string states the whole size and a
 /// default it does not restate does not survive (the input's `lg:py-2.5` goes
 /// when `inputSizeClassName` is set). The side padding, the colours and the
 /// border sit outside the run and are kept.
@@ -2369,8 +2373,8 @@ class MagicStarterButtonTheme {
 ///   input and 46 for the select, `py-2.5` is 42 and 44, and
 ///   `py-[10px] min-h-11 text-[17px] leading-[22px]` is 44 for both (the minimum
 ///   height lifts the input to 44 and it centres its single line in the box).
-/// - [MSTextarea], and the option rows of the select and combobox menus, which
-///   are Wind's own.
+/// - The size and type of [MSTextarea], and the option rows of the select and
+///   combobox menus, which are Wind's own.
 class MagicStarterFieldTheme {
   /// Padding and type of the text in [MSInput].
   ///
@@ -2420,12 +2424,23 @@ class MagicStarterFieldTheme {
   /// Defaults to `'p-1'`.
   final String segmentedPaddingClassName;
 
+  /// Background of [MSInput] and [MSTextarea], in the error state too, and of
+  /// the trigger of [MSSelect], [MSCombobox] and the timezone select.
+  ///
+  /// A `bg-*` class with its `dark:` peer, or an alias for the pair. It may be
+  /// translucent, and `''` paints no fill. The menu a trigger opens and the track
+  /// of [MSSegmentedControl] do not read it.
+  ///
+  /// Defaults to `'bg-surface-container-high'`.
+  final String fillClassName;
+
   const MagicStarterFieldTheme({
     this.inputSizeClassName = 'py-3 lg:py-2.5 text-sm leading-5',
     this.selectSizeClassName = 'py-[9px] min-h-11 lg:min-h-0',
     this.segmentedSmClassName = 'px-2 py-1 text-sm',
     this.segmentedMdClassName = 'px-3 py-1.5 text-sm',
     this.segmentedPaddingClassName = 'p-1',
+    this.fillClassName = 'bg-surface-container-high',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2438,6 +2453,7 @@ class MagicStarterFieldTheme {
     String? segmentedSmClassName,
     String? segmentedMdClassName,
     String? segmentedPaddingClassName,
+    String? fillClassName,
   }) {
     return MagicStarterFieldTheme(
       inputSizeClassName: inputSizeClassName ?? this.inputSizeClassName,
@@ -2446,6 +2462,7 @@ class MagicStarterFieldTheme {
       segmentedMdClassName: segmentedMdClassName ?? this.segmentedMdClassName,
       segmentedPaddingClassName:
           segmentedPaddingClassName ?? this.segmentedPaddingClassName,
+      fillClassName: fillClassName ?? this.fillClassName,
     );
   }
 }
@@ -3406,7 +3423,7 @@ class MagicStarterTheme {
   /// Defaults to `const MagicStarterButtonTheme()`.
   final MagicStarterButtonTheme button;
 
-  /// Form control height and type theme tokens.
+  /// Form control height, type and fill theme tokens.
   ///
   /// Defaults to `const MagicStarterFieldTheme()`.
   final MagicStarterFieldTheme field;
@@ -3439,8 +3456,8 @@ class MagicStarterTheme {
   /// Derives a full [MagicStarterTheme] from a [WindThemeData]'s semantic
   /// alias palette, so a consumer aligns all 8 colour-bearing magic_starter
   /// surfaces to their brand in one call instead of building up to 8 sub-theme
-  /// structs by hand. The button and field themes carry shape and size only and
-  /// keep their defaults here: their recipes write their own semantic aliases.
+  /// structs by hand. The button and field themes keep their defaults here: their
+  /// colours are semantic aliases already.
   ///
   /// Every color-bearing className fragment in the sub-theme defaults is
   /// rebuilt from the 17 semantic roles ([MagicStarterTokens.defaultAliases]):

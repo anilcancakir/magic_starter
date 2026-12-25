@@ -20,8 +20,9 @@ enum InputState {
 
 /// Builds the input [WindRecipe] from a [MagicStarterFieldTheme].
 ///
-/// The recipe is theme-driven (not a top-level const) because the padding and
-/// the type of the text are overridable through `MagicStarter.useFieldTheme()`.
+/// The recipe is theme-driven (not a top-level const) because the padding, the
+/// type of the text and the fill are overridable through
+/// `MagicStarter.useFieldTheme()`.
 ///
 /// Semantic tokens drive background and border so a `DESIGN.md` override
 /// re-skins all inputs without touching this file. Width-agnostic: full-width
@@ -63,10 +64,10 @@ WindRecipe buildInputRecipe(
     variants: {
       kInputStateAxis: {
         'normal':
-            'bg-surface-container-high border-color-border '
+            '${theme.fillClassName} border-color-border '
             'focus:border-color-border',
         'error': [
-          'bg-surface-container-high $errorBorderClassName',
+          '${theme.fillClassName} $errorBorderClassName',
           if (ringClassName == null) MagicStarterTokens.destructiveFocusRing,
         ].join(' '),
       },

@@ -1,5 +1,6 @@
 import 'package:magic/magic.dart';
 
+import '../../../configuration/magic_starter_theme.dart';
 import '../../theme/magic_starter_tokens.dart';
 
 /// The state axis key for the textarea recipe.
@@ -17,7 +18,8 @@ enum TextareaState {
   error,
 }
 
-/// The textarea [WindRecipe] (const — no theme override hook needed).
+/// The textarea [WindRecipe], const: the one thing a theme sets is its fill,
+/// which [MSTextarea] appends ([MagicStarterFieldTheme.fillClassName]).
 ///
 /// Mirrors [buildInputRecipe] but does not set `maxLines` (the [MSTextarea] widget
 /// configures multiline on [WInput] separately). Width-agnostic: full-width

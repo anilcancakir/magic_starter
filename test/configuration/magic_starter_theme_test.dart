@@ -2336,6 +2336,11 @@ void main() {
             (t) => t.segmentedPaddingClassName,
             (t) => t.copyWith(segmentedPaddingClassName: 'changed'),
           ),
+          field(
+            'fillClassName',
+            (t) => t.fillClassName,
+            (t) => t.copyWith(fillClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterFieldTheme(
           inputSizeClassName: 'field-input',
@@ -2343,6 +2348,7 @@ void main() {
           segmentedSmClassName: 'field-segmented-sm',
           segmentedMdClassName: 'field-segmented-md',
           segmentedPaddingClassName: 'field-segmented-padding',
+          fillClassName: 'field-fill',
         ),
         defaults: const MagicStarterFieldTheme(),
         copy: (t) => t.copyWith(),

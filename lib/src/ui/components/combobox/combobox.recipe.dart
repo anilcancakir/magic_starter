@@ -15,8 +15,9 @@ import '../../theme/magic_starter_tokens.dart';
 /// - `popup` — the dropdown overlay container.
 /// - `item` — each option row inside the dropdown.
 ///
-/// The padding, minimum height and type of the `trigger` come from [theme]
-/// ([MagicStarterFieldTheme.selectSizeClassName], the same field as the select's
+/// The padding, minimum height, type and fill of the `trigger` come from [theme]
+/// ([MagicStarterFieldTheme.selectSizeClassName] and
+/// [MagicStarterFieldTheme.fillClassName], the same fields as the select's
 /// trigger); the widget passes `MagicStarter.fieldTheme`, and the default is the
 /// stock look.
 ///
@@ -33,7 +34,7 @@ Map<String, String> comboboxRecipe({
     slots: {
       'trigger':
           'focus:ring-2 $ringClassName '
-          'w-full px-3 ${theme.selectSizeClassName} rounded-lg bg-surface-container-high border '
+          'w-full px-3 ${theme.selectSizeClassName} rounded-lg ${theme.fillClassName} border '
           'border-color-border text-fg flex items-center justify-between gap-2',
       'popup': 'bg-surface border border-color-border rounded-lg shadow-md overflow-hidden',
       'item':
