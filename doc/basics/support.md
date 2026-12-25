@@ -78,6 +78,8 @@ Further flags build on it. All default to `false`. `support_csat`, `support_feed
 <a name="screens"></a>
 ## Screens
 
+The paths below are the defaults. `magic_starter.routes.support_prefix` (default `/support`) moves all of them; build links with `MagicStarterConfig.support*Route()` and `support*Path()`. A tab of `branches:` claims paths by prefix, so an app that wants the desk under its settings tab sets `'support_prefix': '/settings/support'`. The API paths do not move. Set the backend's `support.client_thread_path` to match (`/settings/support/{id}`), or notifications and mails link to `/support/{id}`.
+
 | Path | View key | What it shows |
 |:-----|:---------|:--------------|
 | `/support` | `support.index` | The user's conversations in an Open and a Resolved tab, newest activity first. Each row shows the sender and a preview of the last message, a status badge and an unread dot when staff or the AI wrote since the last read. A "Load more" button reads the next page (20 a page); a refresh rereads every page already loaded, so the poll never collapses them, and the Resolved tab offers "Load more" instead of an empty claim while pages remain |
@@ -86,7 +88,16 @@ Further flags build on it. All default to `false`. `support_csat`, `support_feed
 | `/support/help` | `support.help` | The knowledge base by section, a search over it, and "Write to us" to the create form. See [Knowledge Base Articles](#knowledge-base-articles) |
 | `/support/help/:slug` | `support.article` | One article with its related questions |
 
-`/support/new`, `/support/:id` and the two help pages are pushed (`.stacked()`), so the back gesture returns to where the reader came from. Opening a thread that has an unread reply sends a seen receipt and clears the dot; a thread with nothing unread sends none.
+Every support page, the list included, is pushed (`.stacked()`), so the back gesture returns to where the reader came from. Opening a thread that has an unread reply sends a seen receipt and clears the dot; a thread with nothing unread sends none.
+
+The back control depends on the layout:
+
+| Layout | Back control |
+|:-------|:-------------|
+| With tab branches (`MagicRoute.group(branches:)`) | The list has one too. A page stays in the tab it was opened from and returns to the page before it. Opened by a link it goes up one level: a thread to the list, the list to the settings hub |
+| Without branches | The list has none; every other page returns to the page it belongs under |
+
+A list declared as a tab of its own still draws the control: replace `support.index` to drop it. A custom support view gets the same behaviour from `magicStarterSupportBack(context, parent)`, passed as `onBack` to `MSPageScaffold`.
 
 All the screens share one `MagicStarterSupportController`. A thread read that answers after the reader has already opened another thread is dropped, so a slow response never puts one conversation's messages under another's composer. A page of the list that answers after the list was reloaded is dropped the same way, and a row already held is not added twice when new activity moves it between two reads.
 

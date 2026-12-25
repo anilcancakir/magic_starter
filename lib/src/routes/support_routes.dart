@@ -12,6 +12,22 @@ import 'layout_ids.dart';
 String magicStarterSupportFeedbackRoute() =>
     '${MagicStarterConfig.supportRoute()}/feedback';
 
+/// Leaves a support page: the back control of every support screen.
+///
+/// In a layout with tab branches it returns to the page the reader came from,
+/// and goes to [parent] only when there is none, such as after a link. Without
+/// branches it goes to [parent], closing the pages above it when it is already
+/// in the stack. [context] is one inside the page.
+void magicStarterSupportBack(BuildContext context, String parent) {
+  if (MagicShell.maybeOf(context) == null) {
+    MagicRoute.backTo(parent);
+
+    return;
+  }
+
+  MagicRoute.back(fallback: parent);
+}
+
 /// Resolves a support screen, registering the shared controller first.
 ///
 /// The views resolve their controller with `Magic.find<T>()`, which needs it
@@ -28,10 +44,11 @@ Widget _supportView(String key) {
 ///
 /// `/support/new`, `/support/help` and, behind `support_feedback`,
 /// `/support/feedback` are registered before `/support/:id` so the literal
-/// segment wins over the parameter. The list replaces and every other page is
-/// `.stacked()`, the hub-and-spoke shape the settings routes use: a host
-/// commonly gives the list a nav destination, and the other pages are places a
-/// reader drills into and needs the back gesture out of.
+/// segment wins over the parameter. Every page is `.stacked()`, the list too:
+/// in a layout with tab branches a replaced page opens in the tab that claims
+/// its path, which for the desk is the first one, so it has to be pushed to
+/// stay in the tab it was opened from. Where a support page goes back to is
+/// [magicStarterSupportBack].
 ///
 /// The thread is a chat screen, so its page is wrapped in
 /// [MagicStarterHideBottomNav]: the phone's bottom navigation slides away under
@@ -56,7 +73,7 @@ void registerMagicStarterSupportRoutes() {
       MagicRoute.page(
         MagicStarterConfig.supportRoute(),
         () => _supportView('support.index'),
-      ).title('magic_starter.titles.support');
+      ).title('magic_starter.titles.support').stacked();
 
       MagicRoute.page(
         MagicStarterConfig.supportCreateRoute(),

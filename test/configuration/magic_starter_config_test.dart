@@ -827,6 +827,38 @@ void main() {
       });
     });
 
+    group('supportRoute()', () {
+      test('defaults to /support', () {
+        expect(MagicStarterConfig.supportRoute(), equals('/support'));
+      });
+
+      test('every support path follows routes.support_prefix', () {
+        Config.set('magic_starter.routes.support_prefix', '/settings/support');
+
+        expect(MagicStarterConfig.supportRoute(), equals('/settings/support'));
+        expect(
+          [
+            MagicStarterConfig.supportCreateRoute(),
+            MagicStarterConfig.supportThreadRoute(),
+            MagicStarterConfig.supportThreadPath(7),
+            MagicStarterConfig.supportHelpRoute(),
+            MagicStarterConfig.supportArticleRoute(),
+            MagicStarterConfig.supportArticlePath('sign-in'),
+            magicStarterSupportFeedbackRoute(),
+          ],
+          equals([
+            '/settings/support/new',
+            '/settings/support/:id',
+            '/settings/support/7',
+            '/settings/support/help',
+            '/settings/support/help/:slug',
+            '/settings/support/help/sign-in',
+            '/settings/support/feedback',
+          ]),
+        );
+      });
+    });
+
     group('supportThreadPath()', () {
       test('fills the id into the thread route', () {
         expect(MagicStarterConfig.supportThreadPath(7), equals('/support/7'));

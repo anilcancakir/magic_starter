@@ -3,6 +3,7 @@ import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_config.dart';
 import '../../../http/controllers/magic_starter_feedback_controller.dart';
+import '../../../routes/support_routes.dart';
 import '../../components/page_scaffold/index.dart';
 import '../../widgets/magic_starter_feedback_card.dart';
 
@@ -34,6 +35,8 @@ class _MagicStarterFeedbackViewState
       subtitle: trans('magic_starter.support.feedback_subtitle'),
       backLabel: trans('magic_starter.support.index_title'),
       backFallback: MagicStarterConfig.supportRoute(),
+      onBack: () =>
+          magicStarterSupportBack(context, MagicStarterConfig.supportRoute()),
       children: const [MagicStarterFeedbackCard(onDemand: true)],
     );
   }

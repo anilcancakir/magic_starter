@@ -7,6 +7,7 @@ import 'package:magic/magic.dart';
 import '../../../configuration/magic_starter_config.dart';
 import '../../../http/controllers/magic_starter_support_controller.dart';
 import '../../../models/magic_starter_support_conversation.dart';
+import '../../../routes/support_routes.dart';
 import '../../../support/support_sync.dart';
 import '../../components/button/index.dart';
 import '../../components/card/index.dart';
@@ -220,9 +221,18 @@ class _MagicStarterSupportIndexViewState
 
   @override
   Widget build(BuildContext context) {
+    final String hub = MagicStarterConfig.settingsHubRoute();
+
+    // The list has a page above it only under tab branches: elsewhere it is the
+    // destination a host's navigation names.
+    final bool hasParent = MagicShell.maybeOf(context) != null;
+
     return MSPageScaffold(
       title: trans('magic_starter.support.index_title'),
       subtitle: trans('magic_starter.support.index_subtitle'),
+      backLabel: hasParent ? trans('profile.settings') : null,
+      backFallback: hasParent ? hub : null,
+      onBack: () => magicStarterSupportBack(context, hub),
       actions: [
         MSButton(
           onPressed: () =>

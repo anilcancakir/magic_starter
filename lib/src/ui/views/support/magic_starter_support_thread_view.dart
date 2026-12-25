@@ -7,6 +7,7 @@ import 'package:magic/magic.dart';
 import '../../../configuration/magic_starter_config.dart';
 import '../../../http/controllers/magic_starter_support_controller.dart';
 import '../../../models/magic_starter_support_conversation.dart';
+import '../../../routes/support_routes.dart';
 import '../../../support/support_sync.dart';
 import '../../components/button/index.dart';
 import '../../components/error_state/index.dart';
@@ -149,6 +150,8 @@ class _MagicStarterSupportThreadViewState
       ],
       backLabel: trans('magic_starter.support.index_title'),
       backFallback: MagicStarterConfig.supportRoute(),
+      onBack: () =>
+          magicStarterSupportBack(context, MagicStarterConfig.supportRoute()),
       scrollController: _scroll,
       footer: conversation == null
           ? null
@@ -184,7 +187,7 @@ class _MagicStarterSupportThreadViewState
         title: trans('magic_starter.support.not_found_title'),
         action: MSButton(
           intent: ButtonIntent.secondary,
-          onPressed: () => MagicRoute.to(MagicStarterConfig.supportRoute()),
+          onPressed: () => MagicRoute.backTo(MagicStarterConfig.supportRoute()),
           child: WText(
             trans('magic_starter.support.back_to_list'),
             className: 'text-center',
