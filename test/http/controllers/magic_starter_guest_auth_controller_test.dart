@@ -382,6 +382,27 @@ void main() {
         );
       });
 
+      test('the device id comes from Str.uuid, so a test can fix it', () async {
+        const fixedId = 'd1f0c9a2-3b4e-4c5d-8e6f-7a8b9c0d1e2f';
+        Str.createUuidsUsing(() => fixedId);
+        addTearDown(Str.createUuidsNormally);
+        mockDriver.mockResponse(
+          statusCode: 200,
+          data: {
+            'data': {
+              'token': 'guest-token-abc',
+              'user': {'id': 99, 'name': 'Guest User', 'is_guest': true},
+            },
+          },
+        );
+
+        await controller.doGuestLogin();
+
+        final sentData = mockDriver.lastData as Map<String, dynamic>?;
+        expect(sentData?['device_id'], fixedId);
+        expect(await mockVault.get('guest_device_id'), fixedId);
+      });
+
       test('success — stores UUID in Vault', () async {
         mockDriver.mockResponse(
           statusCode: 200,
