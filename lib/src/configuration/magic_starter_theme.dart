@@ -2428,8 +2428,8 @@ class MagicStarterFieldTheme {
   /// the trigger of [MSSelect], [MSCombobox] and the timezone select.
   ///
   /// A `bg-*` class with its `dark:` peer, or an alias for the pair. It may be
-  /// translucent. The menu a trigger opens and the track of
-  /// [MSSegmentedControl] do not read it.
+  /// translucent, and `''` paints no fill. The menu a trigger opens and the track
+  /// of [MSSegmentedControl] do not read it.
   ///
   /// Defaults to `'bg-surface-container-high'`.
   final String fillClassName;
@@ -3423,7 +3423,7 @@ class MagicStarterTheme {
   /// Defaults to `const MagicStarterButtonTheme()`.
   final MagicStarterButtonTheme button;
 
-  /// Form control height and type theme tokens.
+  /// Form control height, type and fill theme tokens.
   ///
   /// Defaults to `const MagicStarterFieldTheme()`.
   final MagicStarterFieldTheme field;
@@ -3456,8 +3456,8 @@ class MagicStarterTheme {
   /// Derives a full [MagicStarterTheme] from a [WindThemeData]'s semantic
   /// alias palette, so a consumer aligns all 8 colour-bearing magic_starter
   /// surfaces to their brand in one call instead of building up to 8 sub-theme
-  /// structs by hand. The button and field themes carry shape and size only and
-  /// keep their defaults here: their recipes write their own semantic aliases.
+  /// structs by hand. The button and field themes keep their defaults here: their
+  /// colours are semantic aliases already.
   ///
   /// Every color-bearing className fragment in the sub-theme defaults is
   /// rebuilt from the 17 semantic roles ([MagicStarterTokens.defaultAliases]):

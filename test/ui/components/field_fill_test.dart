@@ -78,6 +78,36 @@ void main() {
     });
   }
 
+  for (final MapEntry(key: name, value: build) in controls.entries) {
+    testWidgets('$name paints no fill when the theme names none', (
+      tester,
+    ) async {
+      MagicStarter.useFieldTheme(
+        const MagicStarterFieldTheme(fillClassName: ''),
+      );
+      // With the aliases a host installs, so a stock fill left in place paints.
+      await pumpControlAt(
+        tester,
+        kPhone,
+        WindTheme(
+          data: WindThemeData(
+            aliases: MagicStarterTokens.defaultAliases,
+            syncWithSystem: false,
+          ),
+          child: build(null),
+        ),
+      );
+
+      expect(
+        fillsOf(
+          tester,
+          find.byType(build(null).runtimeType),
+        ).where((color) => color.a > 0),
+        isEmpty,
+      );
+    });
+  }
+
   test('the stock fill is the one the recipes wrote', () {
     expect(
       const MagicStarterFieldTheme().fillClassName,

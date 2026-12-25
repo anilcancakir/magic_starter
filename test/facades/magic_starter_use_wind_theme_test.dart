@@ -137,8 +137,8 @@ void main() {
     });
 
     test('leaves the field theme at its defaults', () {
-      // Height and type of the controls are the host's call, and the control
-      // recipes write their own semantic aliases for every colour.
+      // Height, type and fill of the controls are the host's call, and every
+      // default colour is a semantic alias already.
       MagicStarter.useWindTheme(windTheme);
 
       const defaults = MagicStarterFieldTheme();
@@ -146,6 +146,7 @@ void main() {
 
       expect(field.inputSizeClassName, defaults.inputSizeClassName);
       expect(field.selectSizeClassName, defaults.selectSizeClassName);
+      expect(field.fillClassName, defaults.fillClassName);
       expect(field.segmentedSmClassName, defaults.segmentedSmClassName);
       expect(field.segmentedMdClassName, defaults.segmentedMdClassName);
       expect(

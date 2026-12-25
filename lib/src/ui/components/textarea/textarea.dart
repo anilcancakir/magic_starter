@@ -8,7 +8,8 @@ import 'textarea.recipe.dart';
 /// A reusable multiline text input component for Magic Starter forms.
 ///
 /// Wraps [WInput] in [InputType.multiline] mode with a [WindRecipe] that
-/// applies semantic tokens. Use [state] to signal validation errors.
+/// applies semantic tokens. Use [state] to signal validation errors. The fill
+/// comes from `MagicStarter.fieldTheme` ([MagicStarterFieldTheme.fillClassName]).
 ///
 /// ### Why this is stateful
 ///
@@ -141,6 +142,9 @@ class _MSTextareaState extends State<MSTextarea> {
         // Ahead of the caller's className, so a fill, ring or border named
         // there still wins.
         className: <String>[
+          // The const recipe carries the stock fill. Clearing it first keeps a
+          // theme that names no fill, or one for dark only, from showing it.
+          'bg-transparent',
           MagicStarter.fieldTheme.fillClassName,
           MagicStarterTokens.focusRing(
             context,

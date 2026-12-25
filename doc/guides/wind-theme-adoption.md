@@ -19,7 +19,7 @@
 - [Install the same WindThemeData as the ambient theme](#install-the-same-windthemedata-as-the-ambient-theme)
 - [Related Documentation](#related-documentation)
 
-Instead of constructing the sub-theme structs by hand, you pass the same `WindThemeData` your app already installs at its root and the starter derives the colour-bearing sub-themes (navigation, modal, form, card, page header, layout, auth, dropdown) from its semantic alias roles. The button theme and the field theme are shape and size only and are set by hand; see [Button](#button) and [Field](#field).
+Instead of constructing the sub-theme structs by hand, you pass the same `WindThemeData` your app already installs at its root and the starter derives the colour-bearing sub-themes (navigation, modal, form, card, page header, layout, auth, dropdown) from its semantic alias roles. The button theme and the field theme have nothing to derive, as their colours are semantic aliases already, and are set by hand; see [Button](#button) and [Field](#field).
 
 <a name="the-one-call-adoption-path"></a>
 ## The one-call adoption path
@@ -372,7 +372,7 @@ resets it to its defaults, so set it after that.
 `fillClassName` is apart from the alias because `bg-surface-container-high` also
 paints surfaces that have to stay opaque, the tooltip among them. A host whose
 page has a backdrop of its own makes the fields translucent with it, for example
-`fillClassName: 'bg-black/10 dark:bg-white/20'`.
+`fillClassName: 'bg-black/10 dark:bg-white/20'`; an empty string paints no fill.
 
 One 44 px standard with 17 on 22 type for every control:
 

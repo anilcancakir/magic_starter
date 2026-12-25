@@ -411,7 +411,8 @@ class MagicStarterManager {
 
   /// Field theme configuration. Holds the className overrides for the height
   /// and type of [MSInput], the [MSSelect] and [MSCombobox] triggers, and the
-  /// [MSSegmentedControl] segments and root padding.
+  /// [MSSegmentedControl] segments and root padding, and for the fill of the
+  /// inputs, text areas and triggers.
   MagicStarterFieldTheme fieldTheme = const MagicStarterFieldTheme();
 
   /// Device sign-in theme configuration. Holds the className overrides,

@@ -628,8 +628,8 @@ class MagicStarter {
   /// surfaces is rebuilt from those semantic roles, as are the drawer and
   /// content backgrounds, so a consumer aligns the entire starter kit to their
   /// brand in a single call instead of constructing up to 8 sub-theme structs
-  /// by hand. The button and field themes carry shape and size only and have
-  /// nothing to derive.
+  /// by hand. The button and field themes have nothing to derive: their colours
+  /// are semantic aliases already.
   ///
   /// ### Setters before and after this call
   ///
