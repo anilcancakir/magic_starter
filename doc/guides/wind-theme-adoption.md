@@ -465,7 +465,7 @@ Translucent menus with 44 px rows:
 ```dart
 MagicStarter.useMenuTheme(
   const MagicStarterMenuTheme(
-    panelClassName: 'bg-white/85 dark:bg-gray-800/85 backdrop-blur-lg rounded-3xl p-1.5',
+    panelClassName: 'bg-white/85 dark:bg-gray-800/85 backdrop-blur-lg rounded-3xl px-1.5 py-1.5',
     itemClassName: 'min-h-11 rounded-2xl',
   ),
 );

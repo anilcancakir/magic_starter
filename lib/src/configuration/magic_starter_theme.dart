@@ -1951,6 +1951,9 @@ class MagicStarterDropdownTheme {
   /// Panel fill and edge: the background, the border width and the border
   /// colour.
   ///
+  /// A `rounded-*` or `shadow-*` here replaces the panel's own in the team
+  /// switcher and the user menu; the support chat panel keeps its own.
+  ///
   /// Keep a border, even an invisible one (`border border-transparent`): Wind
   /// clips a bordered box inside the border, while a borderless one gets a
   /// `ClipRRect` around the decorated container, which cuts off the panel's
@@ -2494,7 +2497,7 @@ typedef MagicStarterOptionBuilder = Widget Function(
 /// ```dart
 /// MagicStarter.useMenuTheme(
 ///   const MagicStarterMenuTheme(
-///     panelClassName: 'bg-white/80 dark:bg-black/80 backdrop-blur-lg rounded-3xl p-1.5',
+///     panelClassName: 'bg-white/80 dark:bg-black/80 backdrop-blur-lg rounded-3xl px-1.5 py-1.5',
 ///     itemClassName: 'min-h-11 rounded-2xl',
 ///   ),
 /// );
