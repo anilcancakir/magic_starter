@@ -267,6 +267,76 @@ void main() {
       });
     }
 
+    testWidgets('the dialog keeps the header in place as the body scrolls', (
+      tester,
+    ) async {
+      phone(tester, const Size(1200, 800));
+
+      await tester.pumpWidget(
+        wrap(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => MSBottomSheet.show<void>(
+                context,
+                title: 'Title',
+                leading: leading,
+                trailing: trailing,
+                dialogBreakpoint: 'lg',
+                body: Column(
+                  children: [
+                    for (int i = 0; i < 40; i++)
+                      SizedBox(height: 40, child: Text('row $i')),
+                  ],
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final Rect title = tester.getRect(find.text('Title'));
+      final Rect button = tester.getRect(find.byKey(leadingKey));
+      final double row = tester.getRect(find.text('row 5')).top;
+
+      await tester.drag(find.text('row 5'), const Offset(0, -200));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(find.text('row 5')).top, lessThan(row - 100));
+      expect(tester.getRect(find.text('Title')), title);
+      expect(tester.getRect(find.byKey(leadingKey)), button);
+    });
+
+    testWidgets('MSDialog drawn as a sheet keeps the slots', (tester) async {
+      phone(tester);
+
+      await tester.pumpWidget(
+        wrap(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                builder: (_) => const MSDialog(
+                  title: 'Title',
+                  leading: leading,
+                  trailing: trailing,
+                  body: Text('body'),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(leadingKey), findsOneWidget);
+      expect(find.byKey(trailingKey), findsOneWidget);
+    });
+
     testWidgets('a sheet without slots keeps its plain header', (tester) async {
       phone(tester);
 

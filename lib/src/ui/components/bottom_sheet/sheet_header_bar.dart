@@ -10,8 +10,8 @@ import '../../../configuration/magic_starter_theme.dart';
 /// [trailing] at the end, the one-line title centred on the full width between
 /// them and the description under the row.
 ///
-/// Package-internal; `MSBottomSheetPanel` and the dialog that stands in for a
-/// sheet both draw it. The padding around it is the caller's.
+/// Package-internal; `MSBottomSheetPanel` and `MSDialog` both draw it. The
+/// padding around it is the caller's.
 class SheetHeaderBar extends StatelessWidget {
   /// The heading, cut to one line.
   final String? title;

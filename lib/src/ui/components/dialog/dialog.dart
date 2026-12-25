@@ -7,6 +7,7 @@ import 'package:magic/magic.dart';
 import '../../../configuration/magic_starter_theme.dart';
 import '../../../facades/magic_starter.dart';
 import '../bottom_sheet/bottom_sheet_panel.dart';
+import '../bottom_sheet/sheet_header_bar.dart';
 import 'modal_presenter.dart';
 import 'modal_sections.dart';
 
@@ -49,6 +50,14 @@ class MSDialog extends StatelessWidget {
   /// Optional sub-heading rendered below [title].
   final String? description;
 
+  /// A control at the start of the header. With it or [trailing] the header is
+  /// the row `MSBottomSheet.leading` describes, pinned above the body as the
+  /// plain header is.
+  final Widget? leading;
+
+  /// A control at the end of the header; see [leading].
+  final Widget? trailing;
+
   /// Content widget rendered in the body area.
   final Widget body;
 
@@ -70,6 +79,8 @@ class MSDialog extends StatelessWidget {
     super.key,
     this.title,
     this.description,
+    this.leading,
+    this.trailing,
     required this.body,
     this.footerBuilder,
     this.scrollable = true,
@@ -111,6 +122,8 @@ class MSDialog extends StatelessWidget {
         showHandle: route.enableDrag,
         title: title,
         description: description,
+        leading: leading,
+        trailing: trailing,
         body: body,
         footerBuilder: footerBuilder,
         scrollable: scrollable,
@@ -142,21 +155,9 @@ class MSDialog extends StatelessWidget {
               '${theme.dialogContainerClassName ?? theme.containerClassName} w-full overflow-hidden',
           child: ModalSections(
             scrollable: scrollable,
-            // 4. Header section: title + description.
-            header: title != null || description != null
-                ? WDiv(
-                    className: theme.headerClassName,
-                    children: [
-                      if (title != null)
-                        WText(title!, className: theme.titleClassName),
-                      if (description != null)
-                        WText(
-                          description!,
-                          className: theme.descriptionClassName,
-                        ),
-                    ],
-                  )
-                : null,
+            // 4. Header section: title + description, beside the controls
+            //    when there are any.
+            header: _buildHeader(theme),
             // 5. Body: in the scroll view it shares with the header, or the
             //    bounded height handed to a body that scrolls itself.
             body: WDiv(className: theme.bodyClassName, child: body),
@@ -174,6 +175,32 @@ class MSDialog extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// The header, or null without anything to put in it.
+  Widget? _buildHeader(MagicStarterModalTheme theme) {
+    if (leading != null || trailing != null) {
+      return WDiv(
+        className: theme.headerClassName,
+        child: SheetHeaderBar(
+          title: title,
+          description: description,
+          leading: leading,
+          trailing: trailing,
+          theme: theme,
+        ),
+      );
+    }
+    if (title == null && description == null) return null;
+
+    return WDiv(
+      className: theme.headerClassName,
+      children: [
+        if (title != null) WText(title!, className: theme.titleClassName),
+        if (description != null)
+          WText(description!, className: theme.descriptionClassName),
+      ],
     );
   }
 }

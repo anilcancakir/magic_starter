@@ -9,7 +9,6 @@ import '../dialog/dialog.dart';
 import '../dialog/modal_presenter.dart';
 import 'bottom_sheet_panel.dart';
 import 'expandable_sheet.dart';
-import 'sheet_header_bar.dart';
 
 /// A reusable bottom-sheet component with Wind UI chrome driven by
 /// `MagicStarter.manager.modalTheme` tokens.
@@ -264,11 +263,9 @@ class MSBottomSheet extends StatelessWidget {
 
   /// The same content as a dialog.
   ///
-  /// With no title or description the body is the top of the card, where the
-  /// sheet had its drag handle: a page's own header would sit flush against the
-  /// edge, so it takes the theme's headless padding. `MSDialog` has no slot for
-  /// [leading] and [trailing], so with either the header row is drawn at the
-  /// top of the body, where it scrolls with a [scrollable] one.
+  /// With no header the body is the top of the card, where the sheet had its
+  /// drag handle: a page's own header would sit flush against the edge, so it
+  /// takes the theme's headless padding.
   static MSDialog _asDialog({
     required String? title,
     required String? description,
@@ -278,39 +275,23 @@ class MSBottomSheet extends StatelessWidget {
     required Widget Function(BuildContext dialogContext)? footerBuilder,
     required bool scrollable,
   }) {
-    final MagicStarterModalTheme theme = MagicStarter.manager.modalTheme;
-    final bool hasControls = leading != null || trailing != null;
-    Widget content = body;
-
-    if (hasControls) {
-      content = WDiv(
-        className: theme.headlessBodyClassName,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            WDiv(
-              className: 'pb-4',
-              child: SheetHeaderBar(
-                title: title,
-                description: description,
-                leading: leading,
-                trailing: trailing,
-                theme: theme,
-              ),
-            ),
-            if (scrollable) body else Flexible(child: body),
-          ],
-        ),
-      );
-    } else if (title == null && description == null) {
-      content = WDiv(className: theme.headlessBodyClassName, child: body);
-    }
+    final bool headless =
+        title == null &&
+        description == null &&
+        leading == null &&
+        trailing == null;
 
     return MSDialog(
-      title: hasControls ? null : title,
-      description: hasControls ? null : description,
-      body: content,
+      title: title,
+      description: description,
+      leading: leading,
+      trailing: trailing,
+      body: headless
+          ? WDiv(
+              className: MagicStarter.manager.modalTheme.headlessBodyClassName,
+              child: body,
+            )
+          : body,
       footerBuilder: footerBuilder,
       scrollable: scrollable,
     );
