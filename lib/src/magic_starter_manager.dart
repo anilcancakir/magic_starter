@@ -472,7 +472,8 @@ class MagicStarterManager {
   /// Reading this constructs a [MagicStarterTheme] from the current values of
   /// [navigationTheme], [modalTheme], [formTheme], [cardTheme],
   /// [pageHeaderTheme], [layoutTheme], [authTheme], [dropdownTheme],
-  /// [buttonTheme], [fieldTheme], [deviceTheme], and [settingsTheme].
+  /// [buttonTheme], [fieldTheme], [menuTheme], [deviceTheme], and
+  /// [settingsTheme].
   MagicStarterTheme get theme => MagicStarterTheme(
     navigation: navigationTheme,
     modal: modalTheme,

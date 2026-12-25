@@ -597,7 +597,7 @@ class MagicStarter {
   /// Register a unified theme configuration.
   ///
   /// Sets all sub-themes (navigation, modal, form, card, page header, layout,
-  /// auth, dropdown, button, field, device, settings) in a single call.
+  /// auth, dropdown, button, field, menu, device, settings) in a single call.
   /// Individual sub-themes can still be overridden afterward via
   /// [useNavigationTheme], [useModalTheme], [useFormTheme], [useDeviceTheme],
   /// [useSettingsTheme], etc.

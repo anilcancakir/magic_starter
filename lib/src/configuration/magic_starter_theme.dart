@@ -3441,7 +3441,7 @@ class MagicStarterSettingsTheme {
 /// Unified theme configuration that aggregates all Magic Starter sub-themes.
 ///
 /// Provides a single entry point to configure navigation, modal, form, card,
-/// page header, layout, auth, dropdown, button, field, device sign-in, and
+/// page header, layout, auth, dropdown, button, field, menu, device sign-in, and
 /// settings list styling in one place.
 /// Each sub-theme defaults to its standard configuration when omitted.
 ///
