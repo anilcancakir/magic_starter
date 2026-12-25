@@ -715,6 +715,28 @@ void main() {
       }
     });
 
+    testWidgets('the radius and shadow of the theme win over the stock ones', (
+      tester,
+    ) async {
+      MagicStarter.useDropdownTheme(
+        const MagicStarterDropdownTheme(
+          panelClassName:
+              'bg-white border border-gray-200 rounded-[24px] shadow-none',
+        ),
+      );
+      await open(tester);
+
+      final Iterable<BoxDecoration> boxes = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(of: panel(), matching: find.byType(DecoratedBox)),
+          )
+          .map((box) => box.decoration)
+          .whereType<BoxDecoration>()
+          .where((box) => box.borderRadius == BorderRadius.circular(24));
+      expect(boxes, isNotEmpty);
+      expect(boxes.first.boxShadow ?? const [], isEmpty);
+    });
+
     testWidgets('reads panel, divider, row, tile and text from the theme', (
       tester,
     ) async {

@@ -426,7 +426,10 @@ class _MagicStarterTeamSettingsViewState
                           inviteForm.set('role', value ?? 'member'),
                       labelClassName: formTheme.labelClassName,
                       className: formTheme.inputClassName,
-                      menuClassName: 'bg-surface-container-high border border-color-border',
+                      itemBuilder: MagicStarter.menuTheme.optionBuilder,
+                      menuClassName:
+                          'bg-surface-container-high border border-color-border '
+                          '${MagicStarter.menuTheme.panelClassName}',
                     ),
                     ?_buildRefusal(_TeamWrite.invite),
                     WDiv(

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../../facades/magic_starter.dart';
 import '../../theme/magic_starter_tokens.dart';
 import 'dropdown_menu.recipe.dart';
 
@@ -90,9 +91,14 @@ class MSDropdownMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 1. Resolve panel className from the recipe; the caller className appends
-    //    last so it refines the default rather than replacing it.
-    final panelClassName = dropdownMenuPanelRecipe(className: className);
+    // 1. Resolve panel className from the recipe; the host's menu theme and
+    //    then the caller className append, so each refines what comes before it.
+    final panelClassName = dropdownMenuPanelRecipe(
+      className: <String>[
+        MagicStarter.menuTheme.panelClassName,
+        ?className,
+      ].join(' '),
+    );
 
     // 2. Build WPopover with the trigger and item list as content.
     return WPopover(
@@ -132,7 +138,12 @@ class MSDropdownMenu extends StatelessWidget {
     // 3. Disabled items: muted style, no tap handler.
     if (item.disabled) {
       return WDiv(
-        className: dropdownMenuItemDisabledRecipe(className: item.className),
+        className: dropdownMenuItemDisabledRecipe(
+          className: <String>[
+            MagicStarter.menuTheme.itemClassName,
+            ?item.className,
+          ].join(' '),
+        ),
         children: _itemChildren(item),
       );
     }
@@ -146,7 +157,11 @@ class MSDropdownMenu extends StatelessWidget {
       child: WDiv(
         // Ahead of the item's className, so a ring named there still wins.
         className: dropdownMenuItemRecipe(
-          className: <String>[ringClassName, ?item.className].join(' '),
+          className: <String>[
+            ringClassName,
+            MagicStarter.menuTheme.itemClassName,
+            ?item.className,
+          ].join(' '),
         ),
         children: _itemChildren(item),
       ),

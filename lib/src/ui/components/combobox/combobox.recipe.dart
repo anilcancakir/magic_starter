@@ -19,13 +19,15 @@ import '../../theme/magic_starter_tokens.dart';
 /// ([MagicStarterFieldTheme.selectSizeClassName] and
 /// [MagicStarterFieldTheme.fillClassName], the same fields as the select's
 /// trigger); the widget passes `MagicStarter.fieldTheme`, and the default is the
-/// stock look.
+/// stock look. The `popup` ends with [MagicStarterMenuTheme.panelClassName] of
+/// [menuTheme].
 ///
 /// [ringClassName] is the focus ring colour of the trigger, which takes a
 /// context to resolve ([MagicStarterTokens.focusRing]). It opens the slot, so a
 /// ring in the theme's size string wins.
 Map<String, String> comboboxRecipe({
   MagicStarterFieldTheme theme = const MagicStarterFieldTheme(),
+  MagicStarterMenuTheme menuTheme = const MagicStarterMenuTheme(),
   String ringClassName = MagicStarterTokens.primaryFocusRing,
   Map<String, String?>? variants,
   Map<String, String>? classNames,
@@ -36,7 +38,10 @@ Map<String, String> comboboxRecipe({
           'focus:ring-2 $ringClassName '
           'w-full px-3 ${theme.selectSizeClassName} rounded-lg ${theme.fillClassName} border '
           'border-color-border text-fg flex items-center justify-between gap-2',
-      'popup': 'bg-surface border border-color-border rounded-lg shadow-md overflow-hidden',
+      'popup': <String>[
+        'bg-surface border border-color-border rounded-lg shadow-md overflow-hidden',
+        if (menuTheme.panelClassName.isNotEmpty) menuTheme.panelClassName,
+      ].join(' '),
       'item':
           'px-3 py-2 text-sm text-fg hover:bg-surface-container cursor-pointer',
     },

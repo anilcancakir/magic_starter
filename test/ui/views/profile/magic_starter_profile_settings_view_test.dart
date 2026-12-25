@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 
+import '../../../support/menu_theme_expectation.dart';
+
 // ---------------------------------------------------------------------------
 // Mock NetworkDriver
 // ---------------------------------------------------------------------------
@@ -250,6 +252,13 @@ void main() {
     // -----------------------------------------------------------------------
     // Merged profile section tests
     // -----------------------------------------------------------------------
+
+    testWidgets('each select wears the menu theme', (tester) async {
+      await expectSelectsWearMenuTheme(tester, () async {
+        await tester.pumpWidget(wrap(const MagicStarterProfileSettingsView()));
+        await tester.pumpAndSettle();
+      }, selects: 2);
+    });
 
     testWidgets('merged profile section renders all fields in a single card', (
       tester,

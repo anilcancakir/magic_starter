@@ -72,7 +72,8 @@ class MSCombobox<T> extends StatelessWidget {
   final Map<String, String>? classNames;
 
   /// Builds each option row in the menu, for a row with an icon, a secondary
-  /// line or a count. Passed straight to [WSelect]; `null` keeps the default row.
+  /// line or a count. `null` takes the `optionBuilder` of the host's
+  /// `MagicStarterMenuTheme`, and Wind's own row without one.
   final SelectItemBuilder<T>? itemBuilder;
 
   /// Builds the state shown when no option matches the search query. Receives
@@ -99,6 +100,7 @@ class MSCombobox<T> extends StatelessWidget {
     // 1. Resolve slot classNames from the recipe.
     final slots = comboboxRecipe(
       theme: MagicStarter.fieldTheme,
+      menuTheme: MagicStarter.menuTheme,
       ringClassName: MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
       classNames: classNames,
     );
@@ -113,7 +115,7 @@ class MSCombobox<T> extends StatelessWidget {
       searchPlaceholder:
           searchPlaceholder ?? trans('common.search_placeholder'),
       onSearch: onSearch,
-      itemBuilder: itemBuilder,
+      itemBuilder: itemBuilder ?? MagicStarter.menuTheme.optionBuilder,
       emptyBuilder: emptyBuilder,
       disabled: disabled,
       className: slots['trigger'],

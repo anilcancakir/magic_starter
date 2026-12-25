@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MagicStarter.useMenuTheme()` restyles every list that opens from a control.** The panel and rows of `MSDropdownMenu` and the popup of `MSSelect`, `MSCombobox`, the timezone select and the starter's language and role selects took a look only through each call's own `className`, so a host with rounded, translucent or taller menus repeated it at every call. `MagicStarterMenuTheme` holds `panelClassName`, `itemClassName` (the rows of `MSDropdownMenu`) and `optionBuilder` (the options of the selects). Every default is empty, so nothing changes until a host sets one; a caller's `className` and an `MSCombobox.itemBuilder` still win. (`lib/src/configuration/magic_starter_theme.dart`, `lib/src/ui/components/{dropdown_menu,select,combobox}/`, `doc/guides/wind-theme-adoption.md`, `skills/magic-starter/references/theming.md`)
+- **A host can give `MSSkeleton` a fill of its own with the alias `bg-skeleton`.** The bones always painted `bg-surface-container-high`, an opaque patch on a page with a backdrop. Define `bg-skeleton` as any fill, translucent ones included; without it nothing changes. (`lib/src/ui/components/skeleton/skeleton.recipe.dart`, `doc/basics/components.md`, `skills/magic-starter/references/theming.md`)
+
+### Changed
+
+- **A `rounded-*` or `shadow-*` in `MagicStarterDropdownTheme.panelClassName` replaces the panel's own in the team switcher and the user menu.** The stock radius and shadow came after the theme and always won. The default look is unchanged; a host that already names one now sees it. (`lib/src/ui/components/{team_selector,user_profile_dropdown}/`, `lib/src/configuration/magic_starter_theme.dart`, `skills/magic-starter/references/theming.md`)
+
 ## [2.7.0] - 2026-12-25
 
 ### Added

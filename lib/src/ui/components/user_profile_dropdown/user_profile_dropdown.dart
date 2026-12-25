@@ -53,9 +53,9 @@ class MSUserProfileDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The geometry comes after the theme's colours, and `overflow-hidden` is
-    // not a theme field: the panel is rounded and a row's hover fill must not
-    // paint over its corners.
+    // The theme comes after the stock radius and shadow, so a host replaces
+    // them. `overflow-hidden` is not a theme field: the panel is rounded and a
+    // row's hover fill must not paint over its corners.
     return WPopover(
       alignment: alignment,
       // `WPopover` stops at 400 px unless told otherwise, which cut a full menu
@@ -66,11 +66,11 @@ class MSUserProfileDropdown extends StatelessWidget {
       maxHeight: MediaQuery.sizeOf(context).height,
       className:
           '''
-                ${MagicStarter.dropdownTheme.panelClassName}
                 w-72
                 rounded-2xl
                 shadow-lg
                 mt-2
+                ${MagicStarter.dropdownTheme.panelClassName}
                 overflow-hidden
             ''',
       // The trigger listens to the session itself. A shell that rebuilds on an

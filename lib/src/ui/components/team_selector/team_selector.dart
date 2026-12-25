@@ -45,15 +45,17 @@ class MSTeamSelector extends StatelessWidget {
 
     final dropdownTheme = MagicStarter.dropdownTheme;
 
-    // The geometry comes after the theme's colours, and `overflow-hidden` is
-    // not a theme field: a hovered row fills its full width, and without the
-    // clip its square corners paint over the panel's rounded ones.
+    // The theme comes after the stock radius and shadow, so a host replaces
+    // them. `overflow-hidden` is not a theme field: a hovered row fills its full
+    // width, and without the clip its square corners paint over the panel's
+    // rounded ones.
     return WPopover(
       alignment: PopoverAlignment.bottomCenter,
       className:
           '''
+        w-58 rounded-xl shadow-xl
         ${dropdownTheme.panelClassName}
-        w-58 rounded-xl shadow-xl overflow-hidden
+        overflow-hidden
       ''',
       triggerBuilder: (context, isOpen, isHovering) => _nameCompact(
         currentTeam,

@@ -415,6 +415,11 @@ class MagicStarterManager {
   /// inputs, text areas and triggers.
   MagicStarterFieldTheme fieldTheme = const MagicStarterFieldTheme();
 
+  /// Menu theme configuration. Holds the className overrides for the panel and
+  /// rows of [MSDropdownMenu] and the popup of the selects, and the builder of
+  /// the select options.
+  MagicStarterMenuTheme menuTheme = const MagicStarterMenuTheme();
+
   /// Device sign-in theme configuration. Holds the className overrides,
   /// layout options and flags of the device-code and device-approve screens.
   MagicStarterDeviceTheme deviceTheme = const MagicStarterDeviceTheme();
@@ -467,7 +472,8 @@ class MagicStarterManager {
   /// Reading this constructs a [MagicStarterTheme] from the current values of
   /// [navigationTheme], [modalTheme], [formTheme], [cardTheme],
   /// [pageHeaderTheme], [layoutTheme], [authTheme], [dropdownTheme],
-  /// [buttonTheme], [fieldTheme], [deviceTheme], and [settingsTheme].
+  /// [buttonTheme], [fieldTheme], [menuTheme], [deviceTheme], and
+  /// [settingsTheme].
   MagicStarterTheme get theme => MagicStarterTheme(
     navigation: navigationTheme,
     modal: modalTheme,
@@ -479,6 +485,7 @@ class MagicStarterManager {
     dropdown: dropdownTheme,
     button: buttonTheme,
     field: fieldTheme,
+    menu: menuTheme,
     device: deviceTheme,
     settings: settingsTheme,
   );
@@ -487,8 +494,8 @@ class MagicStarterManager {
   ///
   /// This is equivalent to setting [navigationTheme], [modalTheme],
   /// [formTheme], [cardTheme], [pageHeaderTheme], [layoutTheme], [authTheme],
-  /// [dropdownTheme], [buttonTheme], [fieldTheme], [deviceTheme], and
-  /// [settingsTheme] separately.
+  /// [dropdownTheme], [buttonTheme], [fieldTheme], [menuTheme], [deviceTheme],
+  /// and [settingsTheme] separately.
   set theme(MagicStarterTheme value) {
     navigationTheme = value.navigation;
     modalTheme = value.modal;
@@ -500,6 +507,7 @@ class MagicStarterManager {
     dropdownTheme = value.dropdown;
     buttonTheme = value.button;
     fieldTheme = value.field;
+    menuTheme = value.menu;
     deviceTheme = value.device;
     settingsTheme = value.settings;
   }
@@ -625,6 +633,15 @@ class MagicStarterManager {
           previous.field,
           derived.field,
           const MagicStarterFieldTheme(),
+          record,
+        ),
+      ),
+      menu: _mergeMenu(
+        _WindMerge(
+          current.menu,
+          previous.menu,
+          derived.menu,
+          const MagicStarterMenuTheme(),
           record,
         ),
       ),
@@ -1145,6 +1162,7 @@ class MagicStarterManager {
     dropdownTheme = const MagicStarterDropdownTheme();
     buttonTheme = const MagicStarterButtonTheme();
     fieldTheme = const MagicStarterFieldTheme();
+    menuTheme = const MagicStarterMenuTheme();
     deviceTheme = const MagicStarterDeviceTheme();
     settingsTheme = const MagicStarterSettingsTheme();
     _windDerived = const MagicStarterTheme();
@@ -1454,6 +1472,14 @@ MagicStarterFieldTheme _mergeField(_WindMerge<MagicStarterFieldTheme> m) {
     segmentedMdClassName: m.pick((t) => t.segmentedMdClassName),
     segmentedPaddingClassName: m.pick((t) => t.segmentedPaddingClassName),
     fillClassName: m.pick((t) => t.fillClassName),
+  );
+}
+
+MagicStarterMenuTheme _mergeMenu(_WindMerge<MagicStarterMenuTheme> m) {
+  return MagicStarterMenuTheme(
+    panelClassName: m.pick((t) => t.panelClassName),
+    itemClassName: m.pick((t) => t.itemClassName),
+    optionBuilder: m.pick((t) => t.optionBuilder),
   );
 }
 

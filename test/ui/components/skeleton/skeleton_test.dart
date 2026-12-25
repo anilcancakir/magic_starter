@@ -29,6 +29,38 @@ void main() {
   // Recipe variant-class assertions (TDD red: these must fail before impl)
   // ---------------------------------------------------------------------------
 
+  group('the bg-skeleton alias', () {
+    for (final (String name, String? skeleton, Color fill) in const [
+      ('without it the bone is bg-surface-container-high', null, 0xFF112233),
+      ('a translucent fill replaces it', 'bg-[#80445566]', 0x80445566),
+    ].map((row) => (row.$1, row.$2, Color(row.$3)))) {
+      testWidgets(name, (tester) async {
+        WindParser.clearCache();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: WindTheme(
+              data: WindThemeData(
+                aliases: {
+                  'bg-surface-container-high': 'bg-[#112233]',
+                  'bg-skeleton': ?skeleton,
+                },
+              ),
+              child: const MSSkeleton(width: 40, height: 40),
+            ),
+          ),
+        );
+
+        final box = tester.widget<DecoratedBox>(
+          find.descendant(
+            of: find.byType(MSSkeleton),
+            matching: find.byType(DecoratedBox),
+          ),
+        );
+        expect((box.decoration as BoxDecoration).color, fill);
+      });
+    }
+  });
+
   group('skeleton recipe', () {
     test('block shape emits rounded-md token', () {
       final cls = skeletonRecipe(variants: {'shape': SkeletonShape.block.name});

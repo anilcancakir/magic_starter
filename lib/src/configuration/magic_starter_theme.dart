@@ -1951,6 +1951,9 @@ class MagicStarterDropdownTheme {
   /// Panel fill and edge: the background, the border width and the border
   /// colour.
   ///
+  /// A `rounded-*` or `shadow-*` here replaces the panel's own in the team
+  /// switcher and the user menu; the support chat panel keeps its own.
+  ///
   /// Keep a border, even an invisible one (`border border-transparent`): Wind
   /// clips a bordered box inside the border, while a borderless one gets a
   /// `ClipRRect` around the decorated container, which cuts off the panel's
@@ -2463,6 +2466,89 @@ class MagicStarterFieldTheme {
       segmentedPaddingClassName:
           segmentedPaddingClassName ?? this.segmentedPaddingClassName,
       fillClassName: fillClassName ?? this.fillClassName,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Menu theme
+// ---------------------------------------------------------------------------
+
+/// Draws one option row of a select menu, for any value type.
+typedef MagicStarterOptionBuilder = Widget Function(
+  BuildContext context,
+  SelectOption<Object?> option,
+  bool isSelected,
+  bool isHovered,
+);
+
+/// Theme configuration for the lists that open from a control: the panel and
+/// rows of [MSDropdownMenu], and the popup and options of [MSSelect],
+/// [MSCombobox], the timezone select and the starter's own language and role
+/// selects.
+///
+/// The team switcher and the user menu read [MagicStarterDropdownTheme]
+/// instead, and [MSTooltip] reads neither.
+///
+/// Every field defaults to nothing, which keeps the stock look, so
+/// [MagicStarter.useWindTheme] has nothing to derive here.
+///
+/// ### Example
+/// ```dart
+/// MagicStarter.useMenuTheme(
+///   const MagicStarterMenuTheme(
+///     panelClassName: 'bg-white/80 dark:bg-black/80 backdrop-blur-lg rounded-3xl px-1.5 py-1.5',
+///     itemClassName: 'min-h-11 rounded-2xl',
+///   ),
+/// );
+/// ```
+class MagicStarterMenuTheme {
+  /// Appended to the panel of every menu, after the stock classes and before
+  /// the caller's, so it wins over the first and loses to the second.
+  ///
+  /// A select popup takes the fill, border, radius, shadow and backdrop filter
+  /// of this string and ignores its padding, which only [MSDropdownMenu] reads.
+  /// A `w-*` or `max-h-*` sizes the select popups too, which otherwise are as
+  /// wide as their trigger.
+  ///
+  /// Defaults to `''`.
+  final String panelClassName;
+
+  /// Appended to every row of [MSDropdownMenu], a disabled one too, before the
+  /// row's own `className`. The options of a select are drawn by
+  /// [optionBuilder].
+  ///
+  /// Defaults to `''`.
+  final String itemClassName;
+
+  /// Draws the options of every select popup. An `itemBuilder` on an
+  /// [MSCombobox] wins over it.
+  ///
+  /// The row is already tappable; the builder draws it, the disabled look
+  /// included.
+  ///
+  /// Defaults to `null`, which keeps Wind's own row.
+  final MagicStarterOptionBuilder? optionBuilder;
+
+  const MagicStarterMenuTheme({
+    this.panelClassName = '',
+    this.itemClassName = '',
+    this.optionBuilder,
+  });
+
+  /// Returns a copy of this theme with the given fields replaced.
+  ///
+  /// [MagicStarter.useMenuTheme] assigns the whole struct, so copy the active
+  /// theme to change one field and keep the rest.
+  MagicStarterMenuTheme copyWith({
+    String? panelClassName,
+    String? itemClassName,
+    MagicStarterOptionBuilder? optionBuilder,
+  }) {
+    return MagicStarterMenuTheme(
+      panelClassName: panelClassName ?? this.panelClassName,
+      itemClassName: itemClassName ?? this.itemClassName,
+      optionBuilder: optionBuilder ?? this.optionBuilder,
     );
   }
 }
@@ -3355,7 +3441,7 @@ class MagicStarterSettingsTheme {
 /// Unified theme configuration that aggregates all Magic Starter sub-themes.
 ///
 /// Provides a single entry point to configure navigation, modal, form, card,
-/// page header, layout, auth, dropdown, button, field, device sign-in, and
+/// page header, layout, auth, dropdown, button, field, menu, device sign-in, and
 /// settings list styling in one place.
 /// Each sub-theme defaults to its standard configuration when omitted.
 ///
@@ -3428,6 +3514,11 @@ class MagicStarterTheme {
   /// Defaults to `const MagicStarterFieldTheme()`.
   final MagicStarterFieldTheme field;
 
+  /// Dropdown menu and select popup theme tokens.
+  ///
+  /// Defaults to `const MagicStarterMenuTheme()`.
+  final MagicStarterMenuTheme menu;
+
   /// Device-code sign-in screen theme tokens.
   ///
   /// Defaults to `const MagicStarterDeviceTheme()`.
@@ -3449,6 +3540,7 @@ class MagicStarterTheme {
     this.dropdown = const MagicStarterDropdownTheme(),
     this.button = const MagicStarterButtonTheme(),
     this.field = const MagicStarterFieldTheme(),
+    this.menu = const MagicStarterMenuTheme(),
     this.device = const MagicStarterDeviceTheme(),
     this.settings = const MagicStarterSettingsTheme(),
   });
@@ -3751,6 +3843,7 @@ class MagicStarterTheme {
     MagicStarterDropdownTheme? dropdown,
     MagicStarterButtonTheme? button,
     MagicStarterFieldTheme? field,
+    MagicStarterMenuTheme? menu,
     MagicStarterDeviceTheme? device,
     MagicStarterSettingsTheme? settings,
   }) {
@@ -3765,6 +3858,7 @@ class MagicStarterTheme {
       dropdown: dropdown ?? this.dropdown,
       button: button ?? this.button,
       field: field ?? this.field,
+      menu: menu ?? this.menu,
       device: device ?? this.device,
       settings: settings ?? this.settings,
     );
