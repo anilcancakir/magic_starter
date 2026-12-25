@@ -49,6 +49,12 @@ class ExpandableSheet extends StatefulWidget {
   /// See `MSBottomSheet.description`.
   final String? description;
 
+  /// See `MSBottomSheet.leading`.
+  final Widget? leading;
+
+  /// See `MSBottomSheet.trailing`.
+  final Widget? trailing;
+
   /// See `MSBottomSheet.body`.
   final Widget body;
 
@@ -69,6 +75,8 @@ class ExpandableSheet extends StatefulWidget {
     super.key,
     this.title,
     this.description,
+    this.leading,
+    this.trailing,
     required this.body,
     required this.scrollable,
     this.footerBuilder,
@@ -338,6 +346,8 @@ class _ExpandableSheetState extends State<ExpandableSheet>
               child: MSBottomSheetPanel(
                 title: widget.title,
                 description: widget.description,
+                leading: widget.leading,
+                trailing: widget.trailing,
                 body: widget.scrollable
                     ? widget.body
                     : SheetScroll(controller: _scroll, child: widget.body),

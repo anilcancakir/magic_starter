@@ -6,6 +6,7 @@ import 'package:magic/magic.dart';
 import '../../../configuration/magic_starter_theme.dart';
 import '../../../facades/magic_starter.dart';
 import '../dialog/modal_sections.dart';
+import 'sheet_header_bar.dart';
 
 /// Holds the controller for a body that scrolls itself to ask for. Unlike a
 /// `PrimaryScrollController` it changes nothing for a body that does not.
@@ -41,6 +42,12 @@ class MSBottomSheetPanel extends StatelessWidget {
   /// Optional sub-heading rendered below [title].
   final String? description;
 
+  /// See `MSBottomSheet.leading`.
+  final Widget? leading;
+
+  /// See `MSBottomSheet.trailing`.
+  final Widget? trailing;
+
   /// Content widget rendered in the body area.
   final Widget body;
 
@@ -75,6 +82,8 @@ class MSBottomSheetPanel extends StatelessWidget {
     super.key,
     this.title,
     this.description,
+    this.leading,
+    this.trailing,
     required this.body,
     this.footerBuilder,
     this.scrollable = true,
@@ -170,21 +179,9 @@ class MSBottomSheetPanel extends StatelessWidget {
           top: showHandle
               ? Center(child: handleBuilder?.call(bar) ?? bar)
               : null,
-          // 4. Header section: title + description.
-          header: title != null || description != null
-              ? WDiv(
-                  className: theme.headerClassName,
-                  children: [
-                    if (title != null)
-                      WText(title!, className: theme.titleClassName),
-                    if (description != null)
-                      WText(
-                        description!,
-                        className: theme.descriptionClassName,
-                      ),
-                  ],
-                )
-              : null,
+          // 4. Header section: title + description, beside the controls when
+          //    there are any.
+          header: _buildHeader(theme),
           // 5. Body: scrolled by the panel, or handed the bounded height to
           //    scroll within itself (see [scrollable]).
           body: WDiv(
@@ -205,6 +202,32 @@ class MSBottomSheetPanel extends StatelessWidget {
           bottom: SizedBox(height: bottomSafeArea),
         ),
       ),
+    );
+  }
+
+  /// The header, or null without anything to put in it.
+  Widget? _buildHeader(MagicStarterModalTheme theme) {
+    if (leading != null || trailing != null) {
+      return WDiv(
+        className: theme.headerClassName,
+        child: SheetHeaderBar(
+          title: title,
+          description: description,
+          leading: leading,
+          trailing: trailing,
+          theme: theme,
+        ),
+      );
+    }
+    if (title == null && description == null) return null;
+
+    return WDiv(
+      className: theme.headerClassName,
+      children: [
+        if (title != null) WText(title!, className: theme.titleClassName),
+        if (description != null)
+          WText(description!, className: theme.descriptionClassName),
+      ],
     );
   }
 }

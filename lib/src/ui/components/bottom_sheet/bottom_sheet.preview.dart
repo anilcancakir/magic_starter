@@ -41,6 +41,21 @@ class BottomSheetPreview extends StatelessWidget {
             ],
           ),
         ),
+        // Controls at both ends of the header, the title centred between them.
+        const MSBottomSheet(
+          title: 'New entry',
+          leading: WDiv(
+            className:
+                'w-9 h-9 rounded-full flex items-center justify-center '
+                'bg-gray-100 dark:bg-gray-700',
+            child: WText('X', className: 'text-sm'),
+          ),
+          trailing: WText('Done', className: 'text-sm font-semibold'),
+          body: WText(
+            'The buttons at either end may differ in width.',
+            className: 'text-sm',
+          ),
+        ),
         // Sheet body only.
         const MSBottomSheet(
           body: WText(

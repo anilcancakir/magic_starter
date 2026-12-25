@@ -50,6 +50,21 @@ class MSBottomSheet extends StatelessWidget {
   /// Optional sub-heading rendered below [title].
   final String? description;
 
+  /// A control at the start of the header, such as a round close button.
+  ///
+  /// With it or [trailing] the header is a row: the [title] on one line,
+  /// centred on the sheet's full width whatever the controls' widths, and the
+  /// [description] centred under it. Each control takes its own size, up to
+  /// half the row, and the wider one takes its width off both sides of the
+  /// title, so a control near half the row leaves the title no room. The sheet
+  /// sits on the root navigator, so one that pops it takes its context from a
+  /// `Builder`, not from the opener.
+  final Widget? leading;
+
+  /// A control at the end of the header, such as a round or text button; see
+  /// [leading].
+  final Widget? trailing;
+
   /// Content widget rendered in the body area.
   final Widget body;
 
@@ -79,6 +94,8 @@ class MSBottomSheet extends StatelessWidget {
     super.key,
     this.title,
     this.description,
+    this.leading,
+    this.trailing,
     required this.body,
     this.footerBuilder,
     this.scrollable = true,
@@ -88,6 +105,8 @@ class MSBottomSheet extends StatelessWidget {
   const MSBottomSheet._presented({
     required this.title,
     required this.description,
+    required this.leading,
+    required this.trailing,
     required this.body,
     required this.footerBuilder,
     required this.scrollable,
@@ -182,6 +201,8 @@ class MSBottomSheet extends StatelessWidget {
     BuildContext context, {
     String? title,
     String? description,
+    Widget? leading,
+    Widget? trailing,
     required Widget body,
     Widget Function(BuildContext sheetContext)? footerBuilder,
     bool scrollable = true,
@@ -211,10 +232,12 @@ class MSBottomSheet extends StatelessWidget {
         context,
         canDismiss: canDismiss,
         onDismissBlocked: onDismissBlocked,
-        builder: (_) => MSDialog(
+        builder: (_) => _asDialog(
           title: title,
           description: description,
-          body: _dialogBody(title, description, body),
+          leading: leading,
+          trailing: trailing,
+          body: body,
           footerBuilder: footerBuilder,
           scrollable: scrollable,
         ),
@@ -229,6 +252,8 @@ class MSBottomSheet extends StatelessWidget {
       builder: (_) => MSBottomSheet._presented(
         title: title,
         description: description,
+        leading: leading,
+        trailing: trailing,
         body: body,
         footerBuilder: footerBuilder,
         scrollable: scrollable,
@@ -238,16 +263,39 @@ class MSBottomSheet extends StatelessWidget {
     );
   }
 
-  /// The [body] of the sheet drawn as a dialog. With no title or description it
-  /// is the top of the card, where the sheet had its drag handle: a page's own
-  /// header would sit flush against the edge, so it takes the theme's headless
-  /// padding.
-  static Widget _dialogBody(String? title, String? description, Widget body) {
-    if (title != null || description != null) return body;
+  /// The same content as a dialog.
+  ///
+  /// With no header the body is the top of the card, where the sheet had its
+  /// drag handle: a page's own header would sit flush against the edge, so it
+  /// takes the theme's headless padding.
+  static MSDialog _asDialog({
+    required String? title,
+    required String? description,
+    required Widget? leading,
+    required Widget? trailing,
+    required Widget body,
+    required Widget Function(BuildContext dialogContext)? footerBuilder,
+    required bool scrollable,
+  }) {
+    final bool headless =
+        title == null &&
+        description == null &&
+        leading == null &&
+        trailing == null;
 
-    return WDiv(
-      className: MagicStarter.manager.modalTheme.headlessBodyClassName,
-      child: body,
+    return MSDialog(
+      title: title,
+      description: description,
+      leading: leading,
+      trailing: trailing,
+      body: headless
+          ? WDiv(
+              className: MagicStarter.manager.modalTheme.headlessBodyClassName,
+              child: body,
+            )
+          : body,
+      footerBuilder: footerBuilder,
+      scrollable: scrollable,
     );
   }
 
@@ -258,10 +306,12 @@ class MSBottomSheet extends StatelessWidget {
     // draw as the dialog shell (what `MSDialog` does in a sheet route, the
     // other way round). Anywhere else, the sheet panel.
     if (ModalRoute.of(context) is RawDialogRoute) {
-      return MSDialog(
+      return _asDialog(
         title: title,
         description: description,
-        body: _dialogBody(title, description, body),
+        leading: leading,
+        trailing: trailing,
+        body: body,
         footerBuilder: footerBuilder,
         scrollable: scrollable,
       );
@@ -273,6 +323,8 @@ class MSBottomSheet extends StatelessWidget {
       return ExpandableSheet(
         title: title,
         description: description,
+        leading: leading,
+        trailing: trailing,
         body: body,
         footerBuilder: footerBuilder,
         scrollable: scrollable,
@@ -284,6 +336,8 @@ class MSBottomSheet extends StatelessWidget {
     return MSBottomSheetPanel(
       title: title,
       description: description,
+      leading: leading,
+      trailing: trailing,
       body: body,
       footerBuilder: footerBuilder,
       scrollable: scrollable,

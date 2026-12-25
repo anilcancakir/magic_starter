@@ -13,6 +13,7 @@ The `MS`-prefixed Wind components the starter's screens are built from, and the 
   - [Display and Feedback](#display-and-feedback)
   - [Selection and Navigation](#selection-and-navigation)
   - [Overlay](#overlay)
+    - [Header controls](#header-controls)
     - [Expandable sheet](#expandable-sheet)
   - [Composition and App Chrome](#composition-and-app-chrome)
 - [Import Collisions](#import-collisions)
@@ -188,8 +189,34 @@ The `.recipe.dart` file holds the recipe: a top-level `WindRecipe` or slot recip
 
 | Component | Notes |
 |-----------|-------|
-| `MSDialog` | Modal dialog shell; reads `MagicStarterModalTheme` tokens. `scrollable: false` hands a body that scrolls itself the bounded height, as on `MSBottomSheet`. With the modal theme's `presentation: MagicStarterModalPresentation.sheet`, `MSDialog.show` opens the same content as a bottom sheet, and the widget draws the sheet panel inside a bottom sheet route |
-| `MSBottomSheet` | Slide-up sheet; reads `MagicStarterModalTheme` tokens. `MSBottomSheet.show(..., dialogBreakpoint: 'lg')` presents an `MSDialog` from that Wind breakpoint up, with the same title, description, body, footer and `scrollable`, so one call serves a phone and a desktop; the width is read when the call is made. Null (the default) always presents a sheet, and so does the `sheet` presentation, which ignores the breakpoint; the `adaptive` presentation ignores it too and swaps at `MagicStarterModalTheme.dialogBreakpoint` for every call. Built in a dialog route (an overlay route under `adaptive`), the widget draws the dialog shell. `canDismiss` (a `ValueListenable<bool>`, read at the gesture) holds a sheet with unsaved input open: while false a drag down is off (the handle stays drawn), and a scrim tap or its semantics dismiss, Back and Escape leave it open and call `onDismissBlocked(sheetContext)`, where the app asks the person and, on a confirmed discard, closes it with `Navigator.of(sheetContext).pop()` (a `pop` skips the guard; the opener's context would pop the wrong navigator, since the sheet sits on the root one); the dialog from `dialogBreakpoint` is held the same way |
+| `MSDialog` | Modal dialog shell; reads `MagicStarterModalTheme` tokens. `scrollable: false` hands a body that scrolls itself the bounded height, as on `MSBottomSheet`. `leading` and `trailing` are the header controls of [Header controls](#header-controls), in the dialog and in its sheet form. With the modal theme's `presentation: MagicStarterModalPresentation.sheet`, `MSDialog.show` opens the same content as a bottom sheet, and the widget draws the sheet panel inside a bottom sheet route |
+| `MSBottomSheet` | Slide-up sheet; reads `MagicStarterModalTheme` tokens. `MSBottomSheet.show(..., dialogBreakpoint: 'lg')` presents an `MSDialog` from that Wind breakpoint up, with the same title, description, body, footer and `scrollable`, so one call serves a phone and a desktop; the width is read when the call is made. Null (the default) always presents a sheet, and so does the `sheet` presentation, which ignores the breakpoint; the `adaptive` presentation ignores it too and swaps at `MagicStarterModalTheme.dialogBreakpoint` for every call. Built in a dialog route (an overlay route under `adaptive`), the widget draws the dialog shell. `canDismiss` (a `ValueListenable<bool>`, read at the gesture) holds a sheet with unsaved input open: while false a drag down is off (the handle stays drawn), and a scrim tap or its semantics dismiss, Back and Escape leave it open and call `onDismissBlocked(sheetContext)`, where the app asks the person and, on a confirmed discard, closes it with `Navigator.of(sheetContext).pop()` (a `pop` skips the guard; the opener's context would pop the wrong navigator, since the sheet sits on the root one); the dialog from `dialogBreakpoint` is held the same way. `leading` and `trailing` put a control at either end of the header, see [Header controls](#header-controls) |
+
+<a name="header-controls"></a>
+#### Header controls
+
+`leading` and `trailing` take a widget each, such as a round close button and a text button. With either, the header is a row: the `title` is cut to one line and centred on the sheet's full width, whatever the two widths, and the `description` sits centred under it. Either or both may be left out, and so may the `title`. A sheet with neither draws its header as before. Each control takes its own size, up to half the row, and the row mirrors in a right to left language.
+
+```dart
+await MSBottomSheet.show<void>(
+  context,
+  title: 'New entry',
+  leading: Builder(
+    builder: (sheetContext) => MSButton(
+      onPressed: () => Navigator.of(sheetContext).pop(),
+      child: const WText('Cancel'),
+    ),
+  ),
+  trailing: MSButton(onPressed: save, child: const WText('Save')),
+  body: form,
+);
+```
+
+The sheet sits on the root navigator, so a control that pops it takes its context from a `Builder`, as above. The dialog that `dialogBreakpoint` or the `adaptive` presentation draws has the same row: `MSDialog` and `MSDialog.show` take the same `leading` and `trailing`.
+
+The row stays above the scrolling body, in the sheet and in the dialog, while the whole header takes at most half of the scroll view. A taller one (a long `description` on a small phone with the keyboard up) scrolls away with the body, the controls included, so keep the `description` short where a control must stay in reach.
+
+The wider control takes its width off both sides of the title. Keep both narrow: on a phone 320 wide, a control of 128 or more leaves the title no room.
 
 <a name="expandable-sheet"></a>
 #### Expandable sheet
