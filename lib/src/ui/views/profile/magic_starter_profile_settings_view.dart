@@ -694,7 +694,10 @@ class _MagicStarterProfileSettingsViewState
               options: finalLocales,
               labelClassName: formTheme.labelClassName,
               className: formTheme.inputClassName,
-              menuClassName: 'bg-surface-container-high border border-color-border rounded-xl shadow-xl',
+              itemBuilder: MagicStarter.menuTheme.optionBuilder,
+              menuClassName:
+                  'bg-surface-container-high border border-color-border rounded-xl shadow-xl '
+                  '${MagicStarter.menuTheme.panelClassName}',
             ),
           if (_profileError != null) _buildError(_profileError!),
           WDiv(

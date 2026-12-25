@@ -99,6 +99,7 @@ class MSCombobox<T> extends StatelessWidget {
     // 1. Resolve slot classNames from the recipe.
     final slots = comboboxRecipe(
       theme: MagicStarter.fieldTheme,
+      menuTheme: MagicStarter.menuTheme,
       ringClassName: MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
       classNames: classNames,
     );
@@ -113,7 +114,7 @@ class MSCombobox<T> extends StatelessWidget {
       searchPlaceholder:
           searchPlaceholder ?? trans('common.search_placeholder'),
       onSearch: onSearch,
-      itemBuilder: itemBuilder,
+      itemBuilder: itemBuilder ?? MagicStarter.menuTheme.optionBuilder,
       emptyBuilder: emptyBuilder,
       disabled: disabled,
       className: slots['trigger'],

@@ -822,6 +822,35 @@ class MagicStarter {
   /// [MagicStarterFieldTheme] instance when not configured.
   static MagicStarterFieldTheme get fieldTheme => manager.fieldTheme;
 
+  /// Register a custom menu theme.
+  ///
+  /// When set, restyles the panel and rows of [MSDropdownMenu] and the popup
+  /// and options of [MSSelect], [MSCombobox], the timezone select and the
+  /// starter's own language and role selects. A className passed to a menu is
+  /// appended after these and wins.
+  ///
+  /// Every field of [MagicStarterMenuTheme] defaults to the stock look.
+  /// [useWindTheme] keeps it whichever side of this call it is on; [useTheme]
+  /// sets the whole unified theme and resets this one, so call this after that.
+  ///
+  /// ```dart
+  /// MagicStarter.useMenuTheme(
+  ///   const MagicStarterMenuTheme(
+  ///     panelClassName: 'rounded-3xl p-1.5',
+  ///     itemClassName: 'min-h-11 rounded-2xl',
+  ///   ),
+  /// );
+  /// ```
+  static void useMenuTheme(MagicStarterMenuTheme theme) {
+    manager.menuTheme = theme;
+  }
+
+  /// Get the active menu theme.
+  ///
+  /// Returns the theme registered via [useMenuTheme], or a default
+  /// [MagicStarterMenuTheme] instance when not configured.
+  static MagicStarterMenuTheme get menuTheme => manager.menuTheme;
+
   /// Register a custom device sign-in theme.
   ///
   /// When set, overrides the classNames, layout and states of the device-code

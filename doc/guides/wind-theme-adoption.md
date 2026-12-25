@@ -412,8 +412,8 @@ Four things to know:
 
 A `className` (or the `classNames` of a slot) handed to a control is appended
 after the theme and wins on any family it names. The size and type of
-`MSTextarea` and the option rows of the select and combobox menus are outside the
-field theme.
+`MSTextarea` are outside the field theme, and the menus the selects open read the
+[menu theme](#menu-theme).
 
 The auth, profile and settings forms are outside it too. They draw `WFormInput`s
 on `MagicStarterFormTheme.inputClassName`, whose default carries `py-3`, and the
@@ -445,6 +445,33 @@ height is safe. The two agree at the default
 text size only: once a larger text setting lifts the line past the minimum
 height, the select trigger is 2 px taller than the input, because its border adds
 to the padding where the input's sits inside it.
+
+<a name="menu-theme"></a>
+### Menu
+
+Nothing is derived: `MagicStarterMenuTheme` is empty by default, and what it holds
+is appended to the stock classes of every list that opens from a control, before
+the caller's own `className`.
+
+| Property | What it reaches |
+|:---------|:----------------|
+| `panelClassName` | the panel of `MSDropdownMenu` and the popup of `MSSelect`, `MSCombobox`, the timezone select and the starter's language and role selects; a select popup ignores its padding |
+| `itemClassName` | the rows of `MSDropdownMenu`, a disabled one too |
+| `optionBuilder` | the options of the selects; `null` keeps Wind's own row, and an `MSCombobox.itemBuilder` wins |
+
+Translucent menus with 44 px rows:
+
+```dart
+MagicStarter.useMenuTheme(
+  const MagicStarterMenuTheme(
+    panelClassName: 'bg-white/85 dark:bg-gray-800/85 backdrop-blur-lg rounded-3xl p-1.5',
+    itemClassName: 'min-h-11 rounded-2xl',
+  ),
+);
+```
+
+`useWindTheme()` keeps it on either side; `useTheme()` resets it, so set it after
+that. The team switcher and the user menu read `MagicStarterDropdownTheme`.
 
 <a name="auth"></a>
 ### Auth

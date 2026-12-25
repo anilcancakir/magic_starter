@@ -451,6 +451,7 @@ class _MagicStarterTimezoneSelectState
     // Resolve the select slot recipe for semantic-token defaults.
     final slots = selectRecipe(
       theme: MagicStarter.fieldTheme,
+      menuTheme: MagicStarter.menuTheme,
       ringClassName: MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
     );
 
@@ -503,6 +504,7 @@ class _MagicStarterTimezoneSelectState
           widget.labelClassName ?? 'text-sm font-medium text-fg-muted mb-1',
       searchPlaceholder: widget.placeholder ?? trans('profile.timezone_search'),
       placeholder: widget.placeholder ?? trans('profile.timezone_select'),
+      itemBuilder: MagicStarter.menuTheme.optionBuilder,
       className: widget.className ?? slots['trigger'],
       menuClassName: widget.menuClassName ?? slots['popup'],
     );

@@ -71,6 +71,7 @@ class MSSelect<T> extends StatelessWidget {
     // 1. Resolve slot classNames from the recipe.
     final slots = selectRecipe(
       theme: MagicStarter.fieldTheme,
+      menuTheme: MagicStarter.menuTheme,
       ringClassName: MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
       classNames: classNames,
     );
@@ -82,6 +83,7 @@ class MSSelect<T> extends StatelessWidget {
       onChange: onChange,
       placeholder: placeholder ?? trans('common.select_option'),
       disabled: disabled,
+      itemBuilder: MagicStarter.menuTheme.optionBuilder,
       className: slots['trigger'],
       menuClassName: slots['popup'],
     );

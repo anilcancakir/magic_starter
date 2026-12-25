@@ -153,7 +153,7 @@ The `.recipe.dart` file holds the recipe: a top-level `WindRecipe` or slot recip
 | `MSCheckbox` | | Boolean toggle; Wind-only, no Material dependency |
 | `MSSwitch` | | Toggle that wraps `WSwitch` with semantic colours. An optional `label` renders beside the track and is part of the tap target; below `lg` the hit area is at least 44 px tall. Shows a focus ring on keyboard focus |
 | `MSRadio` | | Single-select option |
-| `MSSelect` | `selectRecipe` | Dropdown single-select backed by an item list; the trigger is the same height as `MSInput` (44px below `lg`, 40px from `lg` up), and its padding, minimum height and type come from `MagicStarterFieldTheme.selectSizeClassName` and its background from `fillClassName` |
+| `MSSelect` | `selectRecipe` | Dropdown single-select backed by an item list, whose popup and options read `MagicStarterMenuTheme`; the trigger is the same height as `MSInput` (44px below `lg`, 40px from `lg` up), and its padding, minimum height and type come from `MagicStarterFieldTheme.selectSizeClassName` and its background from `fillClassName` |
 | `MSCombobox` | `comboboxRecipe` | Searchable single-select with filter input; the trigger is the same height as `MSInput` (44px below `lg`, 40px from `lg` up) and shares `MagicStarterFieldTheme.selectSizeClassName` and `fillClassName` with `MSSelect`. The search field's placeholder defaults to `trans('common.search_placeholder')`. `itemBuilder` builds each option row (an icon, a second line, a count) and `emptyBuilder` the no-match state from the search query; both pass straight to `WSelect` and `null` keeps the default rendering |
 | `MSSwitchRow` | `switchRowRecipe` | An `MSSwitch` with its `label` beside it; the label doubles as the switch's accessibility name |
 | `MSKeyValueEditor` | `MSKeyValueRow`, `keyValueEditorRecipe` | Controlled editor for an ordered list of key/value pairs (e.g. HTTP headers); every mutation emits a fresh list |
@@ -183,7 +183,7 @@ The `.recipe.dart` file holds the recipe: a top-level `WindRecipe` or slot recip
 | `MSTabs` | `tabsRecipe` | Full tab bar with content panels |
 | `MSAccordion` | `MSAccordionItem`, `accordionRecipe` | Collapsible section list. The chevron is a `WIcon` styled by the recipe's `icon` slot (`text-[18px] text-fg`), so `classNames: {'icon': ...}` recolours or resizes it in both modes |
 | `MSNavbar` | | Horizontal top navigation bar |
-| `MSDropdownMenu` | `MSDropdownMenuItem` | Contextual action menu. A panel sizes to its widest row unless its `className` pins a width (`w-64` or `max-w-64`; `min-w-*` has no effect on it); in a pinned panel a long label wraps onto the next line beside its `leading` instead of overflowing the row |
+| `MSDropdownMenu` | `MSDropdownMenuItem` | Contextual action menu. A panel sizes to its widest row unless its `className` pins a width (`w-64` or `max-w-64`; `min-w-*` has no effect on it); in a pinned panel a long label wraps onto the next line beside its `leading` instead of overflowing the row. `MagicStarterMenuTheme` styles every panel and row at once |
 
 <a name="overlay"></a>
 ### Overlay
@@ -375,7 +375,7 @@ Widget buildPreview(BuildContext context, String slug) {
 |:--------|:----|
 | Adding a bare role such as `primary` to your `aliases` | Alias keys are full classes (`bg-primary`, `text-fg`, `border-color-border`); Wind expands only a whole token that matches a key. |
 | Leaving `aliases` out of the `WindThemeData` | The semantic classes are silently skipped and the components lose their colours. Pass `MagicStarterTokens.defaultAliases` or a `design:sync` map. |
-| Calling `useButtonTheme`, `useFieldTheme`, `useDeviceTheme` or `useSettingsTheme` before `useTheme` | `useTheme` resets all four, so call them after it. `useWindTheme` keeps a field you set. |
+| Calling `useButtonTheme`, `useFieldTheme`, `useMenuTheme`, `useDeviceTheme` or `useSettingsTheme` before `useTheme` | `useTheme` resets all five, so call them after it. `useWindTheme` keeps a field you set. |
 | Hardcoding `className: 'py-3 ...'` on an `MSButton` | A caller className is appended after the theme and wins, which breaks a host's button standard; set the shape and sizes through `MagicStarter.useButtonTheme`. |
 | Calling `Magic.toast()` to show an `MSToast` with an action | `Magic.toast(String)` carries no action and its overlay ignores pointers; show the `MSToast` through your own `OverlayEntry`. |
 | Putting `Icons.*` inline in a `build()` | Extract it to `static const _icon = Icons.xxx`; Flutter web cannot tree-shake an inline icon. |
@@ -415,6 +415,6 @@ MagicStarter.useSettingsTheme(
 ## Related Documentation
 
 - [Views and Layouts](./views-and-layouts.md): the screens these components compose into.
-- [Manager](../architecture/manager.md): the sub-themes (`useTheme`, `useButtonTheme`, `useFieldTheme`, `useSettingsTheme`) and the page container.
+- [Manager](../architecture/manager.md): the sub-themes (`useTheme`, `useButtonTheme`, `useFieldTheme`, `useMenuTheme`, `useSettingsTheme`) and the page container.
 - [Wind Theme Adoption](../guides/wind-theme-adoption.md): moving a host's palette onto the semantic aliases.
 - [Notifications](./notifications.md): the bell dropdown that lives in `magic_notifications`.
