@@ -6,6 +6,7 @@ import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 
 import '../components/field_theme_fixture.dart';
+import '../../support/menu_theme_expectation.dart';
 
 class MockNetworkDriver implements NetworkDriver {
   final List<MagicResponse> _responses = [];
@@ -160,6 +161,19 @@ void main() {
         mockDriver.requestedUrls.first,
         equals('/timezones?search=&per_page=20&page=1'),
       );
+    });
+
+    testWidgets('it wears the menu theme', (tester) async {
+      Magic.singleton('magic_starter', () => MagicStarterManager());
+      mockDriver.queueResponse(statusCode: 200, data: {'data': []});
+      await expectSelectsWearMenuTheme(tester, () async {
+        await tester.pumpWidget(
+          wrapWithTheme(
+            MagicStarterTimezoneSelect(value: null, onChanged: (_) {}),
+          ),
+        );
+        await tester.pumpAndSettle();
+      });
     });
 
     testWidgets('maps API identifier to SelectOption value', (tester) async {

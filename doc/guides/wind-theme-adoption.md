@@ -456,7 +456,7 @@ the caller's own `className`.
 
 | Property | What it reaches |
 |:---------|:----------------|
-| `panelClassName` | the panel of `MSDropdownMenu` and the popup of `MSSelect`, `MSCombobox`, the timezone select and the starter's language and role selects; a select popup ignores its padding |
+| `panelClassName` | the panel of `MSDropdownMenu` and the popup of `MSSelect`, `MSCombobox`, the timezone select and the starter's language and role selects; a select popup ignores its padding, and a `w-*` or `max-h-*` sizes it too |
 | `itemClassName` | the rows of `MSDropdownMenu`, a disabled one too |
 | `optionBuilder` | the options of the selects; `null` keeps Wind's own row, and an `MSCombobox.itemBuilder` wins |
 

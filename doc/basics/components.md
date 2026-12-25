@@ -77,7 +77,7 @@ MagicApplication(
 MagicStarter.useWindTheme(windTheme);
 ```
 
-Components that reference a semantic class (`bg-surface`, `text-fg`, `bg-primary`) resolve through this map at render time. Without the aliases wired in, those class names are silently skipped by Wind, so your brand colour and surface tokens do not apply. `useWindTheme` keeps the button, field, device and settings themes you set, on either side of it; `useTheme` resets them, so call `MagicStarter.useButtonTheme`, `useFieldTheme`, `useDeviceTheme` and `useSettingsTheme` after that.
+Components that reference a semantic class (`bg-surface`, `text-fg`, `bg-primary`) resolve through this map at render time. Without the aliases wired in, those class names are silently skipped by Wind, so your brand colour and surface tokens do not apply. `useWindTheme` keeps the button, field, menu, device and settings themes you set, on either side of it; `useTheme` resets them, so call `MagicStarter.useButtonTheme`, `useFieldTheme`, `useMenuTheme`, `useDeviceTheme` and `useSettingsTheme` after that.
 
 <a name="token-reference"></a>
 ### Token Reference

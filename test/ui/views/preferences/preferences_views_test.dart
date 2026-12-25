@@ -16,6 +16,8 @@ import 'package:magic_starter/src/ui/views/settings/preferences/magic_starter_la
 import 'package:magic_starter/src/ui/views/settings/preferences/magic_starter_timezone_view.dart';
 import 'package:magic_starter/src/ui/views/settings/preferences/magic_starter_newsletter_view.dart';
 
+import '../../../support/menu_theme_expectation.dart';
+
 // ---------------------------------------------------------------------------
 // Mock NetworkDriver
 // ---------------------------------------------------------------------------
@@ -407,6 +409,13 @@ void main() {
         find.byType(MSPageScaffold),
       );
       expect(scaffold.backFallback, MagicStarterConfig.settingsHubRoute());
+    });
+
+    testWidgets('the locale select wears the menu theme', (tester) async {
+      await expectSelectsWearMenuTheme(tester, () async {
+        await tester.pumpWidget(wrap(const MagicStarterLanguageView()));
+        await tester.pumpAndSettle();
+      });
     });
 
     testWidgets('renders a locale select', (tester) async {

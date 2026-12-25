@@ -2508,6 +2508,8 @@ class MagicStarterMenuTheme {
   ///
   /// A select popup takes the fill, border, radius, shadow and backdrop filter
   /// of this string and ignores its padding, which only [MSDropdownMenu] reads.
+  /// A `w-*` or `max-h-*` sizes the select popups too, which otherwise are as
+  /// wide as their trigger.
   ///
   /// Defaults to `''`.
   final String panelClassName;

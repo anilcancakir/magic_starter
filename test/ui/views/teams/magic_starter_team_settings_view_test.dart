@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 
+import '../../../support/menu_theme_expectation.dart';
+
 class MockNetworkDriver implements NetworkDriver {
   MagicResponse? nextResponse;
 
@@ -115,6 +117,13 @@ void main() {
       controller.members.dispose();
       controller.invitations.dispose();
       controller.currentTeamId.dispose();
+    });
+
+    testWidgets('the role select wears the menu theme', (tester) async {
+      await expectSelectsWearMenuTheme(tester, () async {
+        await tester.pumpWidget(wrap(const MagicStarterTeamSettingsView()));
+        await tester.pumpAndSettle();
+      });
     });
 
     testWidgets(
