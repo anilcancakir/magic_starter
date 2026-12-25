@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`MagicStarterFieldTheme.fillClassName` sets the background of the fields.** `MSInput`, `MSTextarea` and the triggers of `MSSelect`, `MSCombobox` and `MagicStarterTimezoneSelect` painted `bg-surface-container-high` with no hook, and changing that alias changed the tooltip and every other surface that has to stay opaque. The default is the same class, so nothing changes until a host sets it; a `className` on a control still wins. (`lib/src/configuration/magic_starter_theme.dart`, `lib/src/ui/components/{input,select,combobox,textarea}/`, `doc/guides/wind-theme-adoption.md`, `skills/magic-starter/references/theming.md`)
+
 ## [2.6.1] - 2026-12-25
 
 ### Changed

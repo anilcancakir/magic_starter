@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../../facades/magic_starter.dart';
 import '../../theme/magic_starter_tokens.dart';
 import 'textarea.recipe.dart';
 
@@ -137,9 +138,10 @@ class _MSTextareaState extends State<MSTextarea> {
       type: InputType.multiline,
       className: textareaRecipe(
         variants: {kTextareaStateAxis: widget.state.name},
-        // Ahead of the caller's className, so a ring or border named there
-        // still wins.
+        // Ahead of the caller's className, so a fill, ring or border named
+        // there still wins.
         className: <String>[
+          MagicStarter.fieldTheme.fillClassName,
           MagicStarterTokens.focusRing(
             context,
             fill: widget.state == TextareaState.error

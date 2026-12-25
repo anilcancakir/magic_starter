@@ -1452,6 +1452,7 @@ MagicStarterFieldTheme _mergeField(_WindMerge<MagicStarterFieldTheme> m) {
     segmentedSmClassName: m.pick((t) => t.segmentedSmClassName),
     segmentedMdClassName: m.pick((t) => t.segmentedMdClassName),
     segmentedPaddingClassName: m.pick((t) => t.segmentedPaddingClassName),
+    fillClassName: m.pick((t) => t.fillClassName),
   );
 }
 

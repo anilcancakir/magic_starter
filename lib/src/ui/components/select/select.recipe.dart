@@ -13,8 +13,9 @@ import '../../theme/magic_starter_tokens.dart';
 /// The recipe reads semantic token aliases (Step 7) so a `design:sync`-generated
 /// theme override re-skins the entire select without touching this file.
 ///
-/// The padding, minimum height and type of the `trigger` come from [theme]
-/// ([MagicStarterFieldTheme.selectSizeClassName]); the widgets pass
+/// The padding, minimum height, type and fill of the `trigger` come from [theme]
+/// ([MagicStarterFieldTheme.selectSizeClassName] and
+/// [MagicStarterFieldTheme.fillClassName]); the widgets pass
 /// `MagicStarter.fieldTheme`, and the default is the stock look. The popup and
 /// the item slots do not read it.
 ///
@@ -31,7 +32,7 @@ Map<String, String> selectRecipe({
     slots: {
       'trigger':
           'focus:ring-2 $ringClassName '
-          'w-full px-3 ${theme.selectSizeClassName} rounded-lg bg-surface-container-high border '
+          'w-full px-3 ${theme.selectSizeClassName} rounded-lg ${theme.fillClassName} border '
           'border-color-border text-fg flex items-center justify-between gap-2',
       'popup': 'bg-surface border border-color-border rounded-lg shadow-md overflow-hidden',
       'item':

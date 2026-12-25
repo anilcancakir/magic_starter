@@ -354,10 +354,11 @@ reach.
 
 Nothing is derived either. The recipes of `MSInput`, `MSSelect`, `MSCombobox`
 and `MSSegmentedControl` write their colours, borders and radius as semantic
-aliases, and `MagicStarterFieldTheme` carries only the height and the type: one
-string per control, each the run of padding, minimum height and text size the
-recipe used to spell out. `useWindTheme()` keeps a field theme you set on either
-side of it; `useTheme()` resets it to its defaults, so set it after that.
+aliases, and `MagicStarterFieldTheme` carries the height and the type, one string
+per control, each the run of padding, minimum height and text size the recipe used
+to spell out, and one fill for the inputs, text areas and triggers.
+`useWindTheme()` keeps a field theme you set on either side of it; `useTheme()`
+resets it to its defaults, so set it after that.
 
 | Property | Control | Default |
 |:---------|:--------|:--------|
@@ -366,6 +367,12 @@ side of it; `useTheme()` resets it to its defaults, so set it after that.
 | `segmentedSmClassName` | `MSSegmentedControl` `sm` pill | `px-2 py-1 text-sm` (28 px) |
 | `segmentedMdClassName` | `MSSegmentedControl` `md` pill | `px-3 py-1.5 text-sm` |
 | `segmentedPaddingClassName` | `MSSegmentedControl` root | `p-1` |
+| `fillClassName` | background of `MSInput`, `MSTextarea` and the trigger of `MSSelect`, `MSCombobox` and the timezone select | `bg-surface-container-high` |
+
+`fillClassName` is apart from the alias because `bg-surface-container-high` also
+paints surfaces that have to stay opaque, the tooltip among them. A host whose
+page has a backdrop of its own makes the fields translucent with it, for example
+`fillClassName: 'bg-black/10 dark:bg-white/20'`.
 
 One 44 px standard with 17 on 22 type for every control:
 
@@ -404,8 +411,9 @@ Four things to know:
   and the root does from `lg` up.
 
 A `className` (or the `classNames` of a slot) handed to a control is appended
-after the theme and wins on any family it names. `MSTextarea` and the option
-rows of the select and combobox menus are outside the field theme.
+after the theme and wins on any family it names. The size and type of
+`MSTextarea` and the option rows of the select and combobox menus are outside the
+field theme.
 
 The auth, profile and settings forms are outside it too. They draw `WFormInput`s
 on `MagicStarterFormTheme.inputClassName`, whose default carries `py-3`, and the

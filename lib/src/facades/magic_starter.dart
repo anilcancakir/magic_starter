@@ -795,8 +795,9 @@ class MagicStarter {
   ///
   /// When set, overrides the padding, minimum height and type of [MSInput] (its
   /// placeholder and value), of the [MSSelect] and [MSCombobox] triggers, and of
-  /// the [MSSegmentedControl] segments and root padding. A className passed to
-  /// a control is appended after these and wins.
+  /// the [MSSegmentedControl] segments and root padding, and the fill of the
+  /// inputs, text areas and triggers. A className passed to a control is
+  /// appended after these and wins.
   ///
   /// All fields in [MagicStarterFieldTheme] are optional, pass only the values
   /// you want to customise. [useWindTheme] keeps it whichever side of this call
