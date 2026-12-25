@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-25
+
 ### Added
 
 - **A host can give `MSPageScaffold` a ground of its own with the alias `bg-canvas`.** The scaffold always painted `bg-surface`, so a layout that draws a backdrop under its pages (a route group with `transparentPages: true`) was covered by every starter page, and changing `bg-surface` changed the cards and bars too. Define `bg-canvas` as `bg-transparent`, or as any fill; without it the page paints `bg-surface` as before. (`lib/src/ui/components/page_scaffold/page_scaffold.recipe.dart`, `test/ui/components/page_scaffold/page_scaffold_test.dart`, `doc/basics/components.md`, `skills/magic-starter/references/theming.md`)
