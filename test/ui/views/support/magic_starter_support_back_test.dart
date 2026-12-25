@@ -206,6 +206,29 @@ void main() {
     });
   });
 
+  for (final List<String> branches in <List<String>>[tabs, const <String>[]]) {
+    testWidgets(
+      'an answer after the form was left moves nobody, branches: $branches',
+      (tester) async {
+        await mount(tester, at: '/support', branches: branches);
+        await go(tester, '/support/new');
+        final onCreated = tester
+            .widget<MagicStarterSupportCreateForm>(
+              find.byType(MagicStarterSupportCreateForm),
+            )
+            .onCreated;
+        await tapBack(tester);
+        expect(find.byType(MagicStarterSupportCreateForm), findsNothing);
+
+        onCreated(MagicStarterSupportConversation.fromMap(_conversation));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(path(), '/support');
+      },
+    );
+  }
+
   group('with routes.support_prefix under the settings tab', () {
     testWidgets('list, form and thread open in that tab and go back', (
       tester,
@@ -234,6 +257,22 @@ void main() {
       await tapBack(tester);
       expect(find.text('settings hub'), findsOneWidget);
       expect(openBranch(tester), 1);
+    });
+
+    testWidgets('opened from another tab it moves to the settings tab', (
+      tester,
+    ) async {
+      Config.set('magic_starter.routes.support_prefix', '/settings/support');
+      await mount(tester, at: '/', branches: tabs);
+
+      await go(tester, MagicStarterConfig.supportRoute());
+
+      expect(find.byType(MagicStarterSupportIndexView), findsOneWidget);
+      expect(openBranch(tester), 1);
+
+      await tapBack(tester);
+
+      expect(path(), settings());
     });
 
     testWidgets('a link opens the list in the settings tab', (tester) async {

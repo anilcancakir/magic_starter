@@ -94,10 +94,12 @@ The back control depends on the layout:
 
 | Layout | Back control |
 |:-------|:-------------|
-| With tab branches (`MagicRoute.group(branches:)`) | The list has one too. A page stays in the tab it was opened from and returns to the page before it. Opened by a link it goes up one level: a thread to the list, the list to the settings hub |
+| With tab branches (`MagicRoute.group(branches:)`) | The list has one too. Where no tab claims the prefix, as with the default `/support`, a page stays in the tab it was opened from and returns to the page before it. A prefix under a tab (`/settings/support`) always opens in that tab, and back stays there. Opened by a link it goes up one level: a thread to the list, the list to the settings hub |
 | Without branches | The list has none; every other page returns to the page it belongs under |
 
-A list declared as a tab of its own still draws the control: replace `support.index` to drop it. A custom support view gets the same behaviour from `magicStarterSupportBack(context, parent)`, passed as `onBack` to `MSPageScaffold`.
+A list declared as a tab of its own still draws the control: replace `support.index` to drop it.
+
+Because the list is pushed, `MagicRoute.to(MagicStarterConfig.supportRoute())` from another page puts a list on top of that page instead of replacing it, in both layouts. A navigation item therefore leaves the page it was tapped on beneath, and the back gesture returns there. A custom support view that has `backFallback` alone would stack a second list the same way: pass `onBack: () => magicStarterSupportBack(context, parent)` to `MSPageScaffold`, which goes back to the one beneath.
 
 All the screens share one `MagicStarterSupportController`. A thread read that answers after the reader has already opened another thread is dropped, so a slow response never puts one conversation's messages under another's composer. A page of the list that answers after the list was reloaded is dropped the same way, and a row already held is not added twice when new activity moves it between two reads.
 

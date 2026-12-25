@@ -89,6 +89,10 @@ class _MagicStarterSupportCreateViewState
   }
 
   void _openThread(Object id) {
+    // The reader left while the message was being sent: they stay where they
+    // went, and the conversation waits in the list.
+    if (!mounted) return;
+
     final String path = MagicStarterConfig.supportThreadPath(id);
 
     // Under tab branches back returns to the page before, which must not be the
