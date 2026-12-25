@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-25
+
 ### Added
 
 - **`MagicStarter.useMenuTheme()` restyles every list that opens from a control.** The panel and rows of `MSDropdownMenu` and the popup of `MSSelect`, `MSCombobox`, the timezone select and the starter's language and role selects took a look only through each call's own `className`, so a host with rounded, translucent or taller menus repeated it at every call. `MagicStarterMenuTheme` holds `panelClassName`, `itemClassName` (the rows of `MSDropdownMenu`) and `optionBuilder` (the options of the selects). Every default is empty, so nothing changes until a host sets one; a caller's `className` and an `MSCombobox.itemBuilder` still win. (`lib/src/configuration/magic_starter_theme.dart`, `lib/src/ui/components/{dropdown_menu,select,combobox}/`, `doc/guides/wind-theme-adoption.md`, `skills/magic-starter/references/theming.md`)
