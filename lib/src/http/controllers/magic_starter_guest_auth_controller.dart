@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:magic/magic.dart';
 
 import 'concerns/completes_sign_in.dart';
@@ -98,7 +96,7 @@ class MagicStarterGuestAuthController extends MagicController
 
       // 2. Load or generate a persistent UUID v4 device identifier, and
       //    persist it so the backend recognises a returning guest.
-      final deviceId = await Vault.get(_deviceIdKey) ?? _generateUuidV4();
+      final deviceId = await Vault.get(_deviceIdKey) ?? Str.uuid();
       await Vault.put(_deviceIdKey, deviceId);
 
       // 3. Authenticate as a guest against the API.
@@ -156,34 +154,4 @@ class MagicStarterGuestAuthController extends MagicController
   ///
   /// Reads the flag through [MagicStarter.isGuest].
   bool get isGuestUser => MagicStarter.isGuest();
-
-  // -------------------------------------------------------------------------
-  // Private helpers
-  // -------------------------------------------------------------------------
-
-  /// Generates a cryptographically random UUID v4 string.
-  ///
-  /// Uses [Random.secure] — no external package required.
-  /// Format: `xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx` where `y` is `8`, `9`,
-  /// `a`, or `b`.
-  String _generateUuidV4() {
-    final rng = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-
-    // Set version bits: version 4.
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-
-    // Set variant bits: 10xx (RFC 4122).
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-
-    String hex(int byte) => byte.toRadixString(16).padLeft(2, '0');
-
-    return [
-      bytes.sublist(0, 4).map(hex).join(),
-      bytes.sublist(4, 6).map(hex).join(),
-      bytes.sublist(6, 8).map(hex).join(),
-      bytes.sublist(8, 10).map(hex).join(),
-      bytes.sublist(10, 16).map(hex).join(),
-    ].join('-');
-  }
 }
