@@ -8,6 +8,18 @@ All notable changes to this project will be documented in this file.
 
 - **A host can give `MSPageScaffold` a ground of its own with the alias `bg-canvas`.** The scaffold always painted `bg-surface`, so a layout that draws a backdrop under its pages (a route group with `transparentPages: true`) was covered by every starter page, and changing `bg-surface` changed the cards and bars too. Define `bg-canvas` as `bg-transparent`, or as any fill; without it the page paints `bg-surface` as before. (`lib/src/ui/components/page_scaffold/page_scaffold.recipe.dart`, `test/ui/components/page_scaffold/page_scaffold_test.dart`, `doc/basics/components.md`, `skills/magic-starter/references/theming.md`)
 
+## [2.5.0] - 2026-12-25
+
+### Added
+
+- **`routes.support_prefix` moves the support desk's pages.** The default is `/support`, as before. Every support page, link and redirect follows it, so an app with tab branches can put the desk under a tab, such as `/settings/support`; the API paths stay. Set `support.client_thread_path` in `magic-starter-laravel` to match (`/settings/support/{id}`). (`lib/src/configuration/magic_starter_config.dart`, `assets/stubs/install/magic_starter_config.stub`, `doc/basics/support.md`, `doc/getting-started/configuration.md`, `skills/magic-starter/`)
+- **`MSPageScaffold` and `MSPageHeader` take `onBack`, which replaces what the back control does.** It still needs `backLabel` and `backFallback`, and without it the control calls `MagicRoute.to(backFallback)` as before. `magicStarterSupportBack(context, parent)` is the support desk's own, for a custom support view. (`lib/src/ui/components/page_header/page_header.dart`, `lib/src/ui/components/page_scaffold/page_scaffold.dart`, `lib/src/routes/support_routes.dart`)
+
+### Fixed
+
+- **The support desk opens in the tab it was opened from, with a way back.** In an app with tab branches `/support` opened under the first tab with no back control and no swipe. The list is now `.stacked()` like the other support pages, and under tab branches it has a back control to the settings hub and every support page returns to the page before it, going up to its parent only when opened by a link; a new conversation replaces the form, so back does not return to it. A `support_prefix` under a tab always opens in that tab, and back stays there. Without tab branches the pages look as before and their back controls lead to the same pages, but `/support` is pushed: the back gesture and Android's back return from it, and a navigation item for the desk leaves the page it was tapped on beneath. A custom support view with `backFallback` alone would push a second list, so pass it `onBack: () => magicStarterSupportBack(context, parent)`. (`lib/src/routes/support_routes.dart`, `lib/src/ui/views/support/`, `doc/basics/support.md`, `doc/basics/views-and-layouts.md`, `skills/magic-starter/references/controllers-and-routes.md`)
+- **An answer that comes after the new-conversation page was left moves nobody.** The reader stays where they went, and the conversation is in the list. (`lib/src/ui/views/support/magic_starter_support_create_view.dart`)
+
 ## [2.4.0] - 2026-12-25
 
 ### Added

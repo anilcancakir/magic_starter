@@ -8,6 +8,7 @@ import 'package:magic/magic.dart';
 import '../../../configuration/magic_starter_config.dart';
 import '../../../http/controllers/magic_starter_support_controller.dart';
 import '../../../models/magic_starter_support_conversation.dart';
+import '../../../routes/support_routes.dart';
 import '../../components/button/index.dart';
 import '../../components/empty_state/index.dart';
 import '../../components/error_state/index.dart';
@@ -137,6 +138,8 @@ class _MagicStarterSupportHelpViewState
       subtitle: trans('magic_starter.support.help_subtitle'),
       backLabel: trans('magic_starter.support.index_title'),
       backFallback: MagicStarterConfig.supportRoute(),
+      onBack: () =>
+          magicStarterSupportBack(context, MagicStarterConfig.supportRoute()),
       children: [
         _buildBody(),
         MSButton(

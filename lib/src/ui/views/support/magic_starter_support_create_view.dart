@@ -3,6 +3,7 @@ import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_config.dart';
 import '../../../http/controllers/magic_starter_support_controller.dart';
+import '../../../routes/support_routes.dart';
 import '../../components/card/index.dart';
 import '../../components/page_scaffold/index.dart';
 import 'magic_starter_support_create_form.dart';
@@ -60,6 +61,8 @@ class _MagicStarterSupportCreateViewState
       subtitle: trans('magic_starter.support.create_subtitle'),
       backLabel: trans('magic_starter.support.index_title'),
       backFallback: MagicStarterConfig.supportRoute(),
+      onBack: () =>
+          magicStarterSupportBack(context, MagicStarterConfig.supportRoute()),
       children: [
         wide
             ? WDiv(
@@ -81,9 +84,32 @@ class _MagicStarterSupportCreateViewState
     return MagicStarterSupportCreateForm(
       key: _formKey,
       pickFiles: widget.pickFiles,
-      onCreated: (conversation) =>
-          MagicRoute.to(MagicStarterConfig.supportThreadPath(conversation.id)),
+      onCreated: (conversation) => _openThread(conversation.id),
     );
+  }
+
+  void _openThread(Object id) {
+    // The reader left while the message was being sent: they stay where they
+    // went, and the conversation waits in the list. A form in another tab or
+    // under a pushed page is still mounted.
+    final String? top = MagicRouter.instance.topLocation;
+    if (!mounted ||
+        top == null ||
+        Uri.parse(top).path != MagicStarterConfig.supportCreateRoute()) {
+      return;
+    }
+
+    final String path = MagicStarterConfig.supportThreadPath(id);
+
+    // Under tab branches back returns to the page before, which must not be the
+    // form that was already sent.
+    if (MagicShell.maybeOf(context) != null) {
+      MagicRoute.replace(path);
+
+      return;
+    }
+
+    MagicRoute.to(path);
   }
 
   Widget _buildHowItWorks(bool wide) {

@@ -122,6 +122,10 @@ class MSPageScaffold extends StatelessWidget {
   /// destination the control has.
   final String? backFallback;
 
+  /// What the back control does instead of navigating to [backFallback],
+  /// forwarded to [MSPageHeader.onBack].
+  final VoidCallback? onBack;
+
   /// The page sections to render in the `mt-6 flex flex-col gap-6` children
   /// area below the header.
   final List<Widget> children;
@@ -212,6 +216,7 @@ class MSPageScaffold extends StatelessWidget {
     this.inlineActions,
     this.backLabel,
     this.backFallback,
+    this.onBack,
     this.footer,
     this.footerClassName,
     this.scrollController,
@@ -243,6 +248,7 @@ class MSPageScaffold extends StatelessWidget {
       inlineActions: inlineActions,
       backLabel: backLabel,
       backFallback: backFallback,
+      onBack: onBack,
       size: headerSize,
       className: compact ? null : headerClassName,
     );

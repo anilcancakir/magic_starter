@@ -20,9 +20,10 @@ import 'page_header.recipe.dart';
 /// accessible name so a screen reader says which parent it returns to. Tapping
 /// it navigates straight to [backFallback] with `MagicRoute.to`, rather than
 /// popping the navigator: the settings surface uses `RouteTransition.none` and
-/// popping that instant-swap stack triggered a teardown assertion. The control
-/// needs BOTH [backLabel] and [backFallback]; with either missing the header is
-/// unchanged and top-level pages show no back affordance.
+/// popping that instant-swap stack triggered a teardown assertion. A page that
+/// returns elsewhere passes [onBack]. The control needs BOTH [backLabel] and
+/// [backFallback]; with either missing the header is unchanged and top-level
+/// pages show no back affordance.
 ///
 /// ### Sizes
 ///
@@ -138,6 +139,12 @@ class MSPageHeader extends StatefulWidget {
   /// announced itself as a button and did nothing when pressed.
   final String? backFallback;
 
+  /// What the back control does instead of `MagicRoute.to(backFallback)`.
+  ///
+  /// The control still needs [backLabel] and [backFallback]. A host that owns
+  /// the page chrome draws its own control and never calls this.
+  final VoidCallback? onBack;
+
   /// The presentation: regular, large title, or compact title bar.
   ///
   /// Null (the default) reads `MagicStarter.pageHeaderTheme.largeTitle`:
@@ -178,6 +185,7 @@ class MSPageHeader extends StatefulWidget {
     this.inlineActions,
     this.backLabel,
     this.backFallback,
+    this.onBack,
     this.size,
     this.className,
   });
@@ -201,7 +209,7 @@ class MSPageHeader extends StatefulWidget {
       // caller already passes is exactly the name it needs, since it says which
       // parent the control returns to.
       semanticLabel: backLabel,
-      onTap: () => MagicRoute.to(fallback),
+      onTap: onBack ?? () => MagicRoute.to(fallback),
       child: WDiv(
         className: MagicStarter.pageHeaderTheme.backControlClassName,
         child: WIcon(_chevronLeft),

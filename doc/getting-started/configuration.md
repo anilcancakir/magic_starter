@@ -88,6 +88,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'teams_prefix': '/teams',
       'profile_prefix': '/settings',
       'notifications_prefix': '/notifications',
+      'support_prefix': '/support',
       'billing': '/teams/billing',
       'required_update': '/required-update',
       'suspended': '/suspended',
@@ -204,6 +205,7 @@ The `routes` block controls the URL paths the starter registers:
   'teams_prefix': '/teams',
   'profile_prefix': '/settings',
   'notifications_prefix': '/notifications',
+  'support_prefix': '/support',
   'billing': '/teams/billing',
   'required_update': '/required-update',
   'suspended': '/suspended',
@@ -222,6 +224,7 @@ The `routes` block controls the URL paths the starter registers:
 | `teams_prefix` | `'/teams'` | Prefix of the team routes (create, settings). |
 | `profile_prefix` | `'/settings'` | Prefix of the settings hub and its sub-pages. |
 | `notifications_prefix` | `'/notifications'` | The notifications list page. |
+| `support_prefix` | `'/support'` | The support list, the root of every support page; see [Support](../basics/support.md). |
 | `billing` | `'/teams/billing'` | The billing page, also where the upgrade prompts send the user. |
 | `required_update` | `'/required-update'` | Where a build below the backend's minimum is stopped, with `features.required_update` on. |
 | `suspended` | `'/suspended'` | Where a suspended account is stopped, with `features.suspensions` on. |
