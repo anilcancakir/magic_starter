@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-25
+
 ### Added
 
 - **`MSBottomSheet` takes `leading` and `trailing` widgets for the two ends of its header, such as a round close button and a text button.** An app had to draw its own row in the body, where it scrolled away and a centred title moved with the widths of the buttons. With either, the `title` is cut to one line and centred on the sheet's full width, the `description` sits centred under it, and a long title stops before the wider control on both sides; `NavigationToolbar` was rejected because it moves such a title off centre. `show`, the expandable sheet and the dialog presentation pass them on, and `MSDialog` and `MSDialog.show` take the same two. The row stays above a scrolling body while the header takes at most half of the scroll view, as the plain header does. A sheet or dialog without them draws its header as before. (`lib/src/ui/components/bottom_sheet/`, `lib/src/ui/components/dialog/dialog.dart`, `test/ui/components/bottom_sheet/bottom_sheet_header_test.dart`, `doc/basics/components.md`, `skills/magic-starter/references/theming.md`)
