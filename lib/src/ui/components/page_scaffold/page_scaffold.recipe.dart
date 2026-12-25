@@ -12,9 +12,14 @@ import 'package:magic/magic.dart';
 /// unbounded height, where a hard `h-full` does not resolve and Wind rejects
 /// it. `min-h-full` fills the viewport as a floor under either shape.
 ///
-/// Emission order: base (width + min-height + surface token).
+/// `bg-canvas` is the host's alias for a page ground of its own. A host whose
+/// layout paints a backdrop (a gradient) defines it as `bg-transparent`, so
+/// the pages do not cover it while `bg-surface` still fills everything else.
+/// Undefined, Wind skips it and `bg-surface` stands.
+///
+/// Emission order: base (width + min-height + surface token + canvas token).
 String pageScaffoldSurfaceRecipe() {
-  return const WindRecipe(base: 'w-full min-h-full bg-surface')();
+  return const WindRecipe(base: 'w-full min-h-full bg-surface bg-canvas')();
 }
 
 /// Returns the className of the area around the docked footer: the full page

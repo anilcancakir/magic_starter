@@ -85,6 +85,7 @@ Components that reference a semantic class (`bg-surface`, `text-fg`, `bg-primary
 | Alias key | Semantic meaning | Maps to (default) |
 |:----------|:-----------------|:------------------|
 | `bg-surface` | Page/card background | `bg-white dark:bg-gray-950` |
+| `bg-canvas` | Ground of `MSPageScaffold` alone; define it as `bg-transparent` when your layout paints a backdrop | none: `bg-surface` paints |
 | `bg-surface-container` | Subtle recessed area | `bg-gray-50 dark:bg-gray-900` |
 | `bg-surface-container-high` | Elevated container | `bg-gray-100 dark:bg-gray-800` |
 | `text-fg` | Primary text | `text-gray-900 dark:text-gray-50` |

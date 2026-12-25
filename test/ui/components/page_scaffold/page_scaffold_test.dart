@@ -43,6 +43,48 @@ void main() {
       expect(cls, contains('w-full'));
     });
 
+    for (final (String name, String? canvas, Color ground) in [
+      (
+        'without bg-canvas the page paints bg-surface',
+        null,
+        const Color(0xFF112233),
+      ),
+      (
+        'a transparent bg-canvas leaves the host backdrop bare',
+        'bg-transparent',
+        const Color(0x00000000),
+      ),
+      (
+        'a bg-canvas fill replaces bg-surface',
+        'bg-[#445566]',
+        const Color(0xFF445566),
+      ),
+    ]) {
+      testWidgets(name, (tester) async {
+        late Color? painted;
+
+        await tester.pumpWidget(
+          WindTheme(
+            data: WindThemeData(
+              aliases: {'bg-surface': 'bg-[#112233]', 'bg-canvas': ?canvas},
+            ),
+            child: Builder(
+              builder: (context) {
+                painted = WindParser.parse(
+                  pageScaffoldSurfaceRecipe(),
+                  context,
+                ).decoration?.color;
+
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+
+        expect(painted, ground);
+      });
+    }
+
     // The geometry itself now belongs to MSPageContainer and arrives from the
     // host; what stays asserted here is that the fallback the starter ships is
     // a COMPLETE page geometry. A consumer that configures nothing still has to
