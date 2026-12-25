@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-25
+
 ### Changed
 
 - **The guest sign-in takes a new device id from `Str.uuid()`.** The controller carried a UUID generator of its own, and a test could not fix the id it sent: `Str.createUuidsUsing` now does. An id already in the `Vault` is kept, and the format is the same version 4 UUID. (`lib/src/http/controllers/magic_starter_guest_auth_controller.dart`)
