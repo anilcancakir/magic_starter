@@ -90,8 +90,14 @@ class _MagicStarterSupportCreateViewState
 
   void _openThread(Object id) {
     // The reader left while the message was being sent: they stay where they
-    // went, and the conversation waits in the list.
-    if (!mounted) return;
+    // went, and the conversation waits in the list. A form in another tab or
+    // under a pushed page is still mounted.
+    final String? top = MagicRouter.instance.topLocation;
+    if (!mounted ||
+        top == null ||
+        Uri.parse(top).path != MagicStarterConfig.supportCreateRoute()) {
+      return;
+    }
 
     final String path = MagicStarterConfig.supportThreadPath(id);
 

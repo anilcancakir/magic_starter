@@ -229,6 +229,27 @@ void main() {
     );
   }
 
+  testWidgets('an answer after another tab was opened moves nobody', (
+    tester,
+  ) async {
+    Config.set('magic_starter.routes.support_prefix', '/settings/support');
+    await mount(tester, at: settings(), branches: tabs);
+    await go(tester, MagicStarterConfig.supportCreateRoute());
+    final onCreated = tester
+        .widget<MagicStarterSupportCreateForm>(
+          find.byType(MagicStarterSupportCreateForm),
+        )
+        .onCreated;
+    await go(tester, '/');
+    expect(openBranch(tester), 0);
+
+    onCreated(MagicStarterSupportConversation.fromMap(_conversation));
+    await tester.pumpAndSettle();
+
+    expect(openBranch(tester), 0);
+    expect(find.text('home page'), findsOneWidget);
+  });
+
   group('with routes.support_prefix under the settings tab', () {
     testWidgets('list, form and thread open in that tab and go back', (
       tester,
