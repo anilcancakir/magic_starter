@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-25
+
 ### Added
 
 - **`routes.support_prefix` moves the support desk's pages.** The default is `/support`, as before. Every support page, link and redirect follows it, so an app with tab branches can put the desk under a tab, such as `/settings/support`; the API paths stay. Set `support.client_thread_path` in `magic-starter-laravel` to match (`/settings/support/{id}`). (`lib/src/configuration/magic_starter_config.dart`, `assets/stubs/install/magic_starter_config.stub`, `doc/basics/support.md`, `doc/getting-started/configuration.md`, `skills/magic-starter/`)
