@@ -86,6 +86,7 @@ Components that reference a semantic class (`bg-surface`, `text-fg`, `bg-primary
 |:----------|:-----------------|:------------------|
 | `bg-surface` | Page/card background | `bg-white dark:bg-gray-950` |
 | `bg-canvas` | Ground of `MSPageScaffold` alone; define it as `bg-transparent` when your layout paints a backdrop | none: `bg-surface` paints |
+| `bg-skeleton` | Fill of `MSSkeleton` alone; make it translucent when your layout paints a backdrop | none: `bg-surface-container-high` paints |
 | `bg-surface-container` | Subtle recessed area | `bg-gray-50 dark:bg-gray-900` |
 | `bg-surface-container-high` | Elevated container | `bg-gray-100 dark:bg-gray-800` |
 | `text-fg` | Primary text | `text-gray-900 dark:text-gray-50` |
@@ -166,7 +167,7 @@ The `.recipe.dart` file holds the recipe: a top-level `WindRecipe` or slot recip
 |-----------|----------------|-------|
 | `MSBadge` | `BadgeTone` (neutral/primary/accent/success/warning/destructive/outline) | Inline label chip |
 | `MSTypography` | `TypographyVariant` (h1/h2/h3/body/caption) | Semantic text wrapper |
-| `MSSkeleton` | `SkeletonShape` (block/text/circle) | Placeholder loading block |
+| `MSSkeleton` | `SkeletonShape` (block/text/circle) | Placeholder loading block; its fill is `bg-surface-container-high`, or your `bg-skeleton` alias |
 | `MSSpinner` | `SpinnerSize` (sm/md/lg: 16, 20 and 32 px), `spinnerRecipe` | Indeterminate spinner: a spinning `WIcon` in the host's `primary` (`text-primary-600 dark:text-primary-500`), so it follows a host's palette and dark mode where Material's `CircularProgressIndicator` does not. `className` is appended after the recipe, so `text-on-primary` colours one on a `bg-primary` surface. It animates forever, so a test that mounts one pumps frames instead of calling `pumpAndSettle` |
 | `MSToast` | `ToastVariant` (info/success/warning/error) | Transient feedback banner (the message is `text-sm font-medium`; `messageClassName` is appended after it, so `text-[15px] leading-5 font-normal` sets another body type, with or without an action); presents nothing itself, so the host shows it (through its own `OverlayEntry`) and decides how long it stays. `Magic.toast(String)` cannot carry an action and its overlay ignores pointers, so an action needs the host's own overlay. `actionLabel` and `onAction` (both or neither) add a trailing text action such as Undo: a cell at least 44 px tall and wide at every width (it grows with the label at a large text size), named by `actionLabel` for assistive technology, with a ring inside the toast on keyboard focus. A long message wraps beside it and the action keeps its size; a one line toast is as tall with an action as without |
 | `MSTooltip` | | Hover/long-press hint bubble |

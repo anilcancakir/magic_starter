@@ -9,8 +9,12 @@ const String kSkeletonShapeAxis = 'shape';
 /// hook.
 ///
 /// Base carries the pulse animation and muted surface fill via the semantic
-/// token `bg-surface-container-high` (the nearest equivalent to `bg-muted` —
+/// token `bg-surface-container-high` (the nearest equivalent to `bg-muted`;
 /// there is no `bg-muted` alias in [MagicStarterTokens.defaultAliases]).
+///
+/// `bg-skeleton` is the host's alias for a fill of its own, for a page whose
+/// backdrop an opaque bone would cover. Without it Wind drops the class and
+/// the muted surface paints.
 ///
 /// Emission order: `base ++ shape-variant`.
 ///
@@ -19,7 +23,7 @@ const String kSkeletonShapeAxis = 'shape';
 /// - text:   `rounded`   — short inline text line placeholder
 /// - circle: `rounded-full` — avatar / icon circle placeholder
 const WindRecipe skeletonRecipe = WindRecipe(
-  base: 'animate-pulse bg-surface-container-high',
+  base: 'animate-pulse bg-surface-container-high bg-skeleton',
   variants: {
     kSkeletonShapeAxis: {
       'block': 'rounded-md',
