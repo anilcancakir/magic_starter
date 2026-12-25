@@ -15,6 +15,7 @@
     - [Dropdown](#dropdown)
     - [Button](#button)
     - [Field](#field)
+    - [Menu](#menu-theme)
     - [Auth](#auth)
 - [Install the same WindThemeData as the ambient theme](#install-the-same-windthemedata-as-the-ambient-theme)
 - [Related Documentation](#related-documentation)
