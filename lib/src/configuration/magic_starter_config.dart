@@ -125,6 +125,7 @@ class MagicStarterConfig {
   static const String _defaultTeamsPrefix = '/teams';
   static const String _defaultProfilePrefix = '/settings';
   static const String _defaultNotificationsPrefix = '/notifications';
+  static const String _defaultSupportPrefix = '/support';
   static const String _defaultBillingRoute = '/teams/billing';
   static const String _defaultRequiredUpdateRoute = '/required-update';
   static const String _defaultSuspendedRoute = '/suspended';
@@ -835,6 +836,19 @@ class MagicStarterConfig {
         _defaultNotificationsPrefix;
   }
 
+  /// Returns the configured support desk route prefix (e.g. `/support`).
+  ///
+  /// The client's own paths only: the API stays under `support/`. An app with
+  /// tab branches puts the desk under a tab, such as `/settings/support`, and
+  /// sets the backend's `support.client_thread_path` to match.
+  static String supportPrefix() {
+    return Config.get<String>(
+          'magic_starter.routes.support_prefix',
+          _defaultSupportPrefix,
+        ) ??
+        _defaultSupportPrefix;
+  }
+
   /// Returns the route an app below the backend's minimum build is stopped at
   /// (e.g. `/required-update`).
   ///
@@ -986,8 +1000,8 @@ class MagicStarterConfig {
 
   // -- Computed route paths --
 
-  /// Full path for the support conversation list.
-  static String supportRoute() => '/support';
+  /// Full path for the support conversation list, the root of every support path.
+  static String supportRoute() => supportPrefix();
 
   /// Full path for the new support conversation page.
   static String supportCreateRoute() => '${supportRoute()}/new';

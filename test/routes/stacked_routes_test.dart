@@ -133,7 +133,8 @@ void main() {
     expect(layouts.single.id, MagicStarterLayoutIds.app);
 
     final Map<String, bool?> stacking = stackingByPath();
-    expect(stacking[MagicStarterConfig.supportRoute()], isNot(true));
+    // Pushed, or under tab branches the list opens in the first tab.
+    expect(stacking[MagicStarterConfig.supportRoute()], isTrue);
     expect(stacking[MagicStarterConfig.supportThreadRoute()], isTrue);
   });
 

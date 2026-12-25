@@ -7,6 +7,7 @@ import 'package:magic/magic.dart';
 import '../../../configuration/magic_starter_config.dart';
 import '../../../http/controllers/magic_starter_support_controller.dart';
 import '../../../models/magic_starter_support_conversation.dart';
+import '../../../routes/support_routes.dart';
 import '../../components/button/index.dart';
 import '../../components/card/index.dart';
 import '../../components/error_state/index.dart';
@@ -62,6 +63,10 @@ class _MagicStarterSupportArticleViewState
       title: trans('magic_starter.titles.support_article'),
       backLabel: trans('magic_starter.titles.support_help'),
       backFallback: MagicStarterConfig.supportHelpRoute(),
+      onBack: () => magicStarterSupportBack(
+        context,
+        MagicStarterConfig.supportHelpRoute(),
+      ),
       children: [_buildBody(slug)],
     );
   }

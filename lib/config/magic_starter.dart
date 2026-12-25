@@ -57,6 +57,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'teams_prefix': '/teams',
       'profile_prefix': '/settings',
       'notifications_prefix': '/notifications',
+      'support_prefix': '/support',
       'billing': '/teams/billing',
       'required_update': '/required-update',
       'suspended': '/suspended',
