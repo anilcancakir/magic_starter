@@ -1127,6 +1127,67 @@ void main() {
         expect(mockDriver.lastData?['email'], equals('bob@example.com'));
       });
 
+      test('extra fields go along with the usual ones', () async {
+        mockDriver.mockResponse(statusCode: 200);
+
+        await controller.doRegister(
+          email: 'bob@example.com',
+          password: 'secret123',
+          passwordConfirmation: 'secret123',
+          extra: {'referral_code': 'ABC', 'source': null},
+        );
+
+        expect(mockDriver.lastData, {
+          'referral_code': 'ABC',
+          'email': 'bob@example.com',
+          'password': 'secret123',
+          'password_confirmation': 'secret123',
+        });
+      });
+
+      test('no extra sends exactly the usual payload', () async {
+        mockDriver.mockResponse(statusCode: 200);
+
+        await controller.doRegister(
+          name: 'Bob',
+          email: 'bob@example.com',
+          password: 'secret123',
+          passwordConfirmation: 'secret123',
+        );
+
+        expect(mockDriver.lastData, {
+          'name': 'Bob',
+          'email': 'bob@example.com',
+          'password': 'secret123',
+          'password_confirmation': 'secret123',
+        });
+      });
+
+      test('an extra key the starter sends itself is refused', () async {
+        for (final String key in const [
+          'name',
+          'email',
+          'phone',
+          'password',
+          'password_confirmation',
+          'invitation',
+          'subscribe_newsletter',
+        ]) {
+          await expectLater(
+            controller.doRegister(
+              email: 'bob@example.com',
+              password: 'secret123',
+              passwordConfirmation: 'secret123',
+              extra: {key: 'other'},
+            ),
+            throwsAssertionError,
+            reason: key,
+          );
+        }
+
+        expect(mockDriver.lastUrl, isNull);
+      });
+
       group('through an invitation', () {
         setUp(() => Config.set('magic_starter.features.teams', true));
         tearDown(() => Config.set('magic_starter.features.teams', null));

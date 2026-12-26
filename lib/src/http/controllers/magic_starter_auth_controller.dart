@@ -18,6 +18,7 @@ import '../../facades/magic_starter.dart';
 import '../../middleware/redirect_if_email_verified.dart';
 import '../../support/announce_refusal.dart';
 import '../../support/refusal_message.dart';
+import '../../support/sign_up_extra.dart';
 import '../../support/social_failure_message.dart';
 import '../../support/unfinished_sign_out.dart';
 
@@ -66,6 +67,18 @@ class MagicStarterAuthController extends MagicController
         CompletesSignIn {
   static MagicStarterAuthController get instance =>
       Magic.findOrPut(MagicStarterAuthController.new);
+
+  /// The keys of a registration the starter writes, which a host's extra
+  /// fields may not hold.
+  static const Set<String> _registerKeys = <String>{
+    'name',
+    'email',
+    'phone',
+    'password',
+    'password_confirmation',
+    'invitation',
+    'subscribe_newsletter',
+  };
 
   bool _isSubmitting = false;
   int _socialAttempt = 0;
@@ -284,7 +297,21 @@ class MagicStarterAuthController extends MagicController
   ///
   /// While the provider is open the state stays empty so the form remains
   /// usable, and [pendingSocialProvider] names the provider for the buttons.
-  Future<void> doSocialSignIn(String provider) async {
+  ///
+  /// [extra] is the app's own sign-up fields, without the null ones. It takes a
+  /// bridge that implements [MagicStarterSocialSignInExtra]; any other one
+  /// fails an assert, and signs in without the fields in a release build.
+  Future<void> doSocialSignIn(
+    String provider, {
+    Map<String, Object?> extra = const {},
+  }) async {
+    final MagicStarterSocialAuth? bridge = MagicStarter.socialAuth;
+    final Map<String, Object> fields = signUpExtra(extra, const <String>{});
+    assert(
+      fields.isEmpty || bridge is MagicStarterSocialSignInExtra,
+      'extra needs a social bridge that implements '
+      'MagicStarterSocialSignInExtra.',
+    );
     if (_isSubmitting) return;
 
     // 1. Open the provider first; the form stays usable while it is open.
@@ -296,7 +323,11 @@ class MagicStarterAuthController extends MagicController
 
     final Map<String, dynamic> body;
     try {
-      body = await MagicStarter.socialAuth!.signIn(provider);
+      body = await switch (bridge) {
+        final MagicStarterSocialSignInExtra sender when fields.isNotEmpty =>
+          sender.signInWithExtra(provider, fields),
+        _ => bridge!.signIn(provider),
+      };
     } on MagicStarterSocialException catch (e) {
       if (attempt != _socialAttempt) return;
       _endSocialAttempt();
@@ -366,6 +397,12 @@ class MagicStarterAuthController extends MagicController
   ///
   /// A refused registration leaves an open session, a guest's included, signed
   /// in.
+  ///
+  /// [extra] is the app's own sign-up fields, sent beside the starter's without
+  /// the null ones. A key the starter writes itself (`name`, `email`, `phone`,
+  /// `password`, `password_confirmation`, `invitation`,
+  /// `subscribe_newsletter`) fails an assert, and is dropped in a release
+  /// build.
   Future<void> doRegister({
     String? name,
     String? email,
@@ -374,7 +411,13 @@ class MagicStarterAuthController extends MagicController
     bool subscribeNewsletter = false,
     required String password,
     required String passwordConfirmation,
+    Map<String, Object?> extra = const {},
   }) async {
+    // Outside the try, which would turn a failed assert into an error state.
+    assert(
+      !extra.keys.any(_registerKeys.contains),
+      'extra may not hold a key the starter sends: $_registerKeys',
+    );
     if (_isSubmitting) return;
     _isSubmitting = true;
     _clearLoginFailure();
@@ -384,6 +427,7 @@ class MagicStarterAuthController extends MagicController
     try {
       // 1. Build identity payload based on configured identity mode.
       final Map<String, dynamic> payload = {
+        ...signUpExtra(extra, _registerKeys),
         'name': ?name,
         'password': password,
         'password_confirmation': passwordConfirmation,

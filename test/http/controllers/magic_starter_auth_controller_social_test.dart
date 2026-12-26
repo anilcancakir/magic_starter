@@ -89,6 +89,24 @@ class _QueuedSocialAuth extends _FakeSocialAuth {
   }
 }
 
+/// A bridge that also sends the app's own sign-up fields.
+class _ExtraSocialAuth extends _FakeSocialAuth
+    implements MagicStarterSocialSignInExtra {
+  _ExtraSocialAuth({super.body});
+
+  final List<Map<String, Object>> extras = [];
+
+  @override
+  Future<Map<String, dynamic>> signInWithExtra(
+    String provider,
+    Map<String, Object> extra,
+  ) async {
+    extras.add(extra);
+
+    return body!;
+  }
+}
+
 void main() {
   late MagicStarterAuthController controller;
 
@@ -146,6 +164,49 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
   }
+
+  group('doSocialSignIn extra sign-up fields', () {
+    const Map<String, dynamic> challenge = {
+      'two_factor': true,
+      'two_factor_token': 't',
+    };
+
+    test('reach a bridge that sends them, without the nulls', () async {
+      final bridge = _ExtraSocialAuth(body: challenge);
+      MagicStarter.useSocialAuth(bridge);
+
+      await controller.doSocialSignIn(
+        'google',
+        extra: {'referral_code': 'ABC', 'source': null},
+      );
+
+      expect(bridge.extras, [
+        {'referral_code': 'ABC'},
+      ]);
+      expect(bridge.signInCalls, isEmpty);
+    });
+
+    test('nothing to send takes the plain sign-in', () async {
+      final bridge = _ExtraSocialAuth(body: challenge);
+      MagicStarter.useSocialAuth(bridge);
+
+      await controller.doSocialSignIn('google', extra: {'source': null});
+
+      expect(bridge.signInCalls, ['google']);
+      expect(bridge.extras, isEmpty);
+    });
+
+    test('a bridge that cannot send them is a mistake of the app', () async {
+      final bridge = _FakeSocialAuth(body: challenge);
+      MagicStarter.useSocialAuth(bridge);
+
+      await expectLater(
+        controller.doSocialSignIn('google', extra: {'referral_code': 'ABC'}),
+        throwsAssertionError,
+      );
+      expect(bridge.signInCalls, isEmpty);
+    });
+  });
 
   group('doSocialSignIn', () {
     test('names the provider while its flow is open, then clears it', () async {

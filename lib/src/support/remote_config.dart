@@ -91,6 +91,14 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
 
   AppLifecycleListener? _lifecycle;
 
+  bool? _otpRegistration;
+
+  /// Whether a one-time code may create an account, as `GET settings` last
+  /// reported it (`features.otp_registration`); `null` while that is not known,
+  /// which includes `remote_config` being off.
+  bool? get otpRegistration =>
+      MagicStarterConfig.hasRemoteConfigFeatures() ? _otpRegistration : null;
+
   /// Identifies the read whose answer still counts.
   Object? _currentRead;
 
@@ -292,6 +300,7 @@ class MagicStarterRemoteConfig extends ChangeNotifier {
     _change(() {
       _refused.removeWhere((key, off) => identical(settled[key], off));
       _switchedOff = settings.switchedOff;
+      _otpRegistration = settings.otpRegistration;
       if (!settings.servesAnnouncements) {
         _announcements = const <MagicStarterAnnouncement>[];
       }
@@ -495,6 +504,7 @@ class _Settings {
   const _Settings({
     required this.switchedOff,
     required this.servesAnnouncements,
+    required this.otpRegistration,
   });
 
   /// A backend without the switches sends no list, and every switch of it is
@@ -502,7 +512,12 @@ class _Settings {
   factory _Settings.fromMap(Map<String, dynamic> map) {
     final Object? features = map['features'];
 
+    final Object? otp = features is Map<String, dynamic>
+        ? features['otp_registration']
+        : null;
+
     return _Settings(
+      otpRegistration: otp is bool ? otp : null,
       switchedOff: MagicStarterRemoteConfig._decodeSwitches(
         map['switches'] ?? const <dynamic>[],
       ),
@@ -514,4 +529,6 @@ class _Settings {
   final Map<String, MagicStarterSwitchedOff> switchedOff;
 
   final bool servesAnnouncements;
+
+  final bool? otpRegistration;
 }
