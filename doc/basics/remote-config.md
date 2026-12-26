@@ -72,7 +72,7 @@ Turn on `Features::remoteSwitches()`, `Features::announcements()` or both on the
 'remote_config': {'interval_minutes': 5},
 ```
 
-It is off by default because a backend without the `GET settings` route would answer 404 on every start. `GET announcements` is asked only while `GET settings` reports `features.announcements`.
+It is off by default because a backend without the `GET settings` route would answer 404 on every start. `GET announcements` is asked only while `GET settings` reports `features.announcements`. The reader also keeps `features.otp_registration` as `otpRegistration` (`null` until known), which decides whether `verifyOtp` sends [extra sign-up fields](./authentication.md#extra-sign-up-fields).
 
 <a name="switches"></a>
 ## Switches

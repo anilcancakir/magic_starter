@@ -13,6 +13,7 @@ The support desk: screens, a chat popup and optional ratings, attachments and fe
 - [Contact Sales](#contact-sales)
 - [Rating a Resolved Conversation](#rating-a-resolved-conversation)
 - [Attachments](#attachments)
+- [A Support View of Your Own](#own-view)
 - [Client Info](#client-info)
 - [Page Context](#page-context)
 - [The Feedback Card](#the-feedback-card)
@@ -232,6 +233,42 @@ The files go up in the same request as the message. As soon as one is attached t
 ```
 
 The defaults match the backend's `support.attachments` (`max_files`, `max_kb`, `types`); a host that changes one changes the other, since the backend enforces its own. An image is read with the bearer token (`MagicStarterSupportController.attachmentHeaders()`), because the file endpoint answers to the token alone. A PDF asks for a 60 second signed url (`attachmentLink()`) and hands it to the system viewer.
+
+<a name="own-view"></a>
+## A Support View of Your Own
+
+`writeError` holds the sentence of a failed write. `writeFailureFor(surface)` says what kind of failure it was, so a view can offer the right way out. It is `null` after a success and before any write, and the next write of that surface clears it.
+
+| `MagicStarterSupportWriteFailure` | When |
+|:----------------------------------|:-----|
+| `unreachable` | No server answered: no connection, a timeout or a refused certificate. Keep the draft and offer to send again. |
+| `server` | A 5xx, another answer that is neither a success nor a 4xx, or an unexpected error. |
+| `refused` | A 4xx, or a 503 of a feature staff switched off. `writeError` holds the sentence, except for the 404 of a thread, which turns the thread `notFound`. |
+| `invalid` | A 422 with field errors, read with `getError`. |
+| `attachments` | The client stopped the picked files, and sent nothing. |
+
+```dart
+final conversation = await controller.createConversation(
+  body: body,
+  source: 'in_app',
+);
+if (conversation == null &&
+    controller.writeFailureFor('page') ==
+        MagicStarterSupportWriteFailure.unreachable) {
+  // Keep the draft and offer "send again".
+}
+```
+
+The wire strings also read as enums, so a `switch` is checked. The string fields stay, and hold the raw value when the enum says `unknown`.
+
+| Getter | Values |
+|:-------|:-------|
+| `conversation.statusValue` | `open`, `pending`, `snoozed`, `resolved`, `unknown` |
+| `message.sender`, `lastMessage.sender` | `customer`, `staff`, `ai`, `system`, `unknown` |
+| `message.kindValue` | `message`, `activity`, `unknown` |
+| `attachment.kindValue` | `image`, `pdf`, `unknown` |
+
+Draw a time with `MagicStarter.inTimeZone(at)`, so your view agrees with the starter's when the app [sets a zone](../architecture/manager.md#time-zone).
 
 <a name="client-info"></a>
 ## Client Info
