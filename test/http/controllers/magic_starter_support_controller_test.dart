@@ -1616,6 +1616,117 @@ void main() {
     });
   });
 
+  group('MagicStarterSupportController writeFailureFor', () {
+    Future<MagicStarterSupportWriteFailure?> failureOf(
+      MagicResponse response,
+    ) async {
+      Http.fake((MagicRequest request) => response);
+      await controller.createConversation(body: 'Hi', source: 'help_page');
+
+      return controller.writeFailureFor('page');
+    }
+
+    test('is null before any write', () {
+      expect(controller.writeFailureFor('page'), isNull);
+    });
+
+    test('a request no server answered reads unreachable', () async {
+      for (final MagicNetworkFailure failure in MagicNetworkFailure.values) {
+        expect(
+          await failureOf(Http.failure(failure)),
+          MagicStarterSupportWriteFailure.unreachable,
+          reason: failure.name,
+        );
+      }
+    });
+
+    test('a 500 reads server, a switched-off 503 refused', () async {
+      expect(
+        await failureOf(Http.response({'message': 'Server Error'}, 500)),
+        MagicStarterSupportWriteFailure.server,
+      );
+      expect(
+        await failureOf(
+          Http.response({
+            'code': 'feature_switched_off',
+            'message': 'Back soon.',
+          }, 503),
+        ),
+        MagicStarterSupportWriteFailure.refused,
+      );
+      expect(controller.writeError, 'Back soon.');
+    });
+
+    test('a 429 with a message reads refused with that message', () async {
+      expect(
+        await failureOf(Http.response({'message': 'Slow down.'}, 429)),
+        MagicStarterSupportWriteFailure.refused,
+      );
+      expect(controller.writeError, 'Slow down.');
+    });
+
+    test('a 422 with field errors reads invalid', () async {
+      expect(
+        await failureOf(
+          Http.response({
+            'message': 'Invalid.',
+            'errors': {
+              'body': ['Too long.'],
+            },
+          }, 422),
+        ),
+        MagicStarterSupportWriteFailure.invalid,
+      );
+    });
+
+    test('an unexpected throw reads server', () async {
+      Log.fake();
+      Http.fake((MagicRequest request) => throw StateError('boom'));
+      await controller.sendMessage(7, 'Hi');
+
+      expect(
+        controller.writeFailureFor('page'),
+        MagicStarterSupportWriteFailure.server,
+      );
+    });
+
+    test('too many files reads attachments and sends nothing', () async {
+      final fake = Http.fake();
+
+      await controller.createConversation(
+        body: 'Hi',
+        source: 'help_page',
+        attachments: [for (var i = 0; i < 4; i++) pickedFile('a$i.png')],
+      );
+
+      expect(
+        controller.writeFailureFor('page'),
+        MagicStarterSupportWriteFailure.attachments,
+      );
+      expect(fake.recorded, isEmpty);
+    });
+
+    test('each surface keeps its own, and a later success clears it', () async {
+      Http.fake((MagicRequest request) => Http.response({}, 500));
+      await controller.sendMessage(7, 'Hi', surface: 'chat');
+      expect(controller.writeFailureFor('page'), isNull);
+
+      Http.fake(
+        (MagicRequest request) => Http.response({'data': messageJson()}, 201),
+      );
+      await controller.sendMessage(7, 'Hi', surface: 'chat');
+
+      expect(controller.writeFailureFor('chat'), isNull);
+    });
+
+    test('is forgotten with the write error', () async {
+      await failureOf(Http.response({}, 500));
+      controller.forgetWriteError();
+
+      expect(controller.writeFailureFor('page'), isNull);
+    });
+  });
+
   group('MagicStarterSupportController page context', () {
     const List<MagicStarterSupportPageRef> monitorPage =
         <MagicStarterSupportPageRef>[
