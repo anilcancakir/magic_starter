@@ -8,6 +8,7 @@ import '../../../facades/magic_starter.dart';
 import '../../magic_starter_page_chrome.dart';
 import 'fit_longest_word.dart';
 import 'page_header.recipe.dart';
+import 'tap_area.dart';
 
 /// Reusable page header for Magic Starter views.
 ///
@@ -24,6 +25,11 @@ import 'page_header.recipe.dart';
 /// returns elsewhere passes [onBack]. The control needs BOTH [backLabel] and
 /// [backFallback]; with either missing the header is unchanged and top-level
 /// pages show no back affordance.
+///
+/// The control takes taps in at least 48 x 48 around its drawn box, which keeps
+/// its size and place. The 44 pt compact bar holds that area where a top safe
+/// area sits above it. Without one the area ends 3 px short, at the bar's
+/// hairline, unless [MSPageScaffold] drew the bar, which delivers the rest.
 ///
 /// ### Sizes
 ///
@@ -193,7 +199,7 @@ class MSPageHeader extends StatefulWidget {
   /// Builds the back affordance control from [backLabel] and [backFallback].
   ///
   /// Only called when both are set, so [fallback] needs no null branch.
-  Widget _buildBackControl(String fallback) {
+  Widget _buildBackControl(BuildContext context, String fallback) {
     // Icon-only back control. It sits in the title row's leading slot
     // (`items-center`), so the chevron vertically centres against the
     // title + subtitle block. Navigation goes straight to the parent route
@@ -201,7 +207,9 @@ class MSPageHeader extends StatefulWidget {
     // surface uses RouteTransition.none, and popping the instant-swap stack
     // triggered a teardown assertion (`_owner != null`); going to the parent
     // is stable and lands on the correct hub/parent.
-    return WAnchor(
+    final String controlClassName =
+        MagicStarter.pageHeaderTheme.backControlClassName;
+    final Widget control = WAnchor(
       // The control is a chevron and nothing else, so there is no child text
       // for the anchor's `MergeSemantics` to absorb, and `backLabel` was a
       // presence flag whose string went nowhere: every page carrying a back
@@ -210,11 +218,15 @@ class MSPageHeader extends StatefulWidget {
       // parent the control returns to.
       semanticLabel: backLabel,
       onTap: onBack ?? () => MagicRoute.to(fallback),
-      child: WDiv(
-        className: MagicStarter.pageHeaderTheme.backControlClassName,
-        child: WIcon(_chevronLeft),
-      ),
+      child: WDiv(className: controlClassName, child: WIcon(_chevronLeft)),
     );
+
+    // A control that flexes in the title row puts its `Flexible` around the
+    // anchor, which has to stay a direct child of that row.
+    final WindStyle style = WindParser.parse(controlClassName, context);
+    if (style.flex != null || style.flexFit != null) return control;
+
+    return MSTapTarget(child: control);
   }
 
   /// Builds the title text as the page heading, in [className].
@@ -371,21 +383,28 @@ class MSPageHeader extends StatefulWidget {
     final Widget? effectiveLeading =
         leading ??
         (backLabel != null && fallback != null
-            ? _buildBackControl(fallback)
+            ? _buildBackControl(context, fallback)
             : null);
 
     // 2. The compact bar is its own layout, not a restyled header.
-    final MSPageHeaderSize resolvedSize = effectiveSize;
-    if (resolvedSize == MSPageHeaderSize.compact) {
-      return _buildCompactBar(context, effectiveLeading);
-    }
+    final Widget header = effectiveSize == MSPageHeaderSize.compact
+        ? _buildCompactBar(context, effectiveLeading)
+        : _buildStacked(context, effectiveLeading);
 
-    // 3. Regular and large share the layout and differ in the title only.
+    // 3. The back control takes taps outside its own box and the title row's,
+    //    so the header delivers them.
+    return effectiveLeading is MSTapTarget ? MSTapScope(child: header) : header;
+  }
+
+  /// The regular and large header: they share the layout and differ in the
+  /// title only.
+  Widget _buildStacked(BuildContext context, Widget? effectiveLeading) {
+    final MSPageHeaderSize resolvedSize = effectiveSize;
     final String titleClassName = resolvedSize == MSPageHeaderSize.large
         ? MagicStarter.pageHeaderTheme.largeTitleClassName
         : MagicStarter.pageHeaderTheme.titleClassName;
 
-    // 4. The caller's className goes last, so it wins within a family.
+    // The caller's className goes last, so it wins within a family.
     final String containerClassName = <String>[
       isInline
           ? MagicStarter.pageHeaderTheme.containerInlineClassName

@@ -504,7 +504,7 @@ MSPageScaffold(
 )
 ```
 
-The back control calls `MagicRoute.to(backFallback)`; pass `onBack` to do something else, such as returning to the page before with `MagicRoute.back(fallback:)`.
+The back control calls `MagicRoute.to(backFallback)`; pass `onBack` to do something else, such as returning to the page before with `MagicRoute.back(fallback:)`. It is drawn at 36 x 36 (`MagicStarterPageHeaderTheme.backControlClassName`) and takes taps, and reports a semantics rect, of at least 48 x 48 without moving the chevron, the title or the header's height. A compact bar is 44 pt high: under a top safe area the area reaches into it, and in `MSPageScaffold` it reaches below the bar. A compact `MSPageHeader` you place yourself at the very top of a screen without a safe area takes taps down to its hairline.
 
 A list beside its selected item goes in `MSMasterDetail`. Inside the scaffold's scroll the list and the item scroll together; to let each scroll on its own, turn the page scroll off where the two sit side by side and pass `scrollPanes: true`. The header stays put, the master-detail fills the height below it, and on a phone the page keeps its one scroll:
 

@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - **The toast after saving another language speaks that language.** `doUpdateProfile` shows it once the switch is done, without waiting for it, and drops it after a sign-out. (#483)
+- **The page header's back control is large enough to touch.** It takes taps, and reports a semantics rect, of at least 48 x 48 while the chevron, the title and the header stay where they were; a smaller `backControlClassName` of your own gets the area too. A compact bar you place yourself with no safe area above it ends the area at its hairline. (#484)
 
 ## [2.10.0] - 2026-12-26
 
