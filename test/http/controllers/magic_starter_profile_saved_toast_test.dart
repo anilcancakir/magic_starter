@@ -32,6 +32,7 @@ class _CatalogueLoader implements TranslationLoader {
 /// is set.
 class _SavingNetworkDriver extends FakeNetworkDriver {
   Completer<void>? gate;
+  int statusCode = 200;
 
   @override
   Future<MagicResponse> put(
@@ -41,7 +42,7 @@ class _SavingNetworkDriver extends FakeNetworkDriver {
   }) async {
     await gate?.future;
 
-    return MagicResponse(data: <String, dynamic>{}, statusCode: 200);
+    return MagicResponse(data: <String, dynamic>{}, statusCode: statusCode);
   }
 }
 
@@ -224,6 +225,14 @@ void main() {
 
     expect(toasts, isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  test('a refused save with no auth bound ends as a refusal', () async {
+    Auth.unfake();
+    network.statusCode = 422;
+
+    expect(await save(), isFalse);
+    expect(controller.isLoading, isFalse);
   });
 
   testWidgets('a sign-out while the save is on its way shows nothing', (

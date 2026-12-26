@@ -282,7 +282,8 @@ class MagicStarterProfileController extends MagicController
     _isSubmitting = true;
     setLoading();
     clearErrors();
-    final Object? savedFor = Auth.id();
+    // A host's controller test may bind no auth, and a refusal needs none.
+    final Object? savedFor = Magic.bound('auth') ? Auth.id() : null;
 
     try {
       final data = <String, dynamic>{

@@ -336,6 +336,23 @@ void main() {
     await expectCornersGoBack(tester, areaOf(tester));
   });
 
+  testWidgets('a container that scrolls still hands out the area', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    MagicStarter.manager.pageHeaderTheme = const MagicStarterPageHeaderTheme()
+        .copyWith(
+          containerClassName: 'w-full flex flex-col gap-4 p-2 overflow-y-auto',
+        );
+    await tester.pumpWidget(
+      top(header(actions: const [SizedBox(width: 120, height: 40)])),
+    );
+
+    await expectCornersGoBack(tester, areaOf(tester));
+  });
+
   testWidgets('the header keeps its state when the back control goes', (
     tester,
   ) async {

@@ -119,7 +119,7 @@ class _RenderTapScope extends RenderProxyBox {
         enabled &&
         target != null &&
         target.hasSize &&
-        !_isClaimed(position) &&
+        !_isClaimed(position, target) &&
         result.addWithPaintTransform(
           transform: target.getTransformTo(this),
           position: position,
@@ -133,13 +133,25 @@ class _RenderTapScope extends RenderProxyBox {
     return true;
   }
 
-  /// Whether something below already listens for a pointer at [position].
-  bool _isClaimed(Offset position) {
+  /// Whether another control below listens for a pointer at [position].
+  ///
+  /// A listener around [target] too, a scroll view's say, is no other control.
+  bool _isClaimed(Offset position, RenderObject target) {
+    final Set<RenderObject> around = <RenderObject>{
+      for (
+        RenderObject? node = target.parent;
+        node != null && node != this;
+        node = node.parent
+      )
+        node,
+    };
     final BoxHitTestResult below = BoxHitTestResult();
     super.hitTest(below, position: position);
 
     return below.path.any(
-      (HitTestEntry entry) => entry.target is RenderPointerListener,
+      (HitTestEntry entry) =>
+          entry.target is RenderPointerListener &&
+          !around.contains(entry.target),
     );
   }
 }
