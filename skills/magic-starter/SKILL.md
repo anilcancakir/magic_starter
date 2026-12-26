@@ -92,6 +92,7 @@ Sub-themes, the button and field arithmetic and the modal presentation: `referen
 6. A controller of yours that caches one user's or one team's data implements magic's `SessionScoped`; the provider declares the session identity as user plus team, and the host calls `SessionScope.attach()` last in its own provider.
 7. Fields of your own at sign-up go in `extra:` of `doRegister`, `verifyOtp` and `doSocialSignIn`; a key the starter sends is never replaced. A social sign-in sends them only through a bridge that also implements `MagicStarterSocialSignInExtra`, which the one `magic_social_auth` publishes does not.
 8. Draw a time with `MagicStarter.inTimeZone(at)`; `MagicStarter.useTimeZone(...)` sets the zone, for example the account's. A support view of your own reads `writeFailureFor(surface)`, `statusValue`, `sender` and `kindValue` instead of comparing sentences or strings.
+9. `applyLocale()` switches after the current frame. A sentence that has to speak the new language waits for `MagicStarter.manager.pendingLocaleSwitch` (`null` when none is pending); `doUpdateProfile` does so for its own toast.
 
 ## Recipes
 

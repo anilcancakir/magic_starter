@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_payments/magic_payments.dart';
@@ -731,6 +733,21 @@ class MagicStarterManager {
   /// through this field first so they see the target actually in flight.
   String? _applyingLocale;
 
+  /// Completes when the switches [applyLocale] has taken on are all done, or
+  /// `null` when it has none.
+  Completer<void>? _localeSwitch;
+
+  /// The locale switch [applyLocale] has pending or running, or `null` when
+  /// there is none.
+  ///
+  /// Completes once no switch is pending or running, so [Lang.current] is the
+  /// language that holds: one asked for while another loads is waited for too,
+  /// and a catalogue that fails to load completes it with the old language in
+  /// place. It never completes with an error. [reset] completes it without a
+  /// switch. An [applyLocale] override that does not call `super` leaves it
+  /// `null`.
+  Future<void>? get pendingLocaleSwitch => _localeSwitch?.future;
+
   /// Switches the running app's locale to [code], deduplicating against
   /// whichever caller reaches this first in the same frame.
   ///
@@ -762,6 +779,7 @@ class MagicStarterManager {
     if (code == (_pendingLocale ?? current)) return;
 
     _pendingLocale = code;
+    _localeSwitch ??= Completer<void>();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // A later call superseded this one before its frame arrived; the
       // superseding call owns the switch now.
@@ -811,11 +829,20 @@ class MagicStarterManager {
     // while in flight) is already satisfied and must be cleared, or it would
     // read as "already pending" to the next request for the same code.
     final String? next = _pendingLocale;
-    if (next == code) {
-      _pendingLocale = null;
-    } else if (next != null) {
+    if (next != null && next != code) {
       await _performLocaleSwitch(next);
+      return;
     }
+
+    _pendingLocale = null;
+    _completeLocaleSwitch();
+  }
+
+  /// Releases whoever waits on [pendingLocaleSwitch].
+  void _completeLocaleSwitch() {
+    final Completer<void>? done = _localeSwitch;
+    _localeSwitch = null;
+    done?.complete();
   }
 
   /// Guest authentication entry point builder.
@@ -1188,6 +1215,7 @@ class MagicStarterManager {
     timeZoneResolver = null;
     _pendingLocale = null;
     _applyingLocale = null;
+    _completeLocaleSwitch();
     guestAuthEntryBuilder = null;
     newsletterLabel = null;
     _viewRegistry.clear();

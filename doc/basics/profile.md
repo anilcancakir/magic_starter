@@ -95,7 +95,7 @@ final success = await controller.withoutNotifying(
 
 `withoutNotifying()` suppresses `notifyListeners()` for the duration of the action, so a form that already shows its own loading state through `MagicFormData.process()` does not rebuild the whole page.
 
-On success the controller calls `Auth.restore()`, shows a toast and, when `language` is present, hands it to `MagicStarterManager.applyLocale()`, which switches the app's locale after the current frame. `MagicStarterServiceProvider` also applies a signed-in user's saved `locale` on every sign-in and restore, gated by `magic_starter.localization.apply_user_locale` (default `true`); see [Locale Application](../architecture/manager.md#locale-application). Both go through `applyLocale()`, so one save issues one `Lang.setLocale()` call.
+On success the controller calls `Auth.restore()`, hands a present `language` to `MagicStarterManager.applyLocale()`, which switches the app's locale after the current frame, and shows a toast. When a switch is pending, the toast follows it, so it is read from the new catalogue (or, if that one fails to load, from the one that stayed); a sign-out in between drops it. The returned future does not wait for the switch. `MagicStarterServiceProvider` also applies a signed-in user's saved `locale` on every sign-in and restore, gated by `magic_starter.localization.apply_user_locale` (default `true`); see [Locale Application](../architecture/manager.md#locale-application). Both go through `applyLocale()`, so one save issues one `Lang.setLocale()` call.
 
 The Profile page carries name and email (email behind the Gate `starter.update-email`) and, with `extended_profile`, a phone field behind `starter.update-phone`.
 

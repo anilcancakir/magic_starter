@@ -309,8 +309,8 @@ class MagicStarterProfileController extends MagicController
       }
 
       await Auth.restore();
-      Magic.toast(trans('profile.updated'));
       _applySavedLanguage(language);
+      _toastProfileUpdated();
       setSuccess(true);
       return true;
     } catch (e, stackTrace) {
@@ -322,6 +322,26 @@ class MagicStarterProfileController extends MagicController
     } finally {
       _isSubmitting = false;
     }
+  }
+
+  /// Confirm a saved profile in the language the app ends up in.
+  ///
+  /// The restore or [_applySavedLanguage] may have asked for another one, whose
+  /// catalogue is not loaded yet. The toast then follows the switch without
+  /// this method waiting for it, and is dropped when the account that saved is
+  /// no longer the one signed in.
+  void _toastProfileUpdated() {
+    void toast() => Magic.toast(trans('profile.updated'));
+
+    final Future<void>? switching = MagicStarter.manager.pendingLocaleSwitch;
+    if (switching == null) return toast();
+
+    final Object? savedFor = Auth.id();
+    unawaited(
+      switching.then((_) {
+        if (Auth.id() == savedFor) toast();
+      }),
+    );
   }
 
   /// Re-point the running app at a language the profile just saved.
