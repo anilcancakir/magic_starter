@@ -322,6 +322,13 @@ class MagicStarterAuthController extends MagicController
     clearErrors();
 
     final Map<String, dynamic> body;
+    if (fields.isNotEmpty && bridge is! MagicStarterSocialSignInExtra) {
+      Log.warning(
+        '[MagicStarterAuthController.doSocialSignIn] the social bridge cannot '
+        'send the sign-up fields ${fields.keys.join(', ')}; they are dropped.',
+      );
+    }
+
     try {
       body = await switch (bridge) {
         final MagicStarterSocialSignInExtra sender when fields.isNotEmpty =>

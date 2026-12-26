@@ -3200,7 +3200,7 @@ class _MagicStarterBillingViewState
     // Without a zone of the app's own the date stays the one the rail wrote.
     final DateTime shown = MagicStarter.manager.timeZoneResolver == null
         ? instant
-        : MagicStarter.inTimeZone(instant);
+        : MagicStarter.dateInTimeZone(instant);
 
     return '${_monthAbbreviations[shown.month - 1]} '
         '${shown.day}, ${shown.year}';

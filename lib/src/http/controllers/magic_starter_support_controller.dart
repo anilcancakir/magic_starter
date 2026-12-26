@@ -29,8 +29,8 @@ enum MagicStarterSupportWriteFailure {
   /// No server answered: no connection, a timeout or a refused certificate.
   unreachable,
 
-  /// A 5xx, another answer that is neither a success nor a 4xx, or an
-  /// unexpected error.
+  /// A 5xx, another answer that is neither a success nor a 4xx, one that could
+  /// not be read, or an unexpected error.
   server,
 
   /// The server said no: a 4xx, or a 503 of a feature staff switched off.
@@ -965,8 +965,12 @@ class MagicStarterSupportController extends MagicController
 
   /// The kind of a [response] that did not succeed.
   MagicStarterSupportWriteFailure _failureOf(MagicResponse response) {
-    if (response.failure != null) {
-      return MagicStarterSupportWriteFailure.unreachable;
+    // `unknown` includes an answer that could not be read, so the server was
+    // reached and the write may have landed.
+    if (response.failure case final MagicNetworkFailure failure) {
+      return failure == MagicNetworkFailure.unknown
+          ? MagicStarterSupportWriteFailure.server
+          : MagicStarterSupportWriteFailure.unreachable;
     }
     if (response.isValidationError && firstFieldSentence(response) != null) {
       return MagicStarterSupportWriteFailure.invalid;

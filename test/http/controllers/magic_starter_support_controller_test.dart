@@ -1631,13 +1631,25 @@ void main() {
     });
 
     test('a request no server answered reads unreachable', () async {
-      for (final MagicNetworkFailure failure in MagicNetworkFailure.values) {
+      for (final MagicNetworkFailure failure in const [
+        MagicNetworkFailure.connection,
+        MagicNetworkFailure.timeout,
+        MagicNetworkFailure.certificate,
+      ]) {
         expect(
           await failureOf(Http.failure(failure)),
           MagicStarterSupportWriteFailure.unreachable,
           reason: failure.name,
         );
       }
+    });
+
+    // An answer that cannot be read carries `unknown`: the server was reached.
+    test('any other transport failure reads server', () async {
+      expect(
+        await failureOf(Http.failure(MagicNetworkFailure.unknown)),
+        MagicStarterSupportWriteFailure.server,
+      );
     });
 
     test('a 500 reads server, a switched-off 503 refused', () async {

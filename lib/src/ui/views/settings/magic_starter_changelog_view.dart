@@ -121,7 +121,7 @@ class _MagicStarterChangelogViewState
               ),
               if (publishedAt != null)
                 WText(
-                  Carbon.fromDateTime(MagicStarter.inTimeZone(publishedAt))
+                  Carbon.fromDateTime(MagicStarter.dateInTimeZone(publishedAt))
                       .toFormattedDateString(),
                   className: 'text-xs text-fg-muted',
                 ),

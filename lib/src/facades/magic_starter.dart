@@ -494,6 +494,8 @@ class MagicStarter {
   ///
   /// [resolver] is handed an instant in UTC and answers the date and clock
   /// reading to draw. It is read each time a starter screen draws a time.
+  /// Answer `at.toLocal()` where the account has no valid zone: magic's
+  /// `setTimezone` keeps a time as it is, in UTC, for a name it does not know.
   ///
   /// ```dart
   /// MagicStarter.useTimeZone(
@@ -507,6 +509,10 @@ class MagicStarter {
   /// [at] as a screen of the app should show it (see
   /// [MagicStarterManager.inTimeZone]), for a view of the host's own.
   static DateTime inTimeZone(DateTime at) => manager.inTimeZone(at);
+
+  /// [inTimeZone] for a value that may be a date without a time of day (see
+  /// [MagicStarterManager.dateInTimeZone]).
+  static DateTime dateInTimeZone(DateTime at) => manager.dateInTimeZone(at);
 
   /// Register a guest authentication entry point builder.
   ///

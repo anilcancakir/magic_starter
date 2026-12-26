@@ -831,13 +831,16 @@ class MagicStarterManager {
 
   /// [at] in the zone the app shows times in: what [timeZoneResolver] makes of
   /// the instant, the device's zone without one.
-  ///
-  /// A date without a time of day (a local midnight, which is what parsing a
-  /// bare date gives) is returned as it is.
-  DateTime inTimeZone(DateTime at) {
+  DateTime inTimeZone(DateTime at) =>
+      timeZoneResolver?.call(at.toUtc()) ?? at.toLocal();
+
+  /// [inTimeZone] for a value the server may send as a date without a time of
+  /// day. Parsing one gives a local midnight, which is returned as it is, so
+  /// the day it names does not move.
+  DateTime dateInTimeZone(DateTime at) {
     if (!at.isUtc && at == DateTime(at.year, at.month, at.day)) return at;
 
-    return timeZoneResolver?.call(at.toUtc()) ?? at.toLocal();
+    return inTimeZone(at);
   }
 
   /// Global view registry used for plugin view overrides.

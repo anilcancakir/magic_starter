@@ -37,7 +37,18 @@ void main() {
     );
     final DateTime date = DateTime.parse('2026-10-12');
 
-    expect(MagicStarter.inTimeZone(date), date);
+    expect(MagicStarter.dateInTimeZone(date), date);
+  });
+
+  test('an instant at local midnight is still an instant', () {
+    MagicStarter.useTimeZone((DateTime at) => at.add(const Duration(hours: 2)));
+    final DateTime midnight = DateTime(2026, 10, 12);
+
+    expect(
+      MagicStarter.inTimeZone(midnight),
+      midnight.toUtc().add(const Duration(hours: 2)),
+    );
+    expect(MagicStarter.dateInTimeZone(noon), DateTime.utc(2026, 10, 12, 14));
   });
 
   test('a reset goes back to the device zone', () {

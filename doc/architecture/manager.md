@@ -476,7 +476,7 @@ MagicStarter.useTimeZone(
 );
 ```
 
-The resolver is handed an instant in UTC and answers the date and clock reading to draw. It is read each time a time is drawn: support messages and threads, the changelog, the suspension page and the billing dates. A date without a time of day is not moved. Without a resolver the billing dates stay as the billing service wrote them, and every other time is `toLocal()`.
+The resolver is handed an instant in UTC and answers the date and clock reading to draw. It is read each time a time is drawn: support messages and threads, the changelog, the suspension page and the billing dates. A date without a time of day is not moved. Answer `at.toLocal()` where the account has no valid zone, since `setTimezone` leaves a time in UTC for a name it does not know. A view of your own draws an instant with `MagicStarter.inTimeZone(at)`, and a value that may be a bare date with `MagicStarter.dateInTimeZone(at)`. Without a resolver the billing dates stay as the billing service wrote them, and every other time is `toLocal()`.
 
 The notification screens belong to `magic_notifications` and do not follow it.
 
@@ -954,6 +954,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `MagicStarter.useLocaleOptions(locales)` | `manager.localeOptions = options` |
 | `MagicStarter.useTimeZone(resolver)` | `manager.timeZoneResolver = resolver`, see [Time Zone](#time-zone) |
 | `MagicStarter.inTimeZone(at)` | `manager.inTimeZone(at)`: `at` as a screen shows it |
+| `MagicStarter.dateInTimeZone(at)` | `manager.dateInTimeZone(at)`: the same, leaving a date without a time of day as it is |
 | `MagicStarter.useGuestAuthEntry(builder)` | `manager.guestAuthEntryBuilder = builder` (stored only: no starter screen reads it) |
 | `MagicStarter.useNewsletterLabel(label)` | `manager.newsletterLabel = label` (read by the register view as its newsletter checkbox label, not by the profile newsletter page) |
 | `MagicStarter.view` | `manager.view` |

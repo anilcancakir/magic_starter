@@ -460,7 +460,7 @@ class AppSocialAuth
 }
 ```
 
-`signInWithExtra` is called only when there is a value to send; otherwise `signIn` runs as before. The bridge writes its own keys over `extra`, and opens the provider before its first `await`. With a bridge that does not implement it, a non-empty `extra` fails an assert, and a release build signs in without the fields.
+`signInWithExtra` is called only when there is a value to send; otherwise `signIn` runs as before. The bridge writes its own keys over `extra`, and opens the provider before its first `await`. With a bridge that does not implement it, a non-empty `extra` fails an assert, and a release build logs a warning and signs in without the fields. The bridge `magic_social_auth` publishes is such a bridge: its package posts the exchange itself and takes no extra fields.
 
 ### What a Social Sign-In Does
 

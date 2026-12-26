@@ -237,12 +237,14 @@ The defaults match the backend's `support.attachments` (`max_files`, `max_kb`, `
 <a name="own-view"></a>
 ## A Support View of Your Own
 
-`writeError` holds the sentence of a failed write. `writeFailureFor(surface)` says what kind of failure it was, so a view can offer the right way out. It is `null` after a success and before any write, and the next write of that surface clears it.
+`writeError` holds the sentence of a failed write. `writeFailureFor(surface)` says what kind of failure it was, so a view can offer the right way out. It is `null` after a success and before any write. The next write of that surface clears it, and so does opening the create or thread screen (for every surface) and a session change.
+
+`writeError` is one for all surfaces: a later write elsewhere clears the sentence while the kind stays, so have words of your own ready.
 
 | `MagicStarterSupportWriteFailure` | When |
 |:----------------------------------|:-----|
-| `unreachable` | No server answered: no connection, a timeout or a refused certificate. Keep the draft and offer to send again. |
-| `server` | A 5xx, another answer that is neither a success nor a 4xx, or an unexpected error. |
+| `unreachable` | No connection, a timeout or a refused certificate. Keep the draft and offer to send again; a write that timed out may already have arrived. |
+| `server` | A 5xx, another answer that is neither a success nor a 4xx, one that could not be read, or an unexpected error. |
 | `refused` | A 4xx, or a 503 of a feature staff switched off. `writeError` holds the sentence, except for the 404 of a thread, which turns the thread `notFound`. |
 | `invalid` | A 422 with field errors, read with `getError`. |
 | `attachments` | The client stopped the picked files, and sent nothing. |
