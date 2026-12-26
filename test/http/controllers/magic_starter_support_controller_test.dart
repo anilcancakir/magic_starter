@@ -1731,6 +1731,29 @@ void main() {
       expect(controller.writeFailureFor('chat'), isNull);
     });
 
+    test('a refusal of the previous session is not recorded', () async {
+      final late = Completer<MagicResponse>();
+      final next = Completer<MagicResponse>();
+      Http.fake((MagicRequest request) => late.future);
+      final before = controller.sendMessage(7, 'Hi');
+      await pumpEventQueue();
+
+      await controller.resetForSession();
+      Http.fake((MagicRequest request) => next.future);
+      final after = controller.sendMessage(8, 'Hello');
+      await pumpEventQueue();
+      late.complete(Http.response({'message': 'Slow down.'}, 429));
+      await before;
+
+      expect(controller.writeFailureFor('page'), isNull);
+      expect(controller.writeError, isNull);
+      expect(controller.isSubmittingFor('page'), isTrue);
+
+      next.complete(Http.response({'data': messageJson()}, 201));
+      await after;
+      expect(controller.isSubmittingFor('page'), isFalse);
+    });
+
     test('is forgotten with the write error', () async {
       await failureOf(Http.response({}, 500));
       controller.forgetWriteError();

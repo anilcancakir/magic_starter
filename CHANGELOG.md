@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### BREAKING
 
-- **A controller of your own that overrides `doRegister`, `verifyOtp` or `doSocialSignIn` adds `Map<String, Object?> extra`,** or it no longer compiles. (`lib/src/http/controllers/`)
+- **A controller of your own that overrides `doRegister`, `verifyOtp` or `doSocialSignIn` adds `Map<String, Object?> extra`,** or it no longer compiles. A class that `implements` one of the package's controllers, its manager or a support model adds the new members. (`lib/src/http/controllers/`)
 
 ### Added
 
@@ -14,6 +14,10 @@ All notable changes to this project will be documented in this file.
 - **`MagicStarterSupportController.writeFailureFor(surface)` says why a support write failed.** It answers a `MagicStarterSupportWriteFailure`; `writeError` is unchanged. (#476)
 - **`MagicStarter.useTimeZone()` shows times in a zone of the app's own,** and `inTimeZone()` and `dateInTimeZone()` draw one in a view of the host's. Support, changelog, suspension and billing dates follow it; without one they read as before. (#477)
 - **Support models answer typed values.** `statusValue`, `sender` and `kindValue` sit beside the `String` fields and read `unknown` for a value the client does not know. (#478)
+
+### Fixed
+
+- **A support write refused after a session change no longer shows in the next session.** Its late answer is dropped, and it no longer unlocks a write the new session has under way. (`lib/src/http/controllers/magic_starter_support_controller.dart`)
 
 ## [2.9.0] - 2026-12-26
 

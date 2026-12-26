@@ -900,7 +900,7 @@ class MagicStarterSupportController extends MagicController
   /// Runs one write under the [surface] lock and answers its response, or null
   /// after recording why the backend refused it (or why the client did not
   /// send it). A 404 turns [thread], the conversation the write is about, into
-  /// not-found.
+  /// not-found. An answer that lands after a session change records nothing.
   Future<MagicResponse?> _submit(
     String url, {
     required Map<String, dynamic> data,
@@ -913,6 +913,7 @@ class MagicStarterSupportController extends MagicController
     List<Map<String, String>> pageContext = const <Map<String, String>>[],
   }) async {
     if (!_submitting.add(surface)) return null;
+    final generation = _sessionGeneration;
     _writeError = null;
     _writeFailures.remove(surface);
     clearErrors();
@@ -938,6 +939,7 @@ class MagicStarterSupportController extends MagicController
       );
 
       if (response.successful) return response;
+      if (generation != _sessionGeneration) return null;
 
       // 3. Record why the backend said no.
       _writeFailures[surface] = _failureOf(response);
@@ -953,13 +955,17 @@ class MagicStarterSupportController extends MagicController
       return null;
     } catch (e, stackTrace) {
       Log.error('[MagicStarterSupportController.$action] $e\n$stackTrace');
+      if (generation != _sessionGeneration) return null;
       _writeError = trans('errors.unexpected');
       _writeFailures[surface] = MagicStarterSupportWriteFailure.server;
 
       return null;
     } finally {
-      _submitting.remove(surface);
-      refreshUI();
+      // The reset cleared the locks, so this one is the new session's.
+      if (generation == _sessionGeneration) {
+        _submitting.remove(surface);
+        refreshUI();
+      }
     }
   }
 
