@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-26
+
 ### BREAKING
 
 - **A controller of your own that overrides `doRegister`, `verifyOtp` or `doSocialSignIn` adds `Map<String, Object?> extra`,** or it no longer compiles. A class that `implements` one of the package's controllers, its manager or a support model adds the new members. (`lib/src/http/controllers/`)
