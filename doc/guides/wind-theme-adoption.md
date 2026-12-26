@@ -369,6 +369,8 @@ resets it to its defaults, so set it after that.
 | `segmentedMdClassName` | `MSSegmentedControl` `md` pill | `px-3 py-1.5 text-sm` |
 | `segmentedPaddingClassName` | `MSSegmentedControl` root | `p-1` |
 | `fillClassName` | background of `MSInput`, `MSTextarea` and the trigger of `MSSelect`, `MSCombobox` and the timezone select | `bg-surface-container-high` |
+| `switchTrackClassName` | appended to the track of an `MSSwitch` that is off | nothing (`bg-surface-container-high` stays) |
+| `switchThumbClassName` | appended to the thumb of `MSSwitch` | nothing (`bg-surface` stays) |
 
 `fillClassName` is apart from the alias because `bg-surface-container-high` also
 paints surfaces that have to stay opaque, the tooltip among them. A host whose

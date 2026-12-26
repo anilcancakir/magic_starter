@@ -2437,6 +2437,21 @@ class MagicStarterFieldTheme {
   /// Defaults to `'bg-surface-container-high'`.
   final String fillClassName;
 
+  /// Appended to the track of [MSSwitch] while it is off, before the caller's
+  /// `className`.
+  ///
+  /// A `bg-*` class with its `dark:` peer, or an alias for the pair, on the same
+  /// terms as [fillClassName]. A switch that is on stays `bg-primary`.
+  ///
+  /// Defaults to `''`, which keeps `bg-surface-container-high`.
+  final String switchTrackClassName;
+
+  /// Appended to the thumb of [MSSwitch], on and off, before the caller's
+  /// `thumbClassName`.
+  ///
+  /// Defaults to `''`, which keeps `bg-surface`: on a dark theme a dark thumb.
+  final String switchThumbClassName;
+
   const MagicStarterFieldTheme({
     this.inputSizeClassName = 'py-3 lg:py-2.5 text-sm leading-5',
     this.selectSizeClassName = 'py-[9px] min-h-11 lg:min-h-0',
@@ -2444,6 +2459,8 @@ class MagicStarterFieldTheme {
     this.segmentedMdClassName = 'px-3 py-1.5 text-sm',
     this.segmentedPaddingClassName = 'p-1',
     this.fillClassName = 'bg-surface-container-high',
+    this.switchTrackClassName = '',
+    this.switchThumbClassName = '',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -2457,6 +2474,8 @@ class MagicStarterFieldTheme {
     String? segmentedMdClassName,
     String? segmentedPaddingClassName,
     String? fillClassName,
+    String? switchTrackClassName,
+    String? switchThumbClassName,
   }) {
     return MagicStarterFieldTheme(
       inputSizeClassName: inputSizeClassName ?? this.inputSizeClassName,
@@ -2466,6 +2485,8 @@ class MagicStarterFieldTheme {
       segmentedPaddingClassName:
           segmentedPaddingClassName ?? this.segmentedPaddingClassName,
       fillClassName: fillClassName ?? this.fillClassName,
+      switchTrackClassName: switchTrackClassName ?? this.switchTrackClassName,
+      switchThumbClassName: switchThumbClassName ?? this.switchThumbClassName,
     );
   }
 }

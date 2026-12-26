@@ -2341,6 +2341,16 @@ void main() {
             (t) => t.fillClassName,
             (t) => t.copyWith(fillClassName: 'changed'),
           ),
+          field(
+            'switchTrackClassName',
+            (t) => t.switchTrackClassName,
+            (t) => t.copyWith(switchTrackClassName: 'changed'),
+          ),
+          field(
+            'switchThumbClassName',
+            (t) => t.switchThumbClassName,
+            (t) => t.copyWith(switchThumbClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterFieldTheme(
           inputSizeClassName: 'field-input',
@@ -2349,6 +2359,8 @@ void main() {
           segmentedMdClassName: 'field-segmented-md',
           segmentedPaddingClassName: 'field-segmented-padding',
           fillClassName: 'field-fill',
+          switchTrackClassName: 'field-switch-track',
+          switchThumbClassName: 'field-switch-thumb',
         ),
         defaults: const MagicStarterFieldTheme(),
         copy: (t) => t.copyWith(),

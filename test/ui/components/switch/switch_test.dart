@@ -63,6 +63,45 @@ void main() {
     expect(find.byType(WSwitch), findsOneWidget);
   });
 
+  /// The fills under the switch: the track, then the thumb.
+  List<Color?> fillsOf(WidgetTester tester) => <Color?>[
+    for (final DecoratedBox box in tester.widgetList<DecoratedBox>(
+      find.descendant(
+        of: find.byType(WSwitch),
+        matching: find.byType(DecoratedBox),
+      ),
+    ))
+      if (box.decoration case BoxDecoration(:final Color color)) color,
+  ];
+
+  testWidgets('the field theme sets the off track and the thumb', (
+    tester,
+  ) async {
+    MagicStarter.useFieldTheme(
+      const MagicStarterFieldTheme(
+        switchTrackClassName: 'bg-[#80123456]',
+        switchThumbClassName: 'bg-[#654321]',
+      ),
+    );
+
+    await tester.pumpWidget(wrap(MSSwitch(value: false, onChanged: (_) {})));
+    expect(fillsOf(tester), const [Color(0x80123456), Color(0xFF654321)]);
+
+    // On, the track is the primary fill whatever the off one is.
+    await tester.pumpWidget(
+      wrap(
+        MSSwitch(
+          value: true,
+          onChanged: (_) {},
+          thumbClassName: 'bg-[#abcdef]',
+        ),
+      ),
+    );
+    final List<Color?> on = fillsOf(tester);
+    expect(on.first, isNot(const Color(0x80123456)));
+    expect(on.last, const Color(0xFFABCDEF), reason: 'the caller wins');
+  });
+
   testWidgets('Switch reflects value prop on WSwitch', (tester) async {
     await tester.pumpWidget(wrap(MSSwitch(value: true, onChanged: (_) {})));
     final widget = tester.widget<WSwitch>(find.byType(WSwitch));

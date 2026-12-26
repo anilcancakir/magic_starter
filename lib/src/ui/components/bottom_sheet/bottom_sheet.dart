@@ -6,6 +6,7 @@ import '../../../configuration/magic_starter_theme.dart';
 import '../../../facades/magic_starter.dart';
 import '../../theme/magic_starter_breakpoints.dart';
 import '../dialog/dialog.dart';
+import '../dialog/dialog_placement.dart';
 import '../dialog/modal_presenter.dart';
 import 'bottom_sheet_panel.dart';
 import 'expandable_sheet.dart';
@@ -81,6 +82,11 @@ class MSBottomSheet extends StatelessWidget {
   /// [BuildContext].
   final Widget Function(BuildContext sheetContext)? footerBuilder;
 
+  /// Where the dialog stands that takes the sheet's place, such as the one an
+  /// overlay route opens on a wide screen; see `MSDialog.placement`. The sheet
+  /// itself always rises from the bottom edge.
+  final MSDialogPlacement placement;
+
   /// Whether [show] presents this sheet at two heights. Private: the frame
   /// needs the route [show] pushes, so an inline sheet or an overlay route's
   /// cannot ask for it.
@@ -99,6 +105,7 @@ class MSBottomSheet extends StatelessWidget {
     required this.body,
     this.footerBuilder,
     this.scrollable = true,
+    this.placement = MSDialogPlacement.center,
   }) : _expandable = false,
        _canDismiss = null;
 
@@ -112,7 +119,7 @@ class MSBottomSheet extends StatelessWidget {
     required this.scrollable,
     required this._expandable,
     required this._canDismiss,
-  });
+  }) : placement = MSDialogPlacement.center;
 
   /// The controller of the expandable sheet around [context], for a body shown
   /// with `scrollable: false` whose own vertical scroll view should share the
@@ -195,6 +202,9 @@ class MSBottomSheet extends StatelessWidget {
   /// the platform's reduced motion setting. A call presented as a dialog
   /// ignores [expandable].
   ///
+  /// [placement] is where a call presented as a dialog stands; a sheet ignores
+  /// it.
+  ///
   /// Throws a [StateError] when [dialogBreakpoint] names a breakpoint the Wind
   /// theme does not carry, rather than silently never presenting a dialog.
   static Future<T?> show<T>(
@@ -208,6 +218,7 @@ class MSBottomSheet extends StatelessWidget {
     bool scrollable = true,
     bool expandable = false,
     String? dialogBreakpoint,
+    MSDialogPlacement placement = MSDialogPlacement.center,
     ValueListenable<bool>? canDismiss,
     void Function(BuildContext sheetContext)? onDismissBlocked,
   }) {
@@ -240,6 +251,7 @@ class MSBottomSheet extends StatelessWidget {
           body: body,
           footerBuilder: footerBuilder,
           scrollable: scrollable,
+          placement: placement,
         ),
       );
     }
@@ -276,6 +288,7 @@ class MSBottomSheet extends StatelessWidget {
     required Widget body,
     required Widget Function(BuildContext dialogContext)? footerBuilder,
     required bool scrollable,
+    required MSDialogPlacement placement,
   }) {
     final bool headless =
         title == null &&
@@ -296,6 +309,7 @@ class MSBottomSheet extends StatelessWidget {
           : body,
       footerBuilder: footerBuilder,
       scrollable: scrollable,
+      placement: placement,
     );
   }
 
@@ -314,6 +328,7 @@ class MSBottomSheet extends StatelessWidget {
         body: body,
         footerBuilder: footerBuilder,
         scrollable: scrollable,
+        placement: placement,
       );
     }
 

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 // intl's TextDirection would shadow the one Directionality hands out.
 import 'package:magic/magic.dart' hide TextDirection;
 
+import '../../../facades/magic_starter.dart';
 import '../../theme/magic_starter_tokens.dart';
 import 'switch.recipe.dart';
 
@@ -66,19 +67,31 @@ class MSSwitch extends StatelessWidget {
     this.label,
   });
 
-  /// Resolves the track className from the recipe, the focus ring in the host's
-  /// primary fill, and the caller className appended last.
-  String _resolveClassName(BuildContext context) => switchTrackRecipe(
-    className: <String>[
-      MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
-      ?className,
-    ].join(' '),
-  );
+  /// Resolves the track className from the recipe, the host's own off fill, the
+  /// focus ring in the host's primary fill, and the caller className appended
+  /// last.
+  String _resolveClassName(BuildContext context) {
+    final String track = MagicStarter.fieldTheme.switchTrackClassName;
 
-  /// Resolves the thumb className from the recipe with the caller className
-  /// appended last.
-  String _resolveThumbClassName() =>
-      switchThumbRecipe(className: thumbClassName);
+    return switchTrackRecipe(
+      className: <String>[
+        // The on fill is said again, or the host's off fill, coming later than
+        // the recipe's, would win in both states.
+        if (track.isNotEmpty) '$track checked:bg-primary',
+        MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
+        ?className,
+      ].join(' '),
+    );
+  }
+
+  /// Resolves the thumb className from the recipe, the host's own fill, and the
+  /// caller className appended last.
+  String _resolveThumbClassName() => switchThumbRecipe(
+    className: <String>[
+      MagicStarter.fieldTheme.switchThumbClassName,
+      ?thumbClassName,
+    ].join(' ').trim(),
+  );
 
   @override
   Widget build(BuildContext context) {
