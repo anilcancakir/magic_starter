@@ -392,8 +392,9 @@ class MSPageHeader extends StatefulWidget {
         : _buildStacked(context, effectiveLeading);
 
     // 3. The back control takes taps outside its own box and the title row's,
-    //    so the header delivers them.
-    return effectiveLeading is MSTapTarget ? MSTapScope(child: header) : header;
+    //    so the header delivers them. Always there, control or not: a wrapper
+    //    that came and went would remount the header and drop its state.
+    return MSTapScope(child: header);
   }
 
   /// The regular and large header: they share the layout and differ in the

@@ -16,8 +16,8 @@ class _TapLink {
 /// without changing its size in the layout.
 ///
 /// The area is centred on the control and moved, never shrunk, to stay inside
-/// the [MSTapScope] above: right or down from its left or top edge, and up
-/// from its bottom edge as far as the top allows. Flutter delivers no tap
+/// the [MSTapScope] above: in from its left and top edges, and from its right
+/// and bottom edges as far as those allow. Flutter delivers no tap
 /// outside a parent's bounds, so the part of the area beside the control needs
 /// that scope; without one only the semantics rect grows.
 class MSTapTarget extends SingleChildRenderObjectWidget {
@@ -38,8 +38,8 @@ class MSTapTarget extends SingleChildRenderObjectWidget {
 /// also where the boxes between them end before it.
 ///
 /// A scope below another one is inert, so the outer one can cover more than
-/// the inner one does. The taps the area takes go to the target ahead of
-/// whatever else is drawn there.
+/// the inner one does. A tap another control below the scope takes stays with
+/// it: the area only gets what nothing else listens for.
 class MSTapScope extends StatefulWidget {
   /// Whether this scope delivers taps; `false` leaves hit testing as it was.
   final bool enabled;
@@ -119,6 +119,7 @@ class _RenderTapScope extends RenderProxyBox {
         enabled &&
         target != null &&
         target.hasSize &&
+        !_isClaimed(position) &&
         result.addWithPaintTransform(
           transform: target.getTransformTo(this),
           position: position,
@@ -130,6 +131,16 @@ class _RenderTapScope extends RenderProxyBox {
     result.add(BoxHitTestEntry(this, position));
 
     return true;
+  }
+
+  /// Whether something below already listens for a pointer at [position].
+  bool _isClaimed(Offset position) {
+    final BoxHitTestResult below = BoxHitTestResult();
+    super.hitTest(below, position: position);
+
+    return below.path.any(
+      (HitTestEntry entry) => entry.target is RenderPointerListener,
+    );
   }
 }
 
@@ -163,7 +174,10 @@ class _RenderTapTarget extends RenderProxyBox {
 
     return area.shift(
       Offset(
-        math.max(0, bounds.left - area.left),
+        math.max(
+          bounds.left - area.left,
+          math.min(0, bounds.right - area.right),
+        ),
         math.max(
           bounds.top - area.top,
           math.min(0, bounds.bottom - area.bottom),

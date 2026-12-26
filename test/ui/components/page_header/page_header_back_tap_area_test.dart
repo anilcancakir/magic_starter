@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -287,6 +289,99 @@ void main() {
 
     expect(backs, 0);
     expect(edits, 1);
+  });
+
+  testWidgets('an action stacked right below the control loses no tap', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    useBackClass('flex items-center justify-center size-6');
+    MagicStarter.manager.pageHeaderTheme = MagicStarter.pageHeaderTheme
+        .copyWith(containerClassName: 'w-full flex flex-col items-start p-2');
+    const Key action = Key('action');
+    var edits = 0;
+    await tester.pumpWidget(
+      top(
+        header(
+          actions: [
+            GestureDetector(
+              key: action,
+              behavior: HitTestBehavior.opaque,
+              onTap: () => edits++,
+              child: const SizedBox(width: 120, height: 40),
+            ),
+          ],
+        ),
+      ),
+    );
+    final Rect below = tester.getRect(find.byKey(action));
+
+    await tester.tapAt(Offset(tester.getCenter(control()).dx, below.top + 0.5));
+
+    expect(edits, 1);
+    expect(backs, 0);
+  });
+
+  testWidgets('a container with a hover class still hands out the area', (
+    tester,
+  ) async {
+    MagicStarter.manager.pageHeaderTheme = const MagicStarterPageHeaderTheme()
+        .copyWith(
+          containerClassName: 'w-full flex flex-row p-2 hover:bg-gray-100',
+        );
+    await tester.pumpWidget(top(header()));
+
+    await expectCornersGoBack(tester, areaOf(tester));
+  });
+
+  testWidgets('the header keeps its state when the back control goes', (
+    tester,
+  ) async {
+    final ValueNotifier<String?> label = ValueNotifier<String?>('Stock');
+    addTearDown(label.dispose);
+    await tester.pumpWidget(
+      top(
+        ValueListenableBuilder<String?>(
+          valueListenable: label,
+          builder: (BuildContext context, String? value, Widget? _) =>
+              MSPageHeader(
+                title: 'Milk',
+                backLabel: value,
+                backFallback: '/stock',
+                actions: const [SizedBox(width: 120, child: TextField())],
+              ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'hello');
+
+    label.value = null;
+    await tester.pump();
+
+    expect(find.byIcon(Icons.chevron_left), findsNothing);
+    expect(find.text('hello'), findsOneWidget);
+  });
+
+  testWidgets('a right-to-left header without side padding keeps 48 wide', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      top(
+        Directionality(
+          textDirection: ui.TextDirection.rtl,
+          child: header(className: 'px-0 lg:px-0'),
+        ),
+      ),
+    );
+    final Rect drawn = tester.getRect(control());
+    expect(drawn.right, 800);
+
+    await expectCornersGoBack(
+      tester,
+      Rect.fromLTWH(800 - 48, drawn.center.dy - 24, 48, 48),
+    );
   });
 
   testWidgets('a header without top padding moves the area down', (

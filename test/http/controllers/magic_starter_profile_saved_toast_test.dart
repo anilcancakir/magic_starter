@@ -28,14 +28,21 @@ class _CatalogueLoader implements TranslationLoader {
   }
 }
 
-/// Answers every request with an accepted save.
+/// Answers every request with an accepted save, once [gate] completes when one
+/// is set.
 class _SavingNetworkDriver extends FakeNetworkDriver {
+  Completer<void>? gate;
+
   @override
   Future<MagicResponse> put(
     String url, {
     dynamic data,
     Map<String, String>? headers,
-  }) async => MagicResponse(data: <String, dynamic>{}, statusCode: 200);
+  }) async {
+    await gate?.future;
+
+    return MagicResponse(data: <String, dynamic>{}, statusCode: 200);
+  }
 }
 
 /// Counts how often the app under `MagicApplication` was mounted.
@@ -76,6 +83,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late _CatalogueLoader loader;
+  late _SavingNetworkDriver network;
   late MagicStarterProfileController controller;
   late int mounts;
 
@@ -89,7 +97,8 @@ void main() {
     Translator.instance.setLoader(loader);
     Magic.singleton('log', () => LogManager());
     Magic.singleton('magic_starter', MagicStarterManager.new);
-    Magic.singleton('network', _SavingNetworkDriver.new);
+    network = _SavingNetworkDriver();
+    Magic.singleton('network', () => network);
     Auth.fake(user: _Viewer()..fill({'id': 1}));
     controller = MagicStarterProfileController();
     mounts = 0;
@@ -214,6 +223,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(toasts, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a sign-out while the save is on its way shows nothing', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final List<String> toasts = recordToasts();
+    final Completer<void> gate = network.gate = Completer<void>();
+
+    final Future<bool> saving = save(language: 'tr');
+    await Auth.logout();
+    gate.complete();
+    await saving;
+    await tester.pumpAndSettle();
+
+    expect(toasts, isEmpty);
+  });
+
+  testWidgets('a container flushed before the switch throws nothing', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final Completer<void> gate = loader.gates['tr'] = Completer<void>();
+
+    await save(language: 'tr');
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    Magic.flush();
+    gate.complete();
+    await tester.pumpAndSettle();
+
     expect(tester.takeException(), isNull);
   });
 
