@@ -180,6 +180,55 @@ void main() {
     });
   }
 
+  for (final (String alias, String className) in <(String, String)>[
+    ('md:z-10', 'hdr'),
+    ('flex-1 hover:flex-none', 'hdr hover:bg-white'),
+    ('hover:flex-1', 'hdr hover:bg-white'),
+  ]) {
+    testWidgets('an alias to $alias keeps the header across hover and width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(700, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WindTheme(
+            data: WindThemeData(aliases: <String, String>{'hdr': alias}),
+            child: Scaffold(
+              body: WAnchor(
+                onTap: () {},
+                child: WDiv(
+                  className: 'relative flex flex-col h-full',
+                  children: <Widget>[
+                    header(
+                      className: className,
+                      actions: const <Widget>[_Counted()],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final State<_Counted> before = tester.state(find.byType(_Counted));
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(690, 700));
+
+      await mouse.moveTo(tester.getCenter(find.text('Milk')));
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(1000, 800);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.state(find.byType(_Counted)), same(before));
+    });
+  }
+
   for (final MSPageHeaderSize size in MSPageHeaderSize.values) {
     testWidgets('a ${size.name} back control that is hidden is no button', (
       tester,
