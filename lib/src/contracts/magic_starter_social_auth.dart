@@ -53,6 +53,22 @@ abstract class MagicStarterSocialAuth {
   Future<void> signOut();
 }
 
+/// A [MagicStarterSocialAuth] that can send the app's own sign-up fields with
+/// its sign-in, so a sign-up by a provider carries what a form asked for.
+///
+/// A bridge implements both; without fields to send, [MagicStarterSocialAuth.signIn]
+/// is called as before.
+abstract interface class MagicStarterSocialSignInExtra {
+  /// [MagicStarterSocialAuth.signIn], with [extra] in the backend exchange.
+  ///
+  /// The bridge writes its own keys over [extra], and like `signIn` opens the
+  /// provider before its first await.
+  Future<Map<String, dynamic>> signInWithExtra(
+    String provider,
+    Map<String, Object> extra,
+  );
+}
+
 /// A social flow that did not conclude.
 ///
 /// [cancelled] marks the user backing out, which the starter shows nothing

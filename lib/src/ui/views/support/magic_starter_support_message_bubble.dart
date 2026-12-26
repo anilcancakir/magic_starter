@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_config.dart';
+import '../../../facades/magic_starter.dart';
 import '../../../models/magic_starter_support_conversation.dart';
 import '../../components/avatar/index.dart';
 import 'magic_starter_support_article_card.dart';
@@ -119,7 +120,8 @@ class MagicStarterSupportMessageBubble extends StatelessWidget {
   static const _iconChip = Icons.auto_awesome;
 
   /// `09:42`, in the viewer's clock.
-  static String clock(DateTime at) => at.toLocal().toCarbon().format('HH:mm');
+  static String clock(DateTime at) =>
+      MagicStarter.inTimeZone(at).toCarbon().format('HH:mm');
 
   @override
   Widget build(BuildContext context) {

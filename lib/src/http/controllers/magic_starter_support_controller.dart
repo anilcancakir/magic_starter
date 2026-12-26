@@ -22,6 +22,29 @@ enum MagicStarterSupportReadStatus {
   failed,
 }
 
+/// Why a create, a reply or a rating did not go through, for a host view that
+/// words the failure itself
+/// ([MagicStarterSupportController.writeFailureFor]).
+enum MagicStarterSupportWriteFailure {
+  /// No server answered: no connection, a timeout or a refused certificate.
+  unreachable,
+
+  /// A 5xx, another answer that is neither a success nor a 4xx, one that could
+  /// not be read, or an unexpected error.
+  server,
+
+  /// The server said no: a 4xx, or a 503 of a feature staff switched off.
+  /// [MagicStarterSupportController.writeError] holds the sentence, except for
+  /// the 404 of a thread, which turns the thread not-found instead.
+  refused,
+
+  /// The server refused the input; the field errors are set.
+  invalid,
+
+  /// The picked files were stopped before anything was sent.
+  attachments,
+}
+
 /// One thread as the controller holds it, keyed by its id.
 class _SupportThread {
   /// Bumped by every read of this thread; only the newest one publishes, so a
@@ -144,6 +167,11 @@ class MagicStarterSupportController extends MagicController
 
   String? _writeError;
 
+  /// Why the last write of each surface failed; a surface whose last write did
+  /// not fail has no entry.
+  final Map<String, MagicStarterSupportWriteFailure> _writeFailures =
+      <String, MagicStarterSupportWriteFailure>{};
+
   MagicStarterSupportReadStatus get listStatus => _listStatus;
 
   /// The signed-in user's own conversations, newest activity first as the
@@ -231,6 +259,11 @@ class MagicStarterSupportController extends MagicController
   /// The message of the last write the backend refused for a reason other than
   /// validation (field errors live in [getError]). Cleared by the next write.
   String? get writeError => _writeError;
+
+  /// Why the last write from [surface] failed, or `null` after a success and
+  /// before any write.
+  MagicStarterSupportWriteFailure? writeFailureFor(String surface) =>
+      _writeFailures[surface];
 
   /// Reads the signed-in user's conversations from page 1, and arms
   /// [loadMoreConversations] for the pages behind them.
@@ -812,11 +845,14 @@ class MagicStarterSupportController extends MagicController
     }
   }
 
-  /// Forgets the last write refusal without notifying, for a screen's
+  /// Forgets the last write refusal, and [writeFailureFor], without notifying, for a screen's
   /// `onInit`: magic's view clears field errors there itself, but
   /// [writeError] is this controller's own and would otherwise greet the next
   /// screen. Silent because it runs while the screen is being built.
-  void forgetWriteError() => _writeError = null;
+  void forgetWriteError() {
+    _writeError = null;
+    _writeFailures.clear();
+  }
 
   /// Drops every row of the previous session, then refetches the list and the
   /// help sections, when they had been read (see [SessionScoped]). Articles are
@@ -843,6 +879,7 @@ class MagicStarterSupportController extends MagicController
     _listPage = 0;
     _listLastPage = 0;
     _writeError = null;
+    _writeFailures.clear();
     _submitting.clear();
     _isLoadingMore = false;
     clearErrors();
@@ -863,7 +900,7 @@ class MagicStarterSupportController extends MagicController
   /// Runs one write under the [surface] lock and answers its response, or null
   /// after recording why the backend refused it (or why the client did not
   /// send it). A 404 turns [thread], the conversation the write is about, into
-  /// not-found.
+  /// not-found. An answer that lands after a session change records nothing.
   Future<MagicResponse?> _submit(
     String url, {
     required Map<String, dynamic> data,
@@ -876,7 +913,9 @@ class MagicStarterSupportController extends MagicController
     List<Map<String, String>> pageContext = const <Map<String, String>>[],
   }) async {
     if (!_submitting.add(surface)) return null;
+    final generation = _sessionGeneration;
     _writeError = null;
+    _writeFailures.remove(surface);
     clearErrors();
     refreshUI();
 
@@ -885,6 +924,7 @@ class MagicStarterSupportController extends MagicController
       final refusal = await _attachmentRefusal(attachments);
       if (refusal != null) {
         _writeError = refusal;
+        _writeFailures[surface] = MagicStarterSupportWriteFailure.attachments;
 
         return null;
       }
@@ -899,8 +939,10 @@ class MagicStarterSupportController extends MagicController
       );
 
       if (response.successful) return response;
+      if (generation != _sessionGeneration) return null;
 
       // 3. Record why the backend said no.
+      _writeFailures[surface] = _failureOf(response);
       if (response.notFound && thread != null) {
         _markThreadNotFound(thread.toString());
       } else if (response.isValidationError &&
@@ -913,13 +955,37 @@ class MagicStarterSupportController extends MagicController
       return null;
     } catch (e, stackTrace) {
       Log.error('[MagicStarterSupportController.$action] $e\n$stackTrace');
+      if (generation != _sessionGeneration) return null;
       _writeError = trans('errors.unexpected');
+      _writeFailures[surface] = MagicStarterSupportWriteFailure.server;
 
       return null;
     } finally {
-      _submitting.remove(surface);
-      refreshUI();
+      // The reset cleared the locks, so this one is the new session's.
+      if (generation == _sessionGeneration) {
+        _submitting.remove(surface);
+        refreshUI();
+      }
     }
+  }
+
+  /// The kind of a [response] that did not succeed.
+  MagicStarterSupportWriteFailure _failureOf(MagicResponse response) {
+    // `unknown` includes an answer that could not be read, so the server was
+    // reached and the write may have landed.
+    if (response.failure case final MagicNetworkFailure failure) {
+      return failure == MagicNetworkFailure.unknown
+          ? MagicStarterSupportWriteFailure.server
+          : MagicStarterSupportWriteFailure.unreachable;
+    }
+    if (response.isValidationError && firstFieldSentence(response) != null) {
+      return MagicStarterSupportWriteFailure.invalid;
+    }
+    if (response.clientError || isSwitchedOffRefusal(response)) {
+      return MagicStarterSupportWriteFailure.refused;
+    }
+
+    return MagicStarterSupportWriteFailure.server;
   }
 
   /// One key per file: magic's Dio driver turns each `files` key into exactly

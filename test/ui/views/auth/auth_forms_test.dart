@@ -29,6 +29,7 @@ class _RecordingAuth extends MagicStarterAuthController {
     bool subscribeNewsletter = false,
     required String password,
     required String passwordConfirmation,
+    Map<String, Object?> extra = const {},
   }) async => submitted.add('register $password');
 
   @override
@@ -73,6 +74,7 @@ class _CodeStepOtp extends MagicStarterOtpController {
     String? email,
     required String code,
     String? name,
+    Map<String, Object?> extra = const {},
   }) async => submitted.add('verify $code');
 }
 

@@ -104,7 +104,7 @@ There is no push from the server: a suspension staff lift early shows on the nex
 <a name="the-page"></a>
 ## The Page
 
-The view key is `account.suspended` and the default is `MagicStarterSuspendedView`. It shows the server's `message`, the end in the time zone of the device or a line that there is none, and these actions:
+The view key is `account.suspended` and the default is `MagicStarterSuspendedView`. It shows the server's `message`, the end in the time zone of the device (or the one set with `MagicStarter.useTimeZone`) or a line that there is none, and these actions:
 
 | Action | Shown when |
 |:-------|:-----------|

@@ -135,7 +135,9 @@ class _MagicStarterSuspendedViewState extends State<MagicStarterSuspendedView> {
           until == null
               ? trans('magic_starter.suspended.no_end')
               : trans('magic_starter.suspended.until', {
-                  'date': Jiffy.parseFromDateTime(until.toLocal()).yMMMMdjm,
+                  'date': Jiffy.parseFromDateTime(
+                    MagicStarter.dateInTimeZone(until),
+                  ).yMMMMdjm,
                 }),
           className: 'text-sm ${_role('text-fg-muted')}',
         ),

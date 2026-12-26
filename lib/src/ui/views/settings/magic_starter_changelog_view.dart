@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_config.dart';
+import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_releases_controller.dart';
 import '../../../models/magic_starter_release.dart';
 import '../../components/badge/index.dart';
@@ -120,7 +121,7 @@ class _MagicStarterChangelogViewState
               ),
               if (publishedAt != null)
                 WText(
-                  Carbon.fromDateTime(publishedAt.toLocal())
+                  Carbon.fromDateTime(MagicStarter.dateInTimeZone(publishedAt))
                       .toFormattedDateString(),
                   className: 'text-xs text-fg-muted',
                 ),

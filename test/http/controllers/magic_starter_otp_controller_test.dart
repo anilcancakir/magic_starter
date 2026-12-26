@@ -823,6 +823,69 @@ void main() {
     // Resend countdown
     // -----------------------------------------------------------------------
 
+    group('extra sign-up fields', () {
+      test('go along with the code', () async {
+        mockDriver.mockResponse(statusCode: 401);
+
+        await controller.verifyOtp(
+          email: 'bob@example.com',
+          code: '123456',
+          extra: {'referral_code': 'ABC', 'source': null},
+        );
+
+        expect(mockDriver.lastUrl, '/auth/otp/verify');
+        expect(mockDriver.lastData, {
+          'referral_code': 'ABC',
+          'email': 'bob@example.com',
+          'code': '123456',
+        });
+      });
+
+      test('a key the starter sends itself is refused', () async {
+        for (final String key in const ['email', 'phone', 'code', 'name']) {
+          await expectLater(
+            controller.verifyOtp(
+              email: 'bob@example.com',
+              code: '123456',
+              extra: {key: 'other'},
+            ),
+            throwsAssertionError,
+            reason: key,
+          );
+        }
+
+        expect(mockDriver.lastUrl, isNull);
+      });
+
+      test('stay behind when a code cannot create an account', () async {
+        Config.set('magic_starter.features.remote_config', true);
+        addTearDown(() {
+          Config.set('magic_starter.features.remote_config', false);
+          MagicStarterRemoteConfig.resetForTesting();
+        });
+        mockDriver.mockResponse(
+          statusCode: 200,
+          data: {
+            'features': {'otp_registration': false},
+          },
+        );
+        MagicStarterRemoteConfig.instance.start();
+        await pumpEventQueue();
+        mockDriver.mockResponse(statusCode: 401);
+
+        await controller.verifyOtp(
+          email: 'bob@example.com',
+          code: '123456',
+          extra: {'referral_code': 'ABC'},
+        );
+
+        expect(mockDriver.lastData, {
+          'email': 'bob@example.com',
+          'code': '123456',
+        });
+      });
+    });
+
     group('resend countdown', () {
       /// The countdown runs on a real `Timer`, so each case runs on the widget
       /// tester's fake clock and leaves the flow before it ends.

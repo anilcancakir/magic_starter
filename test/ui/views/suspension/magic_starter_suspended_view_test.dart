@@ -121,6 +121,7 @@ void main() {
     Size size = const Size(390, 1200),
     double textScale = 1,
     Locale? locale,
+    DateTime Function(DateTime at)? timeZone,
   }) async {
     final Map<String, dynamic> suspension = <String, dynamic>{
       'reason': 'spam',
@@ -137,6 +138,7 @@ void main() {
     final provider = MagicStarterServiceProvider(MagicApp.instance);
     provider.register();
     await provider.boot();
+    if (timeZone != null) MagicStarter.useTimeZone(timeZone);
     MagicRoute.page('/', () => const Text('home'));
     MagicRoute.page('/auth/login', () => const Text('login'));
     MagicRoute.page('/goodbye', () => const Text('goodbye'));
@@ -186,6 +188,19 @@ void main() {
     );
     expect(find.text('This suspension has no end date.'), findsOneWidget);
     expect(find.text(_appeal), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('names the end in the zone the app resolves', (tester) async {
+    await show(
+      tester,
+      until: '2090-02-01T08:30:00Z',
+      timeZone: (DateTime at) => at.add(const Duration(hours: 2)),
+    );
+
+    final String end = Jiffy.parseFromDateTime(DateTime.utc(2090, 2, 1, 10, 30))
+        .yMMMMdjm;
+    expect(find.textContaining(end), findsOneWidget);
     await finish(tester);
   });
 

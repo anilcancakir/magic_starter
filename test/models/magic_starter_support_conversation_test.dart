@@ -362,4 +362,87 @@ void main() {
       expect(message.senderName, isNull);
     });
   });
+
+  group('typed support values', () {
+    MagicStarterSupportConversation conversation(String status) =>
+        MagicStarterSupportConversation.fromMap(
+          conversationMap(extra: <String, dynamic>{'status': status}),
+        );
+
+    test('every status decodes to its member', () {
+      for (final String value in const [
+        'open',
+        'pending',
+        'snoozed',
+        'resolved',
+      ]) {
+        expect(conversation(value).statusValue.name, value);
+      }
+      expect(
+        MagicStarterSupportStatus.values,
+        hasLength(5),
+        reason: 'the four of the backend and unknown',
+      );
+    });
+
+    test('every sender decodes on a message and on a preview', () {
+      for (final String value in const ['customer', 'staff', 'ai', 'system']) {
+        final Map<String, dynamic> wire = messageMap(
+          extra: <String, dynamic>{'sender_type': value, 'body_preview': 'Hi'},
+        );
+
+        expect(MagicStarterSupportMessage.fromMap(wire).sender.name, value);
+        expect(MagicStarterSupportLastMessage.fromMap(wire).sender.name, value);
+      }
+      expect(MagicStarterSupportSender.values, hasLength(5));
+    });
+
+    test('every message and attachment kind decodes to its member', () {
+      for (final String value in const ['message', 'activity']) {
+        final message = MagicStarterSupportMessage.fromMap(
+          messageMap(extra: <String, dynamic>{'kind': value}),
+        );
+
+        expect(message.kindValue.name, value);
+      }
+      for (final String value in const ['image', 'pdf']) {
+        expect(MagicStarterSupportAttachmentKind.fromWire(value).name, value);
+      }
+      expect(MagicStarterSupportMessageKind.values, hasLength(3));
+      expect(MagicStarterSupportAttachmentKind.values, hasLength(3));
+    });
+
+    test('an unknown value reads unknown and keeps the raw string', () {
+      final row = conversation('escalated');
+      final message = MagicStarterSupportMessage.fromMap(
+        messageMap(
+          extra: <String, dynamic>{'sender_type': 'robot', 'kind': 'note'},
+        ),
+      );
+      const attachment = MagicStarterSupportAttachment(
+        id: 1,
+        name: 'a.mp4',
+        mime: 'video/mp4',
+        size: 1,
+        kind: 'video',
+        url: 'a',
+      );
+
+      expect(row.statusValue, MagicStarterSupportStatus.unknown);
+      expect(row.status, 'escalated');
+      expect(message.sender, MagicStarterSupportSender.unknown);
+      expect(message.senderType, 'robot');
+      expect(message.kindValue, MagicStarterSupportMessageKind.unknown);
+      expect(message.kind, 'note');
+      expect(attachment.kindValue, MagicStarterSupportAttachmentKind.unknown);
+      expect(attachment.kind, 'video');
+    });
+
+    test('the word unknown on the wire is an unknown value too', () {
+      expect(
+        MagicStarterSupportStatus.fromWire('unknown'),
+        MagicStarterSupportStatus.unknown,
+      );
+    });
+  });
 }

@@ -2286,6 +2286,24 @@ void main() {
       expect(find.text('Paid'), findsOneWidget);
     });
 
+    testWidgets('dates follow the zone the app resolves', (tester) async {
+      MagicStarter.useTimeZone(
+        (DateTime at) => at.subtract(const Duration(hours: 2)),
+      );
+
+      await mount(
+        tester,
+        _RailBillingService(manageVia: 'portal', invoices: <Invoice>[invoice]),
+      );
+
+      // Midnight UTC on June 1, two hours west of it.
+      expect(find.text('May 31, 2026'), findsOneWidget);
+      expect(
+        find.text('348.00 USD billed annually · renews May 31, 2026'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('the labels and the pill follow the ACTIVE catalogue, and the '
         'date shape is unchanged', (tester) async {
       // English is the locale where a hardcoded literal passes by

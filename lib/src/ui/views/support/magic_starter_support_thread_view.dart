@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_config.dart';
+import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_support_controller.dart';
 import '../../../models/magic_starter_support_conversation.dart';
 import '../../../routes/support_routes.dart';
@@ -172,7 +173,9 @@ class _MagicStarterSupportThreadViewState
       '#${conversation.number}',
       if (topic != null) magicStarterSupportTopicLabel(topic),
       trans('magic_starter.support.opened', {
-        'date': conversation.createdAt.toLocal().toCarbon().format('MMM d'),
+        'date': MagicStarter.inTimeZone(conversation.createdAt)
+            .toCarbon()
+            .format('MMM d'),
       }),
     ].join(' · ');
   }

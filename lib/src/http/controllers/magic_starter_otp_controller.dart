@@ -10,6 +10,8 @@ import 'concerns/revokes_dropped_sessions.dart';
 import '../../configuration/magic_starter_config.dart';
 import '../../facades/magic_starter.dart';
 import '../../support/refusal_message.dart';
+import '../../support/remote_config.dart';
+import '../../support/sign_up_extra.dart';
 
 /// Represents the two steps in the one-time code authentication flow.
 ///
@@ -77,6 +79,15 @@ class MagicStarterOtpController extends MagicController
     : _driver = driver ?? bareNetworkDriver;
 
   final NetworkDriver Function() _driver;
+
+  /// The keys of a verify the starter writes, which a host's extra fields may
+  /// not hold.
+  static const Set<String> _verifyKeys = <String>{
+    'phone',
+    'email',
+    'code',
+    'name',
+  };
 
   /// Submit-guard prevents concurrent requests.
   bool _isSubmitting = false;
@@ -256,12 +267,23 @@ class MagicStarterOtpController extends MagicController
   /// An answer after [resetToPhoneInput] or [forgetRecipient] is dropped, and
   /// a session it carries is revoked: whoever left the step no longer waits
   /// for it.
+  ///
+  /// [extra] is the app's own sign-up fields, without the null ones. It goes
+  /// along unless the backend says a code cannot create an account
+  /// ([MagicStarterRemoteConfig.otpRegistration]). A key the starter writes
+  /// itself (`phone`, `email`, `code`, `name`) fails an assert, and is dropped
+  /// in a release build.
   Future<void> verifyOtp({
     String? phone,
     String? email,
     required String code,
     String? name,
+    Map<String, Object?> extra = const {},
   }) async {
+    assert(
+      !extra.keys.any(_verifyKeys.contains),
+      'extra may not hold a key the starter sends: $_verifyKeys',
+    );
     assert(
       phone == null || email == null,
       'At most one of phone or email may be provided.',
@@ -276,6 +298,8 @@ class MagicStarterOtpController extends MagicController
     try {
       // 1. Prefer the caller-supplied recipient; fall back to the stored one.
       final response = await postPublicSignIn('/auth/otp/verify', {
+        if (MagicStarterRemoteConfig.instance.otpRegistration != false)
+          ...signUpExtra(extra, _verifyKeys),
         ..._recipient(phone: phone, email: email),
         'code': code,
         'name': ?name,

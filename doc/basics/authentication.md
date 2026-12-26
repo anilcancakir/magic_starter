@@ -6,6 +6,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
 - [Login Flow](#login-flow)
     - [Cancelled Deletion](#cancelled-deletion)
 - [Registration](#registration)
+    - [Extra sign-up fields](#extra-sign-up-fields)
 - [Forgot Password](#forgot-password)
 - [Verify Email](#verify-email)
   - [The Notice Page](#verify-email-notice)
@@ -19,6 +20,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
     - [Recovery Codes](#recovery-codes)
 - [Social Login](#social-login)
     - [The MagicStarterSocialAuth Contract](#the-magicstartersocialauth-contract)
+    - [Sign-up fields through a bridge](#social-sign-up-fields)
 - [OTP Flow](#otp-flow)
     - [Sending an OTP](#sending-an-otp)
     - [Resend countdown](#resend-countdown)
@@ -166,6 +168,27 @@ await MagicStarterAuthController.instance.doRegister(
 `name` is optional: an app whose sign-up asks for no name leaves it out, and the request then carries no `name` key. The backend refuses that by default: `magic-starter-laravel` accepts it once `MAGIC_STARTER_REGISTRATION_REQUIRES_NAME` is `false` (`registration.requires_name`), and answers a 422 otherwise. `MagicStarterRegisterView` asks for a name and sends it.
 
 When the `newsletter` feature is active and `subscribeNewsletter` is `true`, the payload includes `subscribe_newsletter: true`.
+
+<a name="extra-sign-up-fields"></a>
+### Extra sign-up fields
+
+A sign-up view of your own sends its own fields, such as a referral code, with `extra`. The backend has to accept them (its `RegisterRequest` and `CreatesUsers`).
+
+```dart
+await MagicStarterAuthController.instance.doRegister(
+  email: email,
+  password: password,
+  passwordConfirmation: confirmation,
+  extra: {'referral_code': code},
+);
+```
+
+A null value is left out. A key the starter writes itself (`name`, `email`, `phone`, `password`, `password_confirmation`, `invitation`, `subscribe_newsletter`) fails an assert, and is dropped in a release build. The other ways an account is created take the same map:
+
+| Call | What happens to `extra` |
+|:-----|:------------------------|
+| `MagicStarterOtpController.verifyOtp` | Sent with the code, unless the backend reports that a code cannot create an account (`features.otp_registration` of `GET settings`, known with [remote config](./remote-config.md) on). Its own keys are `phone`, `email`, `code` and `name`. |
+| `MagicStarterAuthController.doSocialSignIn` | Handed to a bridge that implements [`MagicStarterSocialSignInExtra`](#social-sign-up-fields). |
 
 An invitation link opens the register route with `next`, `email` and `invitation` in the query (see [Teams](./teams.md#accepting-invitations)). `MagicStarterRegisterView` fills the email field from `?email=` and passes `?invitation=` to `doRegister(invitation: ...)`, which sends it as `invitation` while the `teams` feature is on. When the invited address is the one registered, the server verifies it, joins the team and answers a top-level `joined_team`.
 
@@ -417,6 +440,28 @@ abstract class MagicStarterSocialAuth {
 
 Every failure surfaces as a `MagicStarterSocialException(code:, message:, cancelled:)`. `cancelled` marks the user backing out, which the starter shows nothing for. Otherwise the starter shows the `social.<code>` sentence (`social_email_taken`, `flow_expired`, `step_up_required`, ...) and falls back to `message`.
 
+<a name="social-sign-up-fields"></a>
+### Sign-up fields through a bridge
+
+The bridge posts the exchange, so it has to send the fields. A bridge that also implements `MagicStarterSocialSignInExtra` receives them:
+
+```dart
+class AppSocialAuth
+    implements MagicStarterSocialAuth, MagicStarterSocialSignInExtra {
+  @override
+  Future<Map<String, dynamic>> signInWithExtra(
+    String provider,
+    Map<String, Object> extra,
+  ) {
+    // Sign in with the provider, then post {...extra, 'your': 'keys'}.
+  }
+
+  // ... the MagicStarterSocialAuth methods
+}
+```
+
+`signInWithExtra` is called only when there is a value to send; otherwise `signIn` runs as before. The bridge writes its own keys over `extra`, and opens the provider before its first `await`. With a bridge that does not implement it, a non-empty `extra` fails an assert, and a release build logs a warning and signs in without the fields. The bridge `magic_social_auth` publishes is such a bridge: its package posts the exchange itself and takes no extra fields.
+
 ### What a Social Sign-In Does
 
 `MagicStarterAuthController.doSocialSignIn(provider)` calls the bridge before anything is awaited, then concludes through the same `completeSignIn` as every other sign-in: a two-factor answer opens the challenge, a session logs in and goes home, and `deletion_cancelled` shows the "Account deletion cancelled" toast or opens [your own page](#cancelled-deletion). A cancelled flow shows nothing; a pending flow does not block a new tap.
@@ -499,6 +544,7 @@ Step 2 verifies the 6-digit code via `POST /auth/otp/verify`:
 ```dart
 await MagicStarterOtpController.instance.verifyOtp(
   code: form.get('code'),
+  extra: {'referral_code': code}, // optional, see Extra sign-up fields
   name: 'Ayse', // optional, used only when the code creates an account
 );
 ```
