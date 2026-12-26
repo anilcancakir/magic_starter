@@ -282,6 +282,8 @@ class MagicStarterProfileController extends MagicController
     _isSubmitting = true;
     setLoading();
     clearErrors();
+    // A host's controller test may bind no auth, and a refusal needs none.
+    final Object? savedFor = Magic.bound('auth') ? Auth.id() : null;
 
     try {
       final data = <String, dynamic>{
@@ -309,8 +311,8 @@ class MagicStarterProfileController extends MagicController
       }
 
       await Auth.restore();
-      Magic.toast(trans('profile.updated'));
       _applySavedLanguage(language);
+      _toastProfileUpdated(savedFor);
       setSuccess(true);
       return true;
     } catch (e, stackTrace) {
@@ -322,6 +324,25 @@ class MagicStarterProfileController extends MagicController
     } finally {
       _isSubmitting = false;
     }
+  }
+
+  /// Confirm a saved profile in the language the app ends up in.
+  ///
+  /// The restore or [_applySavedLanguage] may have asked for another one, whose
+  /// catalogue is not loaded yet. The toast then follows the switch without
+  /// this method waiting for it, and is dropped when [savedFor], the account
+  /// that saved, is no longer the one signed in, or the container is gone.
+  void _toastProfileUpdated(Object? savedFor) {
+    void toast() => Magic.toast(trans('profile.updated'));
+
+    final Future<void>? switching = MagicStarter.manager.pendingLocaleSwitch;
+    if (switching == null) return toast();
+
+    unawaited(
+      switching.then((_) {
+        if (Magic.bound('auth') && Auth.id() == savedFor) toast();
+      }),
+    );
   }
 
   /// Re-point the running app at a language the profile just saved.

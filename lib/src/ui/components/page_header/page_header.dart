@@ -8,6 +8,7 @@ import '../../../facades/magic_starter.dart';
 import '../../magic_starter_page_chrome.dart';
 import 'fit_longest_word.dart';
 import 'page_header.recipe.dart';
+import 'tap_area.dart';
 
 /// Reusable page header for Magic Starter views.
 ///
@@ -24,6 +25,13 @@ import 'page_header.recipe.dart';
 /// returns elsewhere passes [onBack]. The control needs BOTH [backLabel] and
 /// [backFallback]; with either missing the header is unchanged and top-level
 /// pages show no back affordance.
+///
+/// The control takes taps in at least 48 x 48 around its drawn box, which keeps
+/// its size and place. The 44 pt compact bar holds that area where a top safe
+/// area sits above it. Without one the area ends 3 px short, at the bar's
+/// hairline, unless [MSPageScaffold] drew the bar, which delivers the rest.
+/// A header whose own container flexes, is `relative` or sets a `z-*` keeps the
+/// drawn box as its area.
 ///
 /// ### Sizes
 ///
@@ -192,8 +200,13 @@ class MSPageHeader extends StatefulWidget {
 
   /// Builds the back affordance control from [backLabel] and [backFallback].
   ///
-  /// Only called when both are set, so [fallback] needs no null branch.
-  Widget _buildBackControl(String fallback) {
+  /// Only called when both are set, so [fallback] needs no null branch. Without
+  /// [enlarge] the control keeps its own box as its tap and semantics area.
+  Widget _buildBackControl(
+    BuildContext context,
+    String fallback, {
+    required bool enlarge,
+  }) {
     // Icon-only back control. It sits in the title row's leading slot
     // (`items-center`), so the chevron vertically centres against the
     // title + subtitle block. Navigation goes straight to the parent route
@@ -201,7 +214,9 @@ class MSPageHeader extends StatefulWidget {
     // surface uses RouteTransition.none, and popping the instant-swap stack
     // triggered a teardown assertion (`_owner != null`); going to the parent
     // is stable and lands on the correct hub/parent.
-    return WAnchor(
+    final String controlClassName =
+        MagicStarter.pageHeaderTheme.backControlClassName;
+    final Widget control = WAnchor(
       // The control is a chevron and nothing else, so there is no child text
       // for the anchor's `MergeSemantics` to absorb, and `backLabel` was a
       // presence flag whose string went nowhere: every page carrying a back
@@ -210,12 +225,65 @@ class MSPageHeader extends StatefulWidget {
       // parent the control returns to.
       semanticLabel: backLabel,
       onTap: onBack ?? () => MagicRoute.to(fallback),
-      child: WDiv(
-        className: MagicStarter.pageHeaderTheme.backControlClassName,
-        child: WIcon(_chevronLeft),
-      ),
+      child: WDiv(className: controlClassName, child: WIcon(_chevronLeft)),
     );
+
+    // A control that flexes in the title row puts its `Flexible` around the
+    // anchor, which has to stay a direct child of that row.
+    final bool flexes = _classStyles(context, controlClassName).any(_isFlex);
+    if (!enlarge || flexes) return control;
+
+    return MSTapTarget(child: control);
   }
+
+  /// What each class of [className] sets by itself, its prefix left off.
+  ///
+  /// A class behind a breakpoint or a `hover:` counts as one in force, as it
+  /// does for Wind: what this decides is the shape of the tree, which must not
+  /// change with a resize or a pointer.
+  ///
+  /// Theme aliases are opened first, as their values may carry prefixes of
+  /// their own.
+  Iterable<WindStyle> _classStyles(BuildContext context, String className) =>
+      WindParser.expandThemeAliases(className, WindTheme.dataOf(context))
+          .split(RegExp(r'\s+'))
+          .where((String token) => token.isNotEmpty)
+          .map(
+            (String token) => WindParser.parse(
+              token.substring(token.lastIndexOf(':') + 1),
+              context,
+            ),
+          );
+
+  static bool _isFlex(WindStyle style) =>
+      style.flex != null || style.flexFit != null;
+
+  /// Whether a container drawn with [className] has to be seen by the box
+  /// around it with no render object in between: its `Expanded` or `Flexible`
+  /// has to reach a row or column, and a `z-*` or `relative` box is lifted
+  /// above its siblings only from there.
+  bool _needsItsParent(BuildContext context, String className) =>
+      _classStyles(context, className).any(
+        (WindStyle style) =>
+            _isFlex(style) ||
+            style.zIndex != null ||
+            style.positionType == WindPositionType.relative,
+      );
+
+  /// The regular and large header's container class. The caller's [className]
+  /// goes last, so it wins within a family.
+  String get _containerClassName => <String>[
+    isInline
+        ? MagicStarter.pageHeaderTheme.containerInlineClassName
+        : MagicStarter.pageHeaderTheme.containerClassName,
+    ?className,
+  ].where((String segment) => segment.isNotEmpty).join(' ');
+
+  /// The compact bar's container class under [context].
+  String _compactBarClassName(BuildContext context) =>
+      MediaQuery.highContrastOf(context)
+      ? MagicStarter.pageHeaderTheme.compactBarOpaqueClassName
+      : MagicStarter.pageHeaderTheme.compactBarClassName;
 
   /// Builds the title text as the page heading, in [className].
   ///
@@ -293,9 +361,7 @@ class MSPageHeader extends StatefulWidget {
     final List<Widget>? trailing = actions;
 
     final Widget bar = WDiv(
-      className: opaque
-          ? theme.compactBarOpaqueClassName
-          : theme.compactBarClassName,
+      className: _compactBarClassName(context),
       child: SafeArea(
         bottom: false,
         child: SizedBox(
@@ -367,34 +433,41 @@ class MSPageHeader extends StatefulWidget {
     //    on `backLabel` alone, a caller passing just the label got a chevron
     //    that announced itself as a button and did nothing when pressed, which
     //    is worse than no control at all. Every in-package caller passes both.
+    //    A header whose container has to reach its parent itself gets no larger
+    //    area: that takes a render box around it.
+    final bool compact = effectiveSize == MSPageHeaderSize.compact;
+    final bool bare = _needsItsParent(
+      context,
+      compact ? _compactBarClassName(context) : _containerClassName,
+    );
     final String? fallback = backFallback;
     final Widget? effectiveLeading =
         leading ??
         (backLabel != null && fallback != null
-            ? _buildBackControl(fallback)
+            ? _buildBackControl(context, fallback, enlarge: !bare)
             : null);
 
     // 2. The compact bar is its own layout, not a restyled header.
-    final MSPageHeaderSize resolvedSize = effectiveSize;
-    if (resolvedSize == MSPageHeaderSize.compact) {
-      return _buildCompactBar(context, effectiveLeading);
-    }
+    final Widget header = compact
+        ? _buildCompactBar(context, effectiveLeading)
+        : _buildStacked(context, effectiveLeading);
 
-    // 3. Regular and large share the layout and differ in the title only.
+    // 3. The back control takes taps outside its own box and the title row's,
+    //    so the header delivers them. Always there, control or not: a wrapper
+    //    that came and went would remount the header and drop its state.
+    return bare ? header : MSTapScope(child: header);
+  }
+
+  /// The regular and large header: they share the layout and differ in the
+  /// title only.
+  Widget _buildStacked(BuildContext context, Widget? effectiveLeading) {
+    final MSPageHeaderSize resolvedSize = effectiveSize;
     final String titleClassName = resolvedSize == MSPageHeaderSize.large
         ? MagicStarter.pageHeaderTheme.largeTitleClassName
         : MagicStarter.pageHeaderTheme.titleClassName;
 
-    // 4. The caller's className goes last, so it wins within a family.
-    final String containerClassName = <String>[
-      isInline
-          ? MagicStarter.pageHeaderTheme.containerInlineClassName
-          : MagicStarter.pageHeaderTheme.containerClassName,
-      ?className,
-    ].where((String segment) => segment.isNotEmpty).join(' ');
-
     return WDiv(
-      className: containerClassName,
+      className: _containerClassName,
       children: [
         // 1. Title row: optional leading + title column + optional titleSuffix.
         WDiv(

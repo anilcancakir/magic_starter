@@ -465,6 +465,19 @@ A named static listener on `Auth.stateNotifier`, plus one immediate "once, now" 
 
 When `Auth.check()` is `false`, the user carries no `locale`, or the toggle is off, nothing happens.
 
+`applyLocale()` returns before the switch happens. `pendingLocaleSwitch` is `null` when no switch is pending or running, and otherwise a future that completes once none is, for a sentence that has to be read from the catalogue the app ends up with:
+
+```dart
+MagicStarter.manager.applyLocale('tr');
+
+final switching = MagicStarter.manager.pendingLocaleSwitch;
+if (switching != null) await switching;
+
+Magic.toast(trans('profile.updated'));
+```
+
+It waits for a switch asked for while another loads, completes without an error when a catalogue fails to load (the old language stays), and `reset()` completes it without switching. `Magic.reload()` has unmounted the views by then, so check `mounted` before touching a widget's state.
+
 <a name="time-zone"></a>
 ## Time Zone
 

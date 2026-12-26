@@ -5,6 +5,7 @@ import '../../../facades/magic_starter.dart';
 import '../../../support/reduce_motion.dart';
 import '../page_container/page_container.dart';
 import '../page_header/page_header.dart';
+import '../page_header/tap_area.dart';
 import 'page_scaffold.recipe.dart';
 
 /// **The Shared Page Scaffold**
@@ -467,11 +468,16 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
 
               // While it fades out the bar is still mounted, but the large
               // header is back: one of the two speaks for the page, not both.
-              return IgnorePointer(
-                ignoring: !_collapsed,
-                child: ExcludeSemantics(
-                  excluding: !_collapsed,
-                  child: FadeTransition(opacity: _opacity, child: bar),
+              // The bar is 44 pt high and its back control's tap area 48, so
+              // the scope sits out here, where the frame still reaches it.
+              return MSTapScope(
+                enabled: _collapsed,
+                child: IgnorePointer(
+                  ignoring: !_collapsed,
+                  child: ExcludeSemantics(
+                    excluding: !_collapsed,
+                    child: FadeTransition(opacity: _opacity, child: bar),
+                  ),
                 ),
               );
             },

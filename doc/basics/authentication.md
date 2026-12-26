@@ -460,7 +460,9 @@ class AppSocialAuth
 }
 ```
 
-`signInWithExtra` is called only when there is a value to send; otherwise `signIn` runs as before. The bridge writes its own keys over `extra`, and opens the provider before its first `await`. With a bridge that does not implement it, a non-empty `extra` fails an assert, and a release build logs a warning and signs in without the fields. The bridge `magic_social_auth` publishes is such a bridge: its package posts the exchange itself and takes no extra fields.
+`signInWithExtra` is called only when there is a value to send; otherwise `signIn` runs as before. The bridge writes its own keys over `extra`, and opens the provider before its first `await`. With a bridge that does not implement it, a non-empty `extra` fails an assert, and a release build logs a warning and signs in without the fields.
+
+The bridge published by `magic_social_auth` 2.1.0 or newer sends the fields. One published earlier does not until you add the lines of that package's [installation page](https://anilcancakir.com/magic/docs/social_auth/getting-started/installation), and `social:doctor` points that out. In the browser flow the fields travel on the code exchange, after the backend has created the account.
 
 ### What a Social Sign-In Does
 

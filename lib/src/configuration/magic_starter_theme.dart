@@ -825,9 +825,15 @@ class MagicStarterPageHeaderTheme {
   /// Back affordance control className (chevron + label row rendered as leading).
   ///
   /// Applied to the [WAnchor]/tile that wraps the icon-only `Icons.chevron_left`
-  /// back control. It renders as a square tap target in the header's leading
-  /// slot, vertically centred against the title + subtitle. Override to adjust
-  /// size, color, or hover states.
+  /// back control. It renders as a square in the header's leading slot,
+  /// vertically centred against the title + subtitle. Override to adjust size,
+  /// color, or hover states.
+  ///
+  /// A box smaller than 48 x 48 still takes taps, and reports a semantics rect,
+  /// of that size without moving anything. A class that makes the control flex
+  /// in the title row (`flex-1`, `grow`, `shrink`) keeps its own box as the
+  /// tap area, and so does the control of a header whose container flexes, is
+  /// `relative` or sets a `z-*`.
   ///
   /// Defaults to
   /// `'flex items-center justify-center size-9 text-2xl text-fg-muted hover:text-fg'`.
