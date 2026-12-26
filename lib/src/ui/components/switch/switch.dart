@@ -75,9 +75,9 @@ class MSSwitch extends StatelessWidget {
 
     return switchTrackRecipe(
       className: <String>[
-        // The on fill is said again, or the host's off fill, coming later than
-        // the recipe's, would win in both states.
-        if (track.isNotEmpty) '$track checked:bg-primary',
+        // Off only: coming later than the recipe's, it would win over the on
+        // fill too.
+        if (!value && track.isNotEmpty) track,
         MagicStarterTokens.focusRing(context, fill: 'bg-primary'),
         ?className,
       ].join(' '),

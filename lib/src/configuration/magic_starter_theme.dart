@@ -2441,7 +2441,8 @@ class MagicStarterFieldTheme {
   /// `className`.
   ///
   /// A `bg-*` class with its `dark:` peer, or an alias for the pair, on the same
-  /// terms as [fillClassName]. A switch that is on stays `bg-primary`.
+  /// terms as [fillClassName]; an `opacity-*` would beat the dimming of a
+  /// disabled switch. A switch that is on stays `bg-primary`.
   ///
   /// Defaults to `''`, which keeps `bg-surface-container-high`.
   final String switchTrackClassName;

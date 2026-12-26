@@ -97,6 +97,11 @@ void main() {
         ),
       ),
     );
+    expect(
+      tester.widget<WSwitch>(find.byType(WSwitch)).className,
+      isNot(contains('#80123456')),
+      reason: 'nothing of the off look reaches a switch that is on',
+    );
     final List<Color?> on = fillsOf(tester);
     expect(on.first, isNot(const Color(0x80123456)));
     expect(on.last, const Color(0xFFABCDEF), reason: 'the caller wins');

@@ -201,24 +201,26 @@ class MSDialog extends StatelessWidget {
         child: _buildSections(theme, fill: true),
       ),
     );
-    final Animation<double>? animation = route?.animation;
+    // Always the same tree: without the transition a setting changed while the
+    // panel is open would mount the body again and lose what was typed in it.
+    final Animation<double> animation = magicStarterReducesMotion(context)
+        ? kAlwaysCompleteAnimation
+        : route?.animation ?? kAlwaysCompleteAnimation;
 
     return m.Dialog(
       backgroundColor: m.Colors.transparent,
       alignment: AlignmentDirectional.centerEnd,
       insetPadding: safe + const EdgeInsets.all(16),
-      child: animation == null || magicStarterReducesMotion(context)
-          ? panel
-          : SlideTransition(
-              textDirection: Directionality.of(context),
-              position: animation.drive(
-                Tween<Offset>(
-                  begin: const Offset(1, 0),
-                  end: Offset.zero,
-                ).chain(CurveTween(curve: Curves.easeOutCubic)),
-              ),
-              child: panel,
-            ),
+      child: SlideTransition(
+        textDirection: Directionality.of(context),
+        position: animation.drive(
+          Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        ),
+        child: panel,
+      ),
     );
   }
 
