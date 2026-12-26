@@ -1,5 +1,66 @@
 import 'package:flutter/foundation.dart';
 
+/// Where a conversation stands
+/// ([MagicStarterSupportConversation.statusValue]).
+///
+/// [pending] and [snoozed] are the desk's own bookkeeping and read as open to
+/// the customer. Whether an answer is owed is told by
+/// [MagicStarterSupportConversation.awaitingAi] and
+/// [MagicStarterSupportConversation.waitingOnTeam], not by the status.
+enum MagicStarterSupportStatus {
+  open,
+  pending,
+  snoozed,
+  resolved,
+
+  /// A value this client does not know; the string field holds it.
+  unknown;
+
+  static MagicStarterSupportStatus fromWire(String value) =>
+      values.asNameMap()[value] ?? unknown;
+}
+
+/// Who wrote a message ([MagicStarterSupportMessage.sender]).
+enum MagicStarterSupportSender {
+  customer,
+  staff,
+  ai,
+  system,
+
+  /// A value this client does not know; the string field holds it.
+  unknown;
+
+  static MagicStarterSupportSender fromWire(String value) =>
+      values.asNameMap()[value] ?? unknown;
+}
+
+/// What a line of a thread is ([MagicStarterSupportMessage.kindValue]).
+enum MagicStarterSupportMessageKind {
+  /// Something a sender wrote.
+  message,
+
+  /// A line the desk recorded, such as a handoff or a status change.
+  activity,
+
+  /// A value this client does not know; the string field holds it.
+  unknown;
+
+  static MagicStarterSupportMessageKind fromWire(String value) =>
+      values.asNameMap()[value] ?? unknown;
+}
+
+/// What an attached file is ([MagicStarterSupportAttachment.kindValue]).
+enum MagicStarterSupportAttachmentKind {
+  image,
+  pdf,
+
+  /// A value this client does not know; the string field holds it.
+  unknown;
+
+  static MagicStarterSupportAttachmentKind fromWire(String value) =>
+      values.asNameMap()[value] ?? unknown;
+}
+
 /// A file attached to a support message, as `magic-starter-laravel` serialises
 /// it.
 @immutable
@@ -21,6 +82,10 @@ class MagicStarterSupportAttachment {
   /// `image` or `pdf`. Wire string, for the same reason as
   /// [MagicStarterSupportMessage.senderType].
   final String kind;
+
+  /// [kind], typed.
+  MagicStarterSupportAttachmentKind get kindValue =>
+      MagicStarterSupportAttachmentKind.fromWire(kind);
 
   /// Where the bytes are read, relative to the API base
   /// (`support/conversations/{c}/attachments/{a}`). The read needs the bearer
@@ -228,6 +293,14 @@ class MagicStarterSupportMessage {
   /// [senderType]; an older backend that sends no kind reads as `message`.
   final String kind;
 
+  /// [senderType], typed.
+  MagicStarterSupportSender get sender =>
+      MagicStarterSupportSender.fromWire(senderType);
+
+  /// [kind], typed.
+  MagicStarterSupportMessageKind get kindValue =>
+      MagicStarterSupportMessageKind.fromWire(kind);
+
   /// The author's display name. Null for a customer or system line, and for a
   /// staff member the backend chose not to name.
   final String? senderName;
@@ -291,6 +364,10 @@ class MagicStarterSupportMessage {
 class MagicStarterSupportLastMessage {
   /// Wire string, for the same reason as [MagicStarterSupportMessage.senderType].
   final String senderType;
+
+  /// [senderType], typed.
+  MagicStarterSupportSender get sender =>
+      MagicStarterSupportSender.fromWire(senderType);
 
   final String? senderName;
 
@@ -363,6 +440,10 @@ class MagicStarterSupportConversation {
   final String source;
 
   final String status;
+
+  /// [status], typed.
+  MagicStarterSupportStatus get statusValue =>
+      MagicStarterSupportStatus.fromWire(status);
 
   final String priority;
 
