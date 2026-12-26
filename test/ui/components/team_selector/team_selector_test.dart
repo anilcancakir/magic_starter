@@ -78,6 +78,42 @@ void main() {
     expect(find.byType(WPopover), findsNothing);
   });
 
+  testWidgets('the heading and the inset of the trigger are the host\'s call', (
+    tester,
+  ) async {
+    final team = MagicStarterTeam.fromMap({
+      'id': 1,
+      'name': 'Acme Corp',
+      'personal_team': false,
+    });
+    MagicStarter.useTeamResolver(
+      currentTeam: () => team,
+      allTeams: () => [team],
+      onSwitch: (id) async {},
+    );
+    Future<double> openAndMeasure(MSTeamSelector selector) async {
+      await tester.pumpWidget(
+        wrap(KeyedSubtree(key: UniqueKey(), child: selector)),
+      );
+      await tester.pump();
+      final double left = tester.getTopLeft(find.text('A')).dx;
+      await tester.tap(find.text('A'));
+      await tester.pumpAndSettle();
+      expect(find.text('teams.settings'), findsOneWidget);
+
+      return left;
+    }
+
+    final double stock = await openAndMeasure(const MSTeamSelector());
+    expect(find.text('TEAMS.TEAM'), findsOneWidget);
+
+    final double flush = await openAndMeasure(
+      const MSTeamSelector(showHeading: false, triggerClassName: 'mx-0'),
+    );
+    expect(find.text('TEAMS.TEAM'), findsNothing);
+    expect(stock - flush, 12);
+  });
+
   testWidgets('TeamSelector preview renders without error', (tester) async {
     await tester.pumpWidget(wrap(const TeamSelectorPreview()));
     await tester.pump();

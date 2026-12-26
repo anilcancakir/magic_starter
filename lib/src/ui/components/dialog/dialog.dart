@@ -6,8 +6,10 @@ import 'package:magic/magic.dart';
 
 import '../../../configuration/magic_starter_theme.dart';
 import '../../../facades/magic_starter.dart';
+import '../../../support/reduce_motion.dart';
 import '../bottom_sheet/bottom_sheet_panel.dart';
 import '../bottom_sheet/sheet_header_bar.dart';
+import 'dialog_placement.dart';
 import 'modal_presenter.dart';
 import 'modal_sections.dart';
 
@@ -76,6 +78,14 @@ class MSDialog extends StatelessWidget {
   /// `Navigator.of(dialogContext)`.
   final Widget Function(BuildContext dialogContext)? footerBuilder;
 
+  /// Where the dialog stands; in the middle by default.
+  ///
+  /// At the [MSDialogPlacement.end] it takes the height of the screen inside
+  /// the safe areas, less 16 px on each side, whatever its content's height,
+  /// and slides in with its route (not under the platform's reduced motion
+  /// setting). The theme's `maxWidth` caps it as it caps a centred one.
+  final MSDialogPlacement placement;
+
   /// Creates a [MSDialog].
   const MSDialog({
     super.key,
@@ -86,6 +96,7 @@ class MSDialog extends StatelessWidget {
     required this.body,
     this.footerBuilder,
     this.scrollable = true,
+    this.placement = MSDialogPlacement.center,
   });
 
   /// Opens the dialog and resolves when it is dismissed.
@@ -104,6 +115,7 @@ class MSDialog extends StatelessWidget {
     required Widget body,
     Widget Function(BuildContext dialogContext)? footerBuilder,
     bool scrollable = true,
+    MSDialogPlacement placement = MSDialogPlacement.center,
   }) {
     return ModalPresenter.show<T>(
       context,
@@ -115,6 +127,7 @@ class MSDialog extends StatelessWidget {
         body: body,
         footerBuilder: footerBuilder,
         scrollable: scrollable,
+        placement: placement,
       ),
     );
   }
@@ -141,6 +154,10 @@ class MSDialog extends StatelessWidget {
 
     final theme = MagicStarter.manager.modalTheme;
 
+    if (placement == MSDialogPlacement.end) {
+      return _buildEndPanel(context, theme, route);
+    }
+
     // 2. Compute safe height, subtracting system insets.
     final viewPadding = MediaQuery.viewPaddingOf(context);
     final safeHeight =
@@ -161,28 +178,74 @@ class MSDialog extends StatelessWidget {
         child: WDiv(
           className:
               '${theme.dialogContainerClassName ?? theme.containerClassName} w-full overflow-hidden',
-          child: ModalSections(
-            scrollable: scrollable,
-            // 4. Header section: title + description, beside the controls
-            //    when there are any.
-            header: _buildHeader(theme),
-            // 5. Body: in the scroll view it shares with the header, or the
-            //    bounded height handed to a body that scrolls itself.
-            body: WDiv(className: theme.bodyClassName, child: body),
-            // 6. Sticky footer: Builder gives footer access to dialog
-            //    context so Navigator.of(dialogContext) works correctly.
-            footer: footerBuilder != null
-                ? Builder(
-                    builder: (dialogContext) => WDiv(
-                      key: const Key('magic_starter_dialog_shell_footer'),
-                      className: theme.footerClassName,
-                      child: footerBuilder!(dialogContext),
-                    ),
-                  )
-                : null,
-          ),
+          child: _buildSections(theme, fill: false),
         ),
       ),
+    );
+  }
+
+  /// The dialog as a panel at the end edge.
+  Widget _buildEndPanel(
+    BuildContext context,
+    MagicStarterModalTheme theme,
+    ModalRoute<Object?>? route,
+  ) {
+    // `padding`, not `viewPadding`: the shell already lifts the panel over the
+    // keyboard, and `padding` drops the home indicator the keyboard covers.
+    final EdgeInsets safe = MediaQuery.paddingOf(context);
+    final Widget panel = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: theme.maxWidth),
+      child: WDiv(
+        className:
+            '${theme.dialogContainerClassName ?? theme.containerClassName} w-full h-full overflow-hidden',
+        child: _buildSections(theme, fill: true),
+      ),
+    );
+    // Always the same tree: without the transition a setting changed while the
+    // panel is open would mount the body again and lose what was typed in it.
+    final Animation<double> animation = magicStarterReducesMotion(context)
+        ? kAlwaysCompleteAnimation
+        : route?.animation ?? kAlwaysCompleteAnimation;
+
+    return m.Dialog(
+      backgroundColor: m.Colors.transparent,
+      alignment: AlignmentDirectional.centerEnd,
+      insetPadding: safe + const EdgeInsets.all(16),
+      child: SlideTransition(
+        textDirection: Directionality.of(context),
+        position: animation.drive(
+          Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        ),
+        child: panel,
+      ),
+    );
+  }
+
+  /// The header, body and footer; [fill] takes the whole height they are given.
+  Widget _buildSections(MagicStarterModalTheme theme, {required bool fill}) {
+    return ModalSections(
+      scrollable: scrollable,
+      fill: fill,
+      // 1. Header section: title + description, beside the controls when there
+      //    are any.
+      header: _buildHeader(theme),
+      // 2. Body: in the scroll view it shares with the header, or the bounded
+      //    height handed to a body that scrolls itself.
+      body: WDiv(className: theme.bodyClassName, child: body),
+      // 3. Sticky footer: Builder gives footer access to dialog context so
+      //    Navigator.of(dialogContext) works correctly.
+      footer: footerBuilder != null
+          ? Builder(
+              builder: (dialogContext) => WDiv(
+                key: const Key('magic_starter_dialog_shell_footer'),
+                className: theme.footerClassName,
+                child: footerBuilder!(dialogContext),
+              ),
+            )
+          : null,
     );
   }
 

@@ -14,6 +14,7 @@ The `MS`-prefixed Wind components the starter's screens are built from, and the 
   - [Selection and Navigation](#selection-and-navigation)
   - [Overlay](#overlay)
     - [Header controls](#header-controls)
+    - [Placement](#placement)
     - [Expandable sheet](#expandable-sheet)
   - [Composition and App Chrome](#composition-and-app-chrome)
 - [Import Collisions](#import-collisions)
@@ -152,7 +153,7 @@ The `.recipe.dart` file holds the recipe: a top-level `WindRecipe` or slot recip
 | `MSInput` | `InputState` (normal/error), `buildInputRecipe` | Pairs with `MSFormField` for label + error display; `fullWidth: true` fills the parent width (defaults `false`). A single-line field is 44px tall below `lg` and 40px from `lg` up (`py-3 lg:py-2.5` over a `leading-5` line); the padding and type of the text, placeholder and value come from `MagicStarterFieldTheme.inputSizeClassName` and the background from `fillClassName` (`MagicStarter.useFieldTheme`) |
 | `MSTextarea` | `TextareaState` (normal/error), `textareaRecipe` | Multi-line input, same state model as `MSInput`; `fullWidth: true` fills the parent width (defaults `false`). The background comes from `MagicStarterFieldTheme.fillClassName`. On iOS a focused field carries a Done toolbar above the keyboard, since a multiline field's Return key inserts a newline and would otherwise leave the keyboard with no way out. One consequence for consumer TESTS: while that toolbar is up it schedules a frame callback every frame, so `pumpAndSettle` under `debugDefaultTargetPlatformOverride = TargetPlatform.iOS` never settles; pump explicitly instead |
 | `MSCheckbox` | | Boolean toggle; Wind-only, no Material dependency |
-| `MSSwitch` | | Toggle that wraps `WSwitch` with semantic colours. An optional `label` renders beside the track and is part of the tap target; below `lg` the hit area is at least 44 px tall. Shows a focus ring on keyboard focus |
+| `MSSwitch` | | Toggle that wraps `WSwitch` with semantic colours; `MagicStarterFieldTheme.switchTrackClassName` and `switchThumbClassName` restyle the off track and the thumb. An optional `label` renders beside the track and is part of the tap target; below `lg` the hit area is at least 44 px tall. Shows a focus ring on keyboard focus |
 | `MSRadio` | | Single-select option |
 | `MSSelect` | `selectRecipe` | Dropdown single-select backed by an item list, whose popup and options read `MagicStarterMenuTheme`; the trigger is the same height as `MSInput` (44px below `lg`, 40px from `lg` up), and its padding, minimum height and type come from `MagicStarterFieldTheme.selectSizeClassName` and its background from `fillClassName` |
 | `MSCombobox` | `comboboxRecipe` | Searchable single-select with filter input; the trigger is the same height as `MSInput` (44px below `lg`, 40px from `lg` up) and shares `MagicStarterFieldTheme.selectSizeClassName` and `fillClassName` with `MSSelect`. The search field's placeholder defaults to `trans('common.search_placeholder')`. `itemBuilder` builds each option row (an icon, a second line, a count) and `emptyBuilder` the no-match state from the search query; `null` takes `MagicStarterMenuTheme.optionBuilder` for the rows, where the host set one, and otherwise Wind's own rendering |
@@ -219,6 +220,21 @@ The sheet sits on the root navigator, so a control that pops it takes its contex
 The row stays above the scrolling body, in the sheet and in the dialog, while the whole header takes at most half of the scroll view. A taller one (a long `description` on a small phone with the keyboard up) scrolls away with the body, the controls included, so keep the `description` short where a control must stay in reach.
 
 The wider control takes its width off both sides of the title. Keep both narrow: on a phone 320 wide, a control of 128 or more leaves the title no room.
+
+<a name="placement"></a>
+#### Placement
+
+`placement: MSDialogPlacement.end` stands the dialog at the end edge (the right one in a left-to-right language) instead of the middle: as tall as the screen inside the safe areas less 16 px on each side, at most `maxWidth` wide, and sliding in with its route unless the platform asks for less motion. It suits a form that is filled in beside the page it belongs to.
+
+```dart
+MSBottomSheet(
+  title: 'New item',
+  placement: MSDialogPlacement.end,
+  body: form,
+);
+```
+
+`MSDialog`, `MSDialog.show`, `MSBottomSheet` and `MSBottomSheet.show` take it. A modal drawn as a bottom sheet ignores it, so the page of an overlay route is a sheet on a phone and the panel on a desktop under the `adaptive` presentation.
 
 <a name="expandable-sheet"></a>
 #### Expandable sheet

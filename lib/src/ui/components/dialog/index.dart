@@ -8,3 +8,4 @@
 
 export 'dialog.dart' show MSDialog;
 export 'dialog.recipe.dart';
+export 'dialog_placement.dart';

@@ -31,7 +31,20 @@ class MSTeamSelector extends StatelessWidget {
   /// When `true`, hides the team name label and expand icon (icon-only mode).
   final bool compact;
 
-  const MSTeamSelector({super.key, this.compact = false});
+  /// Whether the list opens with the `teams.team` heading above the teams.
+  final bool showHeading;
+
+  /// Appended to the trigger after its own classes (`mx-3 p-2 rounded-lg` and
+  /// the navigation theme's hover), so a host lines it up with the rows around
+  /// it: `'mx-0'`.
+  final String? triggerClassName;
+
+  const MSTeamSelector({
+    super.key,
+    this.compact = false,
+    this.showHeading = true,
+    this.triggerClassName,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +74,7 @@ class MSTeamSelector extends StatelessWidget {
         currentTeam,
         WDiv(
           className:
-              'flex flex-row items-center gap-2 mx-3 p-2 rounded-lg ${MagicStarter.navigationTheme.hoverItemClassName}',
+              'flex flex-row items-center gap-2 mx-3 p-2 rounded-lg ${MagicStarter.navigationTheme.hoverItemClassName} ${triggerClassName ?? ''}',
           children: [
             WDiv(
               className: 'w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/10 flex items-center justify-center',
@@ -150,14 +163,15 @@ class MSTeamSelector extends StatelessWidget {
     return WDiv(
       className: 'py-2',
       children: [
-        WDiv(
-          className: 'px-3 pb-1',
-          child: WText(
-            trans('teams.team').toUpperCase(),
-            className:
-                'text-xs font-bold tracking-wide ${theme.mutedTextClassName}',
+        if (showHeading)
+          WDiv(
+            className: 'px-3 pb-1',
+            child: WText(
+              trans('teams.team').toUpperCase(),
+              className:
+                  'text-xs font-bold tracking-wide ${theme.mutedTextClassName}',
+            ),
           ),
-        ),
         ...teams.map((team) {
           final isActive = team.id == currentTeam?.id;
           return WAnchor(

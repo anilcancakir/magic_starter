@@ -1,3 +1,5 @@
+import 'dart:ui' as ui show TextDirection;
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -321,6 +323,188 @@ void main() {
       }
     });
   }
+
+  group('MSDialogPlacement.end', () {
+    const Key bodyKey = Key('panel-body');
+
+    Future<Object?> openPanel(BuildContext context) => MSBottomSheet.show<void>(
+      context,
+      title: 'New item',
+      body: const SizedBox(key: bodyKey, height: 40, child: Text('body')),
+      footerBuilder: (_) => const Text('footer'),
+      placement: MSDialogPlacement.end,
+    );
+
+    /// The panel's own slide; a page transition above it names no direction.
+    SlideTransition slideOf(WidgetTester tester) => tester.widget(
+      find.ancestor(
+        of: find.byKey(bodyKey),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SlideTransition && widget.textDirection != null,
+        ),
+      ),
+    );
+
+    /// Closes the panel and stops 60 ms into its way out.
+    Future<void> startClosing(WidgetTester tester) async {
+      Navigator.of(tester.element(find.byKey(bodyKey))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    /// The painted panel: the box that clips the sections.
+    Rect panelOf(WidgetTester tester) => tester.getRect(
+      find
+          .ancestor(
+            of: find.byKey(bodyKey),
+            matching: find.byType(ConstrainedBox),
+          )
+          .evaluate()
+          .map(
+            (Element element) => find.byElementPredicate((e) => e == element),
+          )
+          .firstWhere(
+            (Finder box) =>
+                tester.widget<ConstrainedBox>(box).constraints.maxWidth ==
+                MagicStarter.manager.modalTheme.maxWidth,
+          ),
+    );
+
+    testWidgets('stands at the right edge at full height and slides in', (
+      tester,
+    ) async {
+      setSize(tester, const Size(1440, 900));
+      usePresentation(MagicStarterModalPresentation.adaptive);
+
+      await pumpOpener(tester, openPanel, (_) {});
+
+      final Rect panel = panelOf(tester);
+      expect(panel.right, 1440 - 16);
+      expect(panel.top, 16);
+      expect(panel.bottom, 900 - 16);
+      expect(panel.width, MagicStarter.manager.modalTheme.maxWidth);
+      // The footer stands at the foot of the panel, not under the short body.
+      expect(tester.getRect(find.text('footer')).bottom, greaterThan(820));
+      expect(slideOf(tester).position.value, Offset.zero);
+
+      await startClosing(tester);
+      expect(slideOf(tester).position.value.dx, greaterThan(0));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('keeps what was typed when reduced motion is turned on', (
+      tester,
+    ) async {
+      setSize(tester, const Size(1440, 900));
+      usePresentation(MagicStarterModalPresentation.adaptive);
+      await pumpOpener(
+        tester,
+        (context) => MSBottomSheet.show<void>(
+          context,
+          title: 'New item',
+          body: const TextField(key: bodyKey),
+          placement: MSDialogPlacement.end,
+        ),
+        (_) {},
+      );
+      await tester.enterText(find.byKey(bodyKey), 'Oat milk');
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Oat milk'), findsOneWidget);
+    });
+
+    testWidgets('an overlay sheet is a panel inside the safe areas, on the '
+        'left in a right-to-left language', (tester) async {
+      setSize(tester, const Size(1200, 800));
+      tester.view.padding = const FakeViewPadding(
+        left: 50,
+        top: 40,
+        right: 60,
+        bottom: 34,
+      );
+      addTearDown(tester.view.resetPadding);
+
+      for (final bool isRtl in <bool>[false, true]) {
+        await pumpOpener(
+          tester,
+          (context) => Navigator.of(context).push(
+            DialogRoute<Object>(
+              context: context,
+              useSafeArea: false,
+              builder: (_) => Directionality(
+                textDirection: isRtl
+                    ? ui.TextDirection.rtl
+                    : ui.TextDirection.ltr,
+                child: const MSBottomSheet(
+                  title: 'New item',
+                  placement: MSDialogPlacement.end,
+                  body: SizedBox(key: bodyKey, height: 40),
+                ),
+              ),
+            ),
+          ),
+          (_) {},
+        );
+
+        final Rect panel = panelOf(tester);
+        expect(panel.top, 40 + 16);
+        expect(panel.bottom, 800 - 34 - 16);
+        if (isRtl) {
+          expect(panel.left, 50 + 16);
+        } else {
+          expect(panel.right, 1200 - 60 - 16);
+        }
+        Navigator.of(tester.element(find.byKey(bodyKey))).pop();
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('does not slide under reduced motion', (tester) async {
+      setSize(tester, const Size(1440, 900));
+      usePresentation(MagicStarterModalPresentation.adaptive);
+      // Not `disableAnimations`, which cuts the route's own animation short.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
+      await pumpOpener(tester, openPanel, (_) {});
+
+      expect(panelOf(tester).right, 1440 - 16);
+      await startClosing(tester);
+      expect(slideOf(tester).position.value, Offset.zero);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('is a bottom sheet on a phone', (tester) async {
+      setSize(tester, const Size(390, 844));
+      usePresentation(MagicStarterModalPresentation.adaptive);
+
+      await pumpOpener(tester, openPanel, (_) {});
+
+      expectSheet();
+      expect(find.byType(MSDialog), findsNothing);
+    });
+
+    testWidgets('keeps clear of the keyboard', (tester) async {
+      setSize(tester, const Size(1440, 900));
+      usePresentation(MagicStarterModalPresentation.adaptive);
+      await pumpOpener(tester, openPanel, (_) {});
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      expect(panelOf(tester).bottom, 900 - 300 - 16);
+    });
+  });
 
   group('MSBottomSheet.show(dialogBreakpoint:)', () {
     Future<Object?> openWithBreakpoint(BuildContext context) {

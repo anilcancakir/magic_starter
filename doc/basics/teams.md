@@ -360,7 +360,7 @@ A dropdown built from the resolver's callbacks. It lists the user's teams and ca
 const MSTeamSelector()
 ```
 
-Pass `compact: true` for an icon-only trigger. It renders nothing without a registered resolver or with an empty `allTeams()`. The shipped app layout places it in the sidebar; a host layout places it where it wants.
+Pass `compact: true` for an icon-only trigger, `showHeading: false` to leave out the `teams.team` heading above the list, and `triggerClassName` for classes appended to the trigger (`'mx-0'` drops its 12 px side inset). It renders nothing without a registered resolver or with an empty `allTeams()`. The shipped app layout places it in the sidebar; a host layout places it where it wants.
 
 <a name="magicstarterteam"></a>
 ## MagicStarterTeam

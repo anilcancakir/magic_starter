@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **A dialog can stand at the end edge as a full-height panel.** `MSDialogPlacement.end`, taken by `MSDialog`, `MSDialog.show`, `MSBottomSheet` and `MSBottomSheet.show`, puts it 16 px inside the safe areas at the right edge (the left one in a right-to-left language) and slides it in, for a form that is filled in beside the page it belongs to. A bottom sheet ignores it, so one `MSBottomSheet` in an overlay route is a sheet on a phone and a panel on a desktop. The default is the centred dialog. (`lib/src/ui/components/{dialog,bottom_sheet}/`, `doc/basics/components.md`, `skills/magic-starter/references/theming.md`)
+- **`MSTeamSelector` takes `showHeading` and `triggerClassName`.** The list always opened with the `teams.team` heading and the trigger always kept its `mx-3`, so a host with rows of another inset could not line it up. Both defaults keep the look. (`lib/src/ui/components/team_selector/team_selector.dart`, `doc/basics/teams.md`)
+- **`MagicStarterFieldTheme.switchTrackClassName` and `switchThumbClassName` restyle `MSSwitch`.** The off track and the thumb painted `bg-surface-container-high` and `bg-surface`, two opaque patches on a page with a backdrop and a dark thumb in dark mode. Both default to nothing; a switch that is on stays `bg-primary`. (`lib/src/configuration/magic_starter_theme.dart`, `lib/src/ui/components/switch/switch.dart`, `doc/guides/wind-theme-adoption.md`, `skills/magic-starter/references/theming.md`)
+
 ## [2.8.0] - 2026-12-25
 
 ### Added
