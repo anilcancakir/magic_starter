@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-26
+
 ### Added
 
 - **`MagicStarterManager.pendingLocaleSwitch` tells when a language switch is done.** It is `null` while none is pending or running; `applyLocale()` keeps its signature. A class that `implements` the manager adds the member. (`lib/src/magic_starter_manager.dart`)
