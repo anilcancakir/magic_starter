@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
@@ -154,4 +155,100 @@ void main() {
     expect(backs, 1);
     handle.dispose();
   });
+
+  for (final String className in <String>['z-10', 'relative z-10', 'md:z-10']) {
+    testWidgets('a $className header stays above an absolute sibling', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          MSPageContainer(
+            className: 'relative',
+            children: <Widget>[
+              header(className: className),
+              const WDiv(
+                className: 'absolute top-0 left-0 right-0 h-40 bg-red-500',
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tapAt(tester.getCenter(find.byIcon(Icons.chevron_left)));
+
+      expect(backs, 1);
+    });
+  }
+
+  for (final MSPageHeaderSize size in MSPageHeaderSize.values) {
+    testWidgets('a ${size.name} back control that is hidden is no button', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final SemanticsHandle handle = tester.ensureSemantics();
+      MagicStarter.manager.pageHeaderTheme = const MagicStarterPageHeaderTheme()
+          .copyWith(backControlClassName: 'flex size-9 md:hidden');
+
+      await tester.pumpWidget(app(header(size: size)));
+
+      expect(find.semantics.byLabel('Stock'), findsNothing);
+      handle.dispose();
+    });
+  }
+
+  for (final String className in <String>[
+    'flex-1 hover:flex-none',
+    'hover:flex-1',
+    'hover:shrink',
+  ]) {
+    testWidgets('$className under a hovered anchor keeps the header', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          WAnchor(
+            onTap: () {},
+            // A column, where the header lays out whether or not the class
+            // takes: Wind does not follow a `hover:` flex class.
+            child: WDiv(
+              className: 'flex flex-col h-full',
+              children: <Widget>[
+                header(
+                  className: className,
+                  actions: const <Widget>[_Counted()],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final State<_Counted> before = tester.state(find.byType(_Counted));
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(700, 500));
+
+      await mouse.moveTo(tester.getCenter(find.text('Milk')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.state(find.byType(_Counted)), same(before));
+    });
+  }
+}
+
+/// An action whose state tells whether it was mounted again.
+class _Counted extends StatefulWidget {
+  const _Counted();
+
+  @override
+  State<_Counted> createState() => _CountedState();
+}
+
+class _CountedState extends State<_Counted> {
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 20, height: 20);
 }

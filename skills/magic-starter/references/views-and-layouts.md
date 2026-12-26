@@ -76,7 +76,7 @@ Slots are stored under `'<viewKey>.<slotName>'`; `buildSlot` answers `null` when
 |:------------|:-------|
 | `useNavigation(mainItems:, systemItems:, bottomItems:, profileMenuItems:)` | The sidebar, drawer, bottom bar and profile menu items, each a `MagicStarterNavItem(icon:, labelKey:, path:, activeIcon:, badgeCount:, badgeLabelKey:)`. `badgeCount` is a `ValueListenable<int?>`: hidden at `null` or zero, `99+` above 99. |
 | `useHeader((context, isDesktop) => ...)` | Replaces the shell header. |
-| `MSPageHeader(backLabel:, backFallback:)` | The back control takes taps in at least 48 x 48 whatever `backControlClassName` draws (not when that class or the header's own container class flexes). Do not enlarge the class to get a bigger target: that moves the title. |
+| `MSPageHeader(backLabel:, backFallback:)` | The back control takes taps in at least 48 x 48 whatever `backControlClassName` draws (not when that class flexes, or the header's own container class flexes, is `relative` or sets a `z-*`). Do not enlarge the class to get a bigger target: that moves the title. |
 | `useSidebarFooter((context) => ...)` | A widget at the foot of the sidebar and drawer. |
 | `useHostPageChrome((context) => bool)` | Where it answers true, every `MSPageHeader` and `MSPageScaffold` draws only its actions and reports a `MagicStarterPageChromeEntry` (`title`, `subtitle`, `backLabel`, `backFallback`) to `MagicStarter.pageChrome.current`, for a host bar to draw. |
 | `MagicStarter.manager.pageContainerClassName` | The width cap and padding of every page container. |

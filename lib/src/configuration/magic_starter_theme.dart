@@ -832,7 +832,8 @@ class MagicStarterPageHeaderTheme {
   /// A box smaller than 48 x 48 still takes taps, and reports a semantics rect,
   /// of that size without moving anything. A class that makes the control flex
   /// in the title row (`flex-1`, `grow`, `shrink`) keeps its own box as the
-  /// tap area, and so does the control of a header whose container flexes.
+  /// tap area, and so does the control of a header whose container flexes, is
+  /// `relative` or sets a `z-*`.
   ///
   /// Defaults to
   /// `'flex items-center justify-center size-9 text-2xl text-fg-muted hover:text-fg'`.

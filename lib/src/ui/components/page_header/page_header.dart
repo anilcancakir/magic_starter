@@ -30,7 +30,8 @@ import 'tap_area.dart';
 /// its size and place. The 44 pt compact bar holds that area where a top safe
 /// area sits above it. Without one the area ends 3 px short, at the bar's
 /// hairline, unless [MSPageScaffold] drew the bar, which delivers the rest.
-/// A header whose own container flexes keeps the drawn box as its area.
+/// A header whose own container flexes, is `relative` or sets a `z-*` keeps the
+/// drawn box as its area.
 ///
 /// ### Sizes
 ///
@@ -229,19 +230,42 @@ class MSPageHeader extends StatefulWidget {
 
     // A control that flexes in the title row puts its `Flexible` around the
     // anchor, which has to stay a direct child of that row.
-    if (!enlarge || _flexes(context, controlClassName)) return control;
+    final bool flexes = _classStyles(context, controlClassName).any(_isFlex);
+    if (!enlarge || flexes) return control;
 
     return MSTapTarget(child: control);
   }
 
-  /// Whether a box drawn with [className] wraps itself in `Expanded` or
-  /// `Flexible`, which has to reach the row or column around it with no render
-  /// object in between.
-  bool _flexes(BuildContext context, String className) {
-    final WindStyle style = WindParser.parse(className, context);
+  /// What each class of [className] sets by itself, its prefix left off.
+  ///
+  /// A class behind a breakpoint or a `hover:` counts as one in force, as it
+  /// does for Wind: what this decides is the shape of the tree, which must not
+  /// change with a resize or a pointer.
+  Iterable<WindStyle> _classStyles(BuildContext context, String className) =>
+      className
+          .split(RegExp(r'\s+'))
+          .where((String token) => token.isNotEmpty)
+          .map(
+            (String token) => WindParser.parse(
+              token.substring(token.lastIndexOf(':') + 1),
+              context,
+            ),
+          );
 
-    return style.flex != null || style.flexFit != null;
-  }
+  static bool _isFlex(WindStyle style) =>
+      style.flex != null || style.flexFit != null;
+
+  /// Whether a container drawn with [className] has to be seen by the box
+  /// around it with no render object in between: its `Expanded` or `Flexible`
+  /// has to reach a row or column, and a `z-*` or `relative` box is lifted
+  /// above its siblings only from there.
+  bool _needsItsParent(BuildContext context, String className) =>
+      _classStyles(context, className).any(
+        (WindStyle style) =>
+            _isFlex(style) ||
+            style.zIndex != null ||
+            style.positionType == WindPositionType.relative,
+      );
 
   /// The regular and large header's container class. The caller's [className]
   /// goes last, so it wins within a family.
@@ -406,10 +430,10 @@ class MSPageHeader extends StatefulWidget {
     //    on `backLabel` alone, a caller passing just the label got a chevron
     //    that announced itself as a button and did nothing when pressed, which
     //    is worse than no control at all. Every in-package caller passes both.
-    //    A header whose own container flexes gets no larger area: that takes a
-    //    render box around it, which its `Flexible` cannot pass.
+    //    A header whose container has to reach its parent itself gets no larger
+    //    area: that takes a render box around it.
     final bool compact = effectiveSize == MSPageHeaderSize.compact;
-    final bool flexes = _flexes(
+    final bool bare = _needsItsParent(
       context,
       compact ? _compactBarClassName(context) : _containerClassName,
     );
@@ -417,7 +441,7 @@ class MSPageHeader extends StatefulWidget {
     final Widget? effectiveLeading =
         leading ??
         (backLabel != null && fallback != null
-            ? _buildBackControl(context, fallback, enlarge: !flexes)
+            ? _buildBackControl(context, fallback, enlarge: !bare)
             : null);
 
     // 2. The compact bar is its own layout, not a restyled header.
@@ -428,7 +452,7 @@ class MSPageHeader extends StatefulWidget {
     // 3. The back control takes taps outside its own box and the title row's,
     //    so the header delivers them. Always there, control or not: a wrapper
     //    that came and went would remount the header and drop its state.
-    return flexes ? header : MSTapScope(child: header);
+    return bare ? header : MSTapScope(child: header);
   }
 
   /// The regular and large header: they share the layout and differ in the

@@ -171,6 +171,9 @@ class _RenderTapTarget extends RenderProxyBox {
 
   /// The area in this box's coordinates.
   Rect get _area {
+    // A control a class hides is no control, and must not come back as one.
+    if (size.isEmpty) return Offset.zero & size;
+
     final Rect area = Rect.fromCenter(
       center: size.center(Offset.zero),
       width: math.max(size.width, _minExtent),
