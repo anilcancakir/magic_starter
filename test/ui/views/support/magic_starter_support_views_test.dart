@@ -1927,6 +1927,31 @@ void main() {
       );
     });
 
+    testWidgets('its times follow the zone the app resolves', (tester) async {
+      MagicStarter.useTimeZone(
+        (DateTime at) => at.add(const Duration(hours: 2)),
+      );
+      fakeBackend(<String, MagicResponse Function(SentRequest)>{
+        'GET /support/conversations/7': (_) => ok(<String, dynamic>{
+          ...conversationJson(
+            messages: <Map<String, dynamic>>[
+              <String, dynamic>{
+                ...messageJson(),
+                'created_at': '2026-10-12T12:00:00+00:00',
+              },
+            ],
+          ),
+          'created_at': '2026-10-12T23:00:00+00:00',
+        }),
+        'POST /support/conversations/7/seen': (_) => ok(null),
+      });
+
+      await mount(tester, at: '/support/7', size: const Size(1200, 800));
+
+      expect(find.textContaining('14:00'), findsOneWidget);
+      expect(find.textContaining('Oct 13'), findsOneWidget);
+    });
+
     testWidgets('Enter sends and Shift+Enter does not, on a desktop', (
       tester,
     ) async {

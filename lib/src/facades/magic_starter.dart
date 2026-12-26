@@ -489,6 +489,25 @@ class MagicStarter {
         .toList(growable: false);
   }
 
+  /// Shows times in a zone of the app's own, such as the signed-in account's,
+  /// instead of the device's.
+  ///
+  /// [resolver] is handed an instant in UTC and answers the date and clock
+  /// reading to draw. It is read each time a starter screen draws a time.
+  ///
+  /// ```dart
+  /// MagicStarter.useTimeZone(
+  ///   (at) => Carbon.fromDateTime(at).setTimezone(accountZone).toDateTime,
+  /// );
+  /// ```
+  static void useTimeZone(DateTime Function(DateTime at) resolver) {
+    manager.timeZoneResolver = resolver;
+  }
+
+  /// [at] as a screen of the app should show it (see
+  /// [MagicStarterManager.inTimeZone]), for a view of the host's own.
+  static DateTime inTimeZone(DateTime at) => manager.inTimeZone(at);
+
   /// Register a guest authentication entry point builder.
   ///
   /// When set, renders a custom widget for guest/anonymous login flows.

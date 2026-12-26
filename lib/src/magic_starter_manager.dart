@@ -825,6 +825,21 @@ class MagicStarterManager {
   /// Custom label for the newsletter signup feature.
   String? newsletterLabel;
 
+  /// The host's zone for the times a person reads; `null` shows them in the
+  /// device's zone.
+  DateTime Function(DateTime at)? timeZoneResolver;
+
+  /// [at] in the zone the app shows times in: what [timeZoneResolver] makes of
+  /// the instant, the device's zone without one.
+  ///
+  /// A date without a time of day (a local midnight, which is what parsing a
+  /// bare date gives) is returned as it is.
+  DateTime inTimeZone(DateTime at) {
+    if (!at.isUtc && at == DateTime(at.year, at.month, at.day)) return at;
+
+    return timeZoneResolver?.call(at.toUtc()) ?? at.toLocal();
+  }
+
   /// Global view registry used for plugin view overrides.
   MagicStarterViewRegistry get view => _viewRegistry;
 
@@ -1167,6 +1182,7 @@ class MagicStarterManager {
     settingsTheme = const MagicStarterSettingsTheme();
     _windDerived = const MagicStarterTheme();
     _localeOptions = null;
+    timeZoneResolver = null;
     _pendingLocale = null;
     _applyingLocale = null;
     guestAuthEntryBuilder = null;

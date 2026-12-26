@@ -246,6 +246,20 @@ void main() {
       expect(find.text(date), findsOneWidget);
     });
 
+    testWidgets('dates a release in the zone the app resolves', (tester) async {
+      MagicStarter.useTimeZone(
+        (DateTime at) => at.add(const Duration(days: 2)),
+      );
+      Http.fake((request) => Http.response(_feed()));
+
+      await mount(tester);
+
+      final String date = Carbon.fromDateTime(
+        DateTime.parse('2026-10-22T09:00:00.000000Z'),
+      ).toFormattedDateString();
+      expect(find.text(date), findsOneWidget);
+    });
+
     testWidgets('picks the reader language, falling back to the default', (
       tester,
     ) async {

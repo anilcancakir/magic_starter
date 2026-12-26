@@ -3197,8 +3197,13 @@ class _MagicStarterBillingViewState
   String? _formatDate(DateTime? instant) {
     if (instant == null) return null;
 
-    return '${_monthAbbreviations[instant.month - 1]} '
-        '${instant.day}, ${instant.year}';
+    // Without a zone of the app's own the date stays the one the rail wrote.
+    final DateTime shown = MagicStarter.manager.timeZoneResolver == null
+        ? instant
+        : MagicStarter.inTimeZone(instant);
+
+    return '${_monthAbbreviations[shown.month - 1]} '
+        '${shown.day}, ${shown.year}';
   }
 
   /// The card-expiry line for [paymentMethod] (`"08 / 27"`), or `null` when the
