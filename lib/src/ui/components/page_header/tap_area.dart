@@ -184,17 +184,22 @@ class _RenderTapTarget extends RenderProxyBox {
     final Rect bounds =
         -localToGlobal(Offset.zero, ancestor: scope) & scope.size;
 
+    final double dx = math.max(
+      bounds.left - area.left,
+      math.min(0, bounds.right - area.right),
+    );
+    final double dy = math.max(
+      bounds.top - area.top,
+      math.min(0, bounds.bottom - area.bottom),
+    );
+
+    // Never off the control itself: one scrolled out of the header takes its
+    // area with it.
+    final double slackX = (area.width - size.width) / 2;
+    final double slackY = (area.height - size.height) / 2;
+
     return area.shift(
-      Offset(
-        math.max(
-          bounds.left - area.left,
-          math.min(0, bounds.right - area.right),
-        ),
-        math.max(
-          bounds.top - area.top,
-          math.min(0, bounds.bottom - area.bottom),
-        ),
-      ),
+      Offset(dx.clamp(-slackX, slackX), dy.clamp(-slackY, slackY)),
     );
   }
 

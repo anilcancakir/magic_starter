@@ -353,6 +353,29 @@ void main() {
     await expectCornersGoBack(tester, areaOf(tester));
   });
 
+  testWidgets('a control scrolled out of its container takes no tap', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    MagicStarter.manager.pageHeaderTheme = const MagicStarterPageHeaderTheme()
+        .copyWith(
+          containerClassName:
+              'w-full flex flex-row items-center gap-4 p-2 overflow-x-auto',
+        );
+    await tester.pumpWidget(
+      top(header(actions: const [SizedBox(width: 500, height: 40)])),
+    );
+    await tester.drag(find.text('Milk'), const Offset(-220, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(control()).right, lessThan(0));
+
+    await tester.tapAt(Offset(10, tester.getCenter(control()).dy));
+
+    expect(backs, 0);
+  });
+
   testWidgets('the header keeps its state when the back control goes', (
     tester,
   ) async {
