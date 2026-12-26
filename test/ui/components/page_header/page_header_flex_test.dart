@@ -184,6 +184,8 @@ void main() {
     ('md:z-10', 'hdr'),
     ('flex-1 hover:flex-none', 'hdr hover:bg-white'),
     ('hover:flex-1', 'hdr hover:bg-white'),
+    // Wind expands `alias/N` too, the opacity going to the colour classes.
+    ('md:z-10 bg-white', 'hdr/50'),
   ]) {
     testWidgets('an alias to $alias keeps the header across hover and width', (
       tester,

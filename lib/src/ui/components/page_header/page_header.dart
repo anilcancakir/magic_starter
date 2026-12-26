@@ -242,24 +242,18 @@ class MSPageHeader extends StatefulWidget {
   /// does for Wind: what this decides is the shape of the tree, which must not
   /// change with a resize or a pointer.
   ///
-  /// A theme alias is opened first, as its value may carry a prefix of its own;
-  /// [seen] ends an alias that names itself.
-  Iterable<WindStyle> _classStyles(
-    BuildContext context,
-    String className, [
-    Set<String> seen = const <String>{},
-  ]) => className
-      .split(RegExp(r'\s+'))
-      .where((String token) => token.isNotEmpty)
-      .expand((String token) {
-        final String bare = token.substring(token.lastIndexOf(':') + 1);
-        final String? alias = WindTheme.dataOf(context).aliases[bare];
-        if (alias == null || seen.contains(bare)) {
-          return <WindStyle>[WindParser.parse(bare, context)];
-        }
-
-        return _classStyles(context, alias, <String>{...seen, bare});
-      });
+  /// Theme aliases are opened first, as their values may carry prefixes of
+  /// their own.
+  Iterable<WindStyle> _classStyles(BuildContext context, String className) =>
+      WindParser.expandThemeAliases(className, WindTheme.dataOf(context))
+          .split(RegExp(r'\s+'))
+          .where((String token) => token.isNotEmpty)
+          .map(
+            (String token) => WindParser.parse(
+              token.substring(token.lastIndexOf(':') + 1),
+              context,
+            ),
+          );
 
   static bool _isFlex(WindStyle style) =>
       style.flex != null || style.flexFit != null;
