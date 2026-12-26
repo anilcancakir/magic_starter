@@ -300,6 +300,32 @@ void main() {
     expect(manager.pendingLocaleSwitch, isNull);
   });
 
+  testWidgets('a switch dropped by reset() does not complete the next one', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final MagicStarterManager manager = MagicStarter.manager;
+    final Completer<void> dropped = loader.gates['tr'] = Completer<void>();
+    final Completer<void> next = loader.gates['de'] = Completer<void>();
+    manager.applyLocale('tr');
+    await tester.pump();
+
+    manager.reset();
+    manager.applyLocale('de');
+    var done = false;
+    unawaited(manager.pendingLocaleSwitch!.then((_) => done = true));
+    await tester.pump();
+    dropped.complete();
+    await tester.pumpAndSettle();
+
+    expect(done, isFalse);
+    expect(manager.pendingLocaleSwitch, isNotNull);
+
+    next.complete();
+    await tester.pumpAndSettle();
+    expect(done, isTrue);
+  });
+
   testWidgets('reset() completes a waiter of pendingLocaleSwitch', (
     tester,
   ) async {

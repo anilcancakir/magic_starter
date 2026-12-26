@@ -30,6 +30,7 @@ import 'tap_area.dart';
 /// its size and place. The 44 pt compact bar holds that area where a top safe
 /// area sits above it. Without one the area ends 3 px short, at the bar's
 /// hairline, unless [MSPageScaffold] drew the bar, which delivers the rest.
+/// A header whose own container flexes keeps the drawn box as its area.
 ///
 /// ### Sizes
 ///
@@ -198,8 +199,13 @@ class MSPageHeader extends StatefulWidget {
 
   /// Builds the back affordance control from [backLabel] and [backFallback].
   ///
-  /// Only called when both are set, so [fallback] needs no null branch.
-  Widget _buildBackControl(BuildContext context, String fallback) {
+  /// Only called when both are set, so [fallback] needs no null branch. Without
+  /// [enlarge] the control keeps its own box as its tap and semantics area.
+  Widget _buildBackControl(
+    BuildContext context,
+    String fallback, {
+    required bool enlarge,
+  }) {
     // Icon-only back control. It sits in the title row's leading slot
     // (`items-center`), so the chevron vertically centres against the
     // title + subtitle block. Navigation goes straight to the parent route
@@ -223,11 +229,34 @@ class MSPageHeader extends StatefulWidget {
 
     // A control that flexes in the title row puts its `Flexible` around the
     // anchor, which has to stay a direct child of that row.
-    final WindStyle style = WindParser.parse(controlClassName, context);
-    if (style.flex != null || style.flexFit != null) return control;
+    if (!enlarge || _flexes(context, controlClassName)) return control;
 
     return MSTapTarget(child: control);
   }
+
+  /// Whether a box drawn with [className] wraps itself in `Expanded` or
+  /// `Flexible`, which has to reach the row or column around it with no render
+  /// object in between.
+  bool _flexes(BuildContext context, String className) {
+    final WindStyle style = WindParser.parse(className, context);
+
+    return style.flex != null || style.flexFit != null;
+  }
+
+  /// The regular and large header's container class. The caller's [className]
+  /// goes last, so it wins within a family.
+  String get _containerClassName => <String>[
+    isInline
+        ? MagicStarter.pageHeaderTheme.containerInlineClassName
+        : MagicStarter.pageHeaderTheme.containerClassName,
+    ?className,
+  ].where((String segment) => segment.isNotEmpty).join(' ');
+
+  /// The compact bar's container class under [context].
+  String _compactBarClassName(BuildContext context) =>
+      MediaQuery.highContrastOf(context)
+      ? MagicStarter.pageHeaderTheme.compactBarOpaqueClassName
+      : MagicStarter.pageHeaderTheme.compactBarClassName;
 
   /// Builds the title text as the page heading, in [className].
   ///
@@ -305,9 +334,7 @@ class MSPageHeader extends StatefulWidget {
     final List<Widget>? trailing = actions;
 
     final Widget bar = WDiv(
-      className: opaque
-          ? theme.compactBarOpaqueClassName
-          : theme.compactBarClassName,
+      className: _compactBarClassName(context),
       child: SafeArea(
         bottom: false,
         child: SizedBox(
@@ -379,22 +406,29 @@ class MSPageHeader extends StatefulWidget {
     //    on `backLabel` alone, a caller passing just the label got a chevron
     //    that announced itself as a button and did nothing when pressed, which
     //    is worse than no control at all. Every in-package caller passes both.
+    //    A header whose own container flexes gets no larger area: that takes a
+    //    render box around it, which its `Flexible` cannot pass.
+    final bool compact = effectiveSize == MSPageHeaderSize.compact;
+    final bool flexes = _flexes(
+      context,
+      compact ? _compactBarClassName(context) : _containerClassName,
+    );
     final String? fallback = backFallback;
     final Widget? effectiveLeading =
         leading ??
         (backLabel != null && fallback != null
-            ? _buildBackControl(context, fallback)
+            ? _buildBackControl(context, fallback, enlarge: !flexes)
             : null);
 
     // 2. The compact bar is its own layout, not a restyled header.
-    final Widget header = effectiveSize == MSPageHeaderSize.compact
+    final Widget header = compact
         ? _buildCompactBar(context, effectiveLeading)
         : _buildStacked(context, effectiveLeading);
 
     // 3. The back control takes taps outside its own box and the title row's,
     //    so the header delivers them. Always there, control or not: a wrapper
     //    that came and went would remount the header and drop its state.
-    return MSTapScope(child: header);
+    return flexes ? header : MSTapScope(child: header);
   }
 
   /// The regular and large header: they share the layout and differ in the
@@ -405,16 +439,8 @@ class MSPageHeader extends StatefulWidget {
         ? MagicStarter.pageHeaderTheme.largeTitleClassName
         : MagicStarter.pageHeaderTheme.titleClassName;
 
-    // The caller's className goes last, so it wins within a family.
-    final String containerClassName = <String>[
-      isInline
-          ? MagicStarter.pageHeaderTheme.containerInlineClassName
-          : MagicStarter.pageHeaderTheme.containerClassName,
-      ?className,
-    ].where((String segment) => segment.isNotEmpty).join(' ');
-
     return WDiv(
-      className: containerClassName,
+      className: _containerClassName,
       children: [
         // 1. Title row: optional leading + title column + optional titleSuffix.
         WDiv(

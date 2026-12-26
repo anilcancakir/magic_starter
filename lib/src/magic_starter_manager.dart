@@ -804,6 +804,8 @@ class MagicStarterManager {
   /// this runs, [applyLocale]'s deferral has already happened once, so a
   /// chased switch is not started mid-build.
   Future<void> _performLocaleSwitch(String code) async {
+    // Stands for this run of switches: [reset] drops it.
+    final Completer<void>? switching = _localeSwitch;
     _pendingLocale = null;
     _applyingLocale = code;
     try {
@@ -817,8 +819,13 @@ class MagicStarterManager {
         '[MagicStarter] applying locale "$code" failed: $error\n$stackTrace',
       );
     } finally {
-      if (_applyingLocale == code) _applyingLocale = null;
+      if (identical(switching, _localeSwitch) && _applyingLocale == code) {
+        _applyingLocale = null;
+      }
     }
+
+    // After a [reset] mid-load, what is pending or applying is a later run's.
+    if (!identical(switching, _localeSwitch)) return;
 
     // A newer target arrived while this switch was in flight: `Lang.current`
     // stayed on the OLD locale for the whole await, so that caller's own
