@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-26
+
 ### Added
 
 - **A dialog can stand at the end edge as a full-height panel.** `MSDialogPlacement.end`, taken by `MSDialog`, `MSDialog.show`, `MSBottomSheet` and `MSBottomSheet.show`, puts it 16 px inside the safe areas at the right edge (the left one in a right-to-left language) and slides it in, for a form that is filled in beside the page it belongs to. A bottom sheet ignores it, so one `MSBottomSheet` in an overlay route is a sheet on a phone and a panel on a desktop. The default is the centred dialog. (`lib/src/ui/components/{dialog,bottom_sheet}/`, `doc/basics/components.md`, `skills/magic-starter/references/theming.md`)
