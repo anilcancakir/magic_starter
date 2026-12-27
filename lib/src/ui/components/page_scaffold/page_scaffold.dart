@@ -193,6 +193,14 @@ class MSPageScaffold extends StatelessWidget {
   /// is not handed it: that bar keeps its own geometry.
   final String? headerClassName;
 
+  /// Optional className appended to the sections column below the header.
+  ///
+  /// The column stands 24 px under the header with 24 px between its sections
+  /// (`mt-6 gap-6`). Last class wins within a family, so `mt-1` brings the
+  /// first section up to a header that ends in a small line of its own, and
+  /// `gap-4` sets the sections closer. It applies with [scrollable] false too.
+  final String? childrenClassName;
+
   /// Optional leading widget of the compact bar alone, forwarded to it as
   /// [MSPageHeader.leading].
   ///
@@ -225,6 +233,7 @@ class MSPageScaffold extends StatelessWidget {
     this.scrollable = true,
     this.containerClassName,
     this.headerClassName,
+    this.childrenClassName,
     this.compactLeading,
   });
 
@@ -319,7 +328,12 @@ class MSPageScaffold extends StatelessWidget {
           header,
 
           // 5. Children column with a standard gap between sections.
-          WDiv(className: pageScaffoldChildrenAreaRecipe(), children: children),
+          WDiv(
+            className: pageScaffoldChildrenAreaRecipe(
+              className: childrenClassName,
+            ),
+            children: children,
+          ),
         ],
       ),
     );
@@ -341,7 +355,10 @@ class MSPageScaffold extends StatelessWidget {
         // 2. The sections column takes the rest, and its last section takes
         //    what the others leave: a bounded height it scrolls itself.
         WDiv(
-          className: pageScaffoldChildrenAreaRecipe(fill: true),
+          className: pageScaffoldChildrenAreaRecipe(
+            fill: true,
+            className: childrenClassName,
+          ),
           children: [
             for (int i = 0; i < children.length; i++)
               i == children.length - 1
