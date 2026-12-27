@@ -279,6 +279,74 @@ void main() {
     );
   });
 
+  // A header whose last line is a small title or a row of facts wants its first
+  // section closer than the page's standing 24 px, so the scaffold takes a
+  // className for the sections column, appended after its own.
+  group('childrenClassName', () {
+    const Key section = Key('section');
+
+    Future<double> gapUnderHeader(WidgetTester tester, Widget scaffold) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WindTheme(
+            data: WindThemeData(),
+            child: Scaffold(body: scaffold),
+          ),
+        ),
+      );
+
+      return tester.getTopLeft(find.byKey(section)).dy -
+          tester.getBottomLeft(find.byType(MSPageHeader)).dy;
+    }
+
+    for (final (bool scrollable, bool largeTitle) in [
+      (true, false),
+      (true, true),
+      (false, false),
+      (false, true),
+    ]) {
+      testWidgets('replaces the gap under the header '
+          '(scrollable: $scrollable, largeTitle: $largeTitle)', (tester) async {
+        MSPageScaffold page({String? childrenClassName}) => MSPageScaffold(
+          title: 'Profile',
+          scrollable: scrollable,
+          largeTitle: largeTitle,
+          childrenClassName: childrenClassName,
+          children: const [SizedBox(key: section, height: 40)],
+        );
+
+        expect(await gapUnderHeader(tester, page()), 24);
+        expect(
+          await gapUnderHeader(tester, page(childrenClassName: 'mt-1')),
+          4,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('replaces the gap between the sections', (tester) async {
+      const Key second = Key('second');
+
+      await gapUnderHeader(
+        tester,
+        const MSPageScaffold(
+          title: 'Profile',
+          childrenClassName: 'gap-2',
+          children: [
+            SizedBox(key: section, height: 40),
+            SizedBox(key: second, height: 40),
+          ],
+        ),
+      );
+
+      expect(
+        tester.getTopLeft(find.byKey(second)).dy -
+            tester.getBottomLeft(find.byKey(section)).dy,
+        8,
+      );
+    });
+  });
+
   // The header's own top padding stacks on a bar the host puts above the
   // scaffold, so the scaffold hands a className on to the headers it builds.
   group('headerClassName', () {

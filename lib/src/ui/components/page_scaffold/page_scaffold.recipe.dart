@@ -36,14 +36,15 @@ String pageScaffoldFooterRecipe({String? className}) {
 /// With [fill] (`MSPageScaffold(scrollable: false)`) the column also takes the
 /// height the header leaves (`flex-1 min-h-0`).
 ///
-/// Emission order: base (margin + flex + direction + gap), then the fill.
-String pageScaffoldChildrenAreaRecipe({bool fill = false}) {
+/// Emission order: base (margin + flex + direction + gap), then the fill, then
+/// the caller's [className].
+String pageScaffoldChildrenAreaRecipe({bool fill = false, String? className}) {
   return const WindRecipe(
     base: 'mt-6 flex flex-col gap-6',
     variants: {
       'fill': {'off': '', 'on': 'flex-1 min-h-0'},
     },
-  )(variants: {'fill': fill ? 'on' : 'off'});
+  )(variants: {'fill': fill ? 'on' : 'off'}, className: className);
 }
 
 /// Returns the className appended to the page container when the scaffold
