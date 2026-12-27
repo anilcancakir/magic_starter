@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-27
+
 ### Added
 
 - **`MSPageScaffold.childrenClassName` sets the gap under the header and between the sections.** It is appended to the sections column's own `mt-6 gap-6`, so `mt-1` brings the first section up to the header; without it a page looks as before. (`lib/src/ui/components/page_scaffold/page_scaffold.dart`)
