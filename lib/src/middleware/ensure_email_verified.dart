@@ -72,7 +72,8 @@ class EnsureEmailVerified extends MagicMiddleware {
     '/reset-password',
     '/verify-email',
     if (MagicStarterConfig.hasRegistrationFeatures()) '/register',
-    if (MagicStarterConfig.hasTwoFactorFeatures()) '/two-factor-challenge',
+    if (MagicStarterConfig.hasTwoFactorChallengeFeatures())
+      '/two-factor-challenge',
     if (MagicStarterConfig.hasPhoneOtpFeatures() ||
         MagicStarterConfig.hasEmailOtpFeatures())
       '/otp',

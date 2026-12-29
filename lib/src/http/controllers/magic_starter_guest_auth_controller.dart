@@ -134,7 +134,9 @@ class MagicStarterGuestAuthController extends MagicController
 
       setSuccess(true);
 
-      return true;
+      // A two-factor answer opened the challenge and no session, so nobody is
+      // to be taken home from it.
+      return Auth.check();
     } catch (e, stackTrace) {
       Log.error(
         '[MagicStarterGuestAuthController.openGuestSession] $e\n$stackTrace',

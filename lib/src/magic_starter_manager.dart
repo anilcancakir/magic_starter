@@ -903,8 +903,8 @@ class MagicStarterManager {
         () => const MagicStarterVerifyEmailNoticeView(),
       );
     }
-    // Two-factor challenge — conditional on feature flag.
-    if (MagicStarterConfig.hasTwoFactorFeatures()) {
+    // Two-factor challenge, on its own switch.
+    if (MagicStarterConfig.hasTwoFactorChallengeFeatures()) {
       _registerDefault(
         'auth.two_factor_challenge',
         () => const MagicStarterTwoFactorChallengeView(),

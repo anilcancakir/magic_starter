@@ -132,6 +132,24 @@ void main() {
       expect(configFile.readAsStringSync(), '// existing config');
     });
 
+    for (final (String features, String written) in <(String, String)>[
+      ('two_factor', 'null'),
+      ('two_factor_challenge', 'true'),
+    ]) {
+      test('--features=$features writes the challenge switch as $written, so '
+          'an unset one follows two_factor', () async {
+        setupMagicProjectFiles(tempDir);
+
+        await runInstall(command, features: features);
+
+        expect(
+          File('${tempDir.path}/lib/config/magic_starter.dart')
+              .readAsStringSync(),
+          contains("'two_factor_challenge': $written,"),
+        );
+      });
+    }
+
     group('--features against an existing config', () {
       Future<(int, String)> install(
         String features, {

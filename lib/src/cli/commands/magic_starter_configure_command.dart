@@ -22,6 +22,7 @@ class MagicStarterConfigureCommand extends DowelCommand {
     'teams': 'teams',
     'social-login': 'social_login',
     'two-factor': 'two_factor',
+    'two-factor-challenge': 'two_factor_challenge',
     'sessions': 'sessions',
     'phone-otp': 'phone_otp',
     'email-otp': 'email_otp',
@@ -38,6 +39,8 @@ class MagicStarterConfigureCommand extends DowelCommand {
       '{--teams : Enable or disable the teams feature} '
       '{--social-login : Enable or disable the social_login feature} '
       '{--two-factor : Enable or disable the two_factor feature} '
+      '{--two-factor-challenge : Enable or disable the two-factor challenge '
+      'page alone} '
       '{--sessions : Enable or disable the sessions feature} '
       '{--phone-otp : Enable or disable the phone_otp feature} '
       '{--email-otp : Enable or disable the email_otp feature} '

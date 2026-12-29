@@ -63,7 +63,7 @@ void registerMagicStarterAuthRoutes() {
           .title('magic_starter.titles.reset_password')
           .transition(RouteTransition.none);
 
-      if (MagicStarterConfig.hasTwoFactorFeatures()) {
+      if (MagicStarterConfig.hasTwoFactorChallengeFeatures()) {
         MagicRoute.page(
               '/two-factor-challenge',
               MagicStarterAuthController.instance.twoFactorChallenge,

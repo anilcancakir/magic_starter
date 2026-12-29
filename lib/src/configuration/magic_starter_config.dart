@@ -192,6 +192,17 @@ class MagicStarterConfig {
         _defaultTwoFactor;
   }
 
+  /// Returns whether the two-factor challenge page exists
+  /// (`magic_starter.features.two_factor_challenge`).
+  ///
+  /// Unset or null follows [hasTwoFactorFeatures], which also shows the
+  /// settings row. An app whose staff use a second factor, and which does not
+  /// offer it to its users, turns this on alone.
+  static bool hasTwoFactorChallengeFeatures() {
+    return Config.get<bool>('magic_starter.features.two_factor_challenge') ??
+        hasTwoFactorFeatures();
+  }
+
   /// Returns whether sessions management starter features are enabled.
   static bool hasSessionsFeatures() {
     return Config.get<bool>(

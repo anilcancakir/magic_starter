@@ -214,6 +214,36 @@ void main() {
   // -------------------------------------------------------------------------
   // Multiple flags
   // -------------------------------------------------------------------------
+  group('--two-factor-challenge', () {
+    for (final (bool value, String before) in <(bool, String)>[
+      (true, 'null'),
+      (false, 'true'),
+    ]) {
+      test('sets a switch written as $before to $value, once', () async {
+        final File config = File(
+          '${tempDir.path}/lib/config/magic_starter.dart',
+        );
+        config.writeAsStringSync(
+          config.readAsStringSync().replaceFirst(
+            "'teams'",
+            "'two_factor_challenge': $before,\n      'teams'",
+          ),
+        );
+
+        await _runConfigure(command, {'two-factor-challenge': value});
+
+        expect(
+          "'two_factor_challenge':".allMatches(config.readAsStringSync()),
+          hasLength(1),
+        );
+        expect(
+          config.readAsStringSync(),
+          contains("'two_factor_challenge': $value,"),
+        );
+      });
+    }
+  });
+
   group('multiple feature flags', () {
     test('toggles multiple features in one call', () async {
       _setupConfigFile(
