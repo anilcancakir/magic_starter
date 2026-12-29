@@ -626,7 +626,7 @@ A session answer is logged in and navigates home. A `two_factor` answer opens th
 `MagicStarterGuestAuthController` signs a visitor in as a guest with `POST /auth/guest`, sending a device id it keeps in `Vault` under `guest_device_id`, so the backend recognises a returning guest. Two entry points share the request:
 
 - `doGuestLogin()` is the login screen's "Continue as guest": it opens the session, then goes home.
-- `openGuestSession()` opens one in the background and leaves the viewer where they are, for a host that needs a session before anyone asks for one. It resolves `true` when a session exists afterwards and `false` when none could be opened (the reason is in the controller's error state); it never throws.
+- `openGuestSession()` opens one in the background and leaves the viewer where they are, for a host that needs a session before anyone asks for one. It resolves `true` when a session exists afterwards and `false` when none could be opened (the reason is in the controller's error state); it never throws. A two-factor answer also resolves `false`, with no error: it opens the challenge page and no session yet.
 
 ```dart
 final bool hasSession = await MagicStarterGuestAuthController.instance.openGuestSession();
