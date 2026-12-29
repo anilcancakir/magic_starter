@@ -134,7 +134,8 @@ class _MagicStarterVerifySignUpViewState
     required String badgeClassName,
     required String message,
   }) {
-    final bool signedIn = Auth.check();
+    // A guest still has an account to sign in to.
+    final bool signedIn = Auth.check() && !MagicStarter.isGuest();
 
     return WDiv(
       className: 'flex flex-col items-stretch gap-4',

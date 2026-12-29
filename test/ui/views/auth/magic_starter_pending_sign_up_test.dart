@@ -821,6 +821,8 @@ void main() {
         expect(Auth.id(), isGuest ? 1 : isNull);
         expect(await Auth.getToken(), isGuest ? 'token-1' : isNull);
         expect(revoked(), <String>['Bearer new-token']);
+        await press(tester, trans('auth.back_to_login'));
+        expect(path(), MagicStarterConfig.loginRoute());
       });
     }
 
