@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../facades/magic_starter.dart';
+import '../components/page_header/tap_area.dart';
 
 /// Default Guest Layout for Magic Starter.
 ///
@@ -23,18 +24,21 @@ class MagicStarterGuestLayout extends StatelessWidget {
       backgroundColor: MagicStarter.manager.layoutTheme.contentBackgroundColor(
         context,
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          // Each guest page owns its own implicit scroll controller. Never
-          // attach to the ambient PrimaryScrollController: with
-          // RouteTransition.none, the outgoing and incoming guest routes are
-          // briefly mounted together, and two `primary: true` scroll views
-          // contending for the single PrimaryScrollController detach each
-          // other mid-layout (the dropChild / "wrong build scope" cascade).
-          child: SingleChildScrollView(
-            primary: false,
-            child: WDiv(className: 'p-4 lg:p-8', child: child),
+      // Delivers the taps beside the small controls of the page.
+      body: MSTapScope(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            // Each guest page owns its own implicit scroll controller. Never
+            // attach to the ambient PrimaryScrollController: with
+            // RouteTransition.none, the outgoing and incoming guest routes are
+            // briefly mounted together, and two `primary: true` scroll views
+            // contending for the single PrimaryScrollController detach each
+            // other mid-layout (the dropChild / "wrong build scope" cascade).
+            child: SingleChildScrollView(
+              primary: false,
+              child: WDiv(className: 'p-4 lg:p-8', child: child),
+            ),
           ),
         ),
       ),

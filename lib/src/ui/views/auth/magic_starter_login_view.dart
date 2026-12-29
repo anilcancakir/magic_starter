@@ -14,6 +14,7 @@ import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/concerns/navigates_routes.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../../http/controllers/magic_starter_guest_auth_controller.dart';
+import '../../components/page_header/tap_area.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 import '../../widgets/magic_starter_social_buttons.dart';
 
@@ -181,18 +182,20 @@ class _MagicStarterLoginViewState
                           'flex-initial py-3 ${MagicStarter.formTheme.checkboxLabelClassName}',
                     ),
                   ),
-                  WAnchor(
-                    onTap: () => MagicRoute.to(
-                      '${MagicStarterConfig.authPrefix()}/forgot-password',
-                    ),
-                    // A WText paints no ring, so the div around it does. The
-                    // padding is inside it: the outline is as tall as the link.
-                    child: WDiv(
-                      className:
-                          '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-                      child: WText(
-                        trans('auth.forgot_password'),
-                        className: MagicStarter.formTheme.linkClassName,
+                  magicStarterTouchTarget(
+                    WAnchor(
+                      onTap: () => MagicRoute.to(
+                        '${MagicStarterConfig.authPrefix()}/forgot-password',
+                      ),
+                      // A WText paints no ring, so the div around it does. The
+                      // padding is inside it: the outline is as tall as the link.
+                      child: WDiv(
+                        className:
+                            '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+                        child: WText(
+                          trans('auth.forgot_password'),
+                          className: MagicStarter.formTheme.linkClassName,
+                        ),
                       ),
                     ),
                   ),
@@ -244,33 +247,36 @@ class _MagicStarterLoginViewState
               // Social login under the submit.
               ?_buildSocialBlock(aboveFields: false),
               if (MagicStarterConfig.hasRegistrationFeatures()) ...[
-                WAnchor(
-                  // Sign in and sign up swap places, so Back leaves both.
-                  onTap: () => MagicRoute.replace(
-                    '${MagicStarterConfig.authPrefix()}/register',
-                  ),
-                  // The gap above is part of the link, for a thumb.
-                  child: WDiv(
-                    // A column, since a row gives the line no width to wrap in.
-                    className: 'flex flex-col items-center pt-6',
-                    // The ring hugs the line rather than the full-width row.
+                magicStarterTouchTarget(
+                  WAnchor(
+                    // Sign in and sign up swap places, so Back leaves both.
+                    onTap: () => MagicRoute.replace(
+                      '${MagicStarterConfig.authPrefix()}/register',
+                    ),
+                    // The gap above is part of the link, for a thumb.
                     child: WDiv(
-                      className:
-                          'wrap justify-center gap-x-1 '
-                          '${MagicStarter.formTheme.focusRingOf(context)}',
-                      children: [
-                        WText(
-                          trans('auth.dont_have_account'),
-                          className:
-                              MagicStarter.authTheme.registrationLinkClassName,
-                        ),
-                        WText(
-                          trans('auth.sign_up'),
-                          className: MagicStarter
-                              .authTheme
-                              .registrationLinkTextClassName,
-                        ),
-                      ],
+                      // A column, since a row gives the line no width to wrap in.
+                      className: 'flex flex-col items-center pt-6',
+                      // The ring hugs the line rather than the full-width row.
+                      child: WDiv(
+                        className:
+                            'wrap justify-center gap-x-1 '
+                            '${MagicStarter.formTheme.focusRingOf(context)}',
+                        children: [
+                          WText(
+                            trans('auth.dont_have_account'),
+                            className: MagicStarter
+                                .authTheme
+                                .registrationLinkClassName,
+                          ),
+                          WText(
+                            trans('auth.sign_up'),
+                            className: MagicStarter
+                                .authTheme
+                                .registrationLinkTextClassName,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

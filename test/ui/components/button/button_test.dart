@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
+import 'package:magic_starter/src/ui/components/bottom_sheet/bottom_sheet_panel.dart';
 import 'package:magic_starter/src/ui/components/button/button.preview.dart';
 
 void main() {
@@ -1824,6 +1827,181 @@ void main() {
         );
 
         expect(node.hasFocus, isFalse);
+      });
+    }
+  });
+
+  group('button touch area', () {
+    final platforms = TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    });
+
+    MSButton button(
+      VoidCallback onPressed, {
+      ButtonSize size = ButtonSize.sm,
+    }) =>
+        MSButton(size: size, onPressed: onPressed, child: const WText('Save'));
+
+    /// Taps 23 px above the centre of the only painted button, one past the
+    /// edge of a 44 px area and inside a 48 px one.
+    Future<void> tapPast44(WidgetTester tester) => tester.tapAt(
+      tester.getCenter(find.byType(WButton)) - const Offset(0, 23),
+    );
+
+    int onAndroid() => defaultTargetPlatform == TargetPlatform.android ? 1 : 0;
+
+    for (final size in [ButtonSize.sm, ButtonSize.md]) {
+      testWidgets(
+        '${size.name} takes a tap 23 px from its centre on Android only, at '
+        'the size it had',
+        (tester) async {
+          var presses = 0;
+          await pumpAt(
+            tester,
+            phone,
+            MSTapScope(
+              child: Center(child: button(() => presses++, size: size)),
+            ),
+          );
+
+          expect(tester.getSize(find.byType(MSButton)).height, 44);
+          expect(
+            tester.getSize(find.byType(WButton)).height,
+            size == ButtonSize.sm ? 32 : 36,
+          );
+
+          await tapPast44(tester);
+
+          expect(presses, onAndroid());
+        },
+        variant: platforms,
+      );
+    }
+
+    testWidgets('reads as 48 px to assistive technology on Android', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpAt(tester, phone, button(() {}));
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('the drawn button wins where two areas overlap', (
+      tester,
+    ) async {
+      final presses = <String>[];
+      MagicStarter.useButtonTheme(capsule);
+      await pumpAt(
+        tester,
+        phone,
+        MSTapScope(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                button(() => presses.add('upper'), size: ButtonSize.md),
+                button(() => presses.add('lower'), size: ButtonSize.md),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final upper = tester.getRect(find.byType(WButton).first);
+      final lower = tester.getRect(find.byType(WButton).last);
+      expect(upper.bottom, lower.top);
+
+      await tester.tapAt(upper.bottomCenter - const Offset(0, 1));
+      await tester.tapAt(lower.topCenter + const Offset(0, 1));
+      await tester.tapAt(upper.topCenter - const Offset(0, 1));
+      await tester.tapAt(lower.bottomCenter + const Offset(0, 1));
+
+      expect(presses, ['upper', 'lower', 'upper', 'lower']);
+    });
+
+    testWidgets('between two buttons the nearer one takes the tap', (
+      tester,
+    ) async {
+      final presses = <String>[];
+      MagicStarter.useButtonTheme(capsule);
+      await pumpAt(
+        tester,
+        phone,
+        MSTapScope(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                button(() => presses.add('upper'), size: ButtonSize.md),
+                const SizedBox(height: 3),
+                button(() => presses.add('lower'), size: ButtonSize.md),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final upper = tester.getRect(find.byType(WButton).first);
+
+      await tester.tapAt(upper.bottomCenter + const Offset(0, 1.25));
+      await tester.tapAt(upper.bottomCenter + const Offset(0, 1.75));
+
+      expect(presses, ['upper', 'lower']);
+    });
+
+    for (final (name, hide) in <(String, Widget Function(Widget))>[
+      ('that ignores pointers', (child) => IgnorePointer(child: child)),
+      ('that is off stage', (child) => Offstage(child: child)),
+    ]) {
+      testWidgets('a button $name gets no tap beside it', (tester) async {
+        var presses = 0;
+        await pumpAt(
+          tester,
+          phone,
+          MSTapScope(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [hide(button(() => presses++))],
+            ),
+          ),
+        );
+
+        final centre = tester.getCenter(find.byType(MSTapScope));
+        await tester.tapAt(centre - const Offset(0, 23));
+
+        expect(presses, 0);
+      });
+    }
+
+    for (final (name, page) in <(String, Widget Function(Widget))>[
+      (
+        'a page scaffold',
+        (child) => MSPageScaffold(title: 'Page', children: [child]),
+      ),
+      ('a dialog', (child) => MSDialog(title: 'Dialog', body: child)),
+      (
+        'a bottom sheet',
+        (child) => Align(
+          alignment: Alignment.bottomCenter,
+          child: MSBottomSheetPanel(body: child, footerKey: GlobalKey()),
+        ),
+      ),
+    ]) {
+      testWidgets('$name delivers the taps of its buttons', (tester) async {
+        var presses = 0;
+        await pumpAt(
+          tester,
+          phone,
+          page(Center(child: button(() => presses++))),
+        );
+        await tester.pumpAndSettle();
+
+        await tapPast44(tester);
+
+        expect(presses, 1);
       });
     }
   });

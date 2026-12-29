@@ -113,6 +113,8 @@ export 'src/ui/widgets/magic_starter_confirm_dialog.dart';
 export 'src/ui/widgets/magic_starter_two_factor_modal.dart';
 export 'src/ui/widgets/magic_starter_timezone_select.dart';
 export 'src/ui/components/page_header/index.dart';
+export 'src/ui/components/page_header/tap_area.dart'
+    show MSTapScope, magicStarterTouchTarget;
 export 'src/ui/widgets/magic_starter_dialog_shell.dart';
 export 'src/ui/widgets/magic_starter_hide_bottom_nav.dart';
 export 'src/ui/widgets/magic_starter_hide_chrome.dart';

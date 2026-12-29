@@ -7,6 +7,7 @@ import 'package:magic_starter/magic_starter.dart'
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
+import '../../components/page_header/tap_area.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 class MagicStarterResetPasswordView
@@ -111,16 +112,19 @@ class _MagicStarterResetPasswordViewState
             trans('auth.password_reset_success'),
             className: MagicStarter.authTheme.successMessageClassName,
           ),
-          WAnchor(
-            onTap: () => MagicRoute.backTo(MagicStarterConfig.loginRoute()),
-            // The only control on the page: a remote has nothing focused until
-            // an arrow key otherwise.
-            autofocus: true,
-            child: WDiv(
-              className: '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-              child: WText(
-                trans('auth.back_to_login'),
-                className: MagicStarter.formTheme.linkClassName,
+          magicStarterTouchTarget(
+            WAnchor(
+              onTap: () => MagicRoute.backTo(MagicStarterConfig.loginRoute()),
+              // The only control on the page: a remote has nothing focused until
+              // an arrow key otherwise.
+              autofocus: true,
+              child: WDiv(
+                className:
+                    '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+                child: WText(
+                  trans('auth.back_to_login'),
+                  className: MagicStarter.formTheme.linkClassName,
+                ),
               ),
             ),
           ),

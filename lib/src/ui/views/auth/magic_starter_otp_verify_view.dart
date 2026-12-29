@@ -7,6 +7,7 @@ import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_otp_controller.dart';
 import '../../../support/wait_clock.dart';
+import '../../components/page_header/tap_area.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// Multi-step view for one-time code authentication, by phone or email.
@@ -185,36 +186,40 @@ class _MagicStarterOtpVerifyViewState
             // Keeps the top of a ring off the button, which has its colour.
             const WSpacer(className: 'h-1'),
             if (_hasBothChannels)
-              WAnchor(
-                onTap: _switchChannel,
-                isDisabled: isLoading,
-                child: WDiv(
-                  className: 'flex flex-row justify-center',
-                  // The gap around the link is the padding inside its ring.
+              magicStarterTouchTarget(
+                WAnchor(
+                  onTap: _switchChannel,
+                  isDisabled: isLoading,
                   child: WDiv(
-                    className:
-                        '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-                    child: WText(
-                      trans(
-                        asksForEmail
-                            ? 'magic_starter.otp.use_phone'
-                            : 'magic_starter.otp.use_email',
+                    className: 'flex flex-row justify-center',
+                    // The gap around the link is the padding inside its ring.
+                    child: WDiv(
+                      className:
+                          '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+                      child: WText(
+                        trans(
+                          asksForEmail
+                              ? 'magic_starter.otp.use_phone'
+                              : 'magic_starter.otp.use_email',
+                        ),
+                        className: MagicStarter.formTheme.linkClassName,
                       ),
-                      className: MagicStarter.formTheme.linkClassName,
                     ),
                   ),
                 ),
               ),
-            WAnchor(
-              onTap: () => MagicRoute.backTo(MagicStarterConfig.loginRoute()),
-              child: WDiv(
-                className: 'flex flex-row justify-center',
+            magicStarterTouchTarget(
+              WAnchor(
+                onTap: () => MagicRoute.backTo(MagicStarterConfig.loginRoute()),
                 child: WDiv(
-                  className:
-                      '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-                  child: WText(
-                    trans('auth.back_to_login'),
-                    className: MagicStarter.formTheme.linkClassName,
+                  className: 'flex flex-row justify-center',
+                  child: WDiv(
+                    className:
+                        '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+                    child: WText(
+                      trans('auth.back_to_login'),
+                      className: MagicStarter.formTheme.linkClassName,
+                    ),
                   ),
                 ),
               ),
@@ -325,16 +330,18 @@ class _MagicStarterOtpVerifyViewState
             ),
             const WSpacer(className: 'h-1'),
             _buildResend(context),
-            WAnchor(
-              onTap: _goBack,
-              child: WDiv(
-                className: 'flex flex-row justify-center',
+            magicStarterTouchTarget(
+              WAnchor(
+                onTap: _goBack,
                 child: WDiv(
-                  className:
-                      '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-                  child: WText(
-                    trans('magic_starter.otp.back_button'),
-                    className: MagicStarter.formTheme.linkClassName,
+                  className: 'flex flex-row justify-center',
+                  child: WDiv(
+                    className:
+                        '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+                    child: WText(
+                      trans('magic_starter.otp.back_button'),
+                      className: MagicStarter.formTheme.linkClassName,
+                    ),
                   ),
                 ),
               ),
@@ -356,25 +363,27 @@ class _MagicStarterOtpVerifyViewState
 
     return ValueListenableBuilder<int>(
       valueListenable: controller.resendCountdown,
-      builder: (context, seconds, _) => WAnchor(
-        onTap: _resendCode,
-        isDisabled: isLoading || seconds > 0,
-        // The ring goes on the row, not around the text: the text's hover:
-        // reads the nearest anchor, and a wrapper of its own would shrink the
-        // hover area from the row to the glyphs.
-        child: WDiv(
-          className: 'flex flex-row justify-center $ring py-3',
-          child: WText(
-            seconds > 0
-                ? trans('magic_starter.otp.resend_link_in', {
-                    'time': magicStarterWaitClock(seconds),
-                  })
-                : trans('magic_starter.otp.resend_link'),
-            // `flex-1` bounds the label, so a long one wraps in the row.
-            className:
-                'flex-1 text-center text-sm font-medium text-fg-muted '
-                'hover:text-primary dark:hover:text-primary '
-                'disabled:opacity-50',
+      builder: (context, seconds, _) => magicStarterTouchTarget(
+        WAnchor(
+          onTap: _resendCode,
+          isDisabled: isLoading || seconds > 0,
+          // The ring goes on the row, not around the text: the text's hover:
+          // reads the nearest anchor, and a wrapper of its own would shrink the
+          // hover area from the row to the glyphs.
+          child: WDiv(
+            className: 'flex flex-row justify-center $ring py-3',
+            child: WText(
+              seconds > 0
+                  ? trans('magic_starter.otp.resend_link_in', {
+                      'time': magicStarterWaitClock(seconds),
+                    })
+                  : trans('magic_starter.otp.resend_link'),
+              // `flex-1` bounds the label, so a long one wraps in the row.
+              className:
+                  'flex-1 text-center text-sm font-medium text-fg-muted '
+                  'hover:text-primary dark:hover:text-primary '
+                  'disabled:opacity-50',
+            ),
           ),
         ),
       ),

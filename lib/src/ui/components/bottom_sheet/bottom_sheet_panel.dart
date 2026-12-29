@@ -6,6 +6,7 @@ import 'package:magic/magic.dart';
 import '../../../configuration/magic_starter_theme.dart';
 import '../../../facades/magic_starter.dart';
 import '../dialog/modal_sections.dart';
+import '../page_header/tap_area.dart';
 import 'sheet_header_bar.dart';
 
 /// Holds the controller for a body that scrolls itself to ask for. Unlike a
@@ -138,13 +139,15 @@ class MSBottomSheetPanel extends StatelessWidget {
     //    indicator with nothing under it.
     return Padding(
       padding: EdgeInsets.only(bottom: keyboardInset),
-      child: MediaQuery.removeViewInsets(
-        context: context,
-        removeBottom: true,
-        child: _buildPanel(
-          theme,
-          fill ? double.infinity : maxHeight,
-          math.max(0.0, viewPadding.bottom - keyboardInset),
+      child: MSTapScope(
+        child: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: _buildPanel(
+            theme,
+            fill ? double.infinity : maxHeight,
+            math.max(0.0, viewPadding.bottom - keyboardInset),
+          ),
         ),
       ),
     );

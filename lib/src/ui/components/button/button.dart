@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/rendering.dart' show BoxParentData, RenderShiftedBox;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
 import '../../theme/magic_starter_tokens.dart';
+import '../page_header/tap_area.dart';
 import 'button.recipe.dart';
 
 /// A reusable button component for Magic Starter views.
@@ -62,6 +65,12 @@ import 'button.recipe.dart';
 /// the area adds neither layout nor reach there. The area presses the button,
 /// and is inert while it is loading, disabled or has no [onPressed]. From `lg`
 /// up the button is laid out exactly as before.
+///
+/// On Android the area below `lg` is 48 x 48, around the same layout box. The
+/// part beyond that box takes taps inside a [MSTapScope], which
+/// `MSPageScaffold`, the app and guest layouts, `MSDialog` and its sheet carry;
+/// elsewhere only the semantics rect grows. A control drawn there keeps its own
+/// taps.
 ///
 /// ### Loading state
 ///
@@ -205,7 +214,12 @@ class MSButton extends StatelessWidget {
         ? SizedBox(width: double.infinity, child: button)
         : button;
 
-    return WBreakpoint(base: (_) => _withTapTarget(sized), lg: (_) => sized);
+    return WBreakpoint(
+      base: (_) => defaultTargetPlatform == TargetPlatform.android
+          ? MSTapTarget(child: _withTapTarget(sized))
+          : _withTapTarget(sized),
+      lg: (_) => sized,
+    );
   }
 
   /// Wraps [button] in a [kButtonMinTapExtent] square hit area.

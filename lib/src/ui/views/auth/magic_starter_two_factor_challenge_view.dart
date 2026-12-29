@@ -6,6 +6,7 @@ import 'package:magic_starter/magic_starter.dart' show ButtonSize, MSButton;
 
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
+import '../../components/page_header/tap_area.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// The Two-Factor Authentication challenge page.
@@ -142,22 +143,24 @@ class _MagicStarterTwoFactorChallengeViewState
               WDiv(
                 className: 'flex flex-row justify-center',
                 children: [
-                  WAnchor(
-                    onTap: () => setState(() {
-                      _useRecoveryCode = !_useRecoveryCode;
-                      _codeController.clear();
-                    }),
-                    // The answer under way belongs to the code still in the
-                    // field.
-                    isDisabled: isLoading,
-                    child: WDiv(
-                      className:
-                          '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-                      child: WText(
-                        _useRecoveryCode
-                            ? trans('auth.use_authentication_code')
-                            : trans('auth.use_recovery_code'),
-                        className: MagicStarter.formTheme.linkClassName,
+                  magicStarterTouchTarget(
+                    WAnchor(
+                      onTap: () => setState(() {
+                        _useRecoveryCode = !_useRecoveryCode;
+                        _codeController.clear();
+                      }),
+                      // The answer under way belongs to the code still in the
+                      // field.
+                      isDisabled: isLoading,
+                      child: WDiv(
+                        className:
+                            '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+                        child: WText(
+                          _useRecoveryCode
+                              ? trans('auth.use_authentication_code')
+                              : trans('auth.use_recovery_code'),
+                          className: MagicStarter.formTheme.linkClassName,
+                        ),
                       ),
                     ),
                   ),

@@ -8,6 +8,7 @@ import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../../support/masked_email.dart';
 import '../../../support/wait_clock.dart';
+import '../../components/page_header/tap_area.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// The forgot-password page (`/auth/forgot-password`).
@@ -272,18 +273,20 @@ class _MagicStarterForgotPasswordViewState
             ),
             // Keeps the top of the ring off the button, which has its colour.
             const WSpacer(className: 'h-1'),
-            WAnchor(
-              onTap: _backToSignIn,
-              child: WDiv(
-                className: MagicStarter.authTheme.linkRowClassName,
-                // The rest of the gap is the padding inside the ring, for a
-                // thumb.
+            magicStarterTouchTarget(
+              WAnchor(
+                onTap: _backToSignIn,
                 child: WDiv(
-                  className:
-                      '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-                  child: WText(
-                    trans('auth.back_to_login'),
-                    className: MagicStarter.formTheme.linkClassName,
+                  className: MagicStarter.authTheme.linkRowClassName,
+                  // The rest of the gap is the padding inside the ring, for a
+                  // thumb.
+                  child: WDiv(
+                    className:
+                        '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+                    child: WText(
+                      trans('auth.back_to_login'),
+                      className: MagicStarter.formTheme.linkClassName,
+                    ),
                   ),
                 ),
               ),

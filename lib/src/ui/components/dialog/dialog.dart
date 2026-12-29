@@ -9,6 +9,7 @@ import '../../../facades/magic_starter.dart';
 import '../../../support/reduce_motion.dart';
 import '../bottom_sheet/bottom_sheet_panel.dart';
 import '../bottom_sheet/sheet_header_bar.dart';
+import '../page_header/tap_area.dart';
 import 'dialog_placement.dart';
 import 'modal_presenter.dart';
 import 'modal_sections.dart';
@@ -170,15 +171,17 @@ class MSDialog extends StatelessWidget {
     return m.Dialog(
       backgroundColor: m.Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: theme.maxWidth,
-          maxHeight: safeHeight * 0.85,
-        ),
-        child: WDiv(
-          className:
-              '${theme.dialogContainerClassName ?? theme.containerClassName} w-full overflow-hidden',
-          child: _buildSections(theme, fill: false),
+      child: MSTapScope(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: theme.maxWidth,
+            maxHeight: safeHeight * 0.85,
+          ),
+          child: WDiv(
+            className:
+                '${theme.dialogContainerClassName ?? theme.containerClassName} w-full overflow-hidden',
+            child: _buildSections(theme, fill: false),
+          ),
         ),
       ),
     );
@@ -219,7 +222,7 @@ class MSDialog extends StatelessWidget {
             end: Offset.zero,
           ).chain(CurveTween(curve: Curves.easeOutCubic)),
         ),
-        child: panel,
+        child: MSTapScope(child: panel),
       ),
     );
   }

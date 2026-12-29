@@ -9,6 +9,7 @@ import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../../http/controllers/magic_starter_profile_controller.dart';
 import '../../../middleware/ensure_email_verified.dart';
 import '../../../support/wait_clock.dart';
+import '../../components/page_header/tap_area.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 import '../settings/security/magic_starter_sessions_view.dart'
     show openAccountDeletion;
@@ -308,12 +309,14 @@ class _MagicStarterVerifyEmailNoticeViewState
   }
 
   Widget _buildLink(BuildContext context, String label, VoidCallback onTap) {
-    return WAnchor(
-      onTap: onTap,
-      // The padding is part of the link, for a thumb, and inside the ring.
-      child: WDiv(
-        className: '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-        child: WText(label, className: MagicStarter.formTheme.linkClassName),
+    return magicStarterTouchTarget(
+      WAnchor(
+        onTap: onTap,
+        // The padding is part of the link, for a thumb, and inside the ring.
+        child: WDiv(
+          className: '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+          child: WText(label, className: MagicStarter.formTheme.linkClassName),
+        ),
       ),
     );
   }

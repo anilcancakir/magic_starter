@@ -3094,4 +3094,32 @@ void main() {
       expect(nav['team_menu'], 'Team menu');
     });
   });
+
+  group('MagicStarterAppLayout touch area', () {
+    testWidgets(
+      'a small button on a page takes a tap 23 px above its centre on Android',
+      (tester) async {
+        int presses = 0;
+        await tester.pumpWidget(
+          createApp(
+            child: Center(
+              child: MSButton(
+                size: ButtonSize.sm,
+                onPressed: () => presses++,
+                child: const WText('Save'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tapAt(
+          tester.getCenter(find.byType(WButton)) - const Offset(0, 23),
+        );
+
+        expect(presses, 1);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+  });
 }

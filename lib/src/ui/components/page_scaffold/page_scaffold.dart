@@ -302,16 +302,19 @@ class MSPageScaffold extends StatelessWidget {
     // content viewport), so the surface paints the ENTIRE area, not only the
     // content height. Painting it on the scroll view's child left everything
     // below the last section showing the layout's grey content background.
-    return WDiv(
-      className: pageScaffoldSurfaceRecipe(),
-      child: footer == null
-          ? content
-          : Column(
-              children: [
-                Expanded(child: content),
-                _DockedFooter(className: footerClassName, child: footer!),
-              ],
-            ),
+    // The scope delivers the taps beside the small controls of the page.
+    return MSTapScope(
+      child: WDiv(
+        className: pageScaffoldSurfaceRecipe(),
+        child: footer == null
+            ? content
+            : Column(
+                children: [
+                  Expanded(child: content),
+                  _DockedFooter(className: footerClassName, child: footer!),
+                ],
+              ),
+      ),
     );
   }
 
@@ -491,16 +494,11 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
 
               // While it fades out the bar is still mounted, but the large
               // header is back: one of the two speaks for the page, not both.
-              // The bar is 44 pt high and its back control's tap area 48, so
-              // the scope sits out here, where the frame still reaches it.
-              return MSTapScope(
-                enabled: _collapsed,
-                child: IgnorePointer(
-                  ignoring: !_collapsed,
-                  child: ExcludeSemantics(
-                    excluding: !_collapsed,
-                    child: FadeTransition(opacity: _opacity, child: bar),
-                  ),
+              return IgnorePointer(
+                ignoring: !_collapsed,
+                child: ExcludeSemantics(
+                  excluding: !_collapsed,
+                  child: FadeTransition(opacity: _opacity, child: bar),
                 ),
               );
             },

@@ -9,6 +9,7 @@ import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_pending_sign_up_controller.dart';
 import '../../../support/wait_clock.dart';
+import '../../components/page_header/tap_area.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// What the page is waiting for, so only the pressed button spins.
@@ -291,16 +292,18 @@ class _MagicStarterPendingSignUpViewState
   }
 
   Widget _buildBackToLogin(BuildContext context) {
-    return WAnchor(
-      onTap: () => controller.leaveFor(MagicStarterConfig.loginRoute()),
-      child: WDiv(
-        className: 'flex flex-row justify-center',
-        // The padding is part of the link, for a thumb, and inside the ring.
+    return magicStarterTouchTarget(
+      WAnchor(
+        onTap: () => controller.leaveFor(MagicStarterConfig.loginRoute()),
         child: WDiv(
-          className: '${MagicStarter.formTheme.focusRingOf(context)} py-3',
-          child: WText(
-            trans('auth.back_to_login'),
-            className: MagicStarter.formTheme.linkClassName,
+          className: 'flex flex-row justify-center',
+          // The padding is part of the link, for a thumb, and inside the ring.
+          child: WDiv(
+            className: '${MagicStarter.formTheme.focusRingOf(context)} py-3',
+            child: WText(
+              trans('auth.back_to_login'),
+              className: MagicStarter.formTheme.linkClassName,
+            ),
           ),
         ),
       ),
