@@ -141,6 +141,21 @@ void main() {
       // If we reach here without exception, output succeeded.
     });
 
+    test('lists a switch that follows another one while unset', () async {
+      final File config = File('${tempDir.path}/lib/config/magic_starter.dart');
+      config.writeAsStringSync(
+        "'two_factor': true,\n'two_factor_challenge': null,\n",
+      );
+      final BufferedOutput output = BufferedOutput();
+
+      await _runConfigure(command, {'show': true}, output: output);
+
+      expect(
+        output.content,
+        matches(RegExp(r'two_factor_challenge\s+follows two_factor')),
+      );
+    });
+
     test('errors when config file not found and --show is given', () async {
       File('${tempDir.path}/lib/config/magic_starter.dart').deleteSync();
 

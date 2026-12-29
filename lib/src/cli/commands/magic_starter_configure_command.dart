@@ -174,15 +174,21 @@ class MagicStarterConfigureCommand extends DowelCommand {
   /// Parses [content] via [MagicStarterConfigHelper.parseFeatures] and renders
   /// a simple two-column report into the output stream.
   void _showConfig(DowelContext ctx, String content) {
-    final Map<String, bool> features = MagicStarterConfigHelper.parseFeatures(
-      content,
-    );
+    final Map<String, String> statuses = <String, String>{
+      for (final MapEntry(:key, :value)
+          in MagicStarterConfigHelper.parseFeatures(content).entries)
+        key: value ? 'enabled' : 'disabled',
+      // A key left `null` is no toggle of its own, and is still in effect.
+      for (final MapEntry(:key, :value)
+          in MagicStarterConfigHelper.inheritedFeatureKeys.entries)
+        if (RegExp("'$key':\\s*null").hasMatch(content)) key: 'follows $value',
+    };
 
     ctx.output.info('Current Magic Starter Feature Configuration:');
     ctx.output.writeln('');
 
     // 1. Compute the column width for the feature name.
-    final int nameWidth = features.keys.fold<int>(
+    final int nameWidth = statuses.keys.fold<int>(
       'Feature'.length,
       (int max, String key) => key.length > max ? key.length : max,
     );
@@ -193,9 +199,8 @@ class MagicStarterConfigureCommand extends DowelCommand {
     ctx.output.writeln('${'-' * nameWidth}  ${'-' * 'Status'.length}');
 
     // 3. Print one row per feature.
-    for (final entry in features.entries) {
-      final String status = entry.value ? 'enabled' : 'disabled';
-      ctx.output.writeln('${entry.key.padRight(nameWidth)}  $status');
+    for (final MapEntry(:key, :value) in statuses.entries) {
+      ctx.output.writeln('${key.padRight(nameWidth)}  $value');
     }
   }
 }

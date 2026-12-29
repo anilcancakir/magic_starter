@@ -190,6 +190,9 @@ void main() {
 
         redirect(middleware, '/auth/forgot-password');
         expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+
+        redirect(middleware, MagicStarterConfig.pendingSignUpRoute());
+        expect(MagicRouter.instance.hasIntendedUrl, isFalse);
       },
     );
 

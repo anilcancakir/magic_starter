@@ -437,7 +437,7 @@ class MagicStarterInstallCommand extends DowelInstallCommand {
       for (final String key in dynamicFeatureKeys)
         'feature_$key':
             !(features[key] ?? false) &&
-                MagicStarterConfigHelper.inheritedFeatureKeys.contains(key)
+                MagicStarterConfigHelper.inheritedFeatureKeys.containsKey(key)
             ? 'null'
             : (features[key] ?? false).toString(),
     });

@@ -78,7 +78,9 @@ abstract class MagicStarterConfigHelper {
 
   /// The [featureKeys] that follow another one while unset: the installer
   /// writes `null` for them instead of `false`.
-  static const Set<String> inheritedFeatureKeys = {'two_factor_challenge'};
+  static const Map<String, String> inheritedFeatureKeys = {
+    'two_factor_challenge': 'two_factor',
+  };
 
   /// Parses feature toggles from config content.
   ///
