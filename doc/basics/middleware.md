@@ -105,7 +105,7 @@ The starter's own route groups assume these aliases are registered:
 
 | Route group | Alias | File |
 |:------------|:------|:-----|
-| Auth (login, register, forgot/reset password, two-factor challenge, OTP, device code `/auth/device`) | `guest` | `lib/src/routes/auth_routes.dart` |
+| Auth (login, register, pending sign-up, forgot/reset password, two-factor challenge, OTP, device code `/auth/device`) | `guest` | `lib/src/routes/auth_routes.dart` |
 | Device approval (`/auth/device/approve`) | `auth` | `lib/src/routes/auth_routes.dart` |
 | Email notice (`/auth/verify-email-notice`) | `auth` | `lib/src/routes/auth_routes.dart` |
 | Profile / settings | `auth`, and `verified` with `gate_routes` | `lib/src/routes/profile_routes.dart` |

@@ -222,7 +222,7 @@ The `routes` block controls the URL paths the starter registers:
 |:----|:--------|:------------|
 | `home` | `'/'` | Where a successful sign-in lands (unless an intended URL or a `next` path says otherwise) and where `RedirectIfAuthenticated` sends a signed-in visitor. |
 | `login` | `'/auth/login'` | Where `EnsureAuthenticated` sends a signed-out visitor. |
-| `auth_prefix` | `'/auth'` | Prefix of the auth routes (login, register, forgot and reset password, two-factor challenge, OTP, verify email, handoff, device code and its approval). |
+| `auth_prefix` | `'/auth'` | Prefix of the auth routes (login, register, pending sign-up and its mailed link, forgot and reset password, two-factor challenge, OTP, verify email, handoff, device code and its approval). |
 | `teams_prefix` | `'/teams'` | Prefix of the team routes (create, settings). |
 | `profile_prefix` | `'/settings'` | Prefix of the settings hub and its sub-pages. |
 | `notifications_prefix` | `'/notifications'` | The notifications list page. |
