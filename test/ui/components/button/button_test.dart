@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
@@ -1950,6 +1951,40 @@ void main() {
       await tester.tapAt(upper.bottomCenter + const Offset(0, 1.75));
 
       expect(presses, ['upper', 'lower']);
+    });
+
+    testWidgets('a tappable span at its edge keeps its own taps', (
+      tester,
+    ) async {
+      final presses = <String>[];
+      final recognizer = TapGestureRecognizer()
+        ..onTap = () => presses.add('span');
+      addTearDown(recognizer.dispose);
+      await pumpAt(
+        tester,
+        phone,
+        MSTapScope(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text.rich(
+                  TextSpan(text: 'Terms of use', recognizer: recognizer),
+                  style: const TextStyle(height: 1),
+                ),
+                button(() => presses.add('button')),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tapAt(
+        tester.getRect(find.text('Terms of use')).bottomCenter -
+            const Offset(0, 1),
+      );
+
+      expect(presses, ['span']);
     });
 
     for (final (name, hide) in <(String, Widget Function(Widget))>[

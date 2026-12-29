@@ -210,13 +210,13 @@ A backend with `Features::pendingSignUp()` on (`magic-starter-laravel` 1.15.0, o
 | Page | Route | View key | What it does |
 |:-----|:------|:---------|:-------------|
 | Waiting | `/auth/pending-sign-up` (guest only) | `auth.pending_sign_up` | "I have verified", send again, change the address, back to sign-in. It asks once more when the app returns to the foreground and never polls |
-| Mailed link | `/auth/verify-sign-up` | `auth.verify_sign_up` | Replays the signed link, signs in where the server sends a session, and says when the address is proven already or the link is dead |
+| Mailed link | `/auth/verify-sign-up` | `auth.verify_sign_up` | Replays the signed link, signs in where its sign-up waits, and elsewhere says that the address is confirmed or the link is dead |
 
 A used address looks like a free one on both pages, as the server answers them alike.
 
 The handle is a secret like a token. `MagicStarterPendingSignUpController` keeps it in the Vault and sends it in request bodies only, and drops it once it is swapped for a session, refused, expired, replaced or signed out. The waiting page opens again from it after a restart; the sign-in page links to it nowhere, so navigate to `MagicStarterConfig.pendingSignUpRoute()` where your app wants to offer it.
 
-A link opened while another account that is no guest is signed in proves the address and leaves that session alone.
+The link proves the address wherever it is opened, and signs in only on the device the sign-up waits on, with that device's handle. Anywhere else the page says that the address is confirmed and offers sign-in; the waiting page then signs in with "I have verified". A session of another account that is no guest is left alone.
 
 To turn it on in an app:
 
@@ -243,7 +243,7 @@ To turn it on in an app:
       "hint": "Kaydı tamamlamak için e-postadaki bağlantıyı açın. Birkaç dakika sürebilir; gereksiz posta klasörüne de bakın.",
       "link_failed": "Adresinizi şu an doğrulayamadık. Lütfen yeniden deneyin.",
       "not_yet": "Bu adres henüz doğrulanmadı. E-postadaki bağlantıyı açıp yeniden deneyin.",
-      "proven": "Bu adres zaten doğrulanmış.",
+      "proven": "Bu adres doğrulandı.",
       "proven_elsewhere": "Adres doğrulandı. O hesapla giriş yapmak için önce çıkış yapın.",
       "resend": "E-postayı yeniden gönder",
       "resend_in": "E-postayı yeniden gönder · :time",

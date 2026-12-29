@@ -354,7 +354,7 @@
       "hint": "Follow the mail to finish signing up. It can take a few minutes; check your junk folder too.",
       "link_failed": "We could not confirm your address just now. Please try again.",
       "not_yet": "This address is not confirmed yet. Open the link in the mail, then try again.",
-      "proven": "This address is confirmed already.",
+      "proven": "This address is confirmed.",
       "proven_elsewhere": "The address is confirmed. Sign out to sign in with it.",
       "resend": "Send the mail again",
       "resend_in": "Send the mail again · :time",

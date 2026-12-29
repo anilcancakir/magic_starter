@@ -473,14 +473,11 @@ class MagicStarterAuthController extends MagicController
       }
 
       // 4. An address still to be proven: no session, and a handle to finish
-      //    the sign-up with. The status says so, not a switch of the client's.
-      if (response.statusCode == 202) {
-        if (!await MagicStarterPendingSignUpController.instance.keep(
-          response['data'],
-        )) {
-          setError(trans('auth.invalid_response'));
-          return;
-        }
+      //    the sign-up with. The answer says so, not a switch of the client's.
+      if (response.statusCode == 202 &&
+          await MagicStarterPendingSignUpController.instance.keep(
+            response['data'],
+          )) {
         setSuccess(true);
         leaveFor(MagicStarterConfig.pendingSignUpRoute());
         return;

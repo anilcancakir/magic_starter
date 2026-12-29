@@ -219,6 +219,7 @@ class _RenderTapScope extends RenderProxyBox {
 
     return below.path.any((HitTestEntry entry) {
       final Object listener = entry.target;
+      if (listener is TextSpan) return listener.recognizer != null;
       if (listener is! RenderPointerListener || around.contains(listener)) {
         return false;
       }

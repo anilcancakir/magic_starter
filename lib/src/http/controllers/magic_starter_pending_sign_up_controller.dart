@@ -17,13 +17,15 @@ import '../../support/refusal_message.dart';
 
 /// What the mailed sign-up link turned out to be, on the page that opened it.
 ///
-/// `null` while it is asked about, and after it signed somebody in.
+/// `null` while it is asked about, and after the sign-up that waited on this
+/// device signed in.
 enum MagicStarterSignUpLink {
-  /// The address was proven before: nothing to open here.
+  /// The address is proven, now or before, and its sign-up does not wait here:
+  /// the person signs in.
   proven,
 
   /// The link proved its address while another account is signed in, which
-  /// keeps its session; the new account's token is revoked.
+  /// keeps its session.
   provenElsewhere,
 
   /// The link is replaced, expired or wrong.
@@ -51,6 +53,13 @@ class MagicStarterPendingSignUpController extends MagicController
         CompletesSignIn {
   static MagicStarterPendingSignUpController get instance =>
       Magic.findOrPut(MagicStarterPendingSignUpController.new);
+
+  /// Creates the controller. [driver] defaults to the bare driver a dropped
+  /// session is revoked on; a test injects a fake to observe the revoke.
+  MagicStarterPendingSignUpController({NetworkDriver Function()? driver})
+    : _driver = driver ?? bareNetworkDriver;
+
+  final NetworkDriver Function() _driver;
 
   /// The Vault key of the waiting sign-up.
   static const String vaultKey = 'magic_starter.pending_sign_up';
@@ -169,8 +178,10 @@ class MagicStarterPendingSignUpController extends MagicController
       );
 
       if (response.successful) {
-        // The server spends the handle with the answer.
-        await _drop(held.handle);
+        if (!await _isStillWanted(response, held)) {
+          setEmpty();
+          return false;
+        }
         if (!await completeSignIn(response.data)) {
           setError(trans('auth.invalid_response'));
           return false;
@@ -228,8 +239,8 @@ class MagicStarterPendingSignUpController extends MagicController
   }
 
   /// Replays the mailed `/auth/verify-sign-up` link, whose four values the API
-  /// route checks. A session signs in, unless another account already is; see
-  /// [linkOutcome] for every other answer.
+  /// route checks, then signs in when its sign-up waits on this device and no
+  /// other account is signed in; see [linkOutcome] for everything else.
   ///
   /// A link already being replayed is not asked twice. Another one waits for
   /// it, and for the waiting page's call under way, so no two answer over each
@@ -271,7 +282,7 @@ class MagicStarterPendingSignUpController extends MagicController
       );
 
       if (response.successful) {
-        await _openLink(response.data);
+        await _settleLink(link, response.data);
         return;
       }
 
@@ -281,20 +292,7 @@ class MagicStarterPendingSignUpController extends MagicController
         return;
       }
 
-      if (response.statusCode == 429) {
-        // A newer link waiting behind this one is not held by its wait.
-        if (_replaying == link) _hold(_linkWait, response);
-        _fail(MagicStarterSignUpLink.failed, tooManyRequestsMessage());
-        return;
-      }
-
-      _fail(
-        MagicStarterSignUpLink.failed,
-        refusalMessage(
-          response,
-          fallback: trans('magic_starter.pending_sign_up.link_failed'),
-        ),
-      );
+      _failForNow(link, response);
     } catch (error) {
       // The type alone: an error's text may carry the signed link.
       Log.error(
@@ -325,35 +323,121 @@ class MagicStarterPendingSignUpController extends MagicController
     setError(message);
   }
 
-  /// What a 2xx answer of the link leads to.
-  Future<void> _openLink(Object? body) async {
-    // 1. A session or a challenge, for a viewer who is nobody or a guest.
-    if (canCompleteSignIn(body)) {
-      if (await Auth.hasToken() && !MagicStarter.isGuest()) {
-        // Another account's session is never replaced by a link.
-        revokeDroppedSession(
-          body as Map<String, dynamic>,
-          driver: bareNetworkDriver,
-          owner: 'MagicStarterPendingSignUpController',
-        );
-        _link = MagicStarterSignUpLink.provenElsewhere;
-        setSuccess(true);
-        return;
-      }
-
-      await forgetStored();
-      if (await completeSignIn(body)) {
-        setSuccess(true);
-        return;
-      }
-    } else if (body case {'data': null}) {
-      // 2. A later opening.
-      _link = MagicStarterSignUpLink.proven;
-      setSuccess(true);
+  /// Shows [link] as one to ask about again, after an answer that settles
+  /// nothing.
+  void _failForNow(String link, MagicResponse response) {
+    if (response.statusCode == 429) {
+      // A newer link waiting behind this one is not held by its wait.
+      if (_replaying == link) _hold(_linkWait, response);
+      _fail(MagicStarterSignUpLink.failed, tooManyRequestsMessage());
       return;
     }
 
-    _fail(MagicStarterSignUpLink.failed, trans('auth.invalid_response'));
+    _fail(
+      MagicStarterSignUpLink.failed,
+      refusalMessage(
+        response,
+        fallback: trans('magic_starter.pending_sign_up.link_failed'),
+      ),
+    );
+  }
+
+  void _settle(MagicStarterSignUpLink? outcome) {
+    _link = outcome;
+    setSuccess(true);
+  }
+
+  /// What a 2xx answer of [link] leads to.
+  ///
+  /// The link proves an address and does not say who opens it, so a session in
+  /// its answer is given back unopened. The sign-up waiting on this device gets
+  /// its own with its handle, which the server swaps only for the sign-up it
+  /// belongs to.
+  Future<void> _settleLink(String link, Object? body) async {
+    if (body is! Map<String, dynamic>) {
+      _fail(MagicStarterSignUpLink.failed, trans('auth.invalid_response'));
+      return;
+    }
+
+    // 1. Nobody else's session is opened, and none is replaced.
+    _giveBack(body);
+    if (await _isAccountOpen()) {
+      _settle(
+        body['data'] == null
+            ? MagicStarterSignUpLink.proven
+            : MagicStarterSignUpLink.provenElsewhere,
+      );
+      return;
+    }
+
+    // 2. No sign-up waits here, as on another device.
+    if (!await restore()) {
+      _settle(MagicStarterSignUpLink.proven);
+      return;
+    }
+
+    // 3. One does: its handle says whether this link was its own.
+    final _PendingSignUp held = _held!;
+    final MagicResponse response = await postPublicSignIn(
+      '/auth/pending-sign-up/session',
+      {'handle': held.handle},
+    );
+
+    if (response.successful) {
+      if (!await _isStillWanted(response, held)) {
+        _settle(
+          await _isAccountOpen()
+              ? MagicStarterSignUpLink.provenElsewhere
+              : MagicStarterSignUpLink.proven,
+        );
+      } else if (await completeSignIn(response.data)) {
+        _settle(null);
+      } else {
+        _fail(MagicStarterSignUpLink.failed, trans('auth.invalid_response'));
+      }
+      return;
+    }
+
+    if (response.statusCode == 409 || await _isGone(response, held)) {
+      _settle(MagicStarterSignUpLink.proven);
+      return;
+    }
+
+    _failForNow(link, response);
+  }
+
+  /// Whether the session [response] swapped the handle of [held] for may still
+  /// be opened. The handle is spent and dropped either way.
+  ///
+  /// It may not once the sign-up was dropped or replaced, or another account
+  /// signed in, while the answer was out: then the session is given back.
+  Future<bool> _isStillWanted(
+    MagicResponse response,
+    _PendingSignUp held,
+  ) async {
+    final bool isWanted = _isHeld(held) && !await _isAccountOpen();
+    await _drop(held.handle);
+    if (!isWanted) _giveBack(response.data);
+
+    return isWanted;
+  }
+
+  /// Whether [signUp] is the one still waiting here.
+  bool _isHeld(_PendingSignUp signUp) => _held?.handle == signUp.handle;
+
+  /// Whether somebody who is no guest is signed in.
+  Future<bool> _isAccountOpen() async =>
+      await Auth.hasToken() && !MagicStarter.isGuest();
+
+  /// Revokes the session [body] carries, if any.
+  void _giveBack(Object? body) {
+    if (body is! Map<String, dynamic>) return;
+
+    revokeDroppedSession(
+      body,
+      driver: _driver,
+      owner: 'MagicStarterPendingSignUpController',
+    );
   }
 
   /// Concludes a resend or a change of address, both answered with `202`.
@@ -364,6 +448,11 @@ class MagicStarterPendingSignUpController extends MagicController
   ) async {
     final _PendingSignUp? signUp = _read(response['data']);
     if (response.successful && signUp != null) {
+      if (!_isHeld(held)) {
+        // Signed out of or replaced meanwhile: not to be brought back.
+        setEmpty();
+        return false;
+      }
       await _store(signUp);
       _isMailSent = true;
       _resendWait.start(MagicStarterConfig.verificationResendSeconds());

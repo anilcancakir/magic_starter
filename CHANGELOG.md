@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **A registration can wait until its address is proven.** `magic-starter-laravel` 1.15.0 with `Features::pendingSignUp()` answers `202`: `doRegister` opens no session, keeps the handle in the Vault and opens `/auth/pending-sign-up` (check, send again, change the address). The mailed link opens `/auth/verify-sign-up`. New: `MagicStarterPendingSignUpController`, the view keys `auth.pending_sign_up` and `auth.verify_sign_up`, `MagicStarterConfig.pendingSignUpRoute()`. An app merges the new `magic_starter.pending_sign_up.*` and `magic_starter.titles.*` keys into its language files and adds an app link for `/auth/verify-sign-up`. A server with the feature off keeps answering `201` and nothing changes.
+- **A registration can wait until its address is proven.** `magic-starter-laravel` 1.15.0 with `Features::pendingSignUp()` answers `202`: `doRegister` opens no session, keeps the handle in the Vault and opens `/auth/pending-sign-up` (check, send again, change the address). The mailed link opens `/auth/verify-sign-up`, which signs in on the device the sign-up waits on and elsewhere says that the address is confirmed. New: `MagicStarterPendingSignUpController`, the view keys `auth.pending_sign_up` and `auth.verify_sign_up`, `MagicStarterConfig.pendingSignUpRoute()`. An app merges the new `magic_starter.pending_sign_up.*` and `magic_starter.titles.*` keys into its language files and adds an app link for `/auth/verify-sign-up`. A server with the feature off keeps answering `201` and nothing changes.
 - **`features.two_factor_challenge` gives the two-factor challenge page its own switch.** Unset or null follows `features.two_factor`; the settings row and page stay with `features.two_factor`. `starter:install` and `starter:configure` know the key.
 - **`MSSettingsNavRow(push: true)` puts its page on top of the current one,** so Back returns to the row. The default stays `false`. (#492)
 - **`MSPageHeader(popBack: true)` and `MSPageScaffold(popBack: true)` go back by the stack,** and open `backFallback` only with nothing beneath. The default stays. A class that `implements` the three widgets above adds the new member. (#492)
@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - **Small buttons and the text links of the auth pages take taps in 48 x 48 on Android.** Nothing drawn changes its size or place, iOS keeps 44, and a control drawn inside the area keeps its own taps. The part of the area outside a control needs a `MSTapScope` above, which both layouts, `MSPageScaffold`, `MSDialog` and its sheet carry. A published auth view or layout of your own is published again to get it.
+- **A two-factor answer with no challenge page to open is an error on the sign-in page,** instead of a page that does not exist, and `openGuestSession()` answers `false` for a two-factor answer.
 
 ### Fixed
 

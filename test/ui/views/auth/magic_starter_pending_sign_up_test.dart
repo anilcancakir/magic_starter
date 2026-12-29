@@ -49,7 +49,7 @@ const String _notYet =
     'This address is not confirmed yet. Open the link in the mail, then try '
     'again.';
 const String _gone = 'This sign-up is over. Sign in, or register again.';
-const String _proven = 'This address is confirmed already.';
+const String _proven = 'This address is confirmed.';
 const String _provenOther =
     'The address is confirmed. Sign out to sign in with it.';
 const String _dead = 'This link is invalid or has expired.';
@@ -62,6 +62,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late FakeNetworkDriver server;
+  late FakeNetworkDriver revoker;
   late FakeVaultService vault;
   late FakeLogManager log;
 
@@ -114,6 +115,21 @@ void main() {
       .$1
       .data;
 
+  /// The bearer of every session given back.
+  List<String?> revoked() => <String?>[
+    for (final (MagicRequest request, _) in revoker.recorded)
+      if (request.url == '/auth/logout')
+        request.headers['Authorization'] as String?,
+  ];
+
+  Future<void> signIn(int id, {bool isGuest = false}) => Auth.login(
+    <String, dynamic>{'token': 'token-$id'},
+    MagicStarterAuthUser.fromMap(<String, dynamic>{
+      'id': id,
+      'is_guest': isGuest,
+    }),
+  );
+
   Future<String?> stored() =>
       Vault.get(MagicStarterPendingSignUpController.vaultKey);
 
@@ -135,6 +151,8 @@ void main() {
     vault = Vault.fake();
     Magic.singleton('auth', () => AuthManager());
     Magic.singleton('magic_starter', () => MagicStarterManager());
+    revoker = FakeNetworkDriver();
+    Magic.put(MagicStarterPendingSignUpController(driver: () => revoker));
     final BearerTokenGuard guard = BearerTokenGuard(
       userEndpoint: '/auth/user',
       userFactory: MagicStarterAuthUser.fromMap,
@@ -255,7 +273,7 @@ void main() {
       );
     });
 
-    testWidgets('a 202 without a handle is an answer the client cannot use', (
+    testWidgets('a 202 without a handle leads to sign-in as before', (
       tester,
     ) async {
       await open(tester, location: '/auth/register');
@@ -264,8 +282,7 @@ void main() {
 
       await register(tester);
 
-      expect(path(), '/auth/register');
-      expect(MagicStarterAuthController.instance.isError, isTrue);
+      expect(path(), MagicStarterConfig.loginRoute());
       expect(await stored(), isNull);
     });
   });
@@ -286,6 +303,43 @@ void main() {
       expect(Auth.check(), isTrue);
       expect(path(), '/');
       expect(await stored(), isNull);
+    });
+
+    testWidgets('a session that comes after another sign-in is given back', (
+      tester,
+    ) async {
+      await store();
+      await open(tester);
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      answers['POST /auth/pending-sign-up/session'] = () => answer.future;
+
+      await tester.tap(find.text(_check));
+      await tester.pump();
+      await signIn(5);
+      answer.complete(session());
+      await tester.pumpAndSettle();
+
+      expect(Auth.id(), 5);
+      expect(await Auth.getToken(), 'token-5');
+      expect(revoked(), <String>['Bearer new-token']);
+      expect(await stored(), isNull);
+    });
+
+    testWidgets('a session that comes after the sign-up was dropped is given '
+        'back', (tester) async {
+      await store();
+      await open(tester);
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      answers['POST /auth/pending-sign-up/session'] = () => answer.future;
+
+      await tester.tap(find.text(_check));
+      await tester.pump();
+      await MagicStarterPendingSignUpController.forgetStored();
+      answer.complete(session());
+      await tester.pumpAndSettle();
+
+      expect(Auth.check(), isFalse);
+      expect(revoked(), <String>['Bearer new-token']);
     });
 
     testWidgets('a challenge opens the two-factor page', (tester) async {
@@ -430,6 +484,36 @@ void main() {
       expect(await stored(), isNull);
       await tester.pumpAndSettle(const Duration(seconds: 10));
     });
+
+    for (final (String after, bool isReplaced) in <(String, bool)>[
+      ('was dropped does not bring it back', false),
+      ('was replaced leaves the newer one', true),
+    ]) {
+      testWidgets('a resend answered after its sign-up $after', (tester) async {
+        final controller = MagicStarterPendingSignUpController.instance;
+        await store();
+        await open(tester);
+        final Completer<MagicResponse> answer = Completer<MagicResponse>();
+        answers['POST /auth/pending-sign-up/resend'] = () => answer.future;
+
+        await tester.tap(find.text(_resend));
+        await tester.pump();
+        await MagicStarterPendingSignUpController.forgetStored();
+        if (isReplaced) {
+          await controller.keep(<String, dynamic>{
+            'handle': 'newer',
+            'email': 'grace@example.com',
+            'expires_at': expiry(),
+          });
+        }
+        answer.complete(pending());
+        await tester.pumpAndSettle();
+
+        expect(controller.email, isReplaced ? 'grace@example.com' : isNull);
+        expect(await stored(), isReplaced ? contains('newer') : isNull);
+        expect(controller.isMailSent, isFalse);
+      });
+    }
 
     testWidgets('back to sign-in keeps the handle', (tester) async {
       await store();
@@ -599,10 +683,15 @@ void main() {
 
       MagicRoute.to('/auth/verify-sign-up?$_linkQuery');
       await tester.pump();
+      answers['POST /auth/pending-sign-up/session'] = session;
       answer.complete(refusal(409, code: 'pending_sign_up_unverified'));
       await tester.pumpAndSettle();
 
-      expect(requests().last, 'GET /auth/pending-sign-up/verify/9/AbC123');
+      expect(requests(), <String>[
+        'POST /auth/pending-sign-up/session',
+        'GET /auth/pending-sign-up/verify/9/AbC123',
+        'POST /auth/pending-sign-up/session',
+      ]);
       expect(Auth.check(), isTrue);
     });
 
@@ -678,6 +767,15 @@ void main() {
   group('the mailed link', () {
     const String link = '/auth/verify-sign-up?$_linkQuery';
     const String request = 'GET /auth/pending-sign-up/verify/9/AbC123';
+    const String swap = 'POST /auth/pending-sign-up/session';
+
+    /// The session the sign-up waiting on this device is swapped for.
+    MagicResponse own() => Http.response(<String, dynamic>{
+      'data': <String, dynamic>{
+        'token': 'own-token',
+        'user': <String, dynamic>{'id': 9, 'name': 'Ada'},
+      },
+    });
 
     /// Lets a page just opened build and ask, its spinner still turning.
     Future<void> arrive(WidgetTester tester) async {
@@ -686,22 +784,110 @@ void main() {
       }
     }
 
-    testWidgets('replays the signed link, signs in and drops the handle', (
-      tester,
-    ) async {
+    testWidgets('replays the signed link, signs in with the handle and drops '
+        'it', (tester) async {
       await store();
       answers[request] = session;
+      answers[swap] = own;
 
       await open(tester, location: link);
 
-      expect(requests(), <String>[request]);
-      expect(server.recorded.single.$1.queryParameters, <String, dynamic>{
+      expect(requests(), <String>[request, swap]);
+      expect(server.recorded.first.$1.queryParameters, <String, dynamic>{
         'expires': '1900000000',
         'signature': 'sig',
       });
-      expect(Auth.check(), isTrue);
+      expect(bodyOf(swap), <String, dynamic>{'handle': _handle});
+      expect(await Auth.getToken(), 'own-token');
+      expect(revoked(), <String>['Bearer new-token']);
       expect(path(), '/');
       expect(await stored(), isNull);
+    });
+
+    for (final (String viewer, bool isGuest) in <(String, bool)>[
+      ('nobody', false),
+      ('a guest', true),
+    ]) {
+      testWidgets('signs $viewer in to nothing where no sign-up waits', (
+        tester,
+      ) async {
+        if (isGuest) await signIn(1, isGuest: true);
+        answers[request] = session;
+
+        await open(tester, location: link);
+
+        expect(requests(), <String>[request]);
+        expect(find.text(_proven), findsOneWidget);
+        expect(Auth.id(), isGuest ? 1 : isNull);
+        expect(await Auth.getToken(), isGuest ? 'token-1' : isNull);
+        expect(revoked(), <String>['Bearer new-token']);
+      });
+    }
+
+    for (final (int status, String code, bool isKept) in <(int, String, bool)>[
+      (409, 'pending_sign_up_unverified', true),
+      (422, 'pending_sign_up_invalid', false),
+    ]) {
+      testWidgets('of another sign-up than the one waiting ($status) signs in '
+          'to neither', (tester) async {
+        await store();
+        answers[request] = session;
+        answers[swap] = () => refusal(status, code: code);
+
+        await open(tester, location: link);
+
+        expect(find.text(_proven), findsOneWidget);
+        expect(path(), '/auth/verify-sign-up');
+        expect(Auth.check(), isFalse);
+        expect(revoked(), <String>['Bearer new-token']);
+        expect(await stored(), isKept ? contains(_handle) : isNull);
+      });
+    }
+
+    testWidgets('proven elsewhere before, it still signs in the sign-up that '
+        'waits', (tester) async {
+      await store();
+      answers[request] = () => Http.response(<String, dynamic>{'data': null});
+      answers[swap] = own;
+
+      await open(tester, location: link);
+
+      expect(await Auth.getToken(), 'own-token');
+      expect(path(), '/');
+    });
+
+    testWidgets('whose sign-in failed can be asked again', (tester) async {
+      await store();
+      answers[request] = session;
+      answers[swap] = () => refusal(429, retryAfter: '30');
+      await open(tester, location: link);
+
+      expect(find.text(_tooMany), findsOneWidget);
+      expect(await stored(), contains(_handle));
+      await tester.pump(const Duration(seconds: 30));
+      answers[request] = () => Http.response(<String, dynamic>{'data': null});
+      answers[swap] = own;
+      await press(tester, 'Try again');
+
+      expect(await Auth.getToken(), 'own-token');
+    });
+
+    testWidgets('keeps a sign-in made while its own was out', (tester) async {
+      await store();
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      answers[request] = session;
+      answers[swap] = () => answer.future;
+      await open(tester);
+      MagicRoute.to(link);
+      await arrive(tester);
+
+      await signIn(5);
+      answer.complete(own());
+      await tester.pumpAndSettle();
+
+      expect(Auth.id(), 5);
+      expect(find.text(_provenOther), findsOneWidget);
+      expect(revoked(), <String>['Bearer new-token', 'Bearer own-token']);
     });
 
     testWidgets('a newer link opened over the page is replayed', (
@@ -711,13 +897,15 @@ void main() {
       answers[request] = () =>
           refusal(422, code: 'pending_sign_up_link_invalid');
       answers[newer] = session;
+      answers[swap] = own;
+      await store();
       await open(tester, location: link);
       expect(find.text(_dead), findsOneWidget);
 
       MagicRoute.to(link.replaceFirst('AbC123', 'NewHash'));
       await tester.pumpAndSettle();
 
-      expect(requests(), <String>[request, newer]);
+      expect(requests(), <String>[request, newer, swap]);
       expect(Auth.check(), isTrue);
     });
 
@@ -859,7 +1047,7 @@ void main() {
       answers[request] = session;
       await press(tester, 'Try again');
 
-      expect(path(), '/');
+      expect(find.text(_proven), findsOneWidget);
     });
 
     testWidgets('a link without its parts asks nothing', (tester) async {
@@ -871,39 +1059,30 @@ void main() {
 
     testWidgets('opened over another account, it keeps that session and '
         'revokes the new one', (tester) async {
-      await Auth.login(<String, dynamic>{
-        'token': 'mine',
-      }, MagicStarterAuthUser.fromMap(<String, dynamic>{'id': 1}));
+      await signIn(1);
+      await store();
       answers[request] = session;
-      final List<String?> revoked = <String?>[];
-      answers['POST /auth/logout'] = () {
-        revoked.add(
-          server.recorded.last.$1.headers['Authorization'] as String?,
-        );
-
-        return Http.response(<String, dynamic>{});
-      };
 
       await open(tester, location: link);
 
+      expect(requests(), <String>[request]);
       expect(find.text(_provenOther), findsOneWidget);
-      expect(await Auth.getToken(), 'mine');
+      expect(await Auth.getToken(), 'token-1');
       expect(Auth.id(), 1);
+      expect(revoked(), <String>['Bearer new-token']);
     });
 
-    testWidgets('a guest is signed in to the new account', (tester) async {
-      await Auth.login(
-        <String, dynamic>{'token': 'guest-token'},
-        MagicStarterAuthUser.fromMap(<String, dynamic>{
-          'id': 1,
-          'is_guest': true,
-        }),
-      );
+    testWidgets('a guest whose sign-up waits here is signed in to the new '
+        'account', (tester) async {
+      await signIn(1, isGuest: true);
+      await store();
       answers[request] = session;
+      answers[swap] = own;
 
       await open(tester, location: link);
 
       expect(Auth.id(), 9);
+      expect(await Auth.getToken(), 'own-token');
     });
   });
 
