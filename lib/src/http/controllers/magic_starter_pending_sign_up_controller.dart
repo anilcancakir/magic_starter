@@ -57,6 +57,14 @@ class MagicStarterPendingSignUpController extends MagicController
 
   _PendingSignUp? _held;
   bool _isSubmitting = false;
+
+  /// The quiet question under way, which a pressed call and a link wait for.
+  Future<void>? _quiet;
+
+  /// The signature of the link being replayed, and that replay.
+  String? _replaying;
+  Future<void>? _replay;
+  String? _lastReplayed;
   bool _isMailSent = false;
   MagicStarterSignUpLink? _link;
   final ResendCountdown _checkWait = ResendCountdown();
@@ -214,19 +222,36 @@ class MagicStarterPendingSignUpController extends MagicController
   /// Replays the mailed `/auth/verify-sign-up` link, whose four values the API
   /// route checks. A session signs in, unless another account already is; see
   /// [linkOutcome] for every other answer.
+  ///
+  /// A link already being replayed is not asked twice. Another one waits for
+  /// it, and for a quiet [checkSession], so the two never answer over each
+  /// other.
   Future<void> verifyLink({
     required String id,
     required String hash,
     required String expires,
     required String signature,
   }) async {
-    if (_isSubmitting || _linkWait.seconds.value > 0) return;
-    _isSubmitting = true;
+    if (_replaying == signature) return;
+    // A wait the server named holds the link it was named for.
+    if (_lastReplayed != signature) _linkWait.start(0);
+    if (_linkWait.seconds.value > 0) return;
+
+    final Future<void>? earlier = _replay;
+    final Completer<void> done = Completer<void>();
+    _replaying = _lastReplayed = signature;
+    _replay = done.future;
     _link = null;
     setLoading();
     clearErrors();
 
     try {
+      await earlier;
+      await _quiet;
+      // The answer waited for may have moved the state on.
+      _link = null;
+      setLoading();
+      clearErrors();
       final MagicResponse response = await getPublicSignIn(
         '/auth/pending-sign-up/verify/${Uri.encodeComponent(id)}/'
         '${Uri.encodeComponent(hash)}',
@@ -265,7 +290,11 @@ class MagicStarterPendingSignUpController extends MagicController
       );
       _fail(MagicStarterSignUpLink.failed, trans('errors.unexpected'));
     } finally {
-      _isSubmitting = false;
+      done.complete();
+      if (identical(_replay, done.future)) {
+        _replay = null;
+        _replaying = null;
+      }
     }
   }
 
@@ -362,6 +391,12 @@ class MagicStarterPendingSignUpController extends MagicController
     }
 
     await _drop(held.handle);
+    // Another page took over, the mailed link's say, and speaks for itself.
+    if (MagicRouter.instance.currentPath !=
+        MagicStarterConfig.pendingSignUpRoute()) {
+      return true;
+    }
+
     setEmpty();
     leaveFor(MagicStarterConfig.loginRoute());
     unawaited(announceRefusal(trans('magic_starter.pending_sign_up.gone')));
@@ -375,15 +410,24 @@ class MagicStarterPendingSignUpController extends MagicController
   }
 
   /// Runs one call of the waiting page: one at a time, for a sign-up that is
-  /// still live. A [quiet] one shows no progress and no failure.
+  /// still live. A [quiet] one shows no progress and no failure, and a pressed
+  /// one waits for it rather than being lost.
   Future<bool> _submit(
     String action,
     Future<bool> Function(_PendingSignUp held) send, {
     bool quiet = false,
   }) async {
+    final Future<void>? asking = _quiet;
+    if (!quiet && asking != null) {
+      await asking;
+      // It ended the wait: signed in, or the handle is gone.
+      if (_held == null) return false;
+    }
     if (_isSubmitting) return false;
     _isSubmitting = true;
     _isMailSent = false;
+    final Completer<void>? asked = quiet ? Completer<void>() : null;
+    _quiet = asked?.future;
 
     try {
       if (!await restore()) {
@@ -406,6 +450,8 @@ class MagicStarterPendingSignUpController extends MagicController
       return false;
     } finally {
       _isSubmitting = false;
+      _quiet = null;
+      asked?.complete();
     }
   }
 

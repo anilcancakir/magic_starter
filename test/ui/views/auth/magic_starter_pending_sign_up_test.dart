@@ -571,6 +571,91 @@ void main() {
       expect(Auth.check(), isTrue);
       expect(path(), '/');
     });
+
+    /// Returns to the app and holds the quiet question unanswered.
+    Future<Completer<MagicResponse>> askAndHold(WidgetTester tester) async {
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      answers['POST /auth/pending-sign-up/session'] = () => answer.future;
+      for (final AppLifecycleState state in <AppLifecycleState>[
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+
+      return answer;
+    }
+
+    testWidgets('a link opened while the question is out is still replayed', (
+      tester,
+    ) async {
+      await store();
+      await open(tester);
+      final Completer<MagicResponse> answer = await askAndHold(tester);
+      answers['GET /auth/pending-sign-up/verify/9/AbC123'] = session;
+
+      MagicRoute.to('/auth/verify-sign-up?$_linkQuery');
+      await tester.pump();
+      answer.complete(refusal(409, code: 'pending_sign_up_unverified'));
+      await tester.pumpAndSettle();
+
+      expect(requests().last, 'GET /auth/pending-sign-up/verify/9/AbC123');
+      expect(Auth.check(), isTrue);
+    });
+
+    testWidgets('a handle refused while a link is being replayed leaves the '
+        'link page on screen', (tester) async {
+      await store();
+      await open(tester);
+      final Completer<MagicResponse> answer = await askAndHold(tester);
+      answers['GET /auth/pending-sign-up/verify/9/AbC123'] = () =>
+          Http.response(<String, dynamic>{'data': null}, 200);
+
+      MagicRoute.to('/auth/verify-sign-up?$_linkQuery');
+      await tester.pump();
+      answer.complete(refusal(422, code: 'pending_sign_up_invalid'));
+      await tester.pumpAndSettle();
+
+      expect(path(), '/auth/verify-sign-up');
+      expect(find.text(_proven), findsOneWidget);
+      expect(await stored(), isNull);
+    });
+
+    testWidgets('a press while the question is out shows its own answer', (
+      tester,
+    ) async {
+      await store();
+      await open(tester);
+      final Completer<MagicResponse> answer = await askAndHold(tester);
+
+      await tester.tap(find.text(_check));
+      await tester.pump();
+      answers['POST /auth/pending-sign-up/session'] = () =>
+          refusal(409, code: 'pending_sign_up_unverified');
+      answer.complete(refusal(409, code: 'pending_sign_up_unverified'));
+      await tester.pumpAndSettle();
+
+      expect(requests(), hasLength(2));
+      expect(find.text(_notYet), findsOneWidget);
+    });
+
+    testWidgets('a press that waited for a question which signed in asks '
+        'nothing more', (tester) async {
+      await store();
+      await open(tester);
+      final Completer<MagicResponse> answer = await askAndHold(tester);
+
+      await tester.tap(find.text(_check));
+      await tester.pump();
+      answer.complete(session());
+      await tester.pumpAndSettle();
+
+      expect(requests(), hasLength(1));
+      expect(path(), '/');
+    });
   });
 
   group('the mailed link', () {
@@ -593,6 +678,23 @@ void main() {
       expect(Auth.check(), isTrue);
       expect(path(), '/');
       expect(await stored(), isNull);
+    });
+
+    testWidgets('a newer link opened over the page is replayed', (
+      tester,
+    ) async {
+      const String newer = 'GET /auth/pending-sign-up/verify/9/NewHash';
+      answers[request] = () =>
+          refusal(422, code: 'pending_sign_up_link_invalid');
+      answers[newer] = session;
+      await open(tester, location: link);
+      expect(find.text(_dead), findsOneWidget);
+
+      MagicRoute.to(link.replaceFirst('AbC123', 'NewHash'));
+      await tester.pumpAndSettle();
+
+      expect(requests(), <String>[request, newer]);
+      expect(Auth.check(), isTrue);
     });
 
     testWidgets('a second opening says the address is proven already', (

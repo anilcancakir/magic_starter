@@ -1976,6 +1976,106 @@ void main() {
       });
     }
 
+    for (final (where, from) in <(String, double)>[
+      ('on a button', 0),
+      ('beside a button', 23),
+    ]) {
+      testWidgets('a drag that starts $where scrolls the page', (tester) async {
+        final ScrollController scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        await pumpAt(
+          tester,
+          phone,
+          MSTapScope(
+            child: SingleChildScrollView(
+              controller: scroll,
+              child: Column(
+                children: [
+                  const SizedBox(height: 300),
+                  button(() {}),
+                  const SizedBox(height: 900),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        await tester.dragFrom(
+          tester.getCenter(find.byType(WButton)) - Offset(0, from),
+          const Offset(0, -200),
+        );
+        await tester.pumpAndSettle();
+
+        expect(scroll.offset, greaterThan(100));
+      }, variant: platforms);
+    }
+
+    testWidgets('a control covering the whole button from behind is its '
+        'background, as a card around it is', (tester) async {
+      var presses = 0;
+      var cards = 0;
+      await pumpAt(
+        tester,
+        phone,
+        MSTapScope(
+          child: SizedBox.expand(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => cards++,
+                  ),
+                ),
+                button(() => presses++),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tapPast44(tester);
+
+      expect((presses, cards), (onAndroid(), 1 - onAndroid()));
+    }, variant: platforms);
+
+    testWidgets('a nested scope delivers where a listener over the edge keeps '
+        'the outer one from it', (tester) async {
+      var presses = 0;
+      await pumpAt(
+        tester,
+        phone,
+        MSTapScope(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: MSTapScope(
+                  child: Center(child: button(() => presses++)),
+                ),
+              ),
+              // Over part of the area, as an edge swipe detector is.
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 390,
+                height: 10,
+                child: Listener(behavior: HitTestBehavior.translucent),
+              ),
+            ],
+          ),
+        ),
+      );
+      final Offset point =
+          tester.getCenter(find.byType(WButton)) - const Offset(0, 23);
+      expect(point.dy, inInclusiveRange(390, 400));
+
+      await tester.tapAt(point);
+
+      expect(presses, onAndroid());
+    }, variant: platforms);
+
     for (final (name, page) in <(String, Widget Function(Widget))>[
       (
         'a page scaffold',

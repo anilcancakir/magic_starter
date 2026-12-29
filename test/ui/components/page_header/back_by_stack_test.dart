@@ -165,6 +165,22 @@ void main() {
         expect(path(), '/hub');
       });
 
+      testWidgets('a $what with popBack on a page that replaced another goes '
+          'to backFallback, $where', (tester) async {
+        await mount(
+          tester,
+          at: '/start',
+          popBack: true,
+          scaffold: scaffold,
+          layout: layout,
+        );
+        await press(tester, find.text('Open'));
+
+        await press(tester, back());
+
+        expect(path(), '/hub');
+      });
+
       testWidgets('a $what goes to backFallback by default, $where', (
         tester,
       ) async {

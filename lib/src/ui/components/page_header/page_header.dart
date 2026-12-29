@@ -234,9 +234,17 @@ class MSPageHeader extends StatefulWidget {
       semanticLabel: backLabel,
       onTap:
           onBack ??
-          () => popBack
-              ? MagicRoute.back(fallback: fallback)
-              : MagicRoute.to(fallback),
+          () {
+            if (!popBack) {
+              MagicRoute.to(fallback);
+            } else if (MagicRouter.instance.routerConfig.canPop()) {
+              MagicRoute.back(fallback: fallback);
+            } else {
+              // `back` would walk the router's history here, to a page that is
+              // not beneath and may well lead back to this one.
+              MagicRoute.backTo(fallback);
+            }
+          },
       child: WDiv(className: controlClassName, child: WIcon(_chevronLeft)),
     );
 

@@ -14,10 +14,8 @@ class _TapLink {
   _TapLink? parent;
   RenderBox? scope;
 
-  /// The targets below, held by the outermost link only.
+  /// Every target below.
   final Set<_RenderTapTarget> targets = <_RenderTapTarget>{};
-
-  _TapLink get root => parent?.root ?? this;
 }
 
 /// Gives the [child] of a control a tap and semantics area of at least 48 x 48
@@ -55,18 +53,26 @@ Widget magicStarterTouchTarget(Widget control) =>
 /// Delivers a tap to a [MSTapTarget] below it anywhere in that target's area,
 /// also where the boxes between them end before it.
 ///
-/// Of nested scopes the outermost delivers, so it can cover more than an inner
-/// one does; the inner one still bounds the area of its targets. A tap another
-/// control takes stays with it: the area only gets what nothing else listens
-/// for, and between two areas the nearer control wins. A control a tap at its
-/// centre would not reach (off stage, ignoring pointers, covered) gets none
-/// beside it either.
+/// Scopes nest: each delivers to the targets below it, and the nearest bounds
+/// the area of a target. A tap another control takes stays with it: the area
+/// only gets what nothing else listens for, and between two areas the nearer
+/// control wins. A listener covering a control whole from behind, a route's
+/// barrier or a card under it, counts as its background and not as another
+/// control. A control a tap at its centre would not reach (off stage, ignoring
+/// pointers, covered) gets none beside it either.
+///
+/// A tap on the control's own box travels as it always did. One beside it
+/// reaches the control first, then whatever listens at that point, so a drag
+/// that starts there still scrolls.
 class MSTapScope extends StatefulWidget {
+  /// Whether this scope delivers taps; `false` leaves hit testing as it was.
+  final bool enabled;
+
   /// The subtree holding the targets.
   final Widget child;
 
   /// Creates a [MSTapScope].
-  const MSTapScope({super.key, required this.child});
+  const MSTapScope({super.key, this.enabled = true, required this.child});
 
   @override
   State<MSTapScope> createState() => _MSTapScopeState();
@@ -81,7 +87,11 @@ class _MSTapScopeState extends State<MSTapScope> {
 
     return _TapScope(
       link: _link,
-      child: _TapScopeBox(link: _link, child: widget.child),
+      child: _TapScopeBox(
+        link: _link,
+        enabled: widget.enabled,
+        child: widget.child,
+      ),
     );
   }
 }
@@ -100,20 +110,31 @@ class _TapScope extends InheritedWidget {
 
 class _TapScopeBox extends SingleChildRenderObjectWidget {
   final _TapLink link;
+  final bool enabled;
 
-  const _TapScopeBox({required this.link, required Widget super.child});
+  const _TapScopeBox({
+    required this.link,
+    required this.enabled,
+    required Widget super.child,
+  });
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderTapScope(link);
+      _RenderTapScope(link, enabled);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderTapScope).enabled = enabled;
+  }
 }
 
 class _RenderTapScope extends RenderProxyBox {
-  _RenderTapScope(this.link) {
+  _RenderTapScope(this.link, this.enabled) {
     link.scope = this;
   }
 
   final _TapLink link;
+  bool enabled;
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
@@ -129,16 +150,20 @@ class _RenderTapScope extends RenderProxyBox {
         return true;
       },
     );
-    result.add(BoxHitTestEntry(this, position));
+    // What the position itself reaches, a scroll view say, hears it too.
+    if (!super.hitTest(result, position: position)) {
+      result.add(BoxHitTestEntry(this, position));
+    }
 
     return true;
   }
 
-  /// The target whose area a tap at [position] belongs to, if any.
+  /// The target a tap at [position], beside its control, belongs to, if any.
   _RenderTapTarget? _targetAt(Offset position) {
-    if (link.parent != null) return null;
+    if (!enabled) return null;
 
-    // 1. The targets whose area holds the position, by distance to the control.
+    // 1. The targets whose area holds the position beside their own box, by
+    //    distance to the control.
     final List<(double, _RenderTapTarget)> near =
         <(double, _RenderTapTarget)>[];
     for (final _RenderTapTarget target in link.targets) {
@@ -148,7 +173,10 @@ class _RenderTapScope extends RenderProxyBox {
       if (toTarget == null) continue;
 
       final Offset local = MatrixUtils.transformPoint(toTarget, position);
-      if (!target.area.contains(local)) continue;
+      if (!target.area.contains(local) ||
+          (Offset.zero & target.size).contains(local)) {
+        continue;
+      }
 
       final Offset nearest = Offset(
         local.dx.clamp(0, target.size.width),
@@ -160,9 +188,13 @@ class _RenderTapScope extends RenderProxyBox {
 
     near.sort((a, b) => a.$1.compareTo(b.$1));
 
-    // 2. The nearest one no other control has the position from.
+    // 2. None where the position reaches a control as it is, its own box or
+    //    through a scope below. Else the nearest one no other control has the
+    //    position from.
     final BoxHitTestResult below = BoxHitTestResult();
     super.hitTest(below, position: position);
+    if (near.any((candidate) => _reaches(below, candidate.$2))) return null;
+
     for (final (_, _RenderTapTarget target) in near) {
       if (!_isClaimed(below, target) && _isReachable(target)) return target;
     }
@@ -202,7 +234,12 @@ class _RenderTapScope extends RenderProxyBox {
     final BoxHitTestResult probe = BoxHitTestResult();
     super.hitTest(probe, position: _rectOf(target).center);
 
-    return probe.path.any((HitTestEntry entry) {
+    return _reaches(probe, target);
+  }
+
+  /// Whether [result] arrived at [target] or something in it.
+  bool _reaches(BoxHitTestResult result, _RenderTapTarget target) {
+    return result.path.any((HitTestEntry entry) {
       final Object hit = entry.target;
       for (
         RenderObject? node = hit is RenderObject ? hit : null;
@@ -235,12 +272,13 @@ class _RenderTapTarget extends RenderProxyBox {
     if (attached) _register();
   }
 
-  /// Where [attach] put this box, so it leaves the same set.
-  Set<_RenderTapTarget>? _registeredIn;
+  /// Where [_register] put this box, so it leaves the same sets.
+  final List<Set<_RenderTapTarget>> _registeredIn = <Set<_RenderTapTarget>>[];
 
   void _register() {
-    _registeredIn = _link?.root.targets;
-    _registeredIn?.add(this);
+    for (_TapLink? link = _link; link != null; link = link.parent) {
+      _registeredIn.add(link.targets..add(this));
+    }
   }
 
   /// The area in this box's coordinates.
@@ -293,8 +331,10 @@ class _RenderTapTarget extends RenderProxyBox {
   }
 
   void _release() {
-    _registeredIn?.remove(this);
-    _registeredIn = null;
+    for (final Set<_RenderTapTarget> targets in _registeredIn) {
+      targets.remove(this);
+    }
+    _registeredIn.clear();
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart' show Icons;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart'
@@ -52,17 +53,18 @@ class _MagicStarterVerifySignUpViewState
   }
 
   // The route state cannot be read in initState; this runs again on inherited
-  // changes, and a second replay would only answer "already proven".
+  // changes, and a second replay would only answer "already proven". A newer
+  // mail opened over the page brings another link, which is replayed.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_link != null) return;
-
     final MagicRouter router = MagicRouter.instance;
-    final Map<String, String> link = _link = {
+    final Map<String, String> link = {
       for (final String key in ['id', 'hash', 'expires', 'signature'])
         key: router.queryParameterOf(context, key) ?? '',
     };
+    if (mapEquals(link, _link)) return;
+    _link = link;
 
     if (link.values.any((value) => value.isEmpty) ||
         !_keyShape.hasMatch(link['id']!) ||

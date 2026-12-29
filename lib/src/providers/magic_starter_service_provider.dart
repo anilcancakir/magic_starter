@@ -145,14 +145,15 @@ class _ForgetGuestOnLogout extends MagicListener<AuthLogout> {
   Future<void> handle(AuthLogout event) => MagicStarterGuestClaim.forget();
 }
 
-/// Drops the reminder of an unfinished sign-out once somebody signs in, so the
-/// next start does not end their session.
+/// Drops a sign-up still waiting for its address on every sign-out.
 class _ForgetPendingSignUpOnLogout extends MagicListener<AuthLogout> {
   @override
   Future<void> handle(AuthLogout event) =>
       MagicStarterPendingSignUpController.forgetStored();
 }
 
+/// Drops the reminder of an unfinished sign-out once somebody signs in, so the
+/// next start does not end their session.
 class _ForgetUnfinishedSignOut extends MagicListener<AuthLogin> {
   @override
   Future<void> handle(AuthLogin event) => UnfinishedSignOut.forget();
