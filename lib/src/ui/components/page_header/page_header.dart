@@ -147,11 +147,21 @@ class MSPageHeader extends StatefulWidget {
   /// announced itself as a button and did nothing when pressed.
   final String? backFallback;
 
-  /// What the back control does instead of `MagicRoute.to(backFallback)`.
+  /// What the back control does instead of navigating to [backFallback].
   ///
   /// The control still needs [backLabel] and [backFallback]. A host that owns
   /// the page chrome draws its own control and never calls this.
   final VoidCallback? onBack;
+
+  /// Whether the back control goes back by the stack.
+  ///
+  /// With it the control calls `MagicRoute.back(fallback: backFallback)`: the
+  /// page beneath, else the last one in the router's history, else
+  /// [backFallback], as after a link or a cold start. For a page reachable from
+  /// more than one place. Defaults to `false`, which always opens
+  /// [backFallback]. [onBack] wins over both, and a host that owns the page
+  /// chrome draws its own control.
+  final bool popBack;
 
   /// The presentation: regular, large title, or compact title bar.
   ///
@@ -196,6 +206,7 @@ class MSPageHeader extends StatefulWidget {
     this.onBack,
     this.size,
     this.className,
+    this.popBack = false,
   });
 
   /// Builds the back affordance control from [backLabel] and [backFallback].
@@ -209,11 +220,8 @@ class MSPageHeader extends StatefulWidget {
   }) {
     // Icon-only back control. It sits in the title row's leading slot
     // (`items-center`), so the chevron vertically centres against the
-    // title + subtitle block. Navigation goes straight to the parent route
-    // (`MagicRoute.to`) rather than popping the navigator: the settings
-    // surface uses RouteTransition.none, and popping the instant-swap stack
-    // triggered a teardown assertion (`_owner != null`); going to the parent
-    // is stable and lands on the correct hub/parent.
+    // title + subtitle block. It opens the parent route unless [popBack] or
+    // [onBack] say otherwise.
     final String controlClassName =
         MagicStarter.pageHeaderTheme.backControlClassName;
     final Widget control = WAnchor(
@@ -224,7 +232,19 @@ class MSPageHeader extends StatefulWidget {
       // caller already passes is exactly the name it needs, since it says which
       // parent the control returns to.
       semanticLabel: backLabel,
-      onTap: onBack ?? () => MagicRoute.to(fallback),
+      onTap:
+          onBack ??
+          () {
+            if (!popBack) {
+              MagicRoute.to(fallback);
+            } else if (MagicRouter.instance.routerConfig.canPop()) {
+              MagicRoute.back(fallback: fallback);
+            } else {
+              // `back` would walk the router's history here, to a page that is
+              // not beneath and may well lead back to this one.
+              MagicRoute.backTo(fallback);
+            }
+          },
       child: WDiv(className: controlClassName, child: WIcon(_chevronLeft)),
     );
 

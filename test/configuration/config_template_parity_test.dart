@@ -34,7 +34,8 @@ Set<String> _featureKeysOfferedBy(String path) {
     reason: '$path has no features map at all',
   );
 
-  return RegExp(r"'([a-z_]+)':\s*(?:true|false|\{\{)")
+  // `null` is how a template offers a switch that follows another one.
+  return RegExp(r"'([a-z_]+)':\s*(?:true|false|null|\{\{)")
       .allMatches(_braceBlockAfter(source, start))
       .map((RegExpMatch match) => match.group(1)!)
       .toSet();

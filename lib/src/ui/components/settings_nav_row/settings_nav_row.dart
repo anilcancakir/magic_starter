@@ -11,8 +11,9 @@ import 'settings_nav_row.recipe.dart';
 ///
 /// Combines a leading icon tile, a title / optional subtitle column, an
 /// optional trailing value label, and a fixed trailing chevron
-/// (`Icons.chevron_right`). Tapping the whole row calls `MagicRoute.push(to)`
-/// so the back stack is built and the unified header back can pop.
+/// (`Icons.chevron_right`). Tapping the whole row opens [to] with
+/// `MagicRoute.to`, or with `MagicRoute.push` when [push] is set, which keeps
+/// the page the row is on beneath the new one.
 ///
 /// The size, the type and the selected look are classNames of
 /// `MagicStarter.settingsTheme` ([MagicStarterSettingsTheme]), which a host sets
@@ -63,17 +64,20 @@ class MSSettingsNavRow extends StatelessWidget {
   /// When `null` no leading tile is rendered.
   final IconData? icon;
 
-  /// Route path to push when the row is tapped.
-  ///
-  /// Navigation is performed via `MagicRoute.push(to)` so the pop stack is
-  /// preserved and the unified header back can return to the parent.
+  /// Route path to open when the row is tapped.
   final String to;
+
+  /// Whether a tap pushes [to] over the current page.
+  ///
+  /// For a page reachable from more than one place, whose back control then
+  /// returns where the person came from (`MSPageHeader.popBack`). Defaults to
+  /// `false`: `MagicRoute.to`.
+  final bool push;
 
   /// Test-only tap interceptor.
   ///
-  /// When non-null, this callback is invoked with [to] instead of
-  /// `MagicRoute.push`. Widget tests inject this to avoid requiring a live
-  /// `MagicRouter` instance.
+  /// When non-null, this callback is invoked with [to] instead of navigating.
+  /// Widget tests inject this to avoid requiring a live `MagicRouter` instance.
   final void Function(String path)? onTapOverride;
 
   /// Whether the row is the selected one of its list (the open page of a
@@ -94,6 +98,7 @@ class MSSettingsNavRow extends StatelessWidget {
     this.icon,
     this.onTapOverride,
     this.selected = false,
+    this.push = false,
   });
 
   // Exposed for tree-shaking; Icons referenced in build() must be static
@@ -106,10 +111,7 @@ class MSSettingsNavRow extends StatelessWidget {
       override(to);
       return;
     }
-    // Go (not push): the settings surface uses RouteTransition.none, and the
-    // unified header back navigates to the parent route via `MagicRoute.to`.
-    // Keeping every settings hop a `go` avoids a push/pop teardown assertion.
-    MagicRoute.to(to);
+    push ? MagicRoute.push(to) : MagicRoute.to(to);
   }
 
   @override

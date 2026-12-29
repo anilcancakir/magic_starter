@@ -13,6 +13,7 @@ import '../../magic_starter_manager.dart';
 import '../../models/magic_starter_nav_item.dart';
 import '../../support/control_name.dart';
 import '../components/avatar/index.dart';
+import '../components/page_header/tap_area.dart';
 import '../components/team_selector/team_selector.dart';
 import '../components/user_profile_dropdown/user_profile_dropdown.dart';
 import '../theme/magic_starter_breakpoints.dart';
@@ -230,62 +231,66 @@ class _MagicStarterAppLayoutState extends State<MagicStarterAppLayout> {
         // `widget.child` is the shell navigator, so each route is its own page
         // under it and a route change mounts and unmounts pages there. It is
         // deliberately not keyed by path: see MagicStarterViewRegistry.makeLayout.
-        body: hideChrome
-            ? widget.child
-            : SafeArea(
-                bottom: false,
-                child: WDiv(
-                  className: 'flex flex-row w-full h-full',
-                  children: [
-                    if (isDesktop)
-                      _buildSidebar(
-                        context,
-                        currentPath,
-                        compact: isCompact,
-                        collapsible: canCollapse,
-                      ),
-                    WDiv(
-                      className: 'flex-1 flex flex-col h-full overflow-hidden',
-                      children: [
-                        _buildHeader(context, isDesktop),
-                        // Non-modal, so it sits above every page rather than
-                        // in one of them. The toggle is static per app run, so
-                        // the column keeps its shape across breakpoints. A host
-                        // mapping `layout.app` to its own layout places
-                        // `MagicStarterAppUpdateBanner` itself.
-                        if (MagicStarterConfig.hasAppUpdateFeatures())
-                          const MagicStarterAppUpdateBanner(),
-                        // The same reasoning holds for a running campaign. It
-                        // renders nothing unless the billing controller has
-                        // an offer for this web owner, so it costs a page
-                        // nothing while there is none. A host mapping
-                        // `layout.app` to its own layout places
-                        // `MagicStarterCampaignBanner` itself.
-                        if (MagicStarterConfig.hasBillingFeatures())
-                          const MagicStarterCampaignBanner(),
-                        // The content box is the host's, because only the
-                        // host knows the shape of its screens. The shipped one
-                        // does not scroll: the child is the shell's nested
-                        // Navigator, and scrolling it gave its Overlay an
-                        // unbounded height that breaks a page left under a
-                        // stacked route (see
-                        // `MagicStarterLayoutTheme.contentClassName`).
-                        WDiv(
-                          className: layoutTheme.contentClassName,
-                          scrollPrimary: layoutTheme.contentScrollPrimary,
-                          // Applied whether or not the bar shows (a no-op
-                          // without one), so crossing the breakpoint keeps the
-                          // same widget shape above the shell's Navigator.
-                          child: _restoreBottomInset(
-                            MediaQuery.of(context),
-                            widget.child,
-                          ),
+        // Delivers the taps beside the small controls of the pages.
+        body: MSTapScope(
+          child: hideChrome
+              ? widget.child
+              : SafeArea(
+                  bottom: false,
+                  child: WDiv(
+                    className: 'flex flex-row w-full h-full',
+                    children: [
+                      if (isDesktop)
+                        _buildSidebar(
+                          context,
+                          currentPath,
+                          compact: isCompact,
+                          collapsible: canCollapse,
                         ),
-                      ],
-                    ),
-                  ],
+                      WDiv(
+                        className:
+                            'flex-1 flex flex-col h-full overflow-hidden',
+                        children: [
+                          _buildHeader(context, isDesktop),
+                          // Non-modal, so it sits above every page rather than
+                          // in one of them. The toggle is static per app run, so
+                          // the column keeps its shape across breakpoints. A host
+                          // mapping `layout.app` to its own layout places
+                          // `MagicStarterAppUpdateBanner` itself.
+                          if (MagicStarterConfig.hasAppUpdateFeatures())
+                            const MagicStarterAppUpdateBanner(),
+                          // The same reasoning holds for a running campaign. It
+                          // renders nothing unless the billing controller has
+                          // an offer for this web owner, so it costs a page
+                          // nothing while there is none. A host mapping
+                          // `layout.app` to its own layout places
+                          // `MagicStarterCampaignBanner` itself.
+                          if (MagicStarterConfig.hasBillingFeatures())
+                            const MagicStarterCampaignBanner(),
+                          // The content box is the host's, because only the
+                          // host knows the shape of its screens. The shipped one
+                          // does not scroll: the child is the shell's nested
+                          // Navigator, and scrolling it gave its Overlay an
+                          // unbounded height that breaks a page left under a
+                          // stacked route (see
+                          // `MagicStarterLayoutTheme.contentClassName`).
+                          WDiv(
+                            className: layoutTheme.contentClassName,
+                            scrollPrimary: layoutTheme.contentScrollPrimary,
+                            // Applied whether or not the bar shows (a no-op
+                            // without one), so crossing the breakpoint keeps the
+                            // same widget shape above the shell's Navigator.
+                            child: _restoreBottomInset(
+                              MediaQuery.of(context),
+                              widget.child,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+        ),
         bottomNavigationBar: showsBottomNav
             ? MagicStarterBottomNavSlot(
                 child: _buildBottomNav(context, currentPath),

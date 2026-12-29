@@ -64,7 +64,8 @@ class MagicStarterGuestAuthController extends MagicController
   /// For a host that needs a session before anyone asks for one, at launch
   /// for example. Resolves `true` when a session exists afterwards and
   /// `false` when none could be opened, with the reason in the controller's
-  /// error state; never throws.
+  /// error state; never throws. A two-factor answer also resolves `false`,
+  /// with no error: it opened the challenge page and no session yet.
   ///
   /// A session already held is kept and no request is sent: a guest's,
   /// because a second `POST /auth/guest` revokes every token the returning
@@ -134,7 +135,9 @@ class MagicStarterGuestAuthController extends MagicController
 
       setSuccess(true);
 
-      return true;
+      // A two-factor answer opened the challenge and no session, so nobody is
+      // to be taken home from it.
+      return Auth.check();
     } catch (e, stackTrace) {
       Log.error(
         '[MagicStarterGuestAuthController.openGuestSession] $e\n$stackTrace',

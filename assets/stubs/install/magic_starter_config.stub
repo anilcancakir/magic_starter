@@ -12,6 +12,9 @@ Map<String, dynamic> get magicStarterConfig => {
       'profile_photos': {{ feature_profile_photos }},
       'social_login': {{ feature_social_login }},
       'two_factor': {{ feature_two_factor }},
+      // The page that answers a two-factor sign-in challenge. Null follows
+      // two_factor; true keeps the page without the settings row.
+      'two_factor_challenge': {{ feature_two_factor_challenge }},
       'sessions': {{ feature_sessions }},
       'phone_otp': {{ feature_phone_otp }},
       'email_otp': {{ feature_email_otp }},

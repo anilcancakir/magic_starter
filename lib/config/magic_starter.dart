@@ -12,6 +12,9 @@ Map<String, dynamic> get magicStarterConfig => {
       'profile_photos': false,
       'registration': false,
       'two_factor': false,
+      // The page that answers a two-factor sign-in challenge. Null follows
+      // two_factor; true keeps the page without the settings row.
+      'two_factor_challenge': null,
       'sessions': false,
       'guest_auth': false,
       'phone_otp': false,

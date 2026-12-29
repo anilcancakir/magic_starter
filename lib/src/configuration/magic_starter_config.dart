@@ -192,6 +192,17 @@ class MagicStarterConfig {
         _defaultTwoFactor;
   }
 
+  /// Returns whether the two-factor challenge page exists
+  /// (`magic_starter.features.two_factor_challenge`).
+  ///
+  /// Unset or null follows [hasTwoFactorFeatures], which also shows the
+  /// settings row. An app whose staff use a second factor, and which does not
+  /// offer it to its users, turns this on alone.
+  static bool hasTwoFactorChallengeFeatures() {
+    return Config.get<bool>('magic_starter.features.two_factor_challenge') ??
+        hasTwoFactorFeatures();
+  }
+
   /// Returns whether sessions management starter features are enabled.
   static bool hasSessionsFeatures() {
     return Config.get<bool>(
@@ -1080,6 +1091,10 @@ class MagicStarterConfig {
   /// Full path for the two-factor challenge page.
   static String twoFactorChallengeRoute() =>
       '${authPrefix()}/two-factor-challenge';
+
+  /// Full path of the page a registration waits at until its address is
+  /// proven.
+  static String pendingSignUpRoute() => '${authPrefix()}/pending-sign-up';
 
   /// Full path for the sign-in handoff page.
   static String handoffRoute() => '${authPrefix()}/handoff';

@@ -42,7 +42,7 @@ Redirects an unauthenticated visitor to `MagicStarterConfig.loginRoute()`. It le
 
 A guest account passes every gated page but one: with `device_code` on, the device approval page sends it to the login route too, because the server answers a guest's approval with a 403. The link is recorded, so signing in to an account comes back to it; **Continue as guest** drops it and goes home.
 
-Before it redirects, it records the link it bounced, query included, as the router's intended url (`MagicRouter.setIntendedUrl`), so a successful sign-in lands there through `navigateHome()`: a `?token=...` survives the sign-in, and so does the `?code=` of a device approval link. Nothing is recorded for the login route or for the guest-only auth pages (register, forgot and reset password, two-factor challenge, OTP, and the device-code screen at `/auth/device` while `device_code` is on; with it off the path is recorded like any other, since a host may use it for its own page). Those are matched on the path alone, so a query does not change the answer. It needs `magic` 1.4.0, whose `redirectTargetFor` hands a guard the full uri.
+Before it redirects, it records the link it bounced, query included, as the router's intended url (`MagicRouter.setIntendedUrl`), so a successful sign-in lands there through `navigateHome()`: a `?token=...` survives the sign-in, and so does the `?code=` of a device approval link. Nothing is recorded for the login route or for the guest-only auth pages (register, pending sign-up, forgot and reset password, two-factor challenge, OTP, and the device-code screen at `/auth/device` while `device_code` is on; with it off the path is recorded like any other, since a host may use it for its own page). Those are matched on the path alone, so a query does not change the answer. It needs `magic` 1.4.0, whose `redirectTargetFor` hands a guard the full uri.
 
 ```dart
 MagicRoute.group(
@@ -105,7 +105,7 @@ The starter's own route groups assume these aliases are registered:
 
 | Route group | Alias | File |
 |:------------|:------|:-----|
-| Auth (login, register, forgot/reset password, two-factor challenge, OTP, device code `/auth/device`) | `guest` | `lib/src/routes/auth_routes.dart` |
+| Auth (login, register, pending sign-up, forgot/reset password, two-factor challenge, OTP, device code `/auth/device`) | `guest` | `lib/src/routes/auth_routes.dart` |
 | Device approval (`/auth/device/approve`) | `auth` | `lib/src/routes/auth_routes.dart` |
 | Email notice (`/auth/verify-email-notice`) | `auth` | `lib/src/routes/auth_routes.dart` |
 | Profile / settings | `auth`, and `verified` with `gate_routes` | `lib/src/routes/profile_routes.dart` |

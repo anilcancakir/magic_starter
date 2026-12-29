@@ -17,7 +17,10 @@ mixin CompletesSignIn on NavigatesRoutes {
   ///
   /// A two-factor answer (`two_factor: true`, at the top level or under
   /// `data`) opens the challenge with its `two_factor_token`, which has to be
-  /// a non-empty string (the backend requires it to answer). A session
+  /// a non-empty string (the backend requires it to answer). With
+  /// [MagicStarterConfig.hasTwoFactorChallengeFeatures] off and no page of the
+  /// app's own at the challenge route, the answer is unusable: the viewer stays
+  /// where they are with the caller's error. A session
   /// (`data.token` and `data.user`) is logged in, announced with a toast when
   /// `data.deletion_cancelled` is true, and sent home. With
   /// `magic_starter.routes.deletion_cancelled` set, such a sign-in opens that
@@ -63,7 +66,7 @@ mixin CompletesSignIn on NavigatesRoutes {
     bool saveCredentials = false,
     bool Function()? stillWanted,
   }) async {
-    final _SignInAnswer? answer = _readSignInAnswer(body);
+    final _SignInAnswer? answer = _readAnswerableSignIn(body);
 
     switch (answer) {
       case null:
@@ -128,7 +131,26 @@ mixin CompletesSignIn on NavigatesRoutes {
   /// A caller that has to act before concluding (the handoff signs the open
   /// session out first) checks with this, so it never acts on an answer the
   /// completion then refuses.
-  bool canCompleteSignIn(Object? body) => _readSignInAnswer(body) != null;
+  bool canCompleteSignIn(Object? body) => _readAnswerableSignIn(body) != null;
+
+  /// [_readSignInAnswer], without a challenge no page can answer.
+  _SignInAnswer? _readAnswerableSignIn(Object? body) {
+    final _SignInAnswer? answer = _readSignInAnswer(body);
+
+    return answer is _Challenge && !_hasChallengePage() ? null : answer;
+  }
+
+  /// Whether the challenge route leads anywhere: the starter's page is on, or
+  /// the app registered one of its own there. Without a navigator nothing is
+  /// opened either way, and the router is not to be built for the question.
+  bool _hasChallengePage() {
+    if (MagicStarterConfig.hasTwoFactorChallengeFeatures()) return true;
+    if (MagicRouter.instance.navigatorKey.currentContext == null) return true;
+
+    return !MagicRouter.instance.routerConfig.configuration
+        .findMatch(Uri.parse(MagicStarterConfig.twoFactorChallengeRoute()))
+        .isError;
+  }
 }
 
 /// What a sign-in answer concludes to.

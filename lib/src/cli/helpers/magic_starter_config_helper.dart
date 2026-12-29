@@ -42,6 +42,7 @@ abstract class MagicStarterConfigHelper {
     'profile_photos',
     'social_login',
     'two_factor',
+    'two_factor_challenge',
     'sessions',
     'phone_otp',
     'email_otp',
@@ -74,6 +75,12 @@ abstract class MagicStarterConfigHelper {
   /// whatever `--features` lists. `MagicStarterConfig` still reads an absent key
   /// as off, so an app that updates turns one on by adding its line.
   static const Set<String> defaultOnFeatureKeys = {'client_context_headers'};
+
+  /// The [featureKeys] that follow another one while unset: the installer
+  /// writes `null` for them instead of `false`.
+  static const Map<String, String> inheritedFeatureKeys = {
+    'two_factor_challenge': 'two_factor',
+  };
 
   /// Parses feature toggles from config content.
   ///
@@ -139,7 +146,7 @@ abstract class MagicStarterConfigHelper {
   /// ```
   static String updateFeature(String content, String featureName, bool value) {
     final pattern = RegExp(
-      r"(" + featureName + r"':\s*)(true|false)",
+      r"(" + featureName + r"':\s*)(true|false|null)",
       caseSensitive: false,
     );
 

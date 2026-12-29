@@ -22,6 +22,7 @@ class MagicStarterConfigureCommand extends DowelCommand {
     'teams': 'teams',
     'social-login': 'social_login',
     'two-factor': 'two_factor',
+    'two-factor-challenge': 'two_factor_challenge',
     'sessions': 'sessions',
     'phone-otp': 'phone_otp',
     'email-otp': 'email_otp',
@@ -38,6 +39,8 @@ class MagicStarterConfigureCommand extends DowelCommand {
       '{--teams : Enable or disable the teams feature} '
       '{--social-login : Enable or disable the social_login feature} '
       '{--two-factor : Enable or disable the two_factor feature} '
+      '{--two-factor-challenge : Enable or disable the two-factor challenge '
+      'page alone} '
       '{--sessions : Enable or disable the sessions feature} '
       '{--phone-otp : Enable or disable the phone_otp feature} '
       '{--email-otp : Enable or disable the email_otp feature} '
@@ -171,15 +174,21 @@ class MagicStarterConfigureCommand extends DowelCommand {
   /// Parses [content] via [MagicStarterConfigHelper.parseFeatures] and renders
   /// a simple two-column report into the output stream.
   void _showConfig(DowelContext ctx, String content) {
-    final Map<String, bool> features = MagicStarterConfigHelper.parseFeatures(
-      content,
-    );
+    final Map<String, String> statuses = <String, String>{
+      for (final MapEntry(:key, :value)
+          in MagicStarterConfigHelper.parseFeatures(content).entries)
+        key: value ? 'enabled' : 'disabled',
+      // A key left `null` is no toggle of its own, and is still in effect.
+      for (final MapEntry(:key, :value)
+          in MagicStarterConfigHelper.inheritedFeatureKeys.entries)
+        if (RegExp("'$key':\\s*null").hasMatch(content)) key: 'follows $value',
+    };
 
     ctx.output.info('Current Magic Starter Feature Configuration:');
     ctx.output.writeln('');
 
     // 1. Compute the column width for the feature name.
-    final int nameWidth = features.keys.fold<int>(
+    final int nameWidth = statuses.keys.fold<int>(
       'Feature'.length,
       (int max, String key) => key.length > max ? key.length : max,
     );
@@ -190,9 +199,8 @@ class MagicStarterConfigureCommand extends DowelCommand {
     ctx.output.writeln('${'-' * nameWidth}  ${'-' * 'Status'.length}');
 
     // 3. Print one row per feature.
-    for (final entry in features.entries) {
-      final String status = entry.value ? 'enabled' : 'disabled';
-      ctx.output.writeln('${entry.key.padRight(nameWidth)}  $status');
+    for (final MapEntry(:key, :value) in statuses.entries) {
+      ctx.output.writeln('${key.padRight(nameWidth)}  $value');
     }
   }
 }

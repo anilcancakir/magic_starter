@@ -50,7 +50,8 @@ MagicStarter.view.registerLayout('layout.app', (child) => MyAppShell(child: chil
 |:----------|:----------------|
 | `auth.login`, `auth.register`, `auth.forgot_password`, `auth.reset_password` | Always |
 | `auth.verify_email`, `auth.verify_email_notice` | `email_verification` |
-| `auth.two_factor_challenge` | `two_factor` |
+| `auth.two_factor_challenge` | `two_factor_challenge`, which follows `two_factor` while unset |
+| `auth.pending_sign_up`, `auth.verify_sign_up` | `registration` |
 | `auth.otp_verify` | `phone_otp` or `email_otp` |
 | `auth.handoff` | `handoff` |
 | `auth.device_code`, `auth.device_approve` | `device_code` |
@@ -504,9 +505,11 @@ MSPageScaffold(
 )
 ```
 
-The back control calls `MagicRoute.to(backFallback)`; pass `onBack` to do something else, such as returning to the page before with `MagicRoute.back(fallback:)`. It is drawn at 36 x 36 (`MagicStarterPageHeaderTheme.backControlClassName`) and takes taps, and reports a semantics rect, of at least 48 x 48 without moving the chevron, the title or the header's height. A compact bar is 44 pt high: under a top safe area the area reaches into it, and without one the collapsed bar of `MSPageScaffold` takes the back control's taps up to about 4 px below itself, over the content scrolled under it. A compact `MSPageHeader` you place yourself at the very top of a screen without a safe area takes taps down to its hairline.
+The back control calls `MagicRoute.to(backFallback)`. For a page reachable from more than one place, set `popBack: true`: it goes back by the stack and opens `backFallback` only with nothing beneath, as after a link or a cold start. Pair it with rows that push (`MSSettingsNavRow(push: true)`). `onBack` wins over both. It is drawn at 36 x 36 (`MagicStarterPageHeaderTheme.backControlClassName`) and takes taps, and reports a semantics rect, of at least 48 x 48 without moving the chevron, the title or the header's height. A compact bar is 44 pt high: under a top safe area the area reaches into it, and without one the collapsed bar of `MSPageScaffold` takes the back control's taps up to about 4 px below itself, over the content scrolled under it. A compact `MSPageHeader` you place yourself at the very top of a screen without a safe area takes taps down to its hairline.
 
 A header whose own container class (`className`, `MSPageScaffold.headerClassName` or the theme's) flexes (`flex-1`, `grow`, `shrink`), is `relative` or sets a `z-*`, under any prefix, keeps the control's drawn box as its tap area and semantics rect: the box around it has to see that container directly.
+
+On Android the small buttons and the text links of the auth pages take taps in 48 x 48 around what they draw. The part outside a control is delivered by a `MSTapScope` above it, which both layouts, `MSPageScaffold`, `MSDialog` and its sheet carry. A layout of your own wraps its body in one; a link of your own gets the area with `magicStarterTouchTarget(link)`. A control drawn inside the area keeps its own taps.
 
 A list beside its selected item goes in `MSMasterDetail`. Inside the scaffold's scroll the list and the item scroll together; to let each scroll on its own, turn the page scroll off where the two sit side by side and pass `scrollPanes: true`. The header stays put, the master-detail fills the height below it, and on a phone the page keeps its one scroll:
 

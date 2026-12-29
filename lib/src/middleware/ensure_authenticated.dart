@@ -19,8 +19,9 @@ import '../facades/magic_starter.dart';
 /// (a device approval's `?code=`, a `?token=`) once they authenticate. Nothing
 /// is recorded for the login route itself (nothing to return to) or for any
 /// other guest-only route registered in `auth_routes.dart` (register,
-/// forgot-password, reset-password, two-factor-challenge, otp, and the
-/// device-code screen while `device_code` is on): a visitor bounced off one of
+/// pending-sign-up, forgot-password, reset-password, two-factor-challenge, otp,
+/// and the device-code screen while `device_code` is on): a visitor bounced off
+/// one of
 /// those cannot use it as a post-login destination either. Those are matched
 /// on the location, which carries no query.
 ///
@@ -43,6 +44,7 @@ class EnsureAuthenticated extends MagicMiddleware {
   /// this mirrors.
   static const List<String> _guestRouteSuffixes = <String>[
     '/register',
+    '/pending-sign-up',
     '/forgot-password',
     '/reset-password',
     '/two-factor-challenge',

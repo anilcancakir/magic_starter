@@ -7,6 +7,7 @@ import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/concerns/navigates_routes.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
+import '../../components/page_header/tap_area.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 import '../../widgets/magic_starter_social_buttons.dart';
 
@@ -274,33 +275,36 @@ class _MagicStarterRegisterViewState
               ?_buildSocialBlock(aboveFields: false),
 
               // Login link
-              WAnchor(
-                // Sign in and sign up swap places, so Back leaves both.
-                onTap: () =>
-                    MagicRoute.replace(MagicStarterConfig.loginRoute()),
-                // The gap above is part of the link, for a thumb.
-                child: WDiv(
-                  className: 'pt-6',
+              magicStarterTouchTarget(
+                WAnchor(
+                  // Sign in and sign up swap places, so Back leaves both.
+                  onTap: () =>
+                      MagicRoute.replace(MagicStarterConfig.loginRoute()),
+                  // The gap above is part of the link, for a thumb.
                   child: WDiv(
-                    className: MagicStarter.authTheme.linkRowClassName,
-                    // The ring hugs the line rather than the full-width row.
+                    className: 'pt-6',
                     child: WDiv(
-                      className:
-                          '${MagicStarter.authTheme.linkRowContentClassName} '
-                          '${MagicStarter.formTheme.focusRingOf(context)}',
-                      children: [
-                        WText(
-                          trans('auth.already_have_account'),
-                          className:
-                              MagicStarter.authTheme.registrationLinkClassName,
-                        ),
-                        WText(
-                          trans('auth.sign_in'),
-                          className: MagicStarter
-                              .authTheme
-                              .registrationLinkTextClassName,
-                        ),
-                      ],
+                      className: MagicStarter.authTheme.linkRowClassName,
+                      // The ring hugs the line rather than the full-width row.
+                      child: WDiv(
+                        className:
+                            '${MagicStarter.authTheme.linkRowContentClassName} '
+                            '${MagicStarter.formTheme.focusRingOf(context)}',
+                        children: [
+                          WText(
+                            trans('auth.already_have_account'),
+                            className: MagicStarter
+                                .authTheme
+                                .registrationLinkClassName,
+                          ),
+                          WText(
+                            trans('auth.sign_in'),
+                            className: MagicStarter
+                                .authTheme
+                                .registrationLinkTextClassName,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -429,26 +433,30 @@ class _MagicStarterRegisterViewState
           className: theme.legalTextClassName,
         ),
         if (termsUrl != null)
-          WAnchor(
-            onTap: () => Launch.url(termsUrl),
-            child: WDiv(
-              className: MagicStarter.formTheme.focusRingOf(context),
-              child: WText(
-                trans('auth.terms_of_service'),
-                className: theme.legalLinkClassName,
+          magicStarterTouchTarget(
+            WAnchor(
+              onTap: () => Launch.url(termsUrl),
+              child: WDiv(
+                className: MagicStarter.formTheme.focusRingOf(context),
+                child: WText(
+                  trans('auth.terms_of_service'),
+                  className: theme.legalLinkClassName,
+                ),
               ),
             ),
           ),
         if (termsUrl != null && privacyUrl != null)
           WText(trans('auth.legal_and'), className: theme.legalTextClassName),
         if (privacyUrl != null)
-          WAnchor(
-            onTap: () => Launch.url(privacyUrl),
-            child: WDiv(
-              className: MagicStarter.formTheme.focusRingOf(context),
-              child: WText(
-                trans('auth.privacy_policy'),
-                className: theme.legalLinkClassName,
+          magicStarterTouchTarget(
+            WAnchor(
+              onTap: () => Launch.url(privacyUrl),
+              child: WDiv(
+                className: MagicStarter.formTheme.focusRingOf(context),
+                child: WText(
+                  trans('auth.privacy_policy'),
+                  className: theme.legalLinkClassName,
+                ),
               ),
             ),
           ),

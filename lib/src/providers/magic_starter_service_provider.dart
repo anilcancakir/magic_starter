@@ -10,6 +10,7 @@ import '../facades/magic_starter.dart';
 import '../http/controllers/concerns/stops_notification_services.dart';
 import '../http/controllers/magic_starter_analytics_preference_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
+import '../http/controllers/magic_starter_pending_sign_up_controller.dart';
 import '../http/client_context_interceptor.dart';
 import '../http/magic_starter_guest_claim.dart';
 import '../http/suspended_interceptor.dart';
@@ -144,6 +145,13 @@ class _ForgetGuestOnLogout extends MagicListener<AuthLogout> {
   Future<void> handle(AuthLogout event) => MagicStarterGuestClaim.forget();
 }
 
+/// Drops a sign-up still waiting for its address on every sign-out.
+class _ForgetPendingSignUpOnLogout extends MagicListener<AuthLogout> {
+  @override
+  Future<void> handle(AuthLogout event) =>
+      MagicStarterPendingSignUpController.forgetStored();
+}
+
 /// Drops the reminder of an unfinished sign-out once somebody signs in, so the
 /// next start does not end their session.
 class _ForgetUnfinishedSignOut extends MagicListener<AuthLogin> {
@@ -232,6 +240,13 @@ class MagicStarterServiceProvider extends ServiceProvider {
 
     // Register event listener to call the host's onLogin hook on sign-in.
     EventDispatcher.instance.register(AuthLogin, [() => _CallOnLoginHook()]);
+
+    // The next person on the device must not finish somebody else's sign-up.
+    if (MagicStarterConfig.hasRegistrationFeatures()) {
+      EventDispatcher.instance.register(AuthLogout, [
+        () => _ForgetPendingSignUpOnLogout(),
+      ]);
+    }
 
     // Read at register time: `Magic.init` loads config before any provider
     // registers, and a feature that is off must leave no listener behind.

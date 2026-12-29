@@ -326,7 +326,7 @@ void main() {
       expect(MagicRouter.instance.routerConfig.canPop(), isFalse);
     });
 
-    testWidgets('a thread opened elsewhere goes back to the list', (
+    testWidgets('a thread opened elsewhere goes back where it came from', (
       tester,
     ) async {
       await mount(tester, at: '/');
@@ -334,15 +334,56 @@ void main() {
 
       await tapBack(tester);
 
-      expect(path(), '/support');
+      expect(find.text('home page'), findsOneWidget);
       expect(MagicRouter.instance.routerConfig.canPop(), isFalse);
     });
 
-    testWidgets('a form opened from the help page goes back to the list', (
+    testWidgets('a form opened from the help page goes back to it', (
       tester,
     ) async {
       await mount(tester, at: '/support/help');
       await go(tester, '/support/new');
+
+      await tapBack(tester);
+
+      expect(path(), '/support/help');
+    });
+
+    testWidgets(
+      'the list pushed from a page returns there, not to its parent',
+      (tester) async {
+        await mount(tester, at: '/');
+        MagicRoute.push('/support');
+        await tester.pumpAndSettle();
+
+        magicStarterSupportBack(
+          tester.element(find.byType(MagicStarterSupportIndexView)),
+          settings(),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('home page'), findsOneWidget);
+        expect(find.text('settings hub'), findsNothing);
+      },
+    );
+
+    testWidgets('a parent further down closes the pages above it', (
+      tester,
+    ) async {
+      await mount(tester, at: '/support');
+      MagicRoute.push('/support/help');
+      await tester.pumpAndSettle();
+      MagicRoute.push('/support/7');
+      await tester.pumpAndSettle();
+
+      await tapBack(tester);
+
+      expect(path(), '/support');
+      expect(MagicRouter.instance.routerConfig.canPop(), isFalse);
+    });
+
+    testWidgets('a link with nothing beneath opens the parent', (tester) async {
+      await mount(tester, at: '/support/7');
 
       await tapBack(tester);
 

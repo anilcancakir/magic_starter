@@ -141,6 +141,21 @@ void main() {
       // If we reach here without exception, output succeeded.
     });
 
+    test('lists a switch that follows another one while unset', () async {
+      final File config = File('${tempDir.path}/lib/config/magic_starter.dart');
+      config.writeAsStringSync(
+        "'two_factor': true,\n'two_factor_challenge': null,\n",
+      );
+      final BufferedOutput output = BufferedOutput();
+
+      await _runConfigure(command, {'show': true}, output: output);
+
+      expect(
+        output.content,
+        matches(RegExp(r'two_factor_challenge\s+follows two_factor')),
+      );
+    });
+
     test('errors when config file not found and --show is given', () async {
       File('${tempDir.path}/lib/config/magic_starter.dart').deleteSync();
 
@@ -214,6 +229,36 @@ void main() {
   // -------------------------------------------------------------------------
   // Multiple flags
   // -------------------------------------------------------------------------
+  group('--two-factor-challenge', () {
+    for (final (bool value, String before) in <(bool, String)>[
+      (true, 'null'),
+      (false, 'true'),
+    ]) {
+      test('sets a switch written as $before to $value, once', () async {
+        final File config = File(
+          '${tempDir.path}/lib/config/magic_starter.dart',
+        );
+        config.writeAsStringSync(
+          config.readAsStringSync().replaceFirst(
+            "'teams'",
+            "'two_factor_challenge': $before,\n      'teams'",
+          ),
+        );
+
+        await _runConfigure(command, {'two-factor-challenge': value});
+
+        expect(
+          "'two_factor_challenge':".allMatches(config.readAsStringSync()),
+          hasLength(1),
+        );
+        expect(
+          config.readAsStringSync(),
+          contains("'two_factor_challenge': $value,"),
+        );
+      });
+    }
+  });
+
   group('multiple feature flags', () {
     test('toggles multiple features in one call', () async {
       _setupConfigFile(

@@ -435,7 +435,11 @@ class MagicStarterInstallCommand extends DowelInstallCommand {
 
     final String rendered = StubLoader.replace(stub, {
       for (final String key in dynamicFeatureKeys)
-        'feature_$key': (features[key] ?? false).toString(),
+        'feature_$key':
+            !(features[key] ?? false) &&
+                MagicStarterConfigHelper.inheritedFeatureKeys.containsKey(key)
+            ? 'null'
+            : (features[key] ?? false).toString(),
     });
 
     installer.writeFile(targetPath: configPath, content: rendered);

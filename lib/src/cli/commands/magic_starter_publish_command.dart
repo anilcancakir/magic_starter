@@ -33,6 +33,10 @@ class MagicStarterPublishCommand extends DowelCommand {
     'auth.verify_email': 'ui/views/auth/magic_starter_verify_email_view.dart',
     'auth.verify_email_notice':
         'ui/views/auth/magic_starter_verify_email_notice_view.dart',
+    'auth.pending_sign_up':
+        'ui/views/auth/magic_starter_pending_sign_up_view.dart',
+    'auth.verify_sign_up':
+        'ui/views/auth/magic_starter_verify_sign_up_view.dart',
     'auth.two_factor_challenge':
         'ui/views/auth/magic_starter_two_factor_challenge_view.dart',
     'auth.otp_verify': 'ui/views/auth/magic_starter_otp_verify_view.dart',
