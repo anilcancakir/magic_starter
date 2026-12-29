@@ -13,8 +13,9 @@ import '../../../http/controllers/magic_starter_pending_sign_up_controller.dart'
 import '../../../support/wait_clock.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
-/// The page the sign-up mail opens: it replays the signed link on arrival, and
-/// signs in when the answer carries a session.
+/// The page the sign-up mail opens: it replays the signed link on arrival, signs
+/// in where the link's sign-up waits, and elsewhere says that the address is
+/// confirmed.
 ///
 /// The link carries `id`, `hash`, `expires` and `signature` as query
 /// parameters. The route sits outside the guest group, since the mail is opened

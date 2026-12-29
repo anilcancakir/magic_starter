@@ -194,6 +194,10 @@ class _HidingRoutes extends ChangeNotifier {
     double hidden = 0;
 
     for (final ModalRoute<Object?> route in _routes) {
+      // The Navigator lays a pushed route out off stage for its first frame,
+      // with its animation at the end.
+      if (route.offstage) continue;
+
       hidden = max(
         hidden,
         route.animation!.value * (1 - route.secondaryAnimation!.value),

@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **The bottom nav no longer blinks in the first frame of a push with `magic` 1.21.** It jumped to where the transition ends when a page wrapped in `MagicStarterHideBottomNav` was in the tree at once. (`lib/src/ui/widgets/magic_starter_hide_bottom_nav.dart`)
 - **`magicStarterSupportBack` returns to the page beneath in a layout without tab branches,** where `parent` is not in the stack, and opens `parent` only with nothing beneath. (#493)
 
 ## [2.12.0] - 2026-12-27

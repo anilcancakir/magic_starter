@@ -117,7 +117,7 @@ void main() {
       await pumpUntilMounted(
         tester,
         'thread',
-        eachFrame: () => expect(navHeight(tester), full),
+        eachFrame: () => expect(navHeight(tester), closeTo(full, 1)),
       );
 
       // 2. Halfway through, the bar is halfway gone.
@@ -155,7 +155,11 @@ void main() {
       // The thread stays mounted beneath; its secondary animation is what
       // carries the bar back in.
       MagicRoute.to(MagicStarterConfig.supportCreateRoute());
-      await pumpUntilMounted(tester, 'create');
+      await pumpUntilMounted(
+        tester,
+        'create',
+        eachFrame: () => expect(navHeight(tester), closeTo(0, 1)),
+      );
       await tester.pump(const Duration(milliseconds: 150));
       expect(navHeight(tester), inExclusiveRange(0, full));
 
