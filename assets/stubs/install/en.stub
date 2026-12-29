@@ -342,6 +342,29 @@
       "fetch_error": "Failed to load notification preferences.",
       "preferences_title": "Notification Preferences"
     },
+    "pending_sign_up": {
+      "change": "Use a different address",
+      "change_failed": "We could not change the address. Check it and try again.",
+      "change_submit": "Send the mail to this address",
+      "check": "I have verified",
+      "check_failed": "We could not check just now. Please try again.",
+      "check_in": "I have verified · :time",
+      "dead_link": "This link is invalid or has expired.",
+      "gone": "This sign-up is over. Sign in, or register again.",
+      "hint": "Follow the mail to finish signing up. It can take a few minutes; check your junk folder too.",
+      "link_failed": "We could not confirm your address just now. Please try again.",
+      "not_yet": "This address is not confirmed yet. Open the link in the mail, then try again.",
+      "proven": "This address is confirmed already.",
+      "proven_elsewhere": "The address is confirmed. Sign out to sign in with it.",
+      "resend": "Send the mail again",
+      "resend_in": "Send the mail again · :time",
+      "retry": "Try again",
+      "retry_in": "Try again · :time",
+      "send_error": "We could not send the mail. Please try again.",
+      "sent": "We sent a new mail.",
+      "sent_to": "We sent a mail to",
+      "verifying": "Confirming your address..."
+    },
     "newsletter": {
       "fetch_error": "Failed to load newsletter preferences.",
       "section_description": "Receive product updates and announcements by email.",
@@ -592,6 +615,7 @@
       "notifications": "Notifications",
       "otp": "Verification Code",
       "password": "Password",
+      "pending_sign_up": "Check your email",
       "profile": "Profile",
       "register": "Create Account",
       "required_update": "Update Required",
@@ -612,7 +636,8 @@
       "two_factor": "Two-Factor Authentication",
       "two_factor_challenge": "Two-Factor Challenge",
       "verify_email": "Verify Email",
-      "verify_email_notice": "Confirm Your Email"
+      "verify_email_notice": "Confirm Your Email",
+      "verify_sign_up": "Confirm your email"
     }
   },
   "nav": {

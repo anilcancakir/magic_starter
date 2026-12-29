@@ -1092,6 +1092,10 @@ class MagicStarterConfig {
   static String twoFactorChallengeRoute() =>
       '${authPrefix()}/two-factor-challenge';
 
+  /// Full path of the page a registration waits at until its address is
+  /// proven.
+  static String pendingSignUpRoute() => '${authPrefix()}/pending-sign-up';
+
   /// Full path for the sign-in handoff page.
   static String handoffRoute() => '${authPrefix()}/handoff';
 

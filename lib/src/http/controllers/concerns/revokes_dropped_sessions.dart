@@ -67,13 +67,32 @@ Future<void> _revokeToken(
 /// A driver without `LeavesSessionOut` cannot keep that mark and gets a plain
 /// `post`, so whatever it does with an open session applies.
 Future<MagicResponse> postPublicSignIn(String path, Map<String, dynamic> data) {
-  // `Http.withoutSession` throws on such a driver, so ask the driver first.
-  if (Magic.make<NetworkDriver>('network') is LeavesSessionOut) {
-    return Http.withoutSession.post(path, data: data);
-  }
-
-  return Http.post(path, data: data);
+  return _leavesSessionOut
+      ? Http.withoutSession.post(path, data: data)
+      : Http.post(path, data: data);
 }
+
+/// [postPublicSignIn] for a public `PUT`.
+Future<MagicResponse> putPublicSignIn(String path, Map<String, dynamic> data) {
+  return _leavesSessionOut
+      ? Http.withoutSession.put(path, data: data)
+      : Http.put(path, data: data);
+}
+
+/// [postPublicSignIn] for a public `GET`, as a mailed sign-in link.
+Future<MagicResponse> getPublicSignIn(
+  String path, {
+  required Map<String, dynamic> query,
+}) {
+  return _leavesSessionOut
+      ? Http.withoutSession.get(path, query: query)
+      : Http.get(path, query: query);
+}
+
+/// `Http.withoutSession` throws on a driver that cannot keep its mark, so the
+/// driver is asked first.
+bool get _leavesSessionOut =>
+    Magic.make<NetworkDriver>('network') is LeavesSessionOut;
 
 /// A driver on the facade driver's origin, timeout, default headers and HTTP
 /// adapter, with none of its interceptors; from `network.drivers.api` when the

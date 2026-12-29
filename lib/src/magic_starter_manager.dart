@@ -39,6 +39,8 @@ import 'ui/views/auth/magic_starter_register_view.dart';
 import 'ui/views/auth/magic_starter_reset_password_view.dart';
 import 'ui/views/auth/magic_starter_verify_email_notice_view.dart';
 import 'ui/views/auth/magic_starter_verify_email_view.dart';
+import 'ui/views/auth/magic_starter_pending_sign_up_view.dart';
+import 'ui/views/auth/magic_starter_verify_sign_up_view.dart';
 import 'ui/views/auth/magic_starter_two_factor_challenge_view.dart';
 import 'ui/views/auth/magic_starter_otp_verify_view.dart';
 import 'ui/views/profile/magic_starter_profile_sub_page_view.dart';
@@ -885,6 +887,16 @@ class MagicStarterManager {
     // Views
     _registerDefault('auth.login', () => const MagicStarterLoginView());
     _registerDefault('auth.register', () => const MagicStarterRegisterView());
+    if (MagicStarterConfig.hasRegistrationFeatures()) {
+      _registerDefault(
+        'auth.pending_sign_up',
+        () => const MagicStarterPendingSignUpView(),
+      );
+      _registerDefault(
+        'auth.verify_sign_up',
+        () => const MagicStarterVerifySignUpView(),
+      );
+    }
     _registerDefault(
       'auth.forgot_password',
       () => const MagicStarterForgotPasswordView(),

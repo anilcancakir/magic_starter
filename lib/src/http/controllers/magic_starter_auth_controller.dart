@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show TextInput;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import 'magic_starter_pending_sign_up_controller.dart';
 import 'concerns/completes_sign_in.dart';
 import 'concerns/navigates_routes.dart';
 import 'concerns/reads_retry_after.dart';
@@ -405,6 +406,10 @@ class MagicStarterAuthController extends MagicController
   /// A refused registration leaves an open session, a guest's included, signed
   /// in.
   ///
+  /// A `202` (`pending-sign-up` of `magic-starter-laravel`) opens no session
+  /// either: `MagicStarterPendingSignUpController` keeps its handle and the
+  /// page at [MagicStarterConfig.pendingSignUpRoute] opens.
+  ///
   /// [extra] is the app's own sign-up fields, sent beside the starter's without
   /// the null ones. A key the starter writes itself (`name`, `email`, `phone`,
   /// `password`, `password_confirmation`, `invitation`,
@@ -467,12 +472,26 @@ class MagicStarterAuthController extends MagicController
         return;
       }
 
+      // 4. An address still to be proven: no session, and a handle to finish
+      //    the sign-up with. The status says so, not a switch of the client's.
+      if (response.statusCode == 202) {
+        if (!await MagicStarterPendingSignUpController.instance.keep(
+          response['data'],
+        )) {
+          setError(trans('auth.invalid_response'));
+          return;
+        }
+        setSuccess(true);
+        leaveFor(MagicStarterConfig.pendingSignUpRoute());
+        return;
+      }
+
       final data = response['data'] as Map<String, dynamic>?;
       final token = data?['token'] as String?;
       final userData = data?['user'] as Map<String, dynamic>?;
 
       if (token != null && userData != null) {
-        // 4. Auto-login when the server returns credentials immediately. The
+        // 5. Auto-login when the server returns credentials immediately. The
         //    account exists, so its password is offered for saving first: the
         //    guest redirect can take the form off the screen while the login
         //    is still writing the session, and that cancels its autofill group.
@@ -491,7 +510,7 @@ class MagicStarterAuthController extends MagicController
         return;
       }
 
-      // 5. No credentials returned, e.g. the email-verification flow.
+      // 6. No credentials returned, e.g. the email-verification flow.
       setSuccess(true);
       leaveFor(MagicStarterConfig.loginRoute());
     } catch (e, stackTrace) {

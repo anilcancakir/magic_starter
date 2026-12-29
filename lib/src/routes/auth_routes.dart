@@ -8,6 +8,7 @@ import '../http/controllers/magic_starter_device_approve_controller.dart';
 import '../http/controllers/magic_starter_device_code_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/controllers/magic_starter_otp_controller.dart';
+import '../http/controllers/magic_starter_pending_sign_up_controller.dart';
 import '../middleware/redirect_if_email_verified.dart';
 import 'layout_ids.dart';
 
@@ -46,6 +47,15 @@ void registerMagicStarterAuthRoutes() {
               MagicStarterAuthController.instance.register,
             )
             .title('magic_starter.titles.register')
+            .transition(RouteTransition.none);
+
+        // Where a registration waits for its address, while the server says so.
+        MagicRoute.page(
+              '/pending-sign-up',
+              () =>
+                  MagicStarterPendingSignUpController.instance.pendingSignUp(),
+            )
+            .title('magic_starter.titles.pending_sign_up')
             .transition(RouteTransition.none);
       }
 
@@ -90,6 +100,26 @@ void registerMagicStarterAuthRoutes() {
       }
     },
   );
+
+  // The sign-up mail is opened signed in as often as signed out, as the
+  // verification mail below is.
+  if (MagicStarterConfig.hasRegistrationFeatures()) {
+    MagicRoute.group(
+      prefix: MagicStarterConfig.authPrefix(),
+      layoutId: MagicStarterLayoutIds.guest,
+      layout: (child) =>
+          MagicStarter.view.makeLayout('layout.guest', child: child),
+      clipBehavior: Clip.none,
+      routes: () {
+        MagicRoute.page(
+              '/verify-sign-up',
+              () => MagicStarterPendingSignUpController.instance.verifySignUp(),
+            )
+            .title('magic_starter.titles.verify_sign_up')
+            .transition(RouteTransition.none);
+      },
+    );
+  }
 
   // The verification mail is opened signed in as often as signed out, so this
   // page sits outside the guest group: `guest` would bounce a signed-in viewer
