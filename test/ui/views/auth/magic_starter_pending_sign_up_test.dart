@@ -642,6 +642,23 @@ void main() {
       expect(find.text(_notYet), findsOneWidget);
     });
 
+    testWidgets('a press that waited for a question which was throttled asks '
+        'nothing more', (tester) async {
+      await store();
+      await open(tester);
+      final Completer<MagicResponse> answer = await askAndHold(tester);
+
+      await tester.tap(find.text(_check));
+      await tester.pump();
+      answer.complete(refusal(429, retryAfter: '20'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(requests(), hasLength(1));
+      expect(find.text(_tooMany), findsOneWidget);
+      await tester.pump(const Duration(seconds: 20));
+    });
+
     testWidgets('a press that waited for a question which signed in asks '
         'nothing more', (tester) async {
       await store();
@@ -661,6 +678,13 @@ void main() {
   group('the mailed link', () {
     const String link = '/auth/verify-sign-up?$_linkQuery';
     const String request = 'GET /auth/pending-sign-up/verify/9/AbC123';
+
+    /// Lets a page just opened build and ask, its spinner still turning.
+    Future<void> arrive(WidgetTester tester) async {
+      for (int i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
 
     testWidgets('replays the signed link, signs in and drops the handle', (
       tester,
@@ -695,6 +719,100 @@ void main() {
 
       expect(requests(), <String>[request, newer]);
       expect(Auth.check(), isTrue);
+    });
+
+    for (final (String pressed, String call, int status, String? code)
+        in <(String, String, int, String?)>[
+          (_resend, 'POST /auth/pending-sign-up/resend', 202, null),
+          (
+            _check,
+            'POST /auth/pending-sign-up/session',
+            409,
+            'pending_sign_up_unverified',
+          ),
+        ]) {
+      testWidgets('the late answer of "$pressed" does not overwrite a link '
+          'opened meanwhile', (tester) async {
+        await store();
+        await open(tester);
+        final Completer<MagicResponse> answer = Completer<MagicResponse>();
+        answers[call] = () => answer.future;
+        answers[request] = () =>
+            refusal(422, code: 'pending_sign_up_link_invalid');
+
+        await tester.tap(find.text(pressed));
+        await tester.pump();
+        MagicRoute.to(link);
+        await arrive(tester);
+        answer.complete(
+          status == 202 ? pending() : refusal(status, code: code),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(_dead), findsOneWidget);
+        expect(find.text(_proven), findsNothing);
+      });
+    }
+
+    testWidgets('a link opened again while the server holds it says when to '
+        'try again', (tester) async {
+      answers[request] = () => refusal(429, retryAfter: '30');
+      await open(tester, location: link);
+
+      MagicRoute.to('/auth/login');
+      await tester.pumpAndSettle();
+      MagicRoute.to(link);
+      await tester.pumpAndSettle();
+
+      expect(requests(), <String>[request]);
+      expect(find.text(_tooMany), findsOneWidget);
+      expect(find.textContaining('Try again ·'), findsOneWidget);
+    });
+
+    testWidgets(
+      'an expired handle met on return does not leave the link page',
+      (tester) async {
+        addTearDown(Carbon.setTestNow);
+        await store();
+        await open(tester);
+        answers[request] = () => Http.response(<String, dynamic>{'data': null});
+        Carbon.setTestNow(Carbon.now().addDays(2));
+
+        for (final AppLifecycleState state in <AppLifecycleState>[
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        MagicRoute.to(link);
+        await tester.pumpAndSettle();
+
+        expect(path(), '/auth/verify-sign-up');
+        expect(find.text(_proven), findsOneWidget);
+      },
+    );
+
+    testWidgets('a superseded link leaves no wait on the newer one', (
+      tester,
+    ) async {
+      const String newer = 'GET /auth/pending-sign-up/verify/9/NewHash';
+      final Completer<MagicResponse> answer = Completer<MagicResponse>();
+      answers[request] = () => answer.future;
+      answers[newer] = () => Http.response(<String, dynamic>{}, 500);
+      await store();
+      await open(tester);
+      MagicRoute.to(link);
+      await arrive(tester);
+
+      MagicRoute.to(link.replaceFirst('AbC123', 'NewHash'));
+      await arrive(tester);
+      answer.complete(refusal(429, retryAfter: '30'));
+      await tester.pumpAndSettle();
+
+      expect(requests().last, newer);
+      expect(find.text('Try again'), findsOneWidget);
     });
 
     testWidgets('a second opening says the address is proven already', (
