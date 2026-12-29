@@ -7,6 +7,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
     - [Cancelled Deletion](#cancelled-deletion)
 - [Registration](#registration)
     - [Extra sign-up fields](#extra-sign-up-fields)
+- [Pending Sign-Up](#pending-sign-up)
 - [Forgot Password](#forgot-password)
 - [Verify Email](#verify-email)
   - [The Notice Page](#verify-email-notice)
@@ -196,9 +197,68 @@ The response determines the post-registration flow:
 
 - **Auto-login**: when the server returns `token` + `user` in `data`, the controller calls `Auth.login()` and navigates home. When an `invitation` was sent and the response carries a `joined_team` object, it first drops an intended url that points at that invitation (a spent link) and toasts `teams.invite_accepted`.
 - **Email verification required**: when no credentials are returned, the controller navigates to the login page so the user can verify their email first.
+- **Pending**: a `202` opens no session and leads to the waiting page, see [Pending Sign-Up](#pending-sign-up).
 
 > [!TIP]
 > Registration is gated by `MagicStarterConfig.hasRegistrationFeatures()`. When disabled, the registration route is not registered and the view is inaccessible.
+
+<a name="pending-sign-up"></a>
+## Pending Sign-Up
+
+A backend with `Features::pendingSignUp()` on (`magic-starter-laravel` 1.15.0, off by default) opens no session until the address of a registration is proven. It answers `202` with a handle, and the status alone decides: a server with the feature off keeps answering `201`. The pages and routes follow `features.registration`.
+
+| Page | Route | View key | What it does |
+|:-----|:------|:---------|:-------------|
+| Waiting | `/auth/pending-sign-up` (guest only) | `auth.pending_sign_up` | "I have verified", send again, change the address, back to sign-in. It asks once more when the app returns to the foreground and never polls |
+| Mailed link | `/auth/verify-sign-up` | `auth.verify_sign_up` | Replays the signed link, signs in where the server sends a session, and says when the address is proven already or the link is dead |
+
+A used address looks like a free one on both pages, as the server answers them alike.
+
+The handle is a secret like a token. `MagicStarterPendingSignUpController` keeps it in the Vault and sends it in request bodies only, and drops it once it is swapped for a session, refused, expired, replaced or signed out. The waiting page opens again from it after a restart; the sign-in page links to it nowhere, so navigate to `MagicStarterConfig.pendingSignUpRoute()` where your app wants to offer it.
+
+A link opened while another account that is no guest is signed in proves the address and leaves that session alone.
+
+To turn it on in an app:
+
+1. Switch the feature on in the backend and point its `frontend_url` at your app.
+2. Add an app link (universal link) for `/auth/verify-sign-up`; the web client needs none.
+3. Merge the `magic_starter.pending_sign_up.*` keys and `magic_starter.titles.pending_sign_up` and `verify_sign_up` into your language files. The package ships English in `en.stub`; a Turkish app adds these:
+
+```json
+{
+  "magic_starter": {
+    "titles": {
+      "pending_sign_up": "E-postanızı kontrol edin",
+      "verify_sign_up": "E-postanızı doğrulayın"
+    },
+    "pending_sign_up": {
+      "change": "Başka bir adres kullan",
+      "change_failed": "Adresi değiştiremedik. Kontrol edip yeniden deneyin.",
+      "change_submit": "E-postayı bu adrese gönder",
+      "check": "Doğruladım",
+      "check_failed": "Şu an kontrol edemedik. Lütfen yeniden deneyin.",
+      "check_in": "Doğruladım · :time",
+      "dead_link": "Bu bağlantı geçersiz ya da süresi dolmuş.",
+      "gone": "Bu kayıt artık geçerli değil. Giriş yapın ya da yeniden kayıt olun.",
+      "hint": "Kaydı tamamlamak için e-postadaki bağlantıyı açın. Birkaç dakika sürebilir; gereksiz posta klasörüne de bakın.",
+      "link_failed": "Adresinizi şu an doğrulayamadık. Lütfen yeniden deneyin.",
+      "not_yet": "Bu adres henüz doğrulanmadı. E-postadaki bağlantıyı açıp yeniden deneyin.",
+      "proven": "Bu adres zaten doğrulanmış.",
+      "proven_elsewhere": "Adres doğrulandı. O hesapla giriş yapmak için önce çıkış yapın.",
+      "resend": "E-postayı yeniden gönder",
+      "resend_in": "E-postayı yeniden gönder · :time",
+      "retry": "Yeniden dene",
+      "retry_in": "Yeniden dene · :time",
+      "send_error": "E-postayı gönderemedik. Lütfen yeniden deneyin.",
+      "sent": "Yeni bir e-posta gönderdik.",
+      "sent_to": "Şu adrese e-posta gönderdik",
+      "verifying": "Adresiniz doğrulanıyor..."
+    }
+  }
+}
+```
+
+`starter:publish --tag=views:auth` copies both views for your own design, and `MagicStarter.view.register` replaces either one.
 
 <a name="forgot-password"></a>
 ## Forgot Password
@@ -368,6 +428,8 @@ await MagicStarterAuthController.instance.doTwoFactorChallenge(
   recoveryCode: form['recovery_code'],  // One-time recovery code
 );
 ```
+
+The challenge page follows `features.two_factor_challenge`, which follows `features.two_factor` while unset or null. An app whose staff use a second factor, and which does not offer it to its users, sets `two_factor_challenge` to `true` and leaves `two_factor` off: the page exists and no settings row does. With the switch off and no `auth.two_factor_challenge` route of your own, a sign-in answered by a challenge says the server's answer is invalid and stays on the sign-in page.
 
 Exactly one of `code` or `recoveryCode` must be provided; the controller asserts this invariant in debug builds. On success, the flow completes the same as a normal login: `Auth.login()` followed by navigation to home.
 
@@ -713,7 +775,8 @@ Authentication features are controlled by these configuration toggles. All defau
 |-----------|------------|---------|
 | `magic_starter.features.registration` | `hasRegistrationFeatures()` | Register view and route |
 | `magic_starter.features.social_login` | `hasSocialLoginFeatures()` | Social login buttons on login/register, the Connected accounts page and its settings row (all need a bridge from `MagicStarter.useSocialAuth`), and the "Confirm with a provider" option of the identity-confirmation dialog |
-| `magic_starter.features.two_factor` | `hasTwoFactorFeatures()` | 2FA enable/disable in profile, challenge route |
+| `magic_starter.features.two_factor` | `hasTwoFactorFeatures()` | 2FA enable/disable in profile |
+| `magic_starter.features.two_factor_challenge` | `hasTwoFactorChallengeFeatures()` | The challenge page and route; follows `two_factor` while unset |
 | `magic_starter.features.guest_auth` | `hasGuestAuthFeatures()` | Guest login flow |
 | `magic_starter.features.phone_otp` | `hasPhoneOtpFeatures()` | One-time code sign-in by phone |
 | `magic_starter.features.email_otp` | `hasEmailOtpFeatures()` | One-time code sign-in by email |
@@ -735,6 +798,7 @@ Authentication features are controlled by these configuration toggles. All defau
 | Controller | Singleton | Key Methods |
 |-----------|----------|-------------|
 | `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`, `lastLoginRetryAfter`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `checkResetToken()`, `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
+| `MagicStarterPendingSignUpController` | `.instance` | `keep()`, `restore()`, `checkSession()`, `resend()`, `changeEmail()`, `verifyLink()`, `email`, `linkOutcome`, `forgetStored()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
 | `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email`, `codeLifetime`, `resendCountdown`, `lastFailure`, `lastRetryAfter`, `lastRefusalCode` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |
@@ -754,6 +818,8 @@ All views extend `MagicStatefulView<ControllerType>` and are registered in the v
 |-------------|------|--------|
 | `auth.login` | `MagicStarterLoginView` | `layout.guest` |
 | `auth.register` | `MagicStarterRegisterView` | `layout.guest` |
+| `auth.pending_sign_up` | `MagicStarterPendingSignUpView` | `layout.guest` |
+| `auth.verify_sign_up` | `MagicStarterVerifySignUpView` | `layout.guest` |
 | `auth.forgot_password` | `MagicStarterForgotPasswordView` | `layout.guest` |
 | `auth.reset_password` | `MagicStarterResetPasswordView` | `layout.guest` |
 | `auth.verify_email` | `MagicStarterVerifyEmailView` | `layout.guest` |

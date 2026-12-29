@@ -39,6 +39,7 @@ Map<String, dynamic> get magicStarterConfig => {
       'profile_photos': false,
       'social_login': false,
       'two_factor': false,
+      'two_factor_challenge': null,
       'sessions': false,
       'phone_otp': false,
       'email_otp': false,
@@ -144,11 +145,12 @@ Each toggle controls whether routes are registered, views are put in the registr
 | Key | Default | Description |
 |:----|:--------|:------------|
 | `teams` | `false` | Team creation, management, member invitations and team switching. Needs a team resolver, see [Installation](installation.md#bootstrapping-the-starter). |
-| `registration` | `false` | The registration screen and route. |
+| `registration` | `false` | The registration screen and route, and the pages of a [pending sign-up](../basics/authentication.md#pending-sign-up). |
 | `extended_profile` | `false` | Additional profile fields (phone, timezone, language) and the Language settings page. |
 | `profile_photos` | `false` | Profile photo upload and removal in the profile settings. |
 | `social_login` | `false` | Provider buttons on the login and register screens, the Connected accounts settings page and the provider option of the identity-confirmation dialog. Needs a bridge registered with `MagicStarter.useSocialAuth(...)`, see [Social Login](../basics/authentication.md#social-login); the flag alone renders nothing. |
-| `two_factor` | `false` | Two-factor setup, the challenge screen and recovery codes. |
+| `two_factor` | `false` | Two-factor setup and recovery codes, and the challenge screen unless `two_factor_challenge` says otherwise. |
+| `two_factor_challenge` | `null` (follows `two_factor`) | The page a sign-in answered by a two-factor challenge opens. |
 | `sessions` | `false` | The browser sessions list with revoke. |
 | `phone_otp` | `false` | The one-time code sign-in by phone number (send, verify). |
 | `email_otp` | `false` | The one-time code sign-in by email address. The `/auth/otp` page exists while this or `phone_otp` is on. |

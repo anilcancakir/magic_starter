@@ -96,7 +96,7 @@ The back control depends on the layout:
 | Layout | Back control |
 |:-------|:-------------|
 | With tab branches (`MagicRoute.group(branches:)`) | The list has one too. Where no tab claims the prefix, as with the default `/support`, a page stays in the tab it was opened from and returns to the page before it. A prefix under a tab (`/settings/support`) always opens in that tab, and back stays there. Opened by a link it goes up one level: a thread to the list, the list to the settings hub |
-| Without branches | The list has none; every other page returns to the page it belongs under |
+| Without branches | The list has none. With the page it belongs under in the stack, back closes the pages above it; else it returns to the page beneath, and with nothing beneath (a link) it opens the page it belongs under |
 
 A list declared as a tab of its own still draws the control: replace `support.index` to drop it.
 

@@ -12,7 +12,8 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `auth.reset_password` | always | `MagicStarterResetPasswordView` |
 | `auth.verify_email` | `email_verification` | `MagicStarterVerifyEmailView` |
 | `auth.verify_email_notice` | `email_verification` | `MagicStarterVerifyEmailNoticeView` |
-| `auth.two_factor_challenge` | `two_factor` | `MagicStarterTwoFactorChallengeView` |
+| `auth.two_factor_challenge` | `two_factor_challenge` (follows `two_factor` while unset) | `MagicStarterTwoFactorChallengeView` |
+| `auth.pending_sign_up`, `auth.verify_sign_up` | `registration` | `MagicStarterPendingSignUpView`, `MagicStarterVerifySignUpView` |
 | `auth.otp_verify` | `phone_otp` or `email_otp` | `MagicStarterOtpVerifyView` |
 | `auth.handoff` | `handoff` | `MagicStarterHandoffView` |
 | `auth.device_code` | `device_code` | `MagicStarterDeviceCodeView` (the TV's code, QR and poll) |
@@ -63,7 +64,7 @@ For a version line on a page of your own, `MagicStarterAppVersion` draws the ver
 | View key | Slots read |
 |:---------|:-----------|
 | `auth.login`, `auth.register` | `header`, `formFooter`, `footer` |
-| `auth.forgot_password`, `auth.reset_password`, `auth.two_factor_challenge`, `auth.otp_verify` | `header`, `footer` |
+| `auth.forgot_password`, `auth.reset_password`, `auth.two_factor_challenge`, `auth.otp_verify`, `auth.pending_sign_up` | `header`, `footer` |
 | `settings.hub`, `profile.profile`, `teams.create`, `teams.invitation_accept` | `header`, `footer` |
 | `teams.settings` | `header`, `footer`, `afterSection:members` |
 | `teams.billing` | `plan_card_highlight` |
@@ -77,6 +78,8 @@ Slots are stored under `'<viewKey>.<slotName>'`; `buildSlot` answers `null` when
 | `useNavigation(mainItems:, systemItems:, bottomItems:, profileMenuItems:)` | The sidebar, drawer, bottom bar and profile menu items, each a `MagicStarterNavItem(icon:, labelKey:, path:, activeIcon:, badgeCount:, badgeLabelKey:)`. `badgeCount` is a `ValueListenable<int?>`: hidden at `null` or zero, `99+` above 99. |
 | `useHeader((context, isDesktop) => ...)` | Replaces the shell header. |
 | `MSPageHeader(backLabel:, backFallback:)` | The back control takes taps in at least 48 x 48 whatever `backControlClassName` draws (not when that class flexes, or the header's own container class flexes, is `relative` or sets a `z-*`). Do not enlarge the class to get a bigger target: that moves the title. |
+| `MSPageHeader(popBack: true)`, `MSPageScaffold(popBack: true)` | Back goes back by the stack and opens `backFallback` only with nothing beneath. Pair with `MSSettingsNavRow(push: true)`, or the row replaces and there is nothing to go back to. |
+| `MSTapScope`, `magicStarterTouchTarget(link)` | Android takes taps in 48 x 48 around small buttons and auth links. A layout of your own wraps its body in `MSTapScope`, or the area beside a control takes no tap. |
 | `useSidebarFooter((context) => ...)` | A widget at the foot of the sidebar and drawer. |
 | `useHostPageChrome((context) => bool)` | Where it answers true, every `MSPageHeader` and `MSPageScaffold` draws only its actions and reports a `MagicStarterPageChromeEntry` (`title`, `subtitle`, `backLabel`, `backFallback`) to `MagicStarter.pageChrome.current`, for a host bar to draw. |
 | `MagicStarter.manager.pageContainerClassName` | The width cap and padding of every page container. |
