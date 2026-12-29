@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-29
+
 ### Added
 
 - **A registration can wait until its address is proven.** `magic-starter-laravel` 1.15.0 with `Features::pendingSignUp()` answers `202`: `doRegister` opens no session, keeps the handle in the Vault and opens `/auth/pending-sign-up` (check, send again, change the address). The mailed link opens `/auth/verify-sign-up`, which signs in on the device the sign-up waits on and elsewhere says that the address is confirmed. New: `MagicStarterPendingSignUpController`, the view keys `auth.pending_sign_up` and `auth.verify_sign_up`, `MagicStarterConfig.pendingSignUpRoute()`. An app merges the new `magic_starter.pending_sign_up.*` and `magic_starter.titles.*` keys into its language files and adds an app link for `/auth/verify-sign-up`. A server with the feature off keeps answering `201` and nothing changes.
