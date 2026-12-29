@@ -16,17 +16,39 @@ String magicStarterSupportFeedbackRoute() =>
 ///
 /// In a layout with tab branches it returns to the page the reader came from,
 /// and goes to [parent] only when there is none, such as after a link. Without
-/// branches it goes to [parent], closing the pages above it when it is already
-/// in the stack. [context] is one inside the page.
+/// branches, with [parent] in the stack it closes the pages above it; else it
+/// goes back to the page beneath, and opens [parent] when there is none.
+/// [context] is one inside the page.
 void magicStarterSupportBack(BuildContext context, String parent) {
   if (MagicShell.maybeOf(context) == null) {
-    MagicRoute.backTo(parent);
+    final GoRouter router = MagicRouter.instance.routerConfig;
+    final bool isBeneath = router.canPop();
+    if (isBeneath &&
+        !_holdsPage(
+          router.routerDelegate.currentConfiguration.matches,
+          Uri.parse(parent).path,
+        )) {
+      MagicRoute.back(fallback: parent);
+    } else {
+      MagicRoute.backTo(parent);
+    }
 
     return;
   }
 
   MagicRoute.back(fallback: parent);
 }
+
+/// Whether [matches], or a layout or a push nested in them, holds the page at
+/// [path].
+bool _holdsPage(List<RouteMatchBase> matches, String path) => matches.any(
+  (RouteMatchBase match) => switch (match) {
+    ShellRouteMatch() => _holdsPage(match.matches, path),
+    ImperativeRouteMatch() => match.matches.uri.path == path,
+    RouteMatch() => match.matchedLocation == path,
+    _ => false,
+  },
+);
 
 /// Resolves a support screen, registering the shared controller first.
 ///

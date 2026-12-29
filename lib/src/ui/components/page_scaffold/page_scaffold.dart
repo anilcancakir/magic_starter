@@ -127,6 +127,10 @@ class MSPageScaffold extends StatelessWidget {
   /// forwarded to [MSPageHeader.onBack].
   final VoidCallback? onBack;
 
+  /// Whether the back control goes back by the stack, with [backFallback] when
+  /// there is nothing to go back to; forwarded to [MSPageHeader.popBack].
+  final bool popBack;
+
   /// The page sections to render in the `mt-6 flex flex-col gap-6` children
   /// area below the header.
   final List<Widget> children;
@@ -235,6 +239,7 @@ class MSPageScaffold extends StatelessWidget {
     this.headerClassName,
     this.childrenClassName,
     this.compactLeading,
+    this.popBack = false,
   });
 
   /// Whether this scaffold uses the large title, resolving the theme default.
@@ -259,6 +264,7 @@ class MSPageScaffold extends StatelessWidget {
       backLabel: backLabel,
       backFallback: backFallback,
       onBack: onBack,
+      popBack: popBack,
       size: headerSize,
       className: compact ? null : headerClassName,
     );
