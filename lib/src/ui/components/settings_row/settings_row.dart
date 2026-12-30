@@ -158,13 +158,15 @@ class MSSettingsRow extends StatelessWidget {
         if (icon != null)
           WDiv(
             className:
-                'grid place-items-center size-10 rounded-lg '
-                'bg-surface-container-high text-fg-muted flex-shrink-0',
+                '${MagicStarter.settingsTheme.rowIconTileClassName} '
+                'text-fg-muted flex-shrink-0',
             child: WIcon(icon!, className: 'text-fg-muted text-lg'),
           ),
         // 1b. Title + optional subtitle column.
         WDiv(
-          className: 'flex flex-col gap-0.5 flex-1 min-w-0',
+          className:
+              'flex flex-col ${MagicStarter.settingsTheme.rowTextGapClassName} '
+              'flex-1 min-w-0',
           children: [
             WText(title, className: _resolveTitleClassName(context)),
             if (subtitle != null)

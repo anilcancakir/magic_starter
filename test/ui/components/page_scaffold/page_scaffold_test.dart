@@ -326,6 +326,26 @@ void main() {
       });
     }
 
+    testWidgets('the host sets the gap of every page once, and a page still '
+        'has the last word', (tester) async {
+      MagicStarter.manager.pageSectionsClassName = 'mt-4';
+
+      for (final bool scrollable in [true, false]) {
+        MSPageScaffold page({String? childrenClassName}) => MSPageScaffold(
+          title: 'Profile',
+          scrollable: scrollable,
+          childrenClassName: childrenClassName,
+          children: const [SizedBox(key: section, height: 40)],
+        );
+
+        expect(await gapUnderHeader(tester, page()), 16);
+        expect(
+          await gapUnderHeader(tester, page(childrenClassName: 'mt-1')),
+          4,
+        );
+      }
+    });
+
     testWidgets('replaces the gap between the sections', (tester) async {
       const Key second = Key('second');
 

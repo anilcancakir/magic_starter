@@ -111,7 +111,8 @@ class MSSettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WDiv(
-      className: 'flex flex-col gap-1.5',
+      className:
+          'flex flex-col ${MagicStarter.settingsTheme.sectionGapClassName}',
       children: [
         // 1. Optional header caption.
         if (header != null) WText(header!, className: _captionClass()),
@@ -119,12 +120,12 @@ class MSSettingsSection extends StatelessWidget {
         // 2. Grouped rounded container with interleaved dividers.
         WDiv(className: _containerClass(), children: _buildRows()),
 
-        // 3. Optional footer caption, twice the header's distance off the
-        //    card: it explains the rows above it, and sitting as tight as the
-        //    header made it read as part of the card.
+        // 3. Optional footer caption, by default twice the header's distance
+        //    off the card: it explains the rows above it, and sitting as tight
+        //    as the header made it read as part of the card.
         if (footer != null)
           WDiv(
-            className: 'pt-1.5',
+            className: MagicStarter.settingsTheme.sectionFooterGapClassName,
             child: WText(footer!, className: _footerClass()),
           ),
       ],

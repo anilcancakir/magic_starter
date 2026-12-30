@@ -864,6 +864,13 @@ It defaults to `MagicStarterManager.defaultPageContainerClassName` (`max-w-7xl p
 > [!NOTE]
 > The vertical padding matters as much as the cap. The app layout's content region is a bare scroll view with no padding of its own, so a geometry with no `pt-*` glues the page header to the top edge of the viewport. If the host floats anything over its content region (a FAB, for instance), the bottom pad has to clear it.
 
+`pageSectionsClassName` does the same for the sections column of `MSPageScaffold`, which stands 24 px under the header with 24 px between its sections (`mt-6 gap-6`). It is empty by default and is appended to those classes, before a page's own `childrenClassName`:
+
+```dart
+// In AppServiceProvider.boot(): every page starts 16 px under its header.
+MagicStarter.manager.pageSectionsClassName = 'mt-4';
+```
+
 Per-page tuning goes through `MSPageContainer`'s `className`, which is appended after the shared geometry:
 
 ```dart
