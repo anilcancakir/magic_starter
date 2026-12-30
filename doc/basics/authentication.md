@@ -545,8 +545,8 @@ A backend with `social-link-confirmation` on (`magic-starter-laravel` 1.17.0, of
 
 | Page | Route | View key | What it does |
 |:-----|:------|:---------|:-------------|
-| Waiting | `/auth/social-link` (guest only) | `auth.social_link` | "I have confirmed", send again (held for the server's `retry_after`), back to sign-in. It asks once more when the app returns to the foreground and never polls |
-| Mailed link | `/auth/confirm-social-link` | `auth.confirm_social_link` | Asks first and confirms only on a press, since mail scanners open links. Signs in where its sign-in waits, and elsewhere says that the session opens on the device that started |
+| Waiting | `/auth/social-link` (guest only) | `auth.social_link` | "I have confirmed", send again (held for the server's `retry_after`), back to sign-in. It asks once more when the app returns to the foreground and never polls. When there is nothing left to mail, it asks for the session before it gives the wait up |
+| Mailed link | `/auth/confirm-social-link` | `auth.confirm_social_link` | Carries the backend's caution and confirms only on a press, since mail scanners open links. Signs in where its sign-in waits, also when the link is spent already, and elsewhere says that the session opens on the device that started |
 
 The handle of the wait is a secret like a token. `MagicStarterSocialLinkController` keeps it in the Vault and sends it in request bodies only, and drops it once it is swapped for a session, refused, expired, replaced or signed out. The waiting page opens again from it after a restart; navigate to `MagicStarterConfig.socialLinkRoute()` where your app wants to offer it.
 
@@ -569,7 +569,7 @@ To turn it on in an app:
       "check_failed": "Şu an kontrol edemedik. Lütfen yeniden deneyin.",
       "check_in": "Onayladım · :time",
       "confirm": "Onayla",
-      "confirm_hint": "Onaylamak için düğmeye basın. Oturum, işleme başladığınız cihazda açılır.",
+      "confirm_hint": "Yalnızca az önce giriş yapmayı denediysen onayla. Denemediysen bu sayfayı kapat, hiçbir şey olmaz. Oturum, girişi başlattığın cihazda açılır.",
       "confirmed": "Onaylandı. Oturum, işleme başladığınız cihazda açılır.",
       "dead_link": "Bu bağlantı geçersiz ya da süresi dolmuş.",
       "gone": "Bu giriş artık geçerli değil. Yeniden giriş yapın.",

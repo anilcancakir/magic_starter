@@ -480,7 +480,7 @@
       "check_failed": "We could not check just now. Please try again.",
       "check_in": "I have confirmed · :time",
       "confirm": "Confirm",
-      "confirm_hint": "Press the button to confirm. The session opens on the device you started on.",
+      "confirm_hint": "Confirm only if you just tried to sign in. If you did not, close this page and nothing happens. The session opens on the device you started on.",
       "confirmed": "Confirmed. The session opens on the device you started on.",
       "dead_link": "This link is invalid or has expired.",
       "gone": "This sign-in is over. Sign in again.",

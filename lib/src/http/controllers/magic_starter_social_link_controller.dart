@@ -80,6 +80,9 @@ class MagicStarterSocialLinkController extends MagicController
     route: MagicStarterConfig.socialLinkRoute,
     waitOnKeep: _retryAfter,
     waitAfterMail: _retryAfter,
+    isWaiting: restore,
+    concludes: _concludesSuspension,
+    asksSessionBeforeDrop: true,
   );
 
   // The link page's state is its own: a late answer of the waiting page, which
@@ -153,18 +156,12 @@ class MagicStarterSocialLinkController extends MagicController
   /// leads to sign-in, and a suspension drops it and shows the server's reason.
   /// With [quiet], as on a return to the foreground, only the answers that end
   /// the wait show anything.
-  Future<void> checkSession({bool quiet = false}) => _wait.checkSession(
-    quiet: quiet,
-    concludes: (MagicResponse response, HeldHandle held) async {
-      if (!_isSuspension(response)) return false;
+  Future<void> checkSession({bool quiet = false}) =>
+      _wait.checkSession(quiet: quiet);
 
-      await _wait.drop(held.handle);
-      _wait.refuse(response, '$_messages.check_failed');
-      return true;
-    },
-  );
-
-  /// Mails the link again and answers whether a mail went out.
+  /// Mails the link again and answers whether a mail went out. When the server
+  /// has nothing left to mail, the session is asked for instead, as
+  /// [checkSession] does: the link may have been confirmed on another device.
   Future<bool> resend() => _wait.resend();
 
   /// Takes the link of these four values as the one on the page, not asked
@@ -195,7 +192,9 @@ class MagicStarterSocialLinkController extends MagicController
   /// account is signed in; see [linkOutcome] for everything else.
   ///
   /// A link the server accepted is not posted again: a second press after a
-  /// failed sign-in asks for the session alone.
+  /// failed sign-in asks for the session alone. A spent link, as after an
+  /// answer that was lost, is shown as dead only once the sign-in waiting here
+  /// got no session either.
   Future<void> confirmLink({
     required String id,
     required String hash,
@@ -228,13 +227,23 @@ class MagicStarterSocialLinkController extends MagicController
             const <String, dynamic>{},
           );
           if (!response.successful) {
-            _refuseLink(link, response);
+            if (response['code'] == 'social_link_invalid') {
+              await _openSession(
+                link,
+                otherwise: () => _refuseLink(link, response),
+              );
+            } else {
+              _refuseLink(link, response);
+            }
             return;
           }
           _confirmed = link;
         }
 
-        await _openSession(link);
+        await _openSession(
+          link,
+          otherwise: () => _settle(link, MagicStarterSocialLink.confirmed),
+        );
       },
     );
   }
@@ -248,6 +257,18 @@ class MagicStarterSocialLinkController extends MagicController
 
   static bool _isSuspension(MagicResponse response) =>
       response.statusCode == 403 && response['code'] == 'account_suspended';
+
+  /// A suspension ends the wait of the waiting page, with the server's reason.
+  Future<bool> _concludesSuspension(
+    MagicResponse response,
+    HeldHandle held,
+  ) async {
+    if (!_isSuspension(response)) return false;
+
+    await _wait.drop(held.handle);
+    _wait.refuse(response, '$_messages.check_failed');
+    return true;
+  }
 
   /// The `retry_after` of the answer's `data`, the backend's time between two
   /// verification mails without one.
@@ -278,11 +299,15 @@ class MagicStarterSocialLinkController extends MagicController
     }
   }
 
-  /// Signs in the sign-in waiting here, after the server accepted [link]. The
-  /// server swaps the handle only for the sign-in it belongs to.
-  Future<void> _openSession(String link) async {
-    if (await _wait.isAccountOpen() || !await _wait.restore()) {
-      _settle(link, MagicStarterSocialLink.confirmed);
+  /// Signs in the sign-in waiting here, after [link] was posted. The server
+  /// swaps the handle only for a confirmed sign-in, and [otherwise] shows what
+  /// the link page says when there is none to open here.
+  Future<void> _openSession(
+    String link, {
+    required void Function() otherwise,
+  }) async {
+    if (await _wait.isAccountOpen() || !await restore()) {
+      otherwise();
       return;
     }
 
@@ -302,7 +327,7 @@ class MagicStarterSocialLinkController extends MagicController
     }
 
     if (response.statusCode == 409 || await _wait.isGone(response, held)) {
-      _settle(link, MagicStarterSocialLink.confirmed);
+      otherwise();
     } else if (_isSuspension(response)) {
       await _wait.drop(held.handle);
       _refuseLink(link, response);

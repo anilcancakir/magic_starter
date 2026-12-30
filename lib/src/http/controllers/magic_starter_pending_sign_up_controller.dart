@@ -73,6 +73,7 @@ class MagicStarterPendingSignUpController extends MagicController
     route: MagicStarterConfig.pendingSignUpRoute,
     waitOnKeep: (_) => 0,
     waitAfterMail: (_) => MagicStarterConfig.verificationResendSeconds(),
+    isWaiting: restore,
   );
   MagicStarterSignUpLink? _link;
 
@@ -259,7 +260,7 @@ class MagicStarterPendingSignUpController extends MagicController
     }
 
     // 2. No sign-up waits here, as on another device.
-    if (!await _wait.restore()) {
+    if (!await restore()) {
       _settle(MagicStarterSignUpLink.proven);
       return;
     }

@@ -515,13 +515,43 @@ void main() {
       });
     }
 
+    MagicResponse unknown() => refusal(422, code: 'social_link_handle_invalid');
+
+    testWidgets('a link confirmed elsewhere signs in instead', (tester) async {
+      await store();
+      await open(tester);
+      answers[_resendRequest] = unknown;
+      answers[_sessionRequest] = session;
+
+      await press(tester, _resend);
+
+      expect(requests(), <String>[_resendRequest, _sessionRequest]);
+      expect(Auth.check(), isTrue);
+      expect(path(), '/');
+      expect(await stored(), isNull);
+    });
+
+    testWidgets('a handle the session still knows is kept', (tester) async {
+      await store();
+      await open(tester);
+      answers[_resendRequest] = unknown;
+      answers[_sessionRequest] = () =>
+          refusal(409, code: 'social_link_unconfirmed');
+
+      await press(tester, _resend);
+
+      expect(find.text(_notYet), findsOneWidget);
+      expect(path(), MagicStarterConfig.socialLinkRoute());
+      expect(await stored(), contains(_handle));
+    });
+
     testWidgets('a handle the server no longer knows leads to sign-in', (
       tester,
     ) async {
       await store();
       await open(tester);
-      answers[_resendRequest] = () =>
-          refusal(422, code: 'social_link_handle_invalid');
+      answers[_resendRequest] = unknown;
+      answers[_sessionRequest] = unknown;
 
       await tester.tap(find.text(_resend));
       await tester.pump();
@@ -611,6 +641,22 @@ void main() {
 
       expect(requests(), isEmpty);
       expect(find.text(_confirm), findsOneWidget);
+    });
+
+    testWidgets("carries the backend's caution before the press", (
+      tester,
+    ) async {
+      await open(tester, location: _linkLocation);
+
+      expect(
+        find.text(
+          'Confirm only if you just tried to sign in. If you did not, close '
+          'this page and nothing happens. The session opens on the device you '
+          'started on.',
+        ),
+        findsOneWidget,
+      );
+      expect(requests(), isEmpty);
     });
 
     testWidgets('on the waiting device it signs in and drops the handle', (
@@ -757,6 +803,82 @@ void main() {
       expect(find.text(_dead), findsOneWidget);
       expect(find.text(_confirm), findsNothing);
       expect(requests(), isEmpty);
+    });
+  });
+
+  group('a link that is spent while a sign-in waits here', () {
+    MagicResponse spent() => refusal(422, code: 'social_link_invalid');
+
+    testWidgets('after a lost answer the press again signs in', (tester) async {
+      await store();
+      await open(tester, location: _linkLocation);
+      answers[_confirmRequest] = () => throw StateError('lost');
+      await press(tester, _confirm);
+      answers[_confirmRequest] = spent;
+      answers[_sessionRequest] = session;
+
+      await press(tester, 'Try again');
+
+      // The fake records no request whose answer threw: these are the second
+      // press's.
+      expect(requests(), <String>[_confirmRequest, _sessionRequest]);
+      expect(Auth.check(), isTrue);
+      expect(path(), '/');
+      expect(await stored(), isNull);
+    });
+
+    for (final (String name, MagicResponse Function() answer, bool isKept)
+        in <(String, MagicResponse Function(), bool)>[
+          (
+            'an unconfirmed sign-in (409)',
+            () => refusal(409, code: 'social_link_unconfirmed'),
+            true,
+          ),
+          (
+            'an unknown handle (422)',
+            () => refusal(422, code: 'social_link_handle_invalid'),
+            false,
+          ),
+        ]) {
+      testWidgets('shows the dead link after $name', (tester) async {
+        await store();
+        await open(tester, location: _linkLocation);
+        answers[_confirmRequest] = spent;
+        answers[_sessionRequest] = answer;
+
+        await press(tester, _confirm);
+
+        expect(find.text(_dead), findsOneWidget);
+        expect(find.text('Try again'), findsNothing);
+        expect(await stored(), isKept ? contains(_handle) : isNull);
+      });
+    }
+
+    testWidgets('a session that says nothing can be asked again', (
+      tester,
+    ) async {
+      await store();
+      await open(tester, location: _linkLocation);
+      answers[_confirmRequest] = spent;
+      answers[_sessionRequest] = () => refusal(500);
+
+      await press(tester, _confirm);
+
+      expect(find.text(_dead), findsNothing);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(await stored(), contains(_handle));
+    });
+
+    testWidgets('asks for no session over another account', (tester) async {
+      await store();
+      await signIn(5);
+      await open(tester, location: _linkLocation);
+      answers[_confirmRequest] = spent;
+
+      await press(tester, _confirm);
+
+      expect(find.text(_dead), findsOneWidget);
+      expect(requests(), <String>[_confirmRequest]);
     });
   });
 

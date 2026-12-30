@@ -41,6 +41,9 @@ final class HandleWait {
     required this.route,
     required this.waitOnKeep,
     required this.waitAfterMail,
+    required this.isWaiting,
+    this.concludes,
+    this.asksSessionBeforeDrop = false,
   });
 
   final MagicStateMixin<bool> _state;
@@ -73,6 +76,20 @@ final class HandleWait {
   /// read from the answer's `data`.
   final int Function(Object? data) waitOnKeep;
   final int Function(Object? data) waitAfterMail;
+
+  /// The controller's `restore`, asked before every call, so an app's override
+  /// of it takes part.
+  final Future<bool> Function() isWaiting;
+
+  /// Answers `true` for a refused session that ends the wait, having shown it,
+  /// besides the 422 of [goneCode].
+  final Future<bool> Function(MagicResponse response, HeldHandle held)?
+  concludes;
+
+  /// Whether a resend answered with [goneCode] asks for the session before the
+  /// handle is dropped: a server that has nothing left to mail for a confirmed
+  /// link still swaps its handle.
+  final bool asksSessionBeforeDrop;
 
   /// The waiting handle, once [keep] or [restore] read one.
   HeldHandle? held;
@@ -217,51 +234,52 @@ final class HandleWait {
   ///
   /// A session or a two-factor answer concludes like any sign-in. A 409 stays
   /// with a sentence, and the 422 of [goneCode] drops the handle and leads to
-  /// sign-in. [concludes] answers `true` for another answer that ends the
-  /// wait, having shown it. With [quiet], as on a return to the foreground,
-  /// only the answers that end the wait show anything.
-  Future<void> checkSession({
-    bool quiet = false,
-    Future<bool> Function(MagicResponse response, HeldHandle held)? concludes,
-  }) async {
+  /// sign-in, as does an answer [concludes] takes. With [quiet], as on a return
+  /// to the foreground, only the answers that end the wait show anything.
+  Future<void> checkSession({bool quiet = false}) async {
     if (checkWait.seconds.value > 0) return;
 
-    await submit('checkSession', quiet: quiet, (HeldHandle current) async {
-      // A quiet call this one waited for may have been told to wait.
-      if (checkWait.seconds.value > 0) {
-        _state.setError(tooManyRequestsMessage());
-        return false;
-      }
+    await submit(
+      'checkSession',
+      quiet: quiet,
+      (HeldHandle current) => _takeSession(current, quiet: quiet),
+    );
+  }
 
-      final MagicResponse response = await postSession(current);
-
-      if (response.successful) {
-        if (!await isStillWanted(response, current)) {
-          _state.setEmpty();
-          return false;
-        }
-        if (!await _signIn.completeSignIn(response.data)) {
-          _state.setError(trans('auth.invalid_response'));
-          return false;
-        }
-        _state.setSuccess(true);
-        return true;
-      }
-
-      if (await isGone(response, current)) return false;
-      if (concludes != null && await concludes(response, current)) {
-        return false;
-      }
-      if (response.statusCode == 429) hold(checkWait, response, orElse: 0);
-      if (quiet) return false;
-
-      if (response.statusCode == 409) {
-        _state.setError(trans('$messages.not_yet'));
-      } else {
-        refuse(response, '$messages.check_failed');
-      }
+  /// The body of [checkSession], inside a call of [submit].
+  Future<bool> _takeSession(HeldHandle current, {bool quiet = false}) async {
+    // A quiet call this one waited for may have been told to wait.
+    if (checkWait.seconds.value > 0) {
+      _state.setError(tooManyRequestsMessage());
       return false;
-    });
+    }
+
+    final MagicResponse response = await postSession(current);
+
+    if (response.successful) {
+      if (!await isStillWanted(response, current)) {
+        _state.setEmpty();
+        return false;
+      }
+      if (!await _signIn.completeSignIn(response.data)) {
+        _state.setError(trans('auth.invalid_response'));
+        return false;
+      }
+      _state.setSuccess(true);
+      return true;
+    }
+
+    if (await isGone(response, current)) return false;
+    if (await concludes?.call(response, current) ?? false) return false;
+    if (response.statusCode == 429) hold(checkWait, response, orElse: 0);
+    if (quiet) return false;
+
+    if (response.statusCode == 409) {
+      _state.setError(trans('$messages.not_yet'));
+    } else {
+      refuse(response, '$messages.check_failed');
+    }
+    return false;
   }
 
   /// Asks for the session of [current].
@@ -276,6 +294,11 @@ final class HandleWait {
       final MagicResponse response = await postPublicSignIn('$path/resend', {
         'handle': current.handle,
       });
+
+      if (asksSessionBeforeDrop && _saysGone(response)) {
+        await _takeSession(current);
+        return false;
+      }
 
       return mailed(response, current, '$messages.send_error');
     });
@@ -332,9 +355,7 @@ final class HandleWait {
   /// Whether the server no longer knows the handle, which then is dropped and
   /// the person sent to sign in.
   Future<bool> isGone(MagicResponse response, HeldHandle current) async {
-    if (response.statusCode != 422 || response['code'] != goneCode) {
-      return false;
-    }
+    if (!_saysGone(response)) return false;
 
     await drop(current.handle);
     if (_leaveForSignIn()) {
@@ -343,6 +364,9 @@ final class HandleWait {
 
     return true;
   }
+
+  bool _saysGone(MagicResponse response) =>
+      response.statusCode == 422 && response['code'] == goneCode;
 
   /// Sends the person from the waiting page to sign in, and answers whether it
   /// did: another page that took over, the mailed link's say, speaks for
@@ -379,7 +403,7 @@ final class HandleWait {
     _isAskingQuietly = quiet;
 
     try {
-      if (!await restore()) {
+      if (!await isWaiting()) {
         // A quiet call moves nobody for an expiry: the return to the app that
         // asked it may be the mailed link's, whose page is not up yet. The
         // next press leads to sign-in.
