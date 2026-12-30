@@ -1,3 +1,5 @@
+import 'dart:ui' as ui show TextDirection;
+
 import 'package:material_ui/material_ui.dart' hide Switch;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -393,6 +395,24 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a mounted labelled switch follows a change of direction', (
+      tester,
+    ) async {
+      Widget inDirection(ui.TextDirection direction) => Directionality(
+        textDirection: direction,
+        child: MSSwitch(value: false, onChanged: (_) {}, label: 'Updates'),
+      );
+      double trackFromLabel() =>
+          tester.getCenter(find.byType(WSwitch)).dx -
+          tester.getCenter(find.text('Updates')).dx;
+
+      await pumpAt(tester, phone, inDirection(ui.TextDirection.ltr));
+      expect(trackFromLabel(), isNegative);
+
+      await pumpAt(tester, phone, inDirection(ui.TextDirection.rtl));
+      expect(trackFromLabel(), isPositive);
     });
 
     testWidgets('a labelled switch lays out in a row of unbounded width', (
