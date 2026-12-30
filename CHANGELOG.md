@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-30
+
 ### Added
 
 - **The distances and the icon tile of the settings list belong to the settings theme.** `MagicStarterSettingsTheme` takes `sectionGapClassName`, `sectionFooterGapClassName`, `rowIconTileClassName` and `rowTextGapClassName`; the defaults are the classes the sections and rows drew before. (`lib/src/configuration/magic_starter_theme.dart`)
