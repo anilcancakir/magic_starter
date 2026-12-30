@@ -900,6 +900,7 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `auth.verify_email`, `auth.verify_email_notice` | `MagicStarterVerifyEmailView`, `MagicStarterVerifyEmailNoticeView` | `hasEmailVerificationFeatures()` |
 | `auth.two_factor_challenge` | `MagicStarterTwoFactorChallengeView` | `hasTwoFactorChallengeFeatures()` |
 | `auth.pending_sign_up`, `auth.verify_sign_up` | `MagicStarterPendingSignUpView`, `MagicStarterVerifySignUpView` | `hasRegistrationFeatures()` |
+| `auth.social_link`, `auth.confirm_social_link` | `MagicStarterSocialLinkView`, `MagicStarterConfirmSocialLinkView` | `hasSocialLoginFeatures()` |
 | `auth.handoff` | `MagicStarterHandoffView` | `hasHandoffFeatures()` |
 | `auth.device_code`, `auth.device_approve` | `MagicStarterDeviceCodeView`, `MagicStarterDeviceApproveView` | `hasDeviceCodeFeatures()` |
 | `auth.otp_verify` | `MagicStarterOtpVerifyView` | `hasPhoneOtpFeatures()` or `hasEmailOtpFeatures()` |

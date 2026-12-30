@@ -20,9 +20,9 @@ import '../facades/magic_starter.dart';
 /// is recorded for the login route itself (nothing to return to) or for any
 /// other guest-only route registered in `auth_routes.dart` (register,
 /// pending-sign-up, forgot-password, reset-password, two-factor-challenge, otp,
-/// and the device-code screen while `device_code` is on): a visitor bounced off
-/// one of
-/// those cannot use it as a post-login destination either. Those are matched
+/// the social link page while `social_login` is on and the device-code screen
+/// while `device_code` is on): a visitor bounced off one of those cannot use it
+/// as a post-login destination either. Those are matched
 /// on the location, which carries no query.
 ///
 /// A guest account passes every gated page but the device approval page, which
@@ -102,6 +102,10 @@ class EnsureAuthenticated extends MagicMiddleware {
   static bool isGuestRoute(String location) {
     if (MagicStarterConfig.hasDeviceCodeFeatures() &&
         location == MagicStarterConfig.deviceCodeRoute()) {
+      return true;
+    }
+    if (MagicStarterConfig.hasSocialLoginFeatures() &&
+        location == MagicStarterConfig.socialLinkRoute()) {
       return true;
     }
 

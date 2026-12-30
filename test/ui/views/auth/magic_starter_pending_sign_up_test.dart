@@ -58,6 +58,18 @@ const String _tooMany =
 
 const String _linkQuery = 'id=9&hash=AbC123&expires=1900000000&signature=sig';
 
+/// A host's controller that overrides [restore].
+class _CountingSignUpController extends MagicStarterPendingSignUpController {
+  int restores = 0;
+
+  @override
+  Future<bool> restore() {
+    restores++;
+
+    return super.restore();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -762,6 +774,30 @@ void main() {
       expect(requests(), hasLength(1));
       expect(path(), '/');
     });
+  });
+
+  test("every call asks a subclass's restore()", () async {
+    final _CountingSignUpController controller = _CountingSignUpController();
+    addTearDown(controller.dispose);
+    await store();
+    answers['GET /auth/pending-sign-up/verify/9/AbC123'] = () =>
+        Http.response(<String, dynamic>{});
+
+    for (final Future<Object?> Function() call in <Future<Object?> Function()>[
+      controller.checkSession,
+      controller.resend,
+      () => controller.changeEmail('grace@example.com'),
+      () => controller.verifyLink(
+        id: '9',
+        hash: 'AbC123',
+        expires: '1900000000',
+        signature: 'sig',
+      ),
+    ]) {
+      final int before = controller.restores;
+      await call();
+      expect(controller.restores, before + 1);
+    }
   });
 
   group('the mailed link', () {

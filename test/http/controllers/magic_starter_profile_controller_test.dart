@@ -2799,8 +2799,11 @@ class _RecordingStoreRail implements StoreBillingService {
   Future<void> identify(String appUserId) async {}
 
   @override
-  Future<bool> purchase(String productKey, {PurchaseContext? context}) async =>
-      false;
+  Future<bool> purchase(
+    String productKey, {
+    PurchaseContext? context,
+    String? promotionalOfferId,
+  }) async => false;
 
   @override
   StoreChangeTiming? get lastChangeTiming => null;

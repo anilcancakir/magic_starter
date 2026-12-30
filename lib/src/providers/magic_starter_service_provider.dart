@@ -11,6 +11,7 @@ import '../http/controllers/concerns/stops_notification_services.dart';
 import '../http/controllers/magic_starter_analytics_preference_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/controllers/magic_starter_pending_sign_up_controller.dart';
+import '../http/controllers/magic_starter_social_link_controller.dart';
 import '../http/client_context_interceptor.dart';
 import '../http/magic_starter_guest_claim.dart';
 import '../http/suspended_interceptor.dart';
@@ -152,6 +153,13 @@ class _ForgetPendingSignUpOnLogout extends MagicListener<AuthLogout> {
       MagicStarterPendingSignUpController.forgetStored();
 }
 
+/// Drops a social sign-in still waiting for its link on every sign-out.
+class _ForgetSocialLinkOnLogout extends MagicListener<AuthLogout> {
+  @override
+  Future<void> handle(AuthLogout event) =>
+      MagicStarterSocialLinkController.forgetStored();
+}
+
 /// Drops the reminder of an unfinished sign-out once somebody signs in, so the
 /// next start does not end their session.
 class _ForgetUnfinishedSignOut extends MagicListener<AuthLogin> {
@@ -245,6 +253,11 @@ class MagicStarterServiceProvider extends ServiceProvider {
     if (MagicStarterConfig.hasRegistrationFeatures()) {
       EventDispatcher.instance.register(AuthLogout, [
         () => _ForgetPendingSignUpOnLogout(),
+      ]);
+    }
+    if (MagicStarterConfig.hasSocialLoginFeatures()) {
+      EventDispatcher.instance.register(AuthLogout, [
+        () => _ForgetSocialLinkOnLogout(),
       ]);
     }
 

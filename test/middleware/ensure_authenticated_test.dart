@@ -196,6 +196,21 @@ void main() {
       },
     );
 
+    test(
+      'records nothing for the social link page while social_login is on',
+      () {
+        Config.set('magic_starter.features.social_login', true);
+        addTearDown(
+          () => Config.set('magic_starter.features.social_login', null),
+        );
+        Auth.fake();
+
+        redirect(EnsureAuthenticated(), MagicStarterConfig.socialLinkRoute());
+
+        expect(MagicRouter.instance.hasIntendedUrl, isFalse);
+      },
+    );
+
     test('records nothing for the device-code TV screen while device_code is '
         'on, which registers it as a guest route', () {
       Config.set('magic_starter.features.device_code', true);

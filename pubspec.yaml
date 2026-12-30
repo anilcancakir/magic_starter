@@ -90,8 +90,10 @@ dependencies:
   # renamed the CLI provider to `MagicPaymentsDowelProvider` and moved to
   # `magic` 1.0.0; 2.0.0 added `BillingCycle.quarterly`, which the billing
   # screen's exhaustive cycle switches name; 2.2.0 added
-  # `BillingException.notServed`, which the billing controller logs at debug.
-  magic_payments: ^2.2.0
+  # `BillingException.notServed`, which the billing controller logs at debug;
+  # 2.3.0 added `promotionalOfferId` to `StoreBillingService.purchase`, which a
+  # class implementing that contract has to declare.
+  magic_payments: ^2.3.0
   args: ^2.7.0
   path: ^1.9.1
   # The native store review prompt and the "Rate us" store listing link

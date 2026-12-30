@@ -29,8 +29,8 @@ A controller of your own follows the same shape: [State Management](https://anil
 
 | Function | Group | Paths (defaults) |
 |:---------|:------|:-----------------|
-| `registerMagicStarterAuthRoutes()` | `guest` middleware, `layout.guest`, prefix `routes.auth_prefix` | `/auth/login`, `/auth/forgot-password`, `/auth/reset-password`; `/auth/register` (`registration`), `/auth/two-factor-challenge` (`two_factor_challenge`, which follows `two_factor` while unset), `/auth/pending-sign-up` (`registration`), `/auth/otp` (`phone_otp` or `email_otp`), `/auth/device` (`device_code`) |
-| (same function, own groups) | outside `guest` | `/auth/verify-email` (`email_verification`), `/auth/verify-sign-up` (`registration`), `/auth/handoff` (`handoff`) |
+| `registerMagicStarterAuthRoutes()` | `guest` middleware, `layout.guest`, prefix `routes.auth_prefix` | `/auth/login`, `/auth/forgot-password`, `/auth/reset-password`; `/auth/register` (`registration`), `/auth/two-factor-challenge` (`two_factor_challenge`, which follows `two_factor` while unset), `/auth/pending-sign-up` (`registration`), `/auth/social-link` (`social_login`), `/auth/otp` (`phone_otp` or `email_otp`), `/auth/device` (`device_code`) |
+| (same function, own groups) | outside `guest` | `/auth/verify-email` (`email_verification`), `/auth/verify-sign-up` (`registration`), `/auth/confirm-social-link` (`social_login`), `/auth/handoff` (`handoff`) |
 | (same function, own group) | `auth`, `RedirectIfEmailVerified`, `layout.guest` | `routes.verify_email_notice` (`/auth/verify-email-notice`, `email_verification`) |
 | (same function, own group) | `auth`, `layout.guest` | `/auth/device/approve?code=` (`device_code`) |
 | `registerMagicStarterProfileRoutes()` | `auth`, `layout.app` | `/settings` (hub), `/settings/profile`, `/settings/appearance`, `/settings/security/password`; `/settings/language`, `/settings/timezone`, `/settings/newsletter`, `/settings/changelog`, `/settings/security/two-factor`, `/settings/security/sessions`, `/settings/security/connected-accounts` behind their toggles |

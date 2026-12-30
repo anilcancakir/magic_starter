@@ -81,6 +81,7 @@ class MagicStarterSocialException implements Exception {
     this.code,
     this.message = '',
     this.cancelled = false,
+    this.data,
   });
 
   /// The backend's stable refusal code, or `null` for a client-side failure.
@@ -91,6 +92,13 @@ class MagicStarterSocialException implements Exception {
 
   /// Whether the user backed out of the flow.
   final bool cancelled;
+
+  /// The `data` of the backend's refusal, when the bridge passes it on. With
+  /// the code `social_link_confirmation_required` it holds `handle`, `email`,
+  /// `expires_at` and `retry_after`, and the starter opens the page that waits
+  /// for the mailed link. The handle is a secret, so [toString] leaves this
+  /// out.
+  final Map<String, dynamic>? data;
 
   @override
   String toString() =>

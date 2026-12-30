@@ -1096,6 +1096,10 @@ class MagicStarterConfig {
   /// proven.
   static String pendingSignUpRoute() => '${authPrefix()}/pending-sign-up';
 
+  /// Full path of the page a social sign-in waits at until its mailed link is
+  /// confirmed.
+  static String socialLinkRoute() => '${authPrefix()}/social-link';
+
   /// Full path for the sign-in handoff page.
   static String handoffRoute() => '${authPrefix()}/handoff';
 

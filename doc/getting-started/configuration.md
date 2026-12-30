@@ -148,7 +148,7 @@ Each toggle controls whether routes are registered, views are put in the registr
 | `registration` | `false` | The registration screen and route, and the pages of a [pending sign-up](../basics/authentication.md#pending-sign-up). |
 | `extended_profile` | `false` | Additional profile fields (phone, timezone, language) and the Language settings page. |
 | `profile_photos` | `false` | Profile photo upload and removal in the profile settings. |
-| `social_login` | `false` | Provider buttons on the login and register screens, the Connected accounts settings page and the provider option of the identity-confirmation dialog. Needs a bridge registered with `MagicStarter.useSocialAuth(...)`, see [Social Login](../basics/authentication.md#social-login); the flag alone renders nothing. |
+| `social_login` | `false` | Provider buttons on the login and register screens, the Connected accounts settings page and the provider option of the identity-confirmation dialog. Needs a bridge registered with `MagicStarter.useSocialAuth(...)`, see [Social Login](../basics/authentication.md#social-login); the flag alone renders nothing. It also registers the pages of a [sign-in confirmed by mail](../basics/authentication.md#social-link-confirmation). |
 | `two_factor` | `false` | Two-factor setup and recovery codes, and the challenge screen unless `two_factor_challenge` says otherwise. |
 | `two_factor_challenge` | `null` (follows `two_factor`) | The page a sign-in answered by a two-factor challenge opens. |
 | `sessions` | `false` | The browser sessions list with revoke. |

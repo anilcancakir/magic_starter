@@ -76,6 +76,10 @@ class EnsureEmailVerified extends MagicMiddleware {
       '/pending-sign-up',
       '/verify-sign-up',
     ],
+    if (MagicStarterConfig.hasSocialLoginFeatures()) ...<String>[
+      '/social-link',
+      '/confirm-social-link',
+    ],
     if (MagicStarterConfig.hasTwoFactorChallengeFeatures())
       '/two-factor-challenge',
     if (MagicStarterConfig.hasPhoneOtpFeatures() ||
