@@ -569,7 +569,7 @@ To turn it on in an app:
       "check_failed": "Şu an kontrol edemedik. Lütfen yeniden deneyin.",
       "check_in": "Onayladım · :time",
       "confirm": "Onayla",
-      "confirm_hint": "Yalnızca az önce giriş yapmayı denediysen onayla. Denemediysen bu sayfayı kapat, hiçbir şey olmaz. Oturum, girişi başlattığın cihazda açılır.",
+      "confirm_hint": "Yalnızca az önce giriş yapmayı denediyseniz onaylayın. Denemediyseniz bu sayfayı kapatın, hiçbir şey olmaz. Oturum, girişi başlattığınız cihazda açılır.",
       "confirmed": "Onaylandı. Oturum, işleme başladığınız cihazda açılır.",
       "dead_link": "Bu bağlantı geçersiz ya da süresi dolmuş.",
       "gone": "Bu giriş artık geçerli değil. Yeniden giriş yapın.",
