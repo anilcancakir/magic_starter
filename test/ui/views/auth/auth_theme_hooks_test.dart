@@ -108,7 +108,7 @@ void main() {
   group('success mark', () {
     setUp(setUpApp);
 
-    const perde = MagicStarterAuthTheme(
+    const customTheme = MagicStarterAuthTheme(
       successMarkClassName:
           'w-[72px] h-[72px] rounded-full bg-primary/10 '
           'flex items-center justify-center',
@@ -132,7 +132,7 @@ void main() {
     testWidgets(
       'forgot password keeps its own mark when the reset one is set',
       (tester) async {
-        MagicStarter.useAuthTheme(perde);
+        MagicStarter.useAuthTheme(customTheme);
 
         await mount(tester, const MagicStarterForgotPasswordView());
         await sendResetLink(tester);
@@ -175,7 +175,7 @@ void main() {
     testWidgets('reset password draws the host mark and message', (
       tester,
     ) async {
-      MagicStarter.useAuthTheme(perde);
+      MagicStarter.useAuthTheme(customTheme);
 
       await mountReset(tester);
       controller.setSuccess(true);
@@ -686,10 +686,10 @@ void main() {
   group('forgot password sent actions', () {
     setUp(setUpApp);
 
-    // The Perde shape: stacked and full width on a phone, a centred row of
+    // A television shape: stacked and full width on a phone, a centred row of
     // buttons at their own width on a television. Neither button string names
     // a width: the box around the buttons sets it.
-    const perdeActions = MagicStarterAuthTheme(
+    const customActions = MagicStarterAuthTheme(
       sentActionsClassName:
           'flex flex-col items-stretch gap-3 '
           'tv:flex-row tv:justify-center tv:items-center tv:gap-4',
@@ -748,7 +748,7 @@ void main() {
 
     testWidgets('a TV host lays the buttons in one centred row at their own '
         'width', (tester) async {
-      MagicStarter.useAuthTheme(perdeActions);
+      MagicStarter.useAuthTheme(customActions);
 
       await mountSent(tester, const Size(1280, 1400), television: true);
 
@@ -770,7 +770,7 @@ void main() {
     testWidgets('a TV host keeps the row below lg, inside the hit areas', (
       tester,
     ) async {
-      MagicStarter.useAuthTheme(perdeActions);
+      MagicStarter.useAuthTheme(customActions);
 
       // 1000 px is the widest surface under lg (1024): the buttons sit in
       // their hit areas, and the raw keys of the test font still fit the row.
@@ -787,7 +787,7 @@ void main() {
     testWidgets('the same host stacks the buttons full width off a TV', (
       tester,
     ) async {
-      MagicStarter.useAuthTheme(perdeActions);
+      MagicStarter.useAuthTheme(customActions);
 
       await mountSent(tester, const Size(1280, 1400));
 
