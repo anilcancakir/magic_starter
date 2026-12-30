@@ -412,6 +412,10 @@ Widget buildPreview(BuildContext context, String slug) {
 | `rowSubtitleClassName` | A row's subtitle | `'text-sm text-fg-muted'` |
 | `rowSelectedClassName` | Added last, after the focus ring, to a row built with `selected: true` | `'bg-primary/10 dark:bg-primary/10'` |
 | `navRowValueClassName` | The trailing value of `MSSettingsNavRow` | `'text-sm text-fg-muted'` |
+| `sectionGapClassName` | The gap between a section's header, card and footer | `'gap-1.5'` |
+| `sectionFooterGapClassName` | What the footer keeps above itself beyond that gap | `'pt-1.5'` |
+| `rowIconTileClassName` | The tile behind a row's leading icon, of both row kinds | `'grid place-items-center size-10 rounded-lg bg-surface-container-high'` |
+| `rowTextGapClassName` | The gap between a row's title and subtitle | `'gap-0.5'` |
 
 ```dart
 MagicStarter.useSettingsTheme(

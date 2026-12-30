@@ -2835,6 +2835,26 @@ void main() {
             (t) => t.navRowValueClassName,
             (t) => t.copyWith(navRowValueClassName: 'changed'),
           ),
+          field(
+            'sectionGapClassName',
+            (t) => t.sectionGapClassName,
+            (t) => t.copyWith(sectionGapClassName: 'changed'),
+          ),
+          field(
+            'sectionFooterGapClassName',
+            (t) => t.sectionFooterGapClassName,
+            (t) => t.copyWith(sectionFooterGapClassName: 'changed'),
+          ),
+          field(
+            'rowIconTileClassName',
+            (t) => t.rowIconTileClassName,
+            (t) => t.copyWith(rowIconTileClassName: 'changed'),
+          ),
+          field(
+            'rowTextGapClassName',
+            (t) => t.rowTextGapClassName,
+            (t) => t.copyWith(rowTextGapClassName: 'changed'),
+          ),
         ],
         original: const MagicStarterSettingsTheme(
           sectionRadiusClassName: 'settings-section-radius',
@@ -2845,6 +2865,10 @@ void main() {
           rowSubtitleClassName: 'settings-row-subtitle',
           rowSelectedClassName: 'settings-row-selected',
           navRowValueClassName: 'settings-nav-row-value',
+          sectionGapClassName: 'settings-section-gap',
+          sectionFooterGapClassName: 'settings-section-footer-gap',
+          rowIconTileClassName: 'settings-row-icon-tile',
+          rowTextGapClassName: 'settings-row-text-gap',
         ),
         defaults: const MagicStarterSettingsTheme(),
         copy: (t) => t.copyWith(),
@@ -2868,6 +2892,14 @@ void main() {
             'bg-primary/10 dark:bg-primary/10',
           );
           expect(theme.navRowValueClassName, 'text-sm text-fg-muted');
+          expect(theme.sectionGapClassName, 'gap-1.5');
+          expect(theme.sectionFooterGapClassName, 'pt-1.5');
+          expect(
+            theme.rowIconTileClassName,
+            'grid place-items-center size-10 rounded-lg '
+            'bg-surface-container-high',
+          );
+          expect(theme.rowTextGapClassName, 'gap-0.5');
         },
       );
     });

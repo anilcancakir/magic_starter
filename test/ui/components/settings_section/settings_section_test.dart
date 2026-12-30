@@ -486,5 +486,36 @@ void main() {
         tester.getRect(caption('Foot note')).top - container.bottom;
 
     expect(footerGap, closeTo(headerGap * 2, 1));
+
+    MagicStarter.useSettingsTheme(
+      const MagicStarterSettingsTheme(
+        sectionGapClassName: 'gap-2',
+        sectionFooterGapClassName: 'pt-0',
+      ),
+    );
+    await tester.pumpWidget(
+      wrap(
+        const MSSettingsSection(
+          key: Key('themed'),
+          header: 'HEAD',
+          footer: 'Foot note',
+          children: [SizedBox(key: card, height: 40)],
+        ),
+      ),
+    );
+    final Rect themed = tester.getRect(
+      find.ancestor(of: find.byKey(card), matching: find.byType(WDiv)).first,
+    );
+
+    expect(
+      themed.top - tester.getRect(caption('HEAD')).bottom - headerGap,
+      closeTo(2, 0.01),
+      reason: 'gap-2 (8) in place of gap-1.5 (6)',
+    );
+    expect(
+      tester.getRect(caption('Foot note')).top - themed.bottom - footerGap,
+      closeTo(-4, 0.01),
+      reason: 'the gap alone (8) in place of 6 + 6',
+    );
   });
 }

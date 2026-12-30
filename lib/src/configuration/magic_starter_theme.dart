@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart' show Icons;
 import '../ui/components/button/button.recipe.dart'
     show ButtonIntent, ButtonSize;
 import '../ui/components/settings_nav_row/settings_nav_row.recipe.dart'
-    show kSettingsNavRowSubtitleClassName, kSettingsNavRowValueClassName;
+    show
+        kSettingsNavRowIconTileClassName,
+        kSettingsNavRowSubtitleClassName,
+        kSettingsNavRowValueClassName;
 import '../ui/theme/magic_starter_tokens.dart';
 
 // ---------------------------------------------------------------------------
@@ -3420,6 +3423,31 @@ class MagicStarterSettingsTheme {
   /// Defaults to `'text-sm text-fg-muted'`.
   final String navRowValueClassName;
 
+  /// The gap of an [MSSettingsSection] between its header, its card and its
+  /// footer, as a `gap-*`.
+  ///
+  /// Defaults to `'gap-1.5'`.
+  final String sectionGapClassName;
+
+  /// What the footer of an [MSSettingsSection] keeps above itself beyond
+  /// [sectionGapClassName], as a `pt-*`.
+  ///
+  /// Defaults to `'pt-1.5'`, which doubles the header's distance; `'pt-0'`
+  /// makes the two equal.
+  final String sectionFooterGapClassName;
+
+  /// The tile behind a row's leading icon: size, corner and fill. The size of
+  /// the icon itself stays the row's own.
+  ///
+  /// Defaults to `'grid place-items-center size-10 rounded-lg
+  /// bg-surface-container-high'`.
+  final String rowIconTileClassName;
+
+  /// The gap between a row's title and its subtitle, as a `gap-*`.
+  ///
+  /// Defaults to `'gap-0.5'`.
+  final String rowTextGapClassName;
+
   const MagicStarterSettingsTheme({
     this.sectionRadiusClassName = 'rounded-lg',
     this.sectionCaptionClassName =
@@ -3430,6 +3458,10 @@ class MagicStarterSettingsTheme {
     this.rowSubtitleClassName = kSettingsNavRowSubtitleClassName,
     this.rowSelectedClassName = 'bg-primary/10 dark:bg-primary/10',
     this.navRowValueClassName = kSettingsNavRowValueClassName,
+    this.sectionGapClassName = 'gap-1.5',
+    this.sectionFooterGapClassName = 'pt-1.5',
+    this.rowIconTileClassName = kSettingsNavRowIconTileClassName,
+    this.rowTextGapClassName = 'gap-0.5',
   });
 
   /// Returns a copy of this theme with the given fields replaced.
@@ -3445,6 +3477,10 @@ class MagicStarterSettingsTheme {
     String? rowSubtitleClassName,
     String? rowSelectedClassName,
     String? navRowValueClassName,
+    String? sectionGapClassName,
+    String? sectionFooterGapClassName,
+    String? rowIconTileClassName,
+    String? rowTextGapClassName,
   }) {
     return MagicStarterSettingsTheme(
       sectionRadiusClassName:
@@ -3458,6 +3494,11 @@ class MagicStarterSettingsTheme {
       rowSubtitleClassName: rowSubtitleClassName ?? this.rowSubtitleClassName,
       rowSelectedClassName: rowSelectedClassName ?? this.rowSelectedClassName,
       navRowValueClassName: navRowValueClassName ?? this.navRowValueClassName,
+      sectionGapClassName: sectionGapClassName ?? this.sectionGapClassName,
+      sectionFooterGapClassName:
+          sectionFooterGapClassName ?? this.sectionFooterGapClassName,
+      rowIconTileClassName: rowIconTileClassName ?? this.rowIconTileClassName,
+      rowTextGapClassName: rowTextGapClassName ?? this.rowTextGapClassName,
     );
   }
 }

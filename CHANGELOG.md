@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **The distances and the icon tile of the settings list belong to the settings theme.** `MagicStarterSettingsTheme` takes `sectionGapClassName`, `sectionFooterGapClassName`, `rowIconTileClassName` and `rowTextGapClassName`; the defaults are the classes the sections and rows drew before. (`lib/src/configuration/magic_starter_theme.dart`)
+
+### Fixed
+
+- **A large title that rests within the height of the compact bar no longer shows twice.** On a page whose header ends 44 px or less under the status bar, the bar came in over the title before any scroll. It now waits until half of that way has scrolled away; every other page collapses as before. (`lib/src/ui/components/page_scaffold/page_scaffold.dart`)
+
 ## [2.15.0] - 2026-12-30
 
 ### Added

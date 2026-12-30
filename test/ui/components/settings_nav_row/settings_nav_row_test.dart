@@ -465,6 +465,51 @@ void main() {
       },
     );
 
+    testWidgets('the icon tile and the gap of the two lines come from the '
+        'theme, on both row kinds', (tester) async {
+      MagicStarter.useSettingsTheme(
+        const MagicStarterSettingsTheme(
+          rowIconTileClassName: 'grid place-items-center size-13 rounded-xl',
+          rowTextGapClassName: 'gap-2',
+        ),
+      );
+
+      for (final Widget row in const [
+        MSSettingsNavRow(
+          title: 'Profile',
+          subtitle: 'Name',
+          icon: Icons.person_outlined,
+          to: '/settings/profile',
+        ),
+        MSSettingsRow(
+          title: 'Profile',
+          subtitle: 'Name',
+          icon: Icons.person_outlined,
+        ),
+      ]) {
+        await tester.pumpWidget(wrapTv(row));
+
+        expect(
+          tester.getSize(
+            find
+                .ancestor(
+                  of: find.byIcon(Icons.person_outlined),
+                  matching: find.byWidgetPredicate(
+                    (w) => w is WDiv && w.className!.contains('size-13'),
+                  ),
+                )
+                .first,
+          ),
+          const Size.square(52),
+        );
+        expect(
+          tester.getTopLeft(find.text('Name')).dy -
+              tester.getBottomLeft(find.text('Profile')).dy,
+          closeTo(8, 0.01),
+        );
+      }
+    });
+
     testWidgets('a tv: size applies on a television only', (tester) async {
       MagicStarter.useSettingsTheme(
         const MagicStarterSettingsTheme(

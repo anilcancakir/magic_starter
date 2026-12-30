@@ -1109,6 +1109,98 @@ void main() {
       expect(bar(), findsNothing);
     });
 
+    testWidgets(
+      'a header that rests where the bar will be waits for the scroll '
+      'that carries half of it away',
+      (tester) async {
+        MagicStarter.usePageHeaderTheme(
+          MagicStarter.pageHeaderTheme.copyWith(
+            largeTitleClassName: 'text-[34px] leading-[41px] font-bold',
+          ),
+        );
+        await tester.pumpWidget(
+          page(
+            const MSPageScaffold(
+              title: 'Stock',
+              largeTitle: true,
+              containerClassName: 'pt-0 sm:pt-0',
+              headerClassName: 'p-0 sm:p-0 lg:p-0',
+              children: tallBody,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final double bottom = tester
+            .getBottomLeft(find.byType(MSPageHeader))
+            .dy;
+        expect(bottom, lessThanOrEqualTo(MSPageHeader.compactBarHeight));
+        expect(bar(), findsNothing);
+        expect(find.text('Stock'), findsOneWidget);
+
+        final ScrollPosition position = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        position.jumpTo(bottom / 2 - 1);
+        await tester.pumpAndSettle();
+        expect(bar(), findsNothing);
+
+        position.jumpTo(bottom / 2 + 1);
+        await tester.pumpAndSettle();
+        expect(bar(), findsOneWidget);
+
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(bar(), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a header that rests exactly on the edge of the bar brings it in once',
+      (tester) async {
+        // 1. A status bar of 59 and a header of 44: its bottom is the bar's.
+        MagicStarter.usePageHeaderTheme(
+          MagicStarter.pageHeaderTheme.copyWith(
+            largeTitleClassName: 'text-[34px] leading-[43px] font-bold',
+          ),
+        );
+        await tester.pumpWidget(
+          page(
+            const MSPageScaffold(
+              title: 'Stock',
+              largeTitle: true,
+              containerClassName: 'pt-[59px] sm:pt-[59px]',
+              headerClassName: 'p-0 sm:p-0 lg:p-0',
+              children: tallBody,
+            ),
+            media: const MediaQueryData(
+              size: Size(800, 600),
+              padding: EdgeInsets.only(top: 59),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getBottomLeft(find.byType(MSPageHeader)).dy, 103);
+
+        // 2. Every offset of the first half is a sum that rounds its own way.
+        final ScrollPosition position = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        final List<double> early = [];
+        for (int step = 1; step < 1370; step++) {
+          position.jumpTo(step * 0.016);
+          await tester.pump();
+          if (bar().evaluate().isNotEmpty) early.add(position.pixels);
+        }
+        expect(early, isEmpty);
+
+        // 3. Past the half it comes.
+        position.jumpTo(22.5);
+        await tester.pumpAndSettle();
+        expect(bar(), findsOneWidget);
+      },
+    );
+
     testWidgets('scrolling back to the top fades the bar out and unmounts it', (
       tester,
     ) async {

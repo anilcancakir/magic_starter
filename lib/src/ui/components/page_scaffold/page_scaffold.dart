@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
@@ -427,7 +428,10 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
   }
 
   /// Collapses once the large header's bottom edge has passed under the
-  /// compact bar, and expands again when it comes back out.
+  /// compact bar, and expands again when it comes back out. A header that ends
+  /// within the bar's height before any scroll collapses once half of the way
+  /// from the status bar to its bottom edge has scrolled away: it would
+  /// otherwise read as gone on a page nobody has scrolled.
   ///
   /// Measured from the header's render box rather than a fixed scroll offset,
   /// because the header's height and its distance from the top (the host's
@@ -449,11 +453,18 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
     final double headerBottom = header
         .localToGlobal(Offset(0, header.size.height), ancestor: frame)
         .dy;
-    final double barBottom =
-        MediaQuery.paddingOf(context).top + MSPageHeader.compactBarHeight;
+    final double barTop = MediaQuery.paddingOf(context).top;
+    final double barBottom = barTop + MSPageHeader.compactBarHeight;
+    // The tolerance: a header that rests exactly on the bar's edge must give
+    // the same answer on every frame, and the sum rounds to either side of it.
+    final double restingBottom =
+        headerBottom + notification.metrics.extentBefore;
+    final double edge = restingBottom > barBottom + precisionErrorTolerance
+        ? barBottom
+        : (barTop + restingBottom) / 2;
 
     // 3. Flip only on a change, so a scroll does not rebuild per frame.
-    final bool collapsed = headerBottom <= barBottom;
+    final bool collapsed = headerBottom <= edge;
     if (collapsed != _collapsed) {
       setState(() => _collapsed = collapsed);
       // Reduce Motion: the bar swaps instead of fading.

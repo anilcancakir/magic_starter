@@ -135,7 +135,7 @@ class MSSettingsNavRow extends StatelessWidget {
         // 1. Optional leading icon tile.
         if (icon != null) ...[
           WDiv(
-            className: kSettingsNavRowIconTileClassName,
+            className: theme.rowIconTileClassName,
             child: WIcon(icon!, className: kSettingsNavRowIconClassName),
           ),
           const WDiv(className: 'w-3'),
@@ -143,7 +143,8 @@ class MSSettingsNavRow extends StatelessWidget {
 
         // 2. Title + subtitle column (takes remaining space).
         WDiv(
-          className: 'flex flex-col flex-1 min-w-0 gap-0.5',
+          className:
+              'flex flex-col flex-1 min-w-0 ${theme.rowTextGapClassName}',
           children: [
             WText(title, className: '${theme.rowTitleClassName} text-fg'),
             if (subtitle != null)

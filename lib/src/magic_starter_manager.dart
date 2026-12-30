@@ -1580,6 +1580,10 @@ MagicStarterSettingsTheme _mergeSettings(
     rowSubtitleClassName: m.pick((t) => t.rowSubtitleClassName),
     rowSelectedClassName: m.pick((t) => t.rowSelectedClassName),
     navRowValueClassName: m.pick((t) => t.navRowValueClassName),
+    sectionGapClassName: m.pick((t) => t.sectionGapClassName),
+    sectionFooterGapClassName: m.pick((t) => t.sectionFooterGapClassName),
+    rowIconTileClassName: m.pick((t) => t.rowIconTileClassName),
+    rowTextGapClassName: m.pick((t) => t.rowTextGapClassName),
   );
 }
 
