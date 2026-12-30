@@ -200,6 +200,7 @@ void main() {
     useGuard();
     MagicStarter.manager.reset();
 
-    expect(MagicStarter.codeSurfaceBuilder, isNull);
+    const Widget child = SizedBox();
+    expect(MagicStarter.codeSurface(child), same(child));
   });
 }

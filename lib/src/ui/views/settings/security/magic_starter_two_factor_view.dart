@@ -3,11 +3,11 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../../configuration/magic_starter_config.dart';
+import '../../../../facades/magic_starter.dart';
 import '../../../../http/controllers/magic_starter_profile_controller.dart';
 import '../../../components/button/index.dart';
 import '../../../components/page_scaffold/page_scaffold.dart';
 import '../../../components/settings_section/settings_section.dart';
-import '../../../../support/code_surface.dart';
 import '../../../../support/confirms_identity.dart';
 import '../../../../support/refusal_message.dart';
 import '../../../widgets/magic_starter_two_factor_modal.dart';
@@ -267,7 +267,7 @@ class _MagicStarterTwoFactorViewState
           className: 'text-sm text-fg-muted',
         ),
         if (_recoveryCodes.isNotEmpty)
-          codeSurface(
+          MagicStarter.codeSurface(
             WDiv(
               className: 'flex flex-col gap-4',
               children: [

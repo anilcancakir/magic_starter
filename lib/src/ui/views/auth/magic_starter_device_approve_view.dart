@@ -16,7 +16,6 @@ import 'package:magic_starter/magic_starter.dart'
 
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_device_approve_controller.dart';
-import '../../../support/code_surface.dart';
 import '../../../support/confirms_identity.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
@@ -136,7 +135,7 @@ class _MagicStarterDeviceApproveViewState
           'approveColumnsBreakpoint',
         );
 
-    return codeSurface(
+    return MagicStarter.codeSurface(
       MagicStarterAuthFormCard(
         title: columns ? null : trans('magic_starter.titles.device_approve'),
         subtitle: columns

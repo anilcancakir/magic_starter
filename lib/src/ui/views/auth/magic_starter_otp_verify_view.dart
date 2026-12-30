@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart' show ButtonSize, MSButton;
 
-import '../../../support/code_surface.dart';
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_otp_controller.dart';
@@ -108,7 +107,7 @@ class _MagicStarterOtpVerifyViewState
     ModalRoute.isCurrentOf(context);
 
     // Re-render whenever controller state changes (loading / error / step).
-    return codeSurface(
+    return MagicStarter.codeSurface(
       controller.renderState(
         (_) => _buildCurrentStep(context),
         onEmpty: _buildCurrentStep(context),

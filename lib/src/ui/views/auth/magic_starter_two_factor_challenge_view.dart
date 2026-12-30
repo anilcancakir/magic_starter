@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart' show ButtonSize, MSButton;
 
-import '../../../support/code_surface.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../components/page_header/tap_area.dart';
@@ -82,7 +81,7 @@ class _MagicStarterTwoFactorChallengeViewState
 
   @override
   Widget build(BuildContext context) {
-    return codeSurface(
+    return MagicStarter.codeSurface(
       controller.renderState(
         (_) => _buildContent(context),
         onEmpty: _buildContent(context),

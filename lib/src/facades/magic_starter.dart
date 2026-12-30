@@ -541,18 +541,20 @@ class MagicStarter {
   /// dialog of `confirmIdentity`, the device approval page, the two-factor
   /// setup, and the recovery codes in the settings while they are on screen.
   /// The device-code page of a television is not one: its code is there to be
-  /// read across the room. The wrapper goes inside the
-  /// page or the dialog and leaves with it. [builder]
-  /// runs on every build, so it has to return the same kind of widget each
-  /// time and lay the child out as it would be without it. Set it at boot. A
-  /// view the app registered in place of one of these is not wrapped.
+  /// read across the room.
+  ///
+  /// The wrapper goes inside the page or the dialog and leaves with it.
+  /// [builder] runs on every build, so it has to return the same kind of
+  /// widget each time and lay the child out as it would be without it. Set it
+  /// at boot. A view of the app's own wraps itself with [codeSurface].
   static void useCodeSurface(Widget Function(Widget child) builder) {
     manager.codeSurfaceBuilder = builder;
   }
 
-  /// The wrapper set with [useCodeSurface], or `null` if not configured.
-  static Widget Function(Widget child)? get codeSurfaceBuilder =>
-      manager.codeSurfaceBuilder;
+  /// [child] inside the wrapper set with [useCodeSurface], or as it is without
+  /// one: for a code page or dialog of the app's own.
+  static Widget codeSurface(Widget child) =>
+      manager.codeSurfaceBuilder?.call(child) ?? child;
 
   /// Register a custom label for the newsletter signup feature.
   ///

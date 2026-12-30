@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **One wrapper for every surface that takes or shows a code.** `MagicStarter.useCodeSurface((child) => SecureScreen(child: child))` puts the app's widget around the one-time-code page, the two-factor challenge, the step-up dialog, the device approval page, the two-factor setup and the recovery codes in the settings, for as long as each is on screen. The device-code page of a television stays bare: its code is there to be read across the room. The view registry could wrap the pages only: the step-up dialog had no key. A view the app registered in place of one of them is not wrapped. (`lib/src/support/code_surface.dart`, `lib/src/facades/magic_starter.dart`) (#500)
+- **One wrapper for every surface that takes or shows a code.** `MagicStarter.useCodeSurface((child) => SecureScreen(child: child))` puts the app's widget around the one-time-code page, the two-factor challenge, the step-up dialog, the device approval page, the two-factor setup and the recovery codes in the settings, for as long as each is on screen. The device-code page of a television stays bare: its code is there to be read across the room. The view registry could wrap the pages only: the step-up dialog had no key. A view of the app's own wraps itself with `MagicStarter.codeSurface(child)`; one written by `starter:publish` before this version does so once that call is added. (`lib/src/facades/magic_starter.dart`, `lib/src/magic_starter_manager.dart`) (#500)
 
 ### Fixed
 
