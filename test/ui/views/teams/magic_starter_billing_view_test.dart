@@ -1363,7 +1363,11 @@ class _StoreRailBillingService extends _ReadsBillingService
   }
 
   @override
-  Future<bool> purchase(String productKey, {PurchaseContext? context}) async {
+  Future<bool> purchase(
+    String productKey, {
+    PurchaseContext? context,
+    String? promotionalOfferId,
+  }) async {
     purchasedKeys.add(productKey);
     purchaseContexts.add(context);
     final BillingException? error = purchaseError;

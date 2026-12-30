@@ -7,7 +7,9 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import 'magic_starter_pending_sign_up_controller.dart';
+import 'magic_starter_social_link_controller.dart';
 import 'concerns/completes_sign_in.dart';
+import 'concerns/handle_wait.dart';
 import 'concerns/navigates_routes.dart';
 import 'concerns/reads_retry_after.dart';
 import 'concerns/resend_countdown.dart';
@@ -343,6 +345,7 @@ class MagicStarterAuthController extends MagicController
         // A login made while the provider was open left its own errors.
         _clearLoginFailure();
         clearErrors();
+        if (await _awaitsSocialLink(e)) return;
         setError(socialFailureMessage(e));
       }
       return;
@@ -380,6 +383,30 @@ class MagicStarterAuthController extends MagicController
     } finally {
       _isSubmitting = false;
     }
+  }
+
+  /// Whether [refusal] asks for a mailed link, and its handle now waits on the
+  /// page at [MagicStarterConfig.socialLinkRoute].
+  ///
+  /// It takes the refusal's `data`; a bridge that passes none leaves the
+  /// sentence of the code. A submission under way wins over the page.
+  Future<bool> _awaitsSocialLink(MagicStarterSocialException refusal) async {
+    if (refusal.code != 'social_link_confirmation_required' ||
+        !MagicStarterConfig.hasSocialLoginFeatures() ||
+        HandleWait.read(refusal.data) == null) {
+      return false;
+    }
+    if (_isSubmitting) return true;
+    _isSubmitting = true;
+
+    try {
+      await MagicStarterSocialLinkController.instance.keep(refusal.data);
+      leaveFor(MagicStarterConfig.socialLinkRoute());
+    } finally {
+      _isSubmitting = false;
+    }
+
+    return true;
   }
 
   /// Clears the busy provider; callers have already checked their attempt is

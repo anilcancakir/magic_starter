@@ -161,6 +161,7 @@ void main() {
         'email_otp',
         'device_code',
         'handoff',
+        'social_login',
       ]) {
         Config.set('magic_starter.features.$feature', true);
         addTearDown(() => Config.set('magic_starter.features.$feature', null));
@@ -186,6 +187,8 @@ void main() {
         'verify-email',
         'verify-email-notice',
         'handoff',
+        'social-link',
+        'confirm-social-link',
       ]) {
         expect(
           redirect(EnsureEmailVerified(), '$at/$open'),

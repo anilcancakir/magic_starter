@@ -185,8 +185,11 @@ class _FakeBilling
   Future<void> identify(String appUserId) => throw UnimplementedError();
 
   @override
-  Future<bool> purchase(String productKey, {PurchaseContext? context}) =>
-      throw UnimplementedError();
+  Future<bool> purchase(
+    String productKey, {
+    PurchaseContext? context,
+    String? promotionalOfferId,
+  }) => throw UnimplementedError();
 
   @override
   StoreChangeTiming? get lastChangeTiming => null;
@@ -3202,8 +3205,11 @@ mixin _StoreRailStubs implements StoreBillingService {
   Future<void> identify(String appUserId) => throw UnimplementedError();
 
   @override
-  Future<bool> purchase(String productKey, {PurchaseContext? context}) =>
-      throw UnimplementedError();
+  Future<bool> purchase(
+    String productKey, {
+    PurchaseContext? context,
+    String? promotionalOfferId,
+  }) => throw UnimplementedError();
 
   @override
   StoreChangeTiming? get lastChangeTiming => null;
@@ -3288,7 +3294,11 @@ class _StorePurchaseBilling extends _GateBilling with _StoreRailStubs {
   }
 
   @override
-  Future<bool> purchase(String productKey, {PurchaseContext? context}) async {
+  Future<bool> purchase(
+    String productKey, {
+    PurchaseContext? context,
+    String? promotionalOfferId,
+  }) async {
     purchasedKeys.add(productKey);
     contexts.add(context);
     await sheet?.future;

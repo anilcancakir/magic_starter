@@ -9,6 +9,7 @@ import '../http/controllers/magic_starter_device_code_controller.dart';
 import '../http/controllers/magic_starter_handoff_controller.dart';
 import '../http/controllers/magic_starter_otp_controller.dart';
 import '../http/controllers/magic_starter_pending_sign_up_controller.dart';
+import '../http/controllers/magic_starter_social_link_controller.dart';
 import '../middleware/redirect_if_email_verified.dart';
 import 'layout_ids.dart';
 
@@ -56,6 +57,17 @@ void registerMagicStarterAuthRoutes() {
                   MagicStarterPendingSignUpController.instance.pendingSignUp(),
             )
             .title('magic_starter.titles.pending_sign_up')
+            .transition(RouteTransition.none);
+      }
+
+      // Where a social sign-in waits for its mailed link, while the server
+      // says so.
+      if (MagicStarterConfig.hasSocialLoginFeatures()) {
+        MagicRoute.page(
+              '/social-link',
+              () => MagicStarterSocialLinkController.instance.socialLink(),
+            )
+            .title('magic_starter.titles.social_link')
             .transition(RouteTransition.none);
       }
 
@@ -116,6 +128,26 @@ void registerMagicStarterAuthRoutes() {
               () => MagicStarterPendingSignUpController.instance.verifySignUp(),
             )
             .title('magic_starter.titles.verify_sign_up')
+            .transition(RouteTransition.none);
+      },
+    );
+  }
+
+  // The same goes for the mail that confirms a social sign-in.
+  if (MagicStarterConfig.hasSocialLoginFeatures()) {
+    MagicRoute.group(
+      prefix: MagicStarterConfig.authPrefix(),
+      layoutId: MagicStarterLayoutIds.guest,
+      layout: (child) =>
+          MagicStarter.view.makeLayout('layout.guest', child: child),
+      clipBehavior: Clip.none,
+      routes: () {
+        MagicRoute.page(
+              '/confirm-social-link',
+              () =>
+                  MagicStarterSocialLinkController.instance.confirmSocialLink(),
+            )
+            .title('magic_starter.titles.confirm_social_link')
             .transition(RouteTransition.none);
       },
     );

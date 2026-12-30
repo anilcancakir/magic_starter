@@ -11,8 +11,11 @@ class _RecordingStoreRail implements StoreBillingService {
   Future<void> identify(String appUserId) async => identifiedIds.add(appUserId);
 
   @override
-  Future<bool> purchase(String productKey, {PurchaseContext? context}) async =>
-      false;
+  Future<bool> purchase(
+    String productKey, {
+    PurchaseContext? context,
+    String? promotionalOfferId,
+  }) async => false;
 
   @override
   StoreChangeTiming? get lastChangeTiming => null;
@@ -41,8 +44,11 @@ class _ThrowingStoreRail implements StoreBillingService {
       throw StateError('rail unreachable');
 
   @override
-  Future<bool> purchase(String productKey, {PurchaseContext? context}) async =>
-      false;
+  Future<bool> purchase(
+    String productKey, {
+    PurchaseContext? context,
+    String? promotionalOfferId,
+  }) async => false;
 
   @override
   StoreChangeTiming? get lastChangeTiming => null;

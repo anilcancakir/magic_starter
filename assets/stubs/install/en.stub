@@ -475,6 +475,27 @@
     "sheet": {
       "handle": "Sheet handle"
     },
+    "social_link": {
+      "check": "I have confirmed",
+      "check_failed": "We could not check just now. Please try again.",
+      "check_in": "I have confirmed · :time",
+      "confirm": "Confirm",
+      "confirm_hint": "Press the button to confirm. The session opens on the device you started on.",
+      "confirmed": "Confirmed. The session opens on the device you started on.",
+      "dead_link": "This link is invalid or has expired.",
+      "gone": "This sign-in is over. Sign in again.",
+      "hint": "Open the link to go on. It can take a few minutes; check your junk folder too.",
+      "link_failed": "We could not confirm just now. Please try again.",
+      "not_yet": "The link has not been confirmed yet. Open it in the mail, then try again.",
+      "resend": "Send the mail again",
+      "resend_in": "Send the mail again · :time",
+      "retry": "Try again",
+      "retry_in": "Try again · :time",
+      "send_error": "We could not send the mail. Please try again.",
+      "sent": "We sent a new mail.",
+      "sent_to": "We sent a link to",
+      "verifying": "Confirming..."
+    },
     "suspended": {
       "appeal": "Appeal",
       "appeal_failed": "The appeal page could not be opened. Please try again.",
@@ -603,6 +624,7 @@
     "titles": {
       "appearance": "Appearance",
       "changelog": "What's new",
+      "confirm_social_link": "Confirm sign-in",
       "connected_accounts": "Connected Accounts",
       "device_approve": "Approve Sign-In",
       "device_code": "Sign In With Your Phone",
@@ -622,6 +644,7 @@
       "reset_password": "Reset Password",
       "sessions": "Active Sessions",
       "settings": "Settings",
+      "social_link": "Check your email",
       "support": "Support",
       "support_article": "Help article",
       "support_create": "New conversation",
@@ -769,6 +792,8 @@
     "sdk_error": "The sign-in could not be completed. Please try again.",
     "social_account_taken": "This provider account is already linked to another account.",
     "social_email_taken": "An account with this email already exists. Sign in and link the provider from your profile.",
+    "social_email_unverified": "Your provider has not verified this email address. Verify it there, or sign in another way.",
+    "social_link_confirmation_required": "We sent a link to the email address of your provider account. Open it, then sign in again.",
     "step_up_required": "Please confirm your identity to continue.",
     "subscription_active": "Your account has an active subscription. Cancel it before deleting your account.",
     "subscription_store": "Your subscription was bought in the App Store or Google Play. Cancel it in your store's subscription settings before deleting your account.",
