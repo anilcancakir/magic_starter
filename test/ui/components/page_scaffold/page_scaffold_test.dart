@@ -1155,6 +1155,52 @@ void main() {
       },
     );
 
+    testWidgets(
+      'a header that rests exactly on the edge of the bar brings it in once',
+      (tester) async {
+        // 1. A status bar of 59 and a header of 44: its bottom is the bar's.
+        MagicStarter.usePageHeaderTheme(
+          MagicStarter.pageHeaderTheme.copyWith(
+            largeTitleClassName: 'text-[34px] leading-[43px] font-bold',
+          ),
+        );
+        await tester.pumpWidget(
+          page(
+            const MSPageScaffold(
+              title: 'Stock',
+              largeTitle: true,
+              containerClassName: 'pt-[59px] sm:pt-[59px]',
+              headerClassName: 'p-0 sm:p-0 lg:p-0',
+              children: tallBody,
+            ),
+            media: const MediaQueryData(
+              size: Size(800, 600),
+              padding: EdgeInsets.only(top: 59),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getBottomLeft(find.byType(MSPageHeader)).dy, 103);
+
+        // 2. Every offset of the first half is a sum that rounds its own way.
+        final ScrollPosition position = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        final List<double> early = [];
+        for (int step = 1; step < 1370; step++) {
+          position.jumpTo(step * 0.016);
+          await tester.pump();
+          if (bar().evaluate().isNotEmpty) early.add(position.pixels);
+        }
+        expect(early, isEmpty);
+
+        // 3. Past the half it comes.
+        position.jumpTo(22.5);
+        await tester.pumpAndSettle();
+        expect(bar(), findsOneWidget);
+      },
+    );
+
     testWidgets('scrolling back to the top fades the bar out and unmounts it', (
       tester,
     ) async {

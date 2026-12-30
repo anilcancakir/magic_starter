@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
@@ -454,9 +455,11 @@ class _LargeTitleFrameState extends State<_LargeTitleFrame>
         .dy;
     final double barTop = MediaQuery.paddingOf(context).top;
     final double barBottom = barTop + MSPageHeader.compactBarHeight;
+    // The tolerance: a header that rests exactly on the bar's edge must give
+    // the same answer on every frame, and the sum rounds to either side of it.
     final double restingBottom =
         headerBottom + notification.metrics.extentBefore;
-    final double edge = restingBottom > barBottom
+    final double edge = restingBottom > barBottom + precisionErrorTolerance
         ? barBottom
         : (barTop + restingBottom) / 2;
 
