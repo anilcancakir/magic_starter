@@ -82,7 +82,6 @@ class MagicStarterSocialLinkController extends MagicController
     waitAfterMail: _retryAfter,
     isWaiting: restore,
     concludes: _concludesSuspension,
-    asksSessionBeforeDrop: true,
   );
 
   // The link page's state is its own: a late answer of the waiting page, which

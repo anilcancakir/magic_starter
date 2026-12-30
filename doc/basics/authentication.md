@@ -210,7 +210,7 @@ A backend with `Features::pendingSignUp()` on (`magic-starter-laravel` 1.15.0, o
 
 | Page | Route | View key | What it does |
 |:-----|:------|:---------|:-------------|
-| Waiting | `/auth/pending-sign-up` (guest only) | `auth.pending_sign_up` | "I have verified", send again, change the address, back to sign-in. It asks once more when the app returns to the foreground and never polls |
+| Waiting | `/auth/pending-sign-up` (guest only) | `auth.pending_sign_up` | "I have verified", send again, change the address, back to sign-in. It asks once more when the app returns to the foreground and never polls. When there is nothing left to mail, send again asks for the session before it gives the wait up |
 | Mailed link | `/auth/verify-sign-up` | `auth.verify_sign_up` | Replays the signed link, signs in where its sign-up waits, and elsewhere says that the address is confirmed or the link is dead |
 
 A used address looks like a free one on both pages, as the server answers them alike.

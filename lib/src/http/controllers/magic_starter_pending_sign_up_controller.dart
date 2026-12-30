@@ -132,7 +132,9 @@ class MagicStarterPendingSignUpController extends MagicController
   Future<void> checkSession({bool quiet = false}) =>
       _wait.checkSession(quiet: quiet);
 
-  /// Mails the sign-up again and answers whether a mail went out.
+  /// Mails the sign-up again and answers whether a mail went out. When the
+  /// server has nothing left to mail, the session is asked for instead, as
+  /// [checkSession] does: the link may have been opened on another device.
   Future<bool> resend() => _wait.resend();
 
   /// Moves the sign-up to [email], which the server mails, and answers whether
