@@ -107,13 +107,15 @@ class _MagicStarterOtpVerifyViewState
     ModalRoute.isCurrentOf(context);
 
     // Re-render whenever controller state changes (loading / error / step).
-    return controller.renderState(
-      (_) => _buildCurrentStep(context),
-      onEmpty: _buildCurrentStep(context),
-      // The step stays while a request runs, its button showing it: a spinner
-      // in its place would drop the field the user is in.
-      onLoading: _buildCurrentStep(context),
-      onError: (message) => _buildCurrentStep(context, errorMessage: message),
+    return MagicStarter.codeSurface(
+      controller.renderState(
+        (_) => _buildCurrentStep(context),
+        onEmpty: _buildCurrentStep(context),
+        // The step stays while a request runs, its button showing it: a spinner
+        // in its place would drop the field the user is in.
+        onLoading: _buildCurrentStep(context),
+        onError: (message) => _buildCurrentStep(context, errorMessage: message),
+      ),
     );
   }
 

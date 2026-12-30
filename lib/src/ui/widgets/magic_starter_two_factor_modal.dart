@@ -313,13 +313,15 @@ class _MagicStarterTwoFactorModalState
     // On the shared MSDialog shell, so the sheet presentation draws the sheet
     // panel here too; each step's actions sit in the sticky footer. Back and a
     // scrim tap follow Cancel, off while a code is being checked.
-    return PopScope(
-      canPop: !_isLoading,
-      child: MSDialog(
-        title: trans('profile.two_factor_auth'),
-        body: setup ? _buildSetupStep() : _buildRecoveryStep(),
-        footerBuilder: (_) =>
-            setup ? _buildSetupFooter() : _buildRecoveryFooter(),
+    return MagicStarter.codeSurface(
+      PopScope(
+        canPop: !_isLoading,
+        child: MSDialog(
+          title: trans('profile.two_factor_auth'),
+          body: setup ? _buildSetupStep() : _buildRecoveryStep(),
+          footerBuilder: (_) =>
+              setup ? _buildSetupFooter() : _buildRecoveryFooter(),
+        ),
       ),
     );
   }

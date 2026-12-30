@@ -930,6 +930,41 @@ void main() {
       expect(posts().last.data, {'entry': 'link'});
     });
 
+    testWidgets('a change of another query parameter keeps the visit', (
+      tester,
+    ) async {
+      arrange();
+      await visit(tester, {'code': _code, 'entry': 'link'});
+      final int requests = server.recorded.length;
+
+      MagicRoute.to('/auth/device/approve', query: {'code': _code});
+      await tester.pumpAndSettle();
+
+      expect(server.recorded, hasLength(requests));
+      expect(
+        button('magic_starter.device_approve.approve_button'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the page is drawn inside the wrapper of useCodeSurface', (
+      tester,
+    ) async {
+      arrange();
+      const Key guard = Key('guard');
+      MagicStarter.useCodeSurface(
+        (Widget child) => KeyedSubtree(key: guard, child: child),
+      );
+      await visit(tester);
+      Finder inGuard(Finder matching) =>
+          find.descendant(of: find.byKey(guard), matching: matching);
+      expect(inGuard(find.byType(EditableText)), findsOneWidget);
+
+      MagicRoute.to('/auth/device/approve', query: {'code': 'NPQRSTVW'});
+      await tester.pumpAndSettle();
+      expect(inGuard(find.text('NPQR-STVW')), findsOneWidget);
+    });
+
     // The prompt was opened to approve one code: a move to another code must
     // not let the proof given in it approve the other device.
     testWidgets('a new code while the step-up prompt is open closes it and '

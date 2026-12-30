@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **One wrapper for every surface that takes or shows a code.** `MagicStarter.useCodeSurface((child) => SecureScreen(child: child))` puts the app's widget around the one-time-code page, the two-factor challenge, the step-up dialog, the device approval page, the two-factor setup and the recovery codes in the settings, for as long as each is on screen. The device-code page of a television stays bare: its code is there to be read across the room. The view registry could wrap the pages only: the step-up dialog had no key. A view of the app's own wraps itself with `MagicStarter.codeSurface(child)`; one written by `starter:publish` before this version does so once that call is added. (`lib/src/facades/magic_starter.dart`, `lib/src/magic_starter_manager.dart`) (#500)
+
+### Fixed
+
+- **The device approval page can no longer freeze the app as it leaves, with the magic release that carries anilcancakir/magic#514.** It asks magic for the `code` of its own route instead of calling `GoRouterState.of` itself. On magic 2.1.0 and earlier that reader runs the same loop, so there the page still freezes when a layout around it changes its frame for the next page. A move to the page that changes only another query parameter no longer starts the visit again. (`lib/src/ui/views/auth/magic_starter_device_approve_view.dart`)
+
 ## [2.14.1] - 2026-12-30
 
 ### Changed

@@ -24,9 +24,8 @@ import '../../widgets/magic_starter_auth_form_card.dart';
 /// signed-in phone or desktop.
 ///
 /// Opening it only looks the route's `code` up, once per visit: it never
-/// approves, and the URL's `entry` is not read. A visit to another location of
-/// this route (a new `code`, or none) drops what the last one left and starts
-/// over. With no code it shows a field to type the one on the TV, unless the
+/// approves, and the URL's `entry` is not read. A visit with another `code`,
+/// or with none, drops what the last one left and starts over. With no code it shows a field to type the one on the TV, unless the
 /// host has just handed one over with
 /// [MagicStarterDeviceApproveController.openTyped], which opens on its facts.
 /// With one it shows what the device reported about itself (its
@@ -58,8 +57,9 @@ class _MagicStarterDeviceApproveViewState
           MagicStarterDeviceApproveController,
           MagicStarterDeviceApproveView
         > {
-  /// The location this screen last opened on.
-  Uri? _opened;
+  /// The code this screen last opened on, once [_visited].
+  String? _opened;
+  bool _visited = false;
 
   /// Whether the controller has opened on [_opened]. Until then it still holds
   /// what came before this visit, which may be another account's.
@@ -73,18 +73,20 @@ class _MagicStarterDeviceApproveViewState
   // after it.
   //
   // A move to this route that changes only the query rebuilds the page rather
-  // than remounting it, so a new location is a new visit and opens afresh;
+  // than remounting it, so a new code is a new visit and opens afresh;
   // any other dependency (the theme, the window size) keeps the visit. A
   // prompt opened for the last visit's code closes with it.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final Uri location = GoRouterState.of(context).uri;
-    if (location == _opened) return;
-    _opened = location;
+    // Not `GoRouterState.of`: it can freeze the app as this page leaves, which
+    // magic's own reader no longer does once it carries anilcancakir/magic#514.
+    final String? code = MagicRouter.instance.queryParameterOf(context, 'code');
+    if (_visited && code == _opened) return;
+    _visited = true;
+    _opened = code;
     _isOpen = false;
 
-    final String? code = location.queryParameters['code'];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_prompting) {
@@ -133,22 +135,28 @@ class _MagicStarterDeviceApproveViewState
           'approveColumnsBreakpoint',
         );
 
-    return MagicStarterAuthFormCard(
-      title: columns ? null : trans('magic_starter.titles.device_approve'),
-      subtitle: columns ? null : trans('magic_starter.device_approve.subtitle'),
-      errorMessage: _isOpen ? controller.error : null,
-      child: switch (status) {
-        MagicStarterDeviceApproveStatus.entering => _buildEntering(),
-        MagicStarterDeviceApproveStatus.looking => _buildLooking(),
-        MagicStarterDeviceApproveStatus.ready => _buildReady(columns: columns),
-        MagicStarterDeviceApproveStatus.approved => _buildDone(
-          'magic_starter.device_approve.approved',
-          approved: true,
-        ),
-        MagicStarterDeviceApproveStatus.denied => _buildDone(
-          'magic_starter.device_approve.denied',
-        ),
-      },
+    return MagicStarter.codeSurface(
+      MagicStarterAuthFormCard(
+        title: columns ? null : trans('magic_starter.titles.device_approve'),
+        subtitle: columns
+            ? null
+            : trans('magic_starter.device_approve.subtitle'),
+        errorMessage: _isOpen ? controller.error : null,
+        child: switch (status) {
+          MagicStarterDeviceApproveStatus.entering => _buildEntering(),
+          MagicStarterDeviceApproveStatus.looking => _buildLooking(),
+          MagicStarterDeviceApproveStatus.ready => _buildReady(
+            columns: columns,
+          ),
+          MagicStarterDeviceApproveStatus.approved => _buildDone(
+            'magic_starter.device_approve.approved',
+            approved: true,
+          ),
+          MagicStarterDeviceApproveStatus.denied => _buildDone(
+            'magic_starter.device_approve.denied',
+          ),
+        },
+      ),
     );
   }
 
@@ -659,7 +667,7 @@ class _MagicStarterDeviceApproveViewState
   /// the prompt closes.
   Future<void> _approve() async {
     final String? code = controller.lookedUpCode;
-    final Uri? visit = _opened;
+    final String? visit = _opened;
     bool stillShown() =>
         mounted && _opened == visit && controller.lookedUpCode == code;
 

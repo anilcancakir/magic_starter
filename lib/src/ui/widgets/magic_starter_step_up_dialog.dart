@@ -334,11 +334,14 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
   @override
   Widget build(BuildContext context) {
     final accepts = widget.accepts;
-    if (accepts == null) return _buildDialog(null);
 
-    return ValueListenableBuilder<List<String>?>(
-      valueListenable: accepts,
-      builder: (context, narrowed, _) => _buildDialog(narrowed),
+    return MagicStarter.codeSurface(
+      accepts == null
+          ? _buildDialog(null)
+          : ValueListenableBuilder<List<String>?>(
+              valueListenable: accepts,
+              builder: (context, narrowed, _) => _buildDialog(narrowed),
+            ),
     );
   }
 

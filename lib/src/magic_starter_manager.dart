@@ -860,6 +860,10 @@ class MagicStarterManager {
   /// When set, renders custom widget for guest/anonymous login flows.
   Widget Function()? guestAuthEntryBuilder;
 
+  /// The app's wrapper around every surface that takes or shows a one-time or
+  /// a recovery code; `null` draws them bare.
+  Widget Function(Widget child)? codeSurfaceBuilder;
+
   /// Custom label for the newsletter signup feature.
   String? newsletterLabel;
 
@@ -1248,6 +1252,7 @@ class MagicStarterManager {
     _applyingLocale = null;
     _completeLocaleSwitch();
     guestAuthEntryBuilder = null;
+    codeSurfaceBuilder = null;
     newsletterLabel = null;
     _viewRegistry.clear();
     registerDefaultViews();

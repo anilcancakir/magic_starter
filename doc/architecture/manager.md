@@ -971,6 +971,8 @@ The facade provides a shortcut: `MagicStarter.view` delegates to `manager.view`.
 | `MagicStarter.inTimeZone(at)` | `manager.inTimeZone(at)`: `at` as a screen shows it |
 | `MagicStarter.dateInTimeZone(at)` | `manager.dateInTimeZone(at)`: the same, leaving a date without a time of day as it is |
 | `MagicStarter.useGuestAuthEntry(builder)` | `manager.guestAuthEntryBuilder = builder` (stored only: no starter screen reads it) |
+| `MagicStarter.useCodeSurface(builder)` | `manager.codeSurfaceBuilder = builder`: the widget around every surface that takes or shows a one-time or a recovery code, except the device-code page of a television, see [Code Surfaces](../basics/authentication.md#code-surfaces) |
+| `MagicStarter.codeSurface(child)` | `child` inside that wrapper, or as it is without one, for a view of your own |
 | `MagicStarter.useNewsletterLabel(label)` | `manager.newsletterLabel = label` (read by the register view as its newsletter checkbox label, not by the profile newsletter page) |
 | `MagicStarter.view` | `manager.view` |
 | `MagicStarter.isReady` | `manager.isReady` |

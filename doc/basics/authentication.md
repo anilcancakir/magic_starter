@@ -28,6 +28,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
     - [Resend countdown](#resend-countdown)
     - [Refusals](#refusals)
     - [Verifying an OTP](#verifying-an-otp)
+- [Code Surfaces](#code-surfaces)
 - [Guest Sessions](#guest-sessions)
 - [Guest Claim](#guest-claim)
 - [Logout](#logout)
@@ -677,6 +678,21 @@ A session answer is logged in and navigates home. A `two_factor` answer opens th
 
 > [!NOTE]
 > The `OtpStep` enum drives the view state. Check `controller.step` to determine which input (recipient or code) to display.
+
+<a name="code-surfaces"></a>
+## Code Surfaces
+
+`MagicStarter.useCodeSurface` puts a widget of your app around every surface of the starter that takes or shows a one-time or a recovery code. With `SecureScreen` of `magic_device` it keeps them out of the app switcher:
+
+```dart
+// AppServiceProvider.boot()
+MagicStarter.useCodeSurface((child) => SecureScreen(child: child));
+```
+
+It goes around the code page (`auth.otp_verify`), the two-factor challenge (`auth.two_factor_challenge`), the step-up dialog of `confirmIdentity`, the device approval page (`auth.device_approve`), the two-factor setup, and the recovery codes in the settings while they are on screen. The device-code page of a television (`auth.device_code`) stays bare, because its code is there to be read across the room. It leaves with the page or the dialog. The starter does not depend on `magic_device`; any widget will do.
+
+> [!NOTE]
+> The builder runs on every build: return the same kind of widget each time, and one that lays its child out as it would be without it. A view of your own, registered in place of one of these or published before 2.15.0, wraps itself: return `MagicStarter.codeSurface(child)` from its `build`.
 
 <a name="guest-sessions"></a>
 ## Guest Sessions
