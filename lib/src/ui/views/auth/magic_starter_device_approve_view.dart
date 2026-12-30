@@ -58,8 +58,9 @@ class _MagicStarterDeviceApproveViewState
           MagicStarterDeviceApproveController,
           MagicStarterDeviceApproveView
         > {
-  /// The location this screen last opened on.
-  Uri? _opened;
+  /// The code this screen last opened on, once [_visited].
+  String? _opened;
+  bool _visited = false;
 
   /// Whether the controller has opened on [_opened]. Until then it still holds
   /// what came before this visit, which may be another account's.
@@ -73,18 +74,19 @@ class _MagicStarterDeviceApproveViewState
   // after it.
   //
   // A move to this route that changes only the query rebuilds the page rather
-  // than remounting it, so a new location is a new visit and opens afresh;
+  // than remounting it, so a new code is a new visit and opens afresh;
   // any other dependency (the theme, the window size) keeps the visit. A
   // prompt opened for the last visit's code closes with it.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final Uri location = GoRouterState.of(context).uri;
-    if (location == _opened) return;
-    _opened = location;
+    // Not `GoRouterState.of`: it can freeze the app as this page leaves.
+    final String? code = MagicRouter.instance.queryParameterOf(context, 'code');
+    if (_visited && code == _opened) return;
+    _visited = true;
+    _opened = code;
     _isOpen = false;
 
-    final String? code = location.queryParameters['code'];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_prompting) {
@@ -659,7 +661,7 @@ class _MagicStarterDeviceApproveViewState
   /// the prompt closes.
   Future<void> _approve() async {
     final String? code = controller.lookedUpCode;
-    final Uri? visit = _opened;
+    final String? visit = _opened;
     bool stillShown() =>
         mounted && _opened == visit && controller.lookedUpCode == code;
 

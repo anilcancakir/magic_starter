@@ -5,6 +5,7 @@ import 'package:magic/magic.dart';
 import '../../contracts/magic_starter_social_auth.dart';
 import '../../configuration/magic_starter_theme.dart';
 import '../../facades/magic_starter.dart';
+import '../../support/code_surface.dart';
 import '../../support/refusal_message.dart';
 import '../../support/social_failure_message.dart';
 import '../components/button/index.dart';
@@ -334,11 +335,14 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
   @override
   Widget build(BuildContext context) {
     final accepts = widget.accepts;
-    if (accepts == null) return _buildDialog(null);
 
-    return ValueListenableBuilder<List<String>?>(
-      valueListenable: accepts,
-      builder: (context, narrowed, _) => _buildDialog(narrowed),
+    return codeSurface(
+      accepts == null
+          ? _buildDialog(null)
+          : ValueListenableBuilder<List<String>?>(
+              valueListenable: accepts,
+              builder: (context, narrowed, _) => _buildDialog(narrowed),
+            ),
     );
   }
 

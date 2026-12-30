@@ -529,6 +529,29 @@ class MagicStarter {
   static Widget Function()? get guestAuthEntryBuilder =>
       manager.guestAuthEntryBuilder;
 
+  /// Wrap every surface of the starter that takes or shows a one-time or a
+  /// recovery code, to keep it out of the app switcher for example:
+  ///
+  /// ```dart
+  /// // SecureScreen of the magic_device package.
+  /// MagicStarter.useCodeSurface((child) => SecureScreen(child: child));
+  /// ```
+  ///
+  /// These are the one-time-code page, the two-factor challenge, the step-up
+  /// dialog of `confirmIdentity`, the two-factor setup, and the recovery codes
+  /// in the settings while they are on screen. The wrapper goes inside the
+  /// page or the dialog and leaves with it. [builder]
+  /// runs on every build, so it has to return the same kind of widget each
+  /// time and lay the child out as it would be without it. Set it at boot. A
+  /// view the app registered in place of one of these is not wrapped.
+  static void useCodeSurface(Widget Function(Widget child) builder) {
+    manager.codeSurfaceBuilder = builder;
+  }
+
+  /// The wrapper set with [useCodeSurface], or `null` if not configured.
+  static Widget Function(Widget child)? get codeSurfaceBuilder =>
+      manager.codeSurfaceBuilder;
+
   /// Register a custom label for the newsletter signup feature.
   ///
   /// ```dart

@@ -16,6 +16,7 @@ import '../../components/card/card.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
 import '../../widgets/magic_starter_confirm_dialog.dart';
 import '../../widgets/magic_starter_refusal_text.dart';
+import '../../../support/code_surface.dart';
 import '../../../support/confirms_identity.dart';
 import '../../../support/refusal_message.dart';
 import '../../widgets/magic_starter_two_factor_modal.dart';
@@ -958,52 +959,59 @@ class _MagicStarterProfileSettingsViewState
           trans('profile.two_factor_enabled_description'),
           className: 'text-sm text-fg-muted',
         ),
-        if (_recoveryCodes.isNotEmpty) ...[
-          WText(
-            trans('profile.two_factor_recovery_codes_description'),
-            className: 'text-sm font-medium text-fg',
-          ),
-          WDiv(
-            className: 'wrap gap-2',
-            children: [
-              ..._recoveryCodes.map(
-                (code) => WDiv(
-                  className: 'font-mono text-sm bg-surface-container-high text-fg px-2 py-1 rounded',
-                  child: WText(code),
+        if (_recoveryCodes.isNotEmpty)
+          codeSurface(
+            WDiv(
+              className: 'flex flex-col gap-4',
+              children: [
+                WText(
+                  trans('profile.two_factor_recovery_codes_description'),
+                  className: 'text-sm font-medium text-fg',
                 ),
-              ),
-              WDiv(
-                className: 'w-full mt-2 flex flex-row gap-2 wrap',
-                children: [
-                  MSButton(
-                    intent: ButtonIntent.secondary,
-                    onPressed: () async {
-                      final codes = _recoveryCodes.join('\n');
-                      await Clipboard.setData(ClipboardData(text: codes));
-                    },
-                    child: WText(
-                      trans('profile.copy_recovery_codes'),
-                      className: 'text-center',
-                    ),
-                  ),
-                  MagicBuilder<bool>(
-                    listenable: _twoFactorLoading,
-                    builder: (isLoading) => Builder(
-                      builder: (context) => MSButton(
-                        intent: ButtonIntent.secondary,
-                        onPressed: () => _regenerateRecoveryCodes(context),
-                        isLoading: isLoading,
-                        child: WText(
-                          trans('profile.two_factor_regenerate_codes'),
-                        ),
+                WDiv(
+                  className: 'wrap gap-2',
+                  children: [
+                    ..._recoveryCodes.map(
+                      (code) => WDiv(
+                        className: 'font-mono text-sm bg-surface-container-high text-fg px-2 py-1 rounded',
+                        child: WText(code),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    WDiv(
+                      className: 'w-full mt-2 flex flex-row gap-2 wrap',
+                      children: [
+                        MSButton(
+                          intent: ButtonIntent.secondary,
+                          onPressed: () async {
+                            final codes = _recoveryCodes.join('\n');
+                            await Clipboard.setData(ClipboardData(text: codes));
+                          },
+                          child: WText(
+                            trans('profile.copy_recovery_codes'),
+                            className: 'text-center',
+                          ),
+                        ),
+                        MagicBuilder<bool>(
+                          listenable: _twoFactorLoading,
+                          builder: (isLoading) => Builder(
+                            builder: (context) => MSButton(
+                              intent: ButtonIntent.secondary,
+                              onPressed: () =>
+                                  _regenerateRecoveryCodes(context),
+                              isLoading: isLoading,
+                              child: WText(
+                                trans('profile.two_factor_regenerate_codes'),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ],
         MagicBuilder<bool>(
           listenable: _twoFactorLoading,
           builder: (isLoading) => WDiv(

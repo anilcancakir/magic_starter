@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../facades/magic_starter.dart';
+import '../../support/code_surface.dart';
 import '../components/button/index.dart';
 import '../components/dialog/dialog.dart';
 import '../components/dialog/modal_presenter.dart';
@@ -313,13 +314,15 @@ class _MagicStarterTwoFactorModalState
     // On the shared MSDialog shell, so the sheet presentation draws the sheet
     // panel here too; each step's actions sit in the sticky footer. Back and a
     // scrim tap follow Cancel, off while a code is being checked.
-    return PopScope(
-      canPop: !_isLoading,
-      child: MSDialog(
-        title: trans('profile.two_factor_auth'),
-        body: setup ? _buildSetupStep() : _buildRecoveryStep(),
-        footerBuilder: (_) =>
-            setup ? _buildSetupFooter() : _buildRecoveryFooter(),
+    return codeSurface(
+      PopScope(
+        canPop: !_isLoading,
+        child: MSDialog(
+          title: trans('profile.two_factor_auth'),
+          body: setup ? _buildSetupStep() : _buildRecoveryStep(),
+          footerBuilder: (_) =>
+              setup ? _buildSetupFooter() : _buildRecoveryFooter(),
+        ),
       ),
     );
   }
