@@ -289,7 +289,7 @@ void main() {
   testWidgets('a header does not overflow at phone width when themed inline', (
     tester,
   ) async {
-    // **The defect itself, as a test.** Depools themed the container into a row
+    // **The defect itself, as a test.** An app themed the container into a row
     // at every width so a phone header keeps its action beside the title, and
     // the product screen then reported `A RenderFlex overflowed by 40 pixels`
     // at 390. Nothing in the app's own code was in that row.
