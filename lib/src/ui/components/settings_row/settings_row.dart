@@ -11,8 +11,8 @@ import 'settings_row.recipe.dart';
 /// Provides the standard anatomy shared by all settings rows in an
 /// iOS inset-grouped settings layout:
 ///
-/// - Optional leading icon tile (9-unit square, rounded, surface-container-high
-///   background) wrapping a [WIcon].
+/// - Optional leading icon tile wrapping a [WIcon], styled by
+///   [MagicStarterSettingsTheme.rowIconTileClassName].
 /// - Title text (semantic-token driven; tone-controlled via [tone]).
 /// - Optional subtitle text below the title.
 /// - A flexible [trailing] slot for any widget: `Switch`, `Badge`, value text,

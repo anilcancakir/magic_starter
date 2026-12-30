@@ -12,9 +12,10 @@ import 'settings_section.recipe.dart';
 /// auto-inserted between child rows so each row stays divider-agnostic.
 ///
 /// The container and caption classNames are produced by the recipe functions in
-/// `settings_section.recipe.dart`. The card radius and the caption come from
-/// `MagicStarter.settingsTheme` ([MagicStarterSettingsTheme]), which a host sets
-/// once; [containerClassName] and [captionClassName] refine them per call.
+/// `settings_section.recipe.dart`. The card radius, the captions and their
+/// distances to the card come from `MagicStarter.settingsTheme`
+/// ([MagicStarterSettingsTheme]), which a host sets once; [containerClassName]
+/// and [captionClassName] refine the card and the captions per call.
 ///
 /// ### Example — account section:
 /// ```dart

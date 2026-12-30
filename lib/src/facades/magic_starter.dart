@@ -937,10 +937,11 @@ class MagicStarter {
   /// Register a custom settings theme.
   ///
   /// When set, overrides the classNames of the settings list: the minimum
-  /// height, padding, title and subtitle type and selected look of
-  /// [MSSettingsRow] and [MSSettingsNavRow], the value type of the nav row, and
-  /// the card radius and caption of [MSSettingsSection]. A className passed to
-  /// a section is appended after these and wins.
+  /// height, padding, icon tile, title and subtitle type, the gap between those
+  /// two and the selected look of [MSSettingsRow] and [MSSettingsNavRow], the
+  /// value type of the nav row, and the card radius, captions and distances of
+  /// [MSSettingsSection]. A className passed to a section is appended after
+  /// these and wins.
   ///
   /// Every field of [MagicStarterSettingsTheme] defaults to what the list drew
   /// before this theme existed, so a theme that sets none changes nothing.
