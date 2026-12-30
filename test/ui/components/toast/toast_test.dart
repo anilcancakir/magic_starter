@@ -971,7 +971,7 @@ void main() {
     // A host that redefines the fills and defines no on-colour role for them.
     // The fallback cannot assume the stock light fill: it measures the fill the
     // variant paints in the current mode and takes the better of white and the
-    // near-black. These are depools-shaped: a mid-dark green in light mode and
+    // near-black. These are an app's own: a mid-dark green in light mode and
     // a pale one in dark, which is where near-black alone drops to 3.1:1.
     final undefinedRoles = <String, String>{
       ...MagicStarterTokens.defaultAliases,

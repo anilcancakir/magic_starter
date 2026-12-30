@@ -50,7 +50,7 @@ MagicResponse _facts({bool sameNetwork = true}) {
       'agent': {
         'browser': '',
         'platform': 'tvOS',
-        'app': 'Watchools',
+        'app': 'ExampleTV',
         'is_desktop': false,
         'is_mobile': false,
       },
@@ -396,7 +396,7 @@ void main() {
         text('magic_starter.device_approve.reported_by_device'),
         findsOneWidget,
       );
-      expect(find.text('tvOS - Watchools'), findsOneWidget);
+      expect(find.text('tvOS - ExampleTV'), findsOneWidget);
       expect(
         text('magic_starter.device_approve.reported_name', {
           'name': 'Living room TV',
@@ -801,7 +801,7 @@ void main() {
       required Color? muted,
     }) async {
       expect(painted(tester, 'BCDF-GHJK'), strong);
-      expect(painted(tester, 'tvOS - Watchools'), strong);
+      expect(painted(tester, 'tvOS - ExampleTV'), strong);
       expect(
         painted(tester, trans('magic_starter.device_approve.confirm_prompt')),
         strong,
@@ -1089,7 +1089,7 @@ void main() {
       );
       expect(
         tester.getRect(identity).bottom,
-        lessThanOrEqualTo(tester.getRect(find.text('tvOS - Watchools')).top),
+        lessThanOrEqualTo(tester.getRect(find.text('tvOS - ExampleTV')).top),
       );
     });
 
@@ -1200,7 +1200,7 @@ void main() {
       );
       expect(
         tester.getRect(tv).right,
-        lessThan(tester.getRect(find.text('tvOS - Watchools')).left),
+        lessThan(tester.getRect(find.text('tvOS - ExampleTV')).left),
       );
       final Finder clock = glyph(Icons.schedule, 'device-fact-icon');
       expect(clock, findsOneWidget);
@@ -1343,7 +1343,7 @@ void main() {
         expect(find.descendant(of: side, matching: part), findsOneWidget);
       }
       for (final Finder part in [
-        find.text('tvOS - Watchools'),
+        find.text('tvOS - ExampleTV'),
         find.byType(WFormInput),
         button('magic_starter.device_approve.approve_button'),
       ]) {
@@ -1368,7 +1368,7 @@ void main() {
       expect(find.text('device-aside'), findsNothing);
       expect(
         tester.getRect(text('magic_starter.titles.device_approve')).bottom,
-        lessThan(tester.getRect(find.text('tvOS - Watchools')).top),
+        lessThan(tester.getRect(find.text('tvOS - ExampleTV')).top),
       );
     });
 
@@ -1528,7 +1528,7 @@ void main() {
         ),
         'device-label',
       );
-      expect(classNameOf(tester, 'tvOS - Watchools'), 'device-value');
+      expect(classNameOf(tester, 'tvOS - ExampleTV'), 'device-value');
       for (final String detail in [
         trans('magic_starter.device_approve.reported_name', {
           'name': 'Living room TV',
