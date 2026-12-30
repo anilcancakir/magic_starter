@@ -6,11 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **One wrapper for every surface that takes or shows a code.** `MagicStarter.useCodeSurface((child) => SecureScreen(child: child))` puts the app's widget around the one-time-code page, the two-factor challenge, the step-up dialog, the two-factor setup and the recovery codes in the settings, for as long as each is on screen. The view registry could wrap the pages only: the step-up dialog had no key. A view the app registered in place of one of them is not wrapped. (`lib/src/support/code_surface.dart`, `lib/src/facades/magic_starter.dart`) (#500)
+- **One wrapper for every surface that takes or shows a code.** `MagicStarter.useCodeSurface((child) => SecureScreen(child: child))` puts the app's widget around the one-time-code page, the two-factor challenge, the step-up dialog, the device approval page, the two-factor setup and the recovery codes in the settings, for as long as each is on screen. The device-code page of a television stays bare: its code is there to be read across the room. The view registry could wrap the pages only: the step-up dialog had no key. A view the app registered in place of one of them is not wrapped. (`lib/src/support/code_surface.dart`, `lib/src/facades/magic_starter.dart`) (#500)
 
 ### Fixed
 
-- **The device approval page no longer reads the route in a way that can freeze the app as the page leaves.** It asks magic for the `code` of its own route instead of `GoRouterState.of`; magic 2.1.1 answers that without the endless loop. A move to the page that changes only another query parameter no longer starts the visit again. (`lib/src/ui/views/auth/magic_starter_device_approve_view.dart`)
+- **The device approval page can no longer freeze the app as it leaves, with the magic release that carries anilcancakir/magic#514.** It asks magic for the `code` of its own route instead of calling `GoRouterState.of` itself. On magic 2.1.0 and earlier that reader runs the same loop, so there the page still freezes when a layout around it changes its frame for the next page. A move to the page that changes only another query parameter no longer starts the visit again. (`lib/src/ui/views/auth/magic_starter_device_approve_view.dart`)
 
 ## [2.14.1] - 2026-12-30
 

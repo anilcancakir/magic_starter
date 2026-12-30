@@ -16,6 +16,7 @@ import 'package:magic_starter/magic_starter.dart'
 
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_device_approve_controller.dart';
+import '../../../support/code_surface.dart';
 import '../../../support/confirms_identity.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
@@ -24,9 +25,8 @@ import '../../widgets/magic_starter_auth_form_card.dart';
 /// signed-in phone or desktop.
 ///
 /// Opening it only looks the route's `code` up, once per visit: it never
-/// approves, and the URL's `entry` is not read. A visit to another location of
-/// this route (a new `code`, or none) drops what the last one left and starts
-/// over. With no code it shows a field to type the one on the TV, unless the
+/// approves, and the URL's `entry` is not read. A visit with another `code`,
+/// or with none, drops what the last one left and starts over. With no code it shows a field to type the one on the TV, unless the
 /// host has just handed one over with
 /// [MagicStarterDeviceApproveController.openTyped], which opens on its facts.
 /// With one it shows what the device reported about itself (its
@@ -80,7 +80,8 @@ class _MagicStarterDeviceApproveViewState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Not `GoRouterState.of`: it can freeze the app as this page leaves.
+    // Not `GoRouterState.of`: it can freeze the app as this page leaves, which
+    // magic's own reader no longer does once it carries anilcancakir/magic#514.
     final String? code = MagicRouter.instance.queryParameterOf(context, 'code');
     if (_visited && code == _opened) return;
     _visited = true;
@@ -135,22 +136,28 @@ class _MagicStarterDeviceApproveViewState
           'approveColumnsBreakpoint',
         );
 
-    return MagicStarterAuthFormCard(
-      title: columns ? null : trans('magic_starter.titles.device_approve'),
-      subtitle: columns ? null : trans('magic_starter.device_approve.subtitle'),
-      errorMessage: _isOpen ? controller.error : null,
-      child: switch (status) {
-        MagicStarterDeviceApproveStatus.entering => _buildEntering(),
-        MagicStarterDeviceApproveStatus.looking => _buildLooking(),
-        MagicStarterDeviceApproveStatus.ready => _buildReady(columns: columns),
-        MagicStarterDeviceApproveStatus.approved => _buildDone(
-          'magic_starter.device_approve.approved',
-          approved: true,
-        ),
-        MagicStarterDeviceApproveStatus.denied => _buildDone(
-          'magic_starter.device_approve.denied',
-        ),
-      },
+    return codeSurface(
+      MagicStarterAuthFormCard(
+        title: columns ? null : trans('magic_starter.titles.device_approve'),
+        subtitle: columns
+            ? null
+            : trans('magic_starter.device_approve.subtitle'),
+        errorMessage: _isOpen ? controller.error : null,
+        child: switch (status) {
+          MagicStarterDeviceApproveStatus.entering => _buildEntering(),
+          MagicStarterDeviceApproveStatus.looking => _buildLooking(),
+          MagicStarterDeviceApproveStatus.ready => _buildReady(
+            columns: columns,
+          ),
+          MagicStarterDeviceApproveStatus.approved => _buildDone(
+            'magic_starter.device_approve.approved',
+            approved: true,
+          ),
+          MagicStarterDeviceApproveStatus.denied => _buildDone(
+            'magic_starter.device_approve.denied',
+          ),
+        },
+      ),
     );
   }
 

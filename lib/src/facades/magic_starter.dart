@@ -538,8 +538,10 @@ class MagicStarter {
   /// ```
   ///
   /// These are the one-time-code page, the two-factor challenge, the step-up
-  /// dialog of `confirmIdentity`, the two-factor setup, and the recovery codes
-  /// in the settings while they are on screen. The wrapper goes inside the
+  /// dialog of `confirmIdentity`, the device approval page, the two-factor
+  /// setup, and the recovery codes in the settings while they are on screen.
+  /// The device-code page of a television is not one: its code is there to be
+  /// read across the room. The wrapper goes inside the
   /// page or the dialog and leaves with it. [builder]
   /// runs on every build, so it has to return the same kind of widget each
   /// time and lay the child out as it would be without it. Set it at boot. A
