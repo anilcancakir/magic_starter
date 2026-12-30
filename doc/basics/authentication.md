@@ -553,7 +553,7 @@ The handle of the wait is a secret like a token. `MagicStarterSocialLinkControll
 To turn it on in an app:
 
 1. Switch the feature on in the backend and point its `frontend_url` at your app.
-2. Pass the refusal's data on in your bridge: add `data: error.data` to the `MagicStarterSocialException` it throws for a backend refusal. The bridge `magic_social_auth` 2.2.0 publishes does. Without it the page does not open and the person reads `social.social_link_confirmation_required`.
+2. Pass the refusal's data on in your bridge: add `data: error.data` to the `MagicStarterSocialException` it throws for a backend refusal. That line compiles from `magic_social_auth` 2.2.0, the release that follows this one and adds `SocialAuthException.data`; the bridge it publishes has the line already, and a bridge published earlier is edited or published again. Without it the page does not open and the person reads `social.social_link_confirmation_required`.
 3. Add an app link (universal link) for `/auth/confirm-social-link`; the web client needs none.
 4. Merge the `magic_starter.social_link.*` keys, `magic_starter.titles.social_link` and `confirm_social_link`, and `social.social_link_confirmation_required` and `social.social_email_unverified` into your language files. A Turkish app adds these:
 
