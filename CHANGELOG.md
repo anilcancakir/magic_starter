@@ -10,7 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- **A user model that casts a date is read under `magic` 2.** With `created_at` cast as `date` or `datetime` the store review prompt never showed, and with `email_verified_at` cast as `date` the account read as unverified. `deletion_scheduled_at` takes both shapes too.
+- **A user model that casts a date is read.** A `datetime` cast, and from `magic` 2 a `date` cast, answers a `Carbon`, which the package did not read: with `created_at` cast the store review prompt never showed, with `email_verified_at` cast the account read as unverified, and `deletionScheduledAt` answered `null`.
 - **"Send the mail again" no longer ends a sign-up that was confirmed on another device.** When the server has nothing left to mail, the waiting page asks for the session and signs in. Changing the address still ends the wait there.
 - **The identity confirmation dialog fits large text,** where the provider rows overflowed; their labels wrap now. Cancel takes a tap of 48 x 48 on iOS and Android, around the button as drawn.
 

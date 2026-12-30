@@ -154,7 +154,12 @@ void main() {
             }, sync: true);
           final DateTime? at = user.deletionScheduledAt;
 
-          expect((at?.year, at?.month, at?.day), (2026, 11, 1));
+          // A `date` cast keeps the calendar day, a `datetime` one the instant.
+          if (cast == 'date') {
+            expect((at?.year, at?.month, at?.day), (2026, 11, 1));
+          } else {
+            expect(at?.toUtc(), DateTime.utc(2026, 11, 1, 10));
+          }
         });
       }
 
