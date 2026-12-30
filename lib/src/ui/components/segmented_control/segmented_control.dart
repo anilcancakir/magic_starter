@@ -1,8 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui show TextDirection;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:magic/magic.dart' hide TextDirection;
+import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
 import '../../theme/magic_starter_tokens.dart';
@@ -379,8 +380,8 @@ class _SegmentRow extends MultiChildRenderObjectWidget {
   final double gap;
 
   /// The order the segments run in: the first one starts at the left edge in
-  /// [TextDirection.ltr] and at the right edge in [TextDirection.rtl].
-  final TextDirection textDirection;
+  /// [ui.TextDirection.ltr] and at the right edge in [ui.TextDirection.rtl].
+  final ui.TextDirection textDirection;
 
   const _SegmentRow({
     required this.gap,
@@ -434,11 +435,11 @@ class _RenderSegmentRow extends RenderBox
     markNeedsLayout();
   }
 
-  TextDirection _textDirection;
+  ui.TextDirection _textDirection;
 
   /// The order the segments run in.
-  TextDirection get textDirection => _textDirection;
-  set textDirection(TextDirection value) {
+  ui.TextDirection get textDirection => _textDirection;
+  set textDirection(ui.TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
     markNeedsLayout();
@@ -555,7 +556,7 @@ class _RenderSegmentRow extends RenderBox
     if (dry) return size;
 
     // 3. Place the segments in reading order, centred on the cross axis.
-    final bool rtl = _textDirection == TextDirection.rtl;
+    final bool rtl = _textDirection == ui.TextDirection.rtl;
     double x = rtl ? size.width : 0;
     for (int i = 0; i < children.length; i++) {
       final _SegmentRowParentData parentData =

@@ -1,6 +1,8 @@
+import 'dart:ui' as ui show TextDirection;
+
 import 'package:material_ui/material_ui.dart' hide BottomSheet;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:magic/magic.dart' hide TextDirection;
+import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 
 void main() {
@@ -18,7 +20,10 @@ void main() {
     Config.set('wind.colors.primary', 'indigo');
   });
 
-  Widget wrap(Widget widget, {TextDirection direction = TextDirection.ltr}) {
+  Widget wrap(
+    Widget widget, {
+    ui.TextDirection direction = ui.TextDirection.ltr,
+  }) {
     final themeData = WindThemeData(colors: {'primary': Colors.indigo});
     return WindTheme(
       data: themeData,
@@ -167,7 +172,7 @@ void main() {
             trailing: trailing,
             body: Text('body'),
           ),
-          direction: TextDirection.rtl,
+          direction: ui.TextDirection.rtl,
         ),
       );
 
@@ -187,7 +192,7 @@ void main() {
       await tester.pumpWidget(wrap(sheet));
       expect(tester.getRect(find.byKey(leadingKey)).left, 24);
 
-      await tester.pumpWidget(wrap(sheet, direction: TextDirection.rtl));
+      await tester.pumpWidget(wrap(sheet, direction: ui.TextDirection.rtl));
       expect(tester.getRect(find.byKey(leadingKey)).right, 376);
     });
 

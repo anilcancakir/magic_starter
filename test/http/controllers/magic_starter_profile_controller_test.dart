@@ -203,6 +203,16 @@ class MockGuard implements Guard {
 // Tests
 // ---------------------------------------------------------------------------
 
+/// An app's user model that casts `email_verified_at`.
+class _CastUser extends MagicStarterAuthUser {
+  _CastUser(this._cast);
+
+  final String _cast;
+
+  @override
+  Map<String, String> get casts => {'email_verified_at': _cast};
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('MagicStarterProfileController', () {
@@ -1953,6 +1963,19 @@ void main() {
 
           expect(controller.isEmailVerified, isTrue);
         });
+
+        for (final String cast in <String>['date', 'datetime']) {
+          test('returns true when the user model casts it as $cast', () {
+            mockGuard.setUser(
+              _CastUser(cast)..setRawAttributes({
+                'id': 1,
+                'email_verified_at': '2025-01-15T10:00:00.000000Z',
+              }, sync: true),
+            );
+
+            expect(controller.isEmailVerified, isTrue);
+          });
+        }
       });
     });
 

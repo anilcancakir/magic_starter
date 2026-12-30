@@ -1,9 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui show TextDirection;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-// intl's TextDirection would shadow the one Directionality hands out.
-import 'package:magic/magic.dart' hide TextDirection;
+import 'package:magic/magic.dart';
 
 import '../../../facades/magic_starter.dart';
 import '../../theme/magic_starter_tokens.dart';
@@ -183,9 +183,9 @@ class _RenderSwitchLabelLayout extends RenderBox
   /// Wind's `gap-3`.
   static const double _gap = 12;
 
-  TextDirection _textDirection;
+  ui.TextDirection _textDirection;
 
-  set textDirection(TextDirection value) {
+  set textDirection(ui.TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
     markNeedsLayout();
@@ -265,7 +265,7 @@ class _RenderSwitchLabelLayout extends RenderBox
         _label.size.height > _label.getMaxIntrinsicHeight(double.infinity);
     double top(Size child) => topAligned ? 0 : (size.height - child.height) / 2;
 
-    final bool ltr = _textDirection == TextDirection.ltr;
+    final bool ltr = _textDirection == ui.TextDirection.ltr;
     final double trackX = ltr ? 0 : size.width - _track.size.width;
     final double labelX = ltr
         ? _track.size.width + _gap

@@ -320,9 +320,10 @@ class MSUserProfileDropdown extends StatelessWidget {
   /// Whether the signed-in account has verified its email, read from
   /// `email_verified_at` as the profile controller does.
   bool _hasVerifiedEmail() {
-    final verifiedAt = Auth.user()?.get<String?>('email_verified_at');
+    final Object? verifiedAt = Auth.user()?.getAttribute('email_verified_at');
 
-    return verifiedAt != null && verifiedAt.isNotEmpty;
+    return verifiedAt is Carbon ||
+        (verifiedAt is String && verifiedAt.isNotEmpty);
   }
 
   Widget _buildMenuItem({

@@ -2,6 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 
+/// A subclass that casts the date it reads.
+class _CastUser extends MagicStarterAuthUser {
+  _CastUser(this._cast);
+
+  final String _cast;
+
+  @override
+  Map<String, String> get casts => {'deletion_scheduled_at': _cast};
+}
+
 void main() {
   group('MagicStarterAuthUser', () {
     setUp(() {
@@ -134,6 +144,19 @@ void main() {
         expect(user.socialAccounts.single['provider'], 'github');
         expect(user.deletionScheduledAt, DateTime.utc(2026, 11, 1, 10));
       });
+
+      for (final String cast in <String>['date', 'datetime']) {
+        test('reads the scheduled deletion of a model that casts it as '
+            '$cast', () {
+          final user = _CastUser(cast)
+            ..setRawAttributes({
+              'deletion_scheduled_at': '2026-11-01T10:00:00Z',
+            }, sync: true);
+          final DateTime? at = user.deletionScheduledAt;
+
+          expect((at?.year, at?.month, at?.day), (2026, 11, 1));
+        });
+      }
 
       test('an older backend that sends none of them reads as a password '
           'account with nothing linked and nothing scheduled', () {

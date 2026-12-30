@@ -147,7 +147,12 @@ class MagicStarterStoreReview {
     if (user == null || MagicStarter.isGuest()) return false;
 
     // An account whose age is unknown is treated as too young to ask.
-    final createdAt = DateTime.tryParse(user.get<String>('created_at') ?? '');
+    // A `date` or `datetime` cast of the app's model answers a Carbon.
+    final createdAt = switch (user.getAttribute('created_at')) {
+      final Carbon cast => cast.toDateTime,
+      final String text => DateTime.tryParse(text),
+      _ => null,
+    };
     if (createdAt == null) return false;
 
     final minimumAge = Duration(

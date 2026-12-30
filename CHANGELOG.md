@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **`magic` >=1.18.0 <3.0.0.** On `magic` 1 an app does nothing. To move to `magic` 2.0.0, follow its [upgrade guide](https://anilcancakir.com/magic/docs/getting-started/upgrade) first: stored date times become UTC text there.
+
+### Fixed
+
+- **A user model that casts a date is read under `magic` 2.** With `created_at` cast as `date` or `datetime` the store review prompt never showed, and with `email_verified_at` cast as `date` the account read as unverified. `deletion_scheduled_at` takes both shapes too.
+
 ## [2.14.0] - 2026-12-30
 
 ### Added
