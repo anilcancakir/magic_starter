@@ -21,7 +21,7 @@ MagicResponse _facts({bool sameNetwork = true}) {
       'agent': {
         'browser': '',
         'platform': 'tvOS',
-        'app': 'Watchools',
+        'app': 'ExampleTV',
         'is_desktop': false,
         'is_mobile': false,
       },
@@ -126,7 +126,7 @@ void main() {
       await controller.open(code: _code);
 
       final MagicStarterDeviceApproveFacts facts = controller.facts!;
-      expect(facts.device, 'tvOS - Watchools');
+      expect(facts.device, 'tvOS - ExampleTV');
       expect(facts.reportedName, 'Living room TV');
       expect(facts.issueCountry, 'DE');
       expect(facts.approverCountry, 'TR');

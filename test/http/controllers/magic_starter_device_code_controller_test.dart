@@ -16,8 +16,8 @@ MagicResponse _issued({int interval = 5, int expiresIn = 600}) {
   return Http.response({
     'device_code': _deviceCode,
     'user_code': 'BCDF-GHJK',
-    'verification_uri': 'https://watchools.com/device',
-    'verification_uri_complete': 'https://watchools.com/device?code=BCDFGHJK',
+    'verification_uri': 'https://example.com/device',
+    'verification_uri_complete': 'https://example.com/device?code=BCDFGHJK',
     'expires_in': expiresIn,
     'interval': interval,
   });
@@ -167,10 +167,10 @@ void main() {
 
       expect(controller.status, MagicStarterDeviceCodeStatus.waiting);
       expect(controller.userCode, 'BCDF-GHJK');
-      expect(controller.verificationUri, 'https://watchools.com/device');
+      expect(controller.verificationUri, 'https://example.com/device');
       expect(
         controller.verificationUriComplete,
-        'https://watchools.com/device?code=BCDFGHJK',
+        'https://example.com/device?code=BCDFGHJK',
       );
       expect(controller.secondsRemaining, 600);
 

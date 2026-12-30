@@ -57,7 +57,7 @@ class MagicStarterDeviceApproveFacts {
   });
 
   /// The client the server read off the code request's user agent, as the
-  /// sessions screen names a device (`tvOS - Watchools`); empty when unread.
+  /// sessions screen names a device (`tvOS - ExampleTV`); empty when unread.
   final String device;
 
   /// The name the requesting device gave itself, or `null`.

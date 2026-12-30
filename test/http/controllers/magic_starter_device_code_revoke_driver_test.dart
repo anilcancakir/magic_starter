@@ -44,9 +44,9 @@ void main() {
         '/auth/device/code' => {
           'device_code': 'dvc_code',
           'user_code': 'BCDF-GHJK',
-          'verification_uri': 'https://watchools.com/device',
+          'verification_uri': 'https://example.com/device',
           'verification_uri_complete':
-              'https://watchools.com/device?code=BCDFGHJK',
+              'https://example.com/device?code=BCDFGHJK',
           'expires_in': 600,
           'interval': 1,
         },

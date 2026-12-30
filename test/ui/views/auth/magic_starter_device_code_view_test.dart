@@ -12,8 +12,8 @@ import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 const String _deviceCode = 'dvc_Zm9yVGhlVGVzdFN1aXRlT25seQ';
 const String _userCode = 'BCDF-GHJK';
-const String _uri = 'https://watchools.com/device';
-const String _uriComplete = 'https://watchools.com/device?code=BCDFGHJK';
+const String _uri = 'https://example.com/device';
+const String _uriComplete = 'https://example.com/device?code=BCDFGHJK';
 
 /// The package's shipped English catalogue, flattened to the dotted keys
 /// `trans()` reads, so a key the screen uses that the stub lacks renders raw
