@@ -760,6 +760,93 @@ void main() {
     });
   });
 
+  group('the link page over the waiting page', () {
+    /// Presses [label] on the waiting page, opens the link before the answer
+    /// is out, and answers [answer].
+    Future<void> openLinkBeforeAnswer(
+      WidgetTester tester,
+      String label,
+      String request,
+      MagicResponse answer,
+    ) async {
+      final Completer<MagicResponse> late = Completer<MagicResponse>();
+      answers[request] = () => late.future;
+      await tester.tap(find.text(label));
+      await tester.pump();
+
+      MagicRoute.to(_linkLocation);
+      await tester.pumpAndSettle();
+      late.complete(answer);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a late resend leaves it asking', (tester) async {
+      await store();
+      await open(tester);
+
+      await openLinkBeforeAnswer(tester, _resend, _resendRequest, mailed());
+
+      expect(find.text(_confirm), findsOneWidget);
+      await tester.pump(const Duration(seconds: 45));
+    });
+
+    testWidgets('a late check leaves it asking', (tester) async {
+      await store();
+      await open(tester);
+
+      await openLinkBeforeAnswer(
+        tester,
+        _check,
+        _sessionRequest,
+        refusal(409, code: 'social_link_unconfirmed'),
+      );
+
+      expect(find.text(_confirm), findsOneWidget);
+      expect(find.text(_notYet), findsNothing);
+    });
+
+    testWidgets('a newer link opened while the older one waits its turn is '
+        'still asked about', (tester) async {
+      await store();
+      await open(tester);
+      final Completer<MagicResponse> late = Completer<MagicResponse>();
+      answers[_sessionRequest] = () => late.future;
+      await tester.tap(find.text(_check));
+      await tester.pump();
+      MagicRoute.to(_linkLocation);
+      await tester.pumpAndSettle();
+      answers[_confirmRequest] = () =>
+          refusal(422, code: 'social_link_invalid');
+      await tester.tap(find.text(_confirm));
+      await tester.pump();
+
+      MagicRoute.to(_linkLocation.replaceFirst('AbC123', 'DeF456'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      late.complete(refusal(409, code: 'social_link_unconfirmed'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_confirm), findsOneWidget);
+    });
+  });
+
+  group('a session answer that cannot be used', () {
+    testWidgets('on the link page ends without a retry and leads to sign-in', (
+      tester,
+    ) async {
+      await store();
+      await open(tester, location: _linkLocation);
+      answers[_confirmRequest] = () => Http.response(<String, dynamic>{});
+      answers[_sessionRequest] = () => Http.response(<String, dynamic>{});
+
+      await press(tester, _confirm);
+
+      expect(find.text(_gone), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+      expect(await stored(), isNull);
+    });
+  });
+
   group('the secrets', () {
     testWidgets('reach no URL of ours and no log', (tester) async {
       await open(tester, location: '/auth/login');

@@ -12,7 +12,6 @@ All notable changes to this project will be documented in this file.
 
 - **`magic_payments` ^2.3.0.** A class of your own that `implements` `StoreBillingService` adds `purchase`'s `promotionalOfferId` parameter. The starter offers nothing with it yet.
 
-=======
 ## [2.13.0] - 2026-12-29
 
 ### Added

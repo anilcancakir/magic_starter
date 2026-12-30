@@ -85,26 +85,30 @@ class _MagicStarterConfirmSocialLinkViewState
   Widget build(BuildContext context) {
     return MagicStarterAuthFormCard(
       title: trans('magic_starter.titles.confirm_social_link'),
-      child: controller.renderState(
-        (_) => controller.linkOutcome == null
-            // Signed in, and on the way out.
-            ? _buildConfirming()
-            : _buildOutcome(
-                icon: _iconCheck,
-                iconClassName: 'text-[32px] text-green-600 dark:text-green-400',
-                badgeClassName: 'bg-green-50 dark:bg-green-900/20',
-                message: trans('magic_starter.social_link.confirmed'),
-              ),
-        onLoading: _buildConfirming(),
-        onEmpty: _buildAsk(),
-        onError: (message) => _buildOutcome(
-          icon: _iconError,
-          iconClassName: 'text-[32px] text-red-600 dark:text-red-400',
-          badgeClassName: 'bg-red-50 dark:bg-red-900/20',
-          message: message,
-        ),
-      ),
+      child: _buildBody(),
     );
+  }
+
+  /// The controller's link state, never its `rxStatus`: that one is the waiting
+  /// page's.
+  Widget _buildBody() {
+    if (controller.isConfirming) return _buildConfirming();
+
+    return switch (controller.linkOutcome) {
+      null => _buildAsk(),
+      MagicStarterSocialLink.confirmed => _buildOutcome(
+        icon: _iconCheck,
+        iconClassName: 'text-[32px] text-green-600 dark:text-green-400',
+        badgeClassName: 'bg-green-50 dark:bg-green-900/20',
+        message: trans('magic_starter.social_link.confirmed'),
+      ),
+      _ => _buildOutcome(
+        icon: _iconError,
+        iconClassName: 'text-[32px] text-red-600 dark:text-red-400',
+        badgeClassName: 'bg-red-50 dark:bg-red-900/20',
+        message: controller.linkMessage!,
+      ),
+    };
   }
 
   Widget _buildAsk() {

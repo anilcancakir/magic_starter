@@ -411,13 +411,13 @@ final class HandleWait {
   /// Runs [send] for the mailed link [link].
   ///
   /// A link already under way is not asked twice. Another one waits for it, and
-  /// for the waiting page's call, so no two answer over each other. [reset]
-  /// clears what the link page showed, and [fail] shows a failure that settles
-  /// nothing.
+  /// for the waiting page's call, so no two answer over each other. [start]
+  /// shows the link page as busy with [link], and [fail] shows a failure that
+  /// settles nothing.
   Future<void> replay(
     String link, {
     required String action,
-    required void Function() reset,
+    required void Function() start,
     required void Function(String message) fail,
     required Future<void> Function() send,
   }) async {
@@ -433,12 +433,6 @@ final class HandleWait {
     final Completer<void> done = Completer<void>();
     _replaying = _lastReplayed = link;
     _replay = done.future;
-
-    void start() {
-      reset();
-      _state.setLoading();
-      _requests.clearErrors();
-    }
 
     start();
 

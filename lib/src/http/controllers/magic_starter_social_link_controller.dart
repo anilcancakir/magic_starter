@@ -27,6 +27,10 @@ enum MagicStarterSocialLink {
   /// The account is suspended.
   suspended,
 
+  /// The server confirmed the link, but its answer could not sign this device
+  /// in: the person signs in again.
+  ended,
+
   /// The server did not say: the link can be asked about again.
   failed,
 }
@@ -78,7 +82,11 @@ class MagicStarterSocialLinkController extends MagicController
     waitAfterMail: _retryAfter,
   );
 
+  // The link page's state is its own: a late answer of the waiting page, which
+  // shares this controller, must not overwrite it.
   MagicStarterSocialLink? _link;
+  String? _linkMessage;
+  bool _isConfirming = false;
 
   /// The link the link page shows, and the one the server accepted.
   String? _shown;
@@ -99,6 +107,13 @@ class MagicStarterSocialLinkController extends MagicController
 
   /// What [confirmLink] found.
   MagicStarterSocialLink? get linkOutcome => _link;
+
+  /// The sentence of a [linkOutcome] that refused the link or settled nothing.
+  String? get linkMessage => _linkMessage;
+
+  /// Whether the link page's link is being confirmed. It stays `true` once the
+  /// sign-in opened, while the page is left.
+  bool get isConfirming => _isConfirming;
 
   /// Seconds before the waiting page asks again, held after a 429.
   ValueListenable<int> get checkCountdown => _wait.checkWait.seconds;
@@ -162,7 +177,8 @@ class MagicStarterSocialLinkController extends MagicController
   }) {
     _shown = _key(id, hash, expires, signature);
     _link = null;
-    setState(null, status: const RxStatus.empty(), notify: false);
+    _linkMessage = null;
+    _isConfirming = false;
   }
 
   /// Shows a link that cannot be asked about at all as a dead one, without
@@ -170,11 +186,8 @@ class MagicStarterSocialLinkController extends MagicController
   void rejectLink() {
     _shown = null;
     _link = MagicStarterSocialLink.dead;
-    setState(
-      null,
-      status: RxStatus.error(trans('$_messages.dead_link')),
-      notify: false,
-    );
+    _linkMessage = trans('$_messages.dead_link');
+    _isConfirming = false;
   }
 
   /// Confirms the mailed `/auth/confirm-social-link` link on the person's
@@ -195,7 +208,15 @@ class MagicStarterSocialLinkController extends MagicController
     return _wait.replay(
       link,
       action: 'confirmLink',
-      reset: () => _link = null,
+      start: () {
+        // A newer link may have taken the page while this one waited.
+        if (link != _shown) return;
+
+        _link = null;
+        _linkMessage = null;
+        _isConfirming = true;
+        notifyListeners();
+      },
       fail: (String message) =>
           _fail(link, MagicStarterSocialLink.failed, message),
       send: () async {
@@ -274,11 +295,8 @@ class MagicStarterSocialLinkController extends MagicController
       } else if (await completeSignIn(response.data)) {
         _settle(link, null);
       } else {
-        _fail(
-          link,
-          MagicStarterSocialLink.failed,
-          trans('auth.invalid_response'),
-        );
+        // The handle is spent, so there is nothing to ask again.
+        _fail(link, MagicStarterSocialLink.ended, trans('$_messages.gone'));
       }
       return;
     }
@@ -315,13 +333,16 @@ class MagicStarterSocialLinkController extends MagicController
     if (link != _shown) return;
 
     _link = outcome;
-    setError(message);
+    _linkMessage = message;
+    _isConfirming = false;
+    notifyListeners();
   }
 
   void _settle(String link, MagicStarterSocialLink? outcome) {
     if (link != _shown) return;
 
     _link = outcome;
-    setSuccess(true);
+    _isConfirming = outcome == null;
+    notifyListeners();
   }
 }

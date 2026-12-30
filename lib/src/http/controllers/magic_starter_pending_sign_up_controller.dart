@@ -169,7 +169,11 @@ class MagicStarterPendingSignUpController extends MagicController
     return _wait.replay(
       link,
       action: 'verifyLink',
-      reset: () => _link = null,
+      start: () {
+        _link = null;
+        setLoading();
+        clearErrors();
+      },
       fail: (String message) => _fail(MagicStarterSignUpLink.failed, message),
       send: () async {
         final MagicResponse response = await getPublicSignIn(
