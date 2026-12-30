@@ -1109,6 +1109,52 @@ void main() {
       expect(bar(), findsNothing);
     });
 
+    testWidgets(
+      'a header that rests where the bar will be waits for the scroll '
+      'that carries half of it away',
+      (tester) async {
+        MagicStarter.usePageHeaderTheme(
+          MagicStarter.pageHeaderTheme.copyWith(
+            largeTitleClassName: 'text-[34px] leading-[41px] font-bold',
+          ),
+        );
+        await tester.pumpWidget(
+          page(
+            const MSPageScaffold(
+              title: 'Stock',
+              largeTitle: true,
+              containerClassName: 'pt-0 sm:pt-0',
+              headerClassName: 'p-0 sm:p-0 lg:p-0',
+              children: tallBody,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final double bottom = tester
+            .getBottomLeft(find.byType(MSPageHeader))
+            .dy;
+        expect(bottom, lessThanOrEqualTo(MSPageHeader.compactBarHeight));
+        expect(bar(), findsNothing);
+        expect(find.text('Stock'), findsOneWidget);
+
+        final ScrollPosition position = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        position.jumpTo(bottom / 2 - 1);
+        await tester.pumpAndSettle();
+        expect(bar(), findsNothing);
+
+        position.jumpTo(bottom / 2 + 1);
+        await tester.pumpAndSettle();
+        expect(bar(), findsOneWidget);
+
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(bar(), findsNothing);
+      },
+    );
+
     testWidgets('scrolling back to the top fades the bar out and unmounts it', (
       tester,
     ) async {
