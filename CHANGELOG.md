@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-30
+
 ### Added
 
 - **A social sign-in can be confirmed by mail.** `magic-starter-laravel` 1.17.0 with `social-link-confirmation` on answers a social sign-in for a password account with `social_link_confirmation_required`: `doSocialSignIn` keeps the handle in the Vault and opens `/auth/social-link` (check, send again), and the device that started gets the session once the link is confirmed. The mailed link opens `/auth/confirm-social-link`, which asks first and posts only on a press; the page carries the backend's caution. Both follow `features.social_login`. New: `MagicStarterSocialLinkController`, the view keys `auth.social_link` and `auth.confirm_social_link`, `MagicStarterConfig.socialLinkRoute()` and `MagicStarterSocialException.data`. To turn it on, an app passes `data: error.data` in its bridge (from `magic_social_auth` 2.2.0, released after this version, whose published bridge has the line), adds an app link for `/auth/confirm-social-link` and merges the new `magic_starter.social_link.*`, `magic_starter.titles.*` and `social.*` keys into its language files. Without `data` the page does not open and `social.social_link_confirmation_required` is shown. A class that `implements` `MagicStarterSocialException` adds `data`. A server with the feature off changes nothing.
