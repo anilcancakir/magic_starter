@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.14.1] - 2026-12-30
+
 ### Changed
 
 - **`magic` >=1.18.0 <3.0.0.** On `magic` 1 an app does nothing. To move to `magic` 2.0.0, follow its [upgrade guide](https://anilcancakir.com/magic/docs/getting-started/upgrade) first: stored date times become UTC text there.
