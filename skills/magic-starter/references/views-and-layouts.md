@@ -84,7 +84,6 @@ Slots are stored under `'<viewKey>.<slotName>'`; `buildSlot` answers `null` when
 | `useSidebarFooter((context) => ...)` | A widget at the foot of the sidebar and drawer. |
 | `useHostPageChrome((context) => bool)` | Where it answers true, every `MSPageHeader` and `MSPageScaffold` draws only its actions and reports a `MagicStarterPageChromeEntry` (`title`, `subtitle`, `backLabel`, `backFallback`) to `MagicStarter.pageChrome.current`, for a host bar to draw. |
 | `MagicStarter.manager.pageContainerClassName` | The width cap and padding of every page container. |
-| `MagicStarter.manager.pageSectionsClassName` | Appended to the `mt-6 gap-6` sections column of every `MSPageScaffold`, before the page's `childrenClassName`. Empty by default. |
 
 `MagicStarterHideBottomNav(child: page)` collapses the phone's bottom bar with that page's transition; a replacement layout opts in with `MagicStarterBottomNavScope` at its root and its bar inside `MagicStarterBottomNavSlot`. `MagicStarterHideChrome` marks an immersive route group, which needs its own `layoutId`. Every other authenticated group uses `MagicStarterLayoutIds.app`, since two groups with different ids are two shells and the layout rebuilds between them.
 

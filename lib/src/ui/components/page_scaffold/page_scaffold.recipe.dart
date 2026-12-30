@@ -37,24 +37,14 @@ String pageScaffoldFooterRecipe({String? className}) {
 /// height the header leaves (`flex-1 min-h-0`).
 ///
 /// Emission order: base (margin + flex + direction + gap), then the fill, then
-/// the host's [hostClassName] for every page, then the caller's [className].
-String pageScaffoldChildrenAreaRecipe({
-  bool fill = false,
-  String hostClassName = '',
-  String? className,
-}) {
+/// the caller's [className].
+String pageScaffoldChildrenAreaRecipe({bool fill = false, String? className}) {
   return const WindRecipe(
     base: 'mt-6 flex flex-col gap-6',
     variants: {
       'fill': {'off': '', 'on': 'flex-1 min-h-0'},
     },
-  )(
-    variants: {'fill': fill ? 'on' : 'off'},
-    className: [
-      if (hostClassName.isNotEmpty) hostClassName,
-      ?className,
-    ].join(' '),
-  );
+  )(variants: {'fill': fill ? 'on' : 'off'}, className: className);
 }
 
 /// Returns the className appended to the page container when the scaffold

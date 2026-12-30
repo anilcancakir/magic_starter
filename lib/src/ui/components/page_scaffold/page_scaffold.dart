@@ -203,8 +203,6 @@ class MSPageScaffold extends StatelessWidget {
   /// (`mt-6 gap-6`). Last class wins within a family, so `mt-1` brings the
   /// first section up to a header that ends in a small line of its own, and
   /// `gap-4` sets the sections closer. It applies with [scrollable] false too.
-  /// For every page at once, set `MagicStarterManager.pageSectionsClassName`,
-  /// which this one follows.
   final String? childrenClassName;
 
   /// Optional leading widget of the compact bar alone, forwarded to it as
@@ -341,7 +339,6 @@ class MSPageScaffold extends StatelessWidget {
           // 5. Children column with a standard gap between sections.
           WDiv(
             className: pageScaffoldChildrenAreaRecipe(
-              hostClassName: MagicStarter.manager.pageSectionsClassName,
               className: childrenClassName,
             ),
             children: children,
@@ -369,7 +366,6 @@ class MSPageScaffold extends StatelessWidget {
         WDiv(
           className: pageScaffoldChildrenAreaRecipe(
             fill: true,
-            hostClassName: MagicStarter.manager.pageSectionsClassName,
             className: childrenClassName,
           ),
           children: [

@@ -6,7 +6,6 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **One setting for the gap between the page header and the first section.** `MagicStarter.manager.pageSectionsClassName` is appended to the sections column of every `MSPageScaffold` (`mt-6 gap-6`), before a page's own `childrenClassName`, so a host whose design starts pages 16 px under the header writes `mt-4` once and the account pages follow. It is empty by default and nothing moves. (`lib/src/magic_starter_manager.dart`, `lib/src/ui/components/page_scaffold/`)
 - **The distances and the icon tile of the settings list belong to the settings theme.** `MagicStarterSettingsTheme` takes `sectionGapClassName`, `sectionFooterGapClassName`, `rowIconTileClassName` and `rowTextGapClassName`; the defaults are the classes the sections and rows drew before. (`lib/src/configuration/magic_starter_theme.dart`)
 
 ## [2.15.0] - 2026-12-30

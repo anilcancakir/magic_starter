@@ -232,7 +232,6 @@ void themeStarter(WindThemeData windTheme) {
 | `useTheme(MagicStarterTheme)` | Sets every sub-theme at once. |
 | `useNavigationTheme`, `useModalTheme`, `useFormTheme`, `useAuthTheme`, `useCardTheme`, `usePageHeaderTheme`, `useLayoutTheme`, `useDropdownTheme`, `useButtonTheme`, `useFieldTheme`, `useMenuTheme`, `useDeviceTheme`, `useSettingsTheme` | Set one sub-theme. |
 | `MagicStarter.manager.pageContainerClassName` | The width cap and padding every page shares; set it from your own pages' string. |
-| `MagicStarter.manager.pageSectionsClassName` | Appended to the sections column of every `MSPageScaffold` (`mt-6 gap-6`); `mt-4` brings every page's first section closer to its header. |
 | `MagicStarterTokens.defaultAliases` | The semantic aliases the components resolve; pass them as `WindThemeData(aliases: ...)`. |
 
 Failure modes:

@@ -473,14 +473,6 @@ class MagicStarterManager {
   /// two different pages.
   String pageContainerClassName = defaultPageContainerClassName;
 
-  /// Appended to the sections column of every [MSPageScaffold], after its own
-  /// `mt-6 gap-6` and before the page's `childrenClassName`: `mt-4` brings the
-  /// first section of every page 8 px closer to the header.
-  ///
-  /// Empty by default. It belongs to the host for the reason
-  /// [pageContainerClassName] does: one rhythm for its own pages and these.
-  String pageSectionsClassName = '';
-
   /// Get the unified theme built from all individual sub-theme fields.
   ///
   /// Reading this constructs a [MagicStarterTheme] from the current values of
