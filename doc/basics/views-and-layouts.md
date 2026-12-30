@@ -52,6 +52,7 @@ MagicStarter.view.registerLayout('layout.app', (child) => MyAppShell(child: chil
 | `auth.verify_email`, `auth.verify_email_notice` | `email_verification` |
 | `auth.two_factor_challenge` | `two_factor_challenge`, which follows `two_factor` while unset |
 | `auth.pending_sign_up`, `auth.verify_sign_up` | `registration` |
+| `auth.social_link`, `auth.confirm_social_link` | `social_login` |
 | `auth.otp_verify` | `phone_otp` or `email_otp` |
 | `auth.handoff` | `handoff` |
 | `auth.device_code`, `auth.device_approve` | `device_code` |

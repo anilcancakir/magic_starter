@@ -14,6 +14,7 @@ Every key below is registered by `MagicStarterManager.registerDefaultViews()`, w
 | `auth.verify_email_notice` | `email_verification` | `MagicStarterVerifyEmailNoticeView` |
 | `auth.two_factor_challenge` | `two_factor_challenge` (follows `two_factor` while unset) | `MagicStarterTwoFactorChallengeView` |
 | `auth.pending_sign_up`, `auth.verify_sign_up` | `registration` | `MagicStarterPendingSignUpView`, `MagicStarterVerifySignUpView` |
+| `auth.social_link`, `auth.confirm_social_link` | `social_login` | `MagicStarterSocialLinkView`, `MagicStarterConfirmSocialLinkView` |
 | `auth.otp_verify` | `phone_otp` or `email_otp` | `MagicStarterOtpVerifyView` |
 | `auth.handoff` | `handoff` | `MagicStarterHandoffView` |
 | `auth.device_code` | `device_code` | `MagicStarterDeviceCodeView` (the TV's code, QR and poll) |
@@ -64,7 +65,7 @@ For a version line on a page of your own, `MagicStarterAppVersion` draws the ver
 | View key | Slots read |
 |:---------|:-----------|
 | `auth.login`, `auth.register` | `header`, `formFooter`, `footer` |
-| `auth.forgot_password`, `auth.reset_password`, `auth.two_factor_challenge`, `auth.otp_verify`, `auth.pending_sign_up` | `header`, `footer` |
+| `auth.forgot_password`, `auth.reset_password`, `auth.two_factor_challenge`, `auth.otp_verify`, `auth.pending_sign_up`, `auth.social_link` | `header`, `footer` |
 | `settings.hub`, `profile.profile`, `teams.create`, `teams.invitation_accept` | `header`, `footer` |
 | `teams.settings` | `header`, `footer`, `afterSection:members` |
 | `teams.billing` | `plan_card_highlight` |

@@ -112,7 +112,7 @@ Every toggle in `lib/config/magic_starter.dart` defaults to `false`; the config 
 | `phone_otp` | The phone one-time code sign-in. |
 | `email_otp` | The email one-time code sign-in. |
 | `guest_auth` | "Continue as guest" on login, and claiming the guest's data at the next sign-in. |
-| `social_login` | Provider buttons, the Connected accounts page and provider confirmation. Needs a bridge from `MagicStarter.useSocialAuth(...)`; `magic_social_auth` publishes one. |
+| `social_login` | Provider buttons, the Connected accounts page, provider confirmation and the pages of a sign-in the backend confirms by mail (`social-link-confirmation`). Needs a bridge from `MagicStarter.useSocialAuth(...)`; `magic_social_auth` publishes one. |
 | `handoff` | `/auth/handoff?code=&next=`: a one-time code from another surface becomes a session after a "Sign in as ...?" question. |
 | `device_code` | `/auth/device`: a device that cannot type in (an Apple TV) shows a code and a QR code, and a signed-in phone approves it on `/auth/device/approve?code=`. Needs the backend's `device-code` feature. |
 | `device_code_signed_in` | With `device_code` on, the TV screen says who signed in and waits for **Continue** before the session concludes. |
@@ -168,7 +168,7 @@ void registerStarter() {
 
 | Member | Meaning |
 |--------|---------|
-| `registerMagicStarterAuthRoutes()` | Login, forgot and reset password always; register, pending sign-up and its mailed link, two-factor challenge, OTP, device code, verify email, device approval and handoff behind their toggles. Under `routes.auth_prefix`. |
+| `registerMagicStarterAuthRoutes()` | Login, forgot and reset password always; register, pending sign-up and its mailed link, a social sign-in confirmed by mail and its link, two-factor challenge, OTP, device code, verify email, device approval and handoff behind their toggles. Under `routes.auth_prefix`. |
 | `registerMagicStarterProfileRoutes()` | The settings hub and its sub-pages under `routes.profile_prefix`. |
 | `registerMagicStarterTeamRoutes()`, `registerMagicStarterNotificationRoutes()`, `registerMagicStarterSupportRoutes()` | No-ops while `teams`, `notifications` or `support` is off. |
 | `EnsureAuthenticated` | Sends a signed-out visitor, or a guest account opening the device approval page while `device_code` is on, to `routes.login` and remembers where they were going. |

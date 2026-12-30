@@ -22,6 +22,7 @@ The feature-gated sign-in surface of the starter: login, registration, password 
 - [Social Login](#social-login)
     - [The MagicStarterSocialAuth Contract](#the-magicstartersocialauth-contract)
     - [Sign-up fields through a bridge](#social-sign-up-fields)
+    - [Confirmation by mail](#social-link-confirmation)
 - [OTP Flow](#otp-flow)
     - [Sending an OTP](#sending-an-otp)
     - [Resend countdown](#resend-countdown)
@@ -500,7 +501,7 @@ abstract class MagicStarterSocialAuth {
 | `confirm(provider)` | Re-authenticates the signed-in user with a linked provider and answers the confirmation token the backend issued. |
 | `signOut()` | Signs out of every provider SDK that keeps a session of its own. The starter does not call it; the bridge `social:install` publishes signs Google out itself whenever `Auth.stateNotifier` goes to signed-out, and a bridge of your own has to do the same. |
 
-Every failure surfaces as a `MagicStarterSocialException(code:, message:, cancelled:)`. `cancelled` marks the user backing out, which the starter shows nothing for. Otherwise the starter shows the `social.<code>` sentence (`social_email_taken`, `flow_expired`, `step_up_required`, ...) and falls back to `message`.
+Every failure surfaces as a `MagicStarterSocialException(code:, message:, cancelled:, data:)`. `cancelled` marks the user backing out, which the starter shows nothing for. Otherwise the starter shows the `social.<code>` sentence (`social_email_taken`, `flow_expired`, `step_up_required`, ...) and falls back to `message`. `data` is the `data` of the backend's refusal, which [confirmation by mail](#social-link-confirmation) needs; `toString()` leaves it out.
 
 <a name="social-sign-up-fields"></a>
 ### Sign-up fields through a bridge
@@ -536,6 +537,63 @@ The bridge published by `magic_social_auth` 2.1.0 or newer sends the fields. One
 ### Language Keys
 
 The screens read a `social.*` group (`continue_with`, `connect`, `disconnect`, `connected_accounts`, `confirm_identity`, `confirm_with`, `step_up_required`, `deletion_cancelled`, `deletion_scheduled`, and one sentence per backend refusal code), `profile.set_password`, `profile.set_password_description`, `profile.password_set`, `profile.password_set_failed` and `magic_starter.titles.connected_accounts`. A fresh `starter:install` writes them to `assets/lang/en.json`; an existing app adds them from `assets/stubs/install/en.stub`.
+
+<a name="social-link-confirmation"></a>
+### Confirmation by Mail
+
+A backend with `social-link-confirmation` on (`magic-starter-laravel` 1.17.0, off by default) no longer refuses a person who signed up with a password and then presses "Continue with Google": it mails the address a link and answers `social_link_confirmation_required`. The device that started gets the session once the link is confirmed. The pages and routes follow `features.social_login`.
+
+| Page | Route | View key | What it does |
+|:-----|:------|:---------|:-------------|
+| Waiting | `/auth/social-link` (guest only) | `auth.social_link` | "I have confirmed", send again (held for the server's `retry_after`), back to sign-in. It asks once more when the app returns to the foreground and never polls |
+| Mailed link | `/auth/confirm-social-link` | `auth.confirm_social_link` | Asks first and confirms only on a press, since mail scanners open links. Signs in where its sign-in waits, and elsewhere says that the session opens on the device that started |
+
+The handle of the wait is a secret like a token. `MagicStarterSocialLinkController` keeps it in the Vault and sends it in request bodies only, and drops it once it is swapped for a session, refused, expired, replaced or signed out. The waiting page opens again from it after a restart; navigate to `MagicStarterConfig.socialLinkRoute()` where your app wants to offer it.
+
+To turn it on in an app:
+
+1. Switch the feature on in the backend and point its `frontend_url` at your app.
+2. Pass the refusal's data on in your bridge: add `data: error.data` to the `MagicStarterSocialException` it throws for a backend refusal. The bridge `magic_social_auth` 2.2.0 publishes does. Without it the page does not open and the person reads `social.social_link_confirmation_required`.
+3. Add an app link (universal link) for `/auth/confirm-social-link`; the web client needs none.
+4. Merge the `magic_starter.social_link.*` keys, `magic_starter.titles.social_link` and `confirm_social_link`, and `social.social_link_confirmation_required` and `social.social_email_unverified` into your language files. A Turkish app adds these:
+
+```json
+{
+  "magic_starter": {
+    "titles": {
+      "confirm_social_link": "Girişi onaylayın",
+      "social_link": "E-postanızı kontrol edin"
+    },
+    "social_link": {
+      "check": "Onayladım",
+      "check_failed": "Şu an kontrol edemedik. Lütfen yeniden deneyin.",
+      "check_in": "Onayladım · :time",
+      "confirm": "Onayla",
+      "confirm_hint": "Onaylamak için düğmeye basın. Oturum, işleme başladığınız cihazda açılır.",
+      "confirmed": "Onaylandı. Oturum, işleme başladığınız cihazda açılır.",
+      "dead_link": "Bu bağlantı geçersiz ya da süresi dolmuş.",
+      "gone": "Bu giriş artık geçerli değil. Yeniden giriş yapın.",
+      "hint": "Devam etmek için bağlantıyı açın. Birkaç dakika sürebilir; gereksiz posta klasörüne de bakın.",
+      "link_failed": "Şu an onaylayamadık. Lütfen yeniden deneyin.",
+      "not_yet": "Bağlantı henüz onaylanmadı. E-postadan açıp yeniden deneyin.",
+      "resend": "E-postayı yeniden gönder",
+      "resend_in": "E-postayı yeniden gönder · :time",
+      "retry": "Yeniden dene",
+      "retry_in": "Yeniden dene · :time",
+      "send_error": "E-postayı gönderemedik. Lütfen yeniden deneyin.",
+      "sent": "Yeni bir e-posta gönderdik.",
+      "sent_to": "Şu adrese bir bağlantı gönderdik",
+      "verifying": "Onaylanıyor..."
+    }
+  },
+  "social": {
+    "social_email_unverified": "Sağlayıcınız bu e-posta adresini doğrulamamış. Orada doğrulayın ya da başka bir yolla giriş yapın.",
+    "social_link_confirmation_required": "Sağlayıcı hesabınızın e-posta adresine bir bağlantı gönderdik. Bağlantıyı açın, sonra yeniden giriş yapın."
+  }
+}
+```
+
+`starter:publish --tag=views:auth` copies both views for your own design, and `MagicStarter.view.register` replaces either one.
 
 <a name="otp-flow"></a>
 ## OTP Flow
@@ -799,6 +857,7 @@ Authentication features are controlled by these configuration toggles. All defau
 |-----------|----------|-------------|
 | `MagicStarterAuthController` | `.instance` | `doLogin()` (`lastLoginFailure`, `lastLoginRetryAfter`), `doRegister()`, `doForgotPassword()` (`resetLinkEmail`, `resendCountdown`, `forgetResetLink()`), `checkResetToken()`, `doResetPassword()`, `doTwoFactorChallenge()`, `logout()` |
 | `MagicStarterPendingSignUpController` | `.instance` | `keep()`, `restore()`, `checkSession()`, `resend()`, `changeEmail()`, `verifyLink()`, `email`, `linkOutcome`, `forgetStored()` |
+| `MagicStarterSocialLinkController` | `.instance` | `keep()`, `restore()`, `checkSession()`, `resend()`, `confirmLink()`, `email`, `linkOutcome`, `forgetStored()` |
 | `MagicStarterGuestAuthController` | `.instance` | `doGuestLogin()`, `openGuestSession()`, `isGuestUser`, `getStoredDeviceId()` |
 | `MagicStarterOtpController` | `.instance` | `sendOtp()`, `verifyOtp()`, `resetToPhoneInput()`, `forgetRecipient()`, `step`, `phoneNumber`, `email`, `codeLifetime`, `resendCountdown`, `lastFailure`, `lastRetryAfter`, `lastRefusalCode` |
 | `MagicStarterHandoffController` | `.instance` | `handOff()`, `confirm()`, `cancel()`, `forget()`, `isConfirming`, `confirmingAs` |
@@ -820,6 +879,8 @@ All views extend `MagicStatefulView<ControllerType>` and are registered in the v
 | `auth.register` | `MagicStarterRegisterView` | `layout.guest` |
 | `auth.pending_sign_up` | `MagicStarterPendingSignUpView` | `layout.guest` |
 | `auth.verify_sign_up` | `MagicStarterVerifySignUpView` | `layout.guest` |
+| `auth.social_link` | `MagicStarterSocialLinkView` | `layout.guest` |
+| `auth.confirm_social_link` | `MagicStarterConfirmSocialLinkView` | `layout.guest` |
 | `auth.forgot_password` | `MagicStarterForgotPasswordView` | `layout.guest` |
 | `auth.reset_password` | `MagicStarterResetPasswordView` | `layout.guest` |
 | `auth.verify_email` | `MagicStarterVerifyEmailView` | `layout.guest` |

@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **A social sign-in can be confirmed by mail.** `magic-starter-laravel` 1.17.0 with `social-link-confirmation` on answers a social sign-in for a password account with `social_link_confirmation_required`: `doSocialSignIn` keeps the handle in the Vault and opens `/auth/social-link` (check, send again), and the device that started gets the session once the link is confirmed. The mailed link opens `/auth/confirm-social-link`, which asks first and posts only on a press. Both follow `features.social_login`. New: `MagicStarterSocialLinkController`, the view keys `auth.social_link` and `auth.confirm_social_link`, `MagicStarterConfig.socialLinkRoute()` and `MagicStarterSocialException.data`. To turn it on, an app passes `data: error.data` in its bridge (the one `magic_social_auth` 2.2.0 publishes does), adds an app link for `/auth/confirm-social-link` and merges the new `magic_starter.social_link.*`, `magic_starter.titles.*` and `social.*` keys into its language files. Without `data` the page does not open and `social.social_link_confirmation_required` is shown. A class that `implements` `MagicStarterSocialException` adds `data`. A server with the feature off changes nothing.
+
+### Changed
+
+- **`magic_payments` ^2.3.0.** A class of your own that `implements` `StoreBillingService` adds `purchase`'s `promotionalOfferId` parameter. The starter offers nothing with it yet.
+
+=======
 ## [2.13.0] - 2026-12-29
 
 ### Added

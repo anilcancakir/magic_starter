@@ -285,7 +285,7 @@ final headerSlot = MagicStarter.view.buildSlot('auth.login', 'header', context);
 | View key | Slots |
 |:---------|:------|
 | `auth.login`, `auth.register` | `header`, `formFooter`, `footer` |
-| `auth.forgot_password`, `auth.reset_password`, `auth.two_factor_challenge`, `auth.otp_verify`, `auth.pending_sign_up` | `header`, `footer` |
+| `auth.forgot_password`, `auth.reset_password`, `auth.two_factor_challenge`, `auth.otp_verify`, `auth.pending_sign_up`, `auth.social_link` | `header`, `footer` |
 | `settings.hub`, `profile.profile`, `teams.create`, `teams.invitation_accept` | `header`, `footer` |
 | `teams.settings` | `header`, `footer`, `afterSection:members` |
 | `teams.billing` | `plan_card_highlight`, a builder that renders inside one plan card |
