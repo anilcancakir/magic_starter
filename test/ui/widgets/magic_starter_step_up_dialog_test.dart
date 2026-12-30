@@ -152,8 +152,9 @@ void main() {
     WidgetTester tester, {
     ValueListenable<List<String>?>? accepts,
     Future<String?> Function(Map<String, String> proof)? onProof,
+    Size size = const Size(1200, 900),
   }) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -778,5 +779,85 @@ void main() {
       expect(closed, isTrue);
       expect(result, isNull);
     });
+  });
+
+  group('Cancel and large text', () {
+    final Finder cancel = find.byWidgetPredicate(
+      (widget) =>
+          widget is WAnchor &&
+          widget.child is WDiv &&
+          (widget.child as WDiv).child is WText,
+    );
+
+    testWidgets(
+      'takes a tap beside the drawn Cancel on a phone',
+      (tester) async {
+        signInAs(_user(codeChannel: 'email'));
+        await open(tester, size: const Size(390, 844));
+
+        final Rect drawn = tester.getRect(cancel);
+        expect(drawn.height, lessThan(44));
+
+        await tester.tapAt(drawn.topCenter - const Offset(0, 3));
+        await tester.pumpAndSettle();
+
+        expect(closed, isTrue);
+        expect(result, isNull);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
+
+    for (final Size size in const [Size(390, 844), Size(375, 667)]) {
+      for (final double scale in const [1.3, 2.0]) {
+        for (final bool twoFactor in const [false, true]) {
+          final String proof = twoFactor ? 'two-factor' : 'one-time code';
+
+          testWidgets('nothing overflows at $scale on $size with a $proof '
+              'account', (tester) async {
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+            Http.fake((request) async => Http.response(<String, dynamic>{}));
+            addTearDown(Http.unfake);
+            signInAs(
+              _user(
+                twoFactor: twoFactor,
+                codeChannel: 'email',
+                accounts: [
+                  _google(),
+                  {..._google(), 'provider': 'github'},
+                ],
+              ),
+            );
+            await open(tester, size: size);
+
+            // An overflow is reported only once its box is painted, so every
+            // part of the body is scrolled into view.
+            Future<void> show(Finder finder) async {
+              await tester.ensureVisible(finder);
+              await tester.pumpAndSettle();
+            }
+
+            if (!twoFactor) {
+              final Finder send = find.text(
+                trans('magic_starter.otp.send_code_button'),
+              );
+              await show(send);
+              await tester.tap(send);
+              await tester.pumpAndSettle();
+              await show(find.text(trans('magic_starter.otp.resend_link')));
+            }
+            await show(find.byType(WFormInput));
+            await show(providerRows.last);
+
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
   });
 }
