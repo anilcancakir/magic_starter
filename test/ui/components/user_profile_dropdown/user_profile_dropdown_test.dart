@@ -59,6 +59,16 @@ class MockRouter implements MagicRouter {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// An app's user model that casts `email_verified_at`.
+class _CastUser extends MagicStarterAuthUser {
+  _CastUser(this._cast);
+
+  final String _cast;
+
+  @override
+  Map<String, String> get casts => {'email_verified_at': _cast};
+}
+
 void main() {
   late MockGuard mockGuard;
 
@@ -407,8 +417,9 @@ void main() {
     /// feedback form on, two host rows, a verified email.
     Future<ScrollableState> openFullMenu(
       WidgetTester tester,
-      Size window,
-    ) async {
+      Size window, {
+      String? cast,
+    }) async {
       const flags = [
         'magic_starter.features.notifications',
         'magic_starter.features.support',
@@ -435,12 +446,13 @@ void main() {
         ],
       );
       mockGuard.setUser(
-        MagicStarterAuthUser.fromMap({
-          'id': 1,
-          'name': 'Ada Lovelace',
-          'email': 'ada@example.com',
-          'email_verified_at': '2026-01-01T00:00:00Z',
-        }),
+        (cast == null ? MagicStarterAuthUser() : _CastUser(cast))
+          ..setRawAttributes({
+            'id': 1,
+            'name': 'Ada Lovelace',
+            'email': 'ada@example.com',
+            'email_verified_at': '2026-01-01T00:00:00Z',
+          }, sync: true),
       );
 
       tester.view.physicalSize = window;
@@ -459,6 +471,15 @@ void main() {
           matching: find.byType(Scrollable),
         ),
       );
+    }
+
+    for (final String cast in <String>['date', 'datetime']) {
+      testWidgets('offers feedback to a user model that casts '
+          'email_verified_at as $cast', (tester) async {
+        await openFullMenu(tester, const Size(1440, 900), cast: cast);
+
+        expect(find.text('magic_starter.nav.feedback'), findsOneWidget);
+      });
     }
 
     testWidgets('draws every row of a full menu on a desktop window', (

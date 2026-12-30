@@ -49,11 +49,12 @@ class MagicStarterAuthUser extends Model with Authenticatable {
   ];
 
   /// When the scheduled account deletion runs, or `null` when none is.
-  DateTime? get deletionScheduledAt {
-    final scheduledAt = get<String>('deletion_scheduled_at');
-
-    return scheduledAt == null ? null : DateTime.parse(scheduledAt);
-  }
+  DateTime? get deletionScheduledAt =>
+      switch (getAttribute('deletion_scheduled_at')) {
+        final Carbon cast => cast.toDateTime,
+        final String text => DateTime.parse(text),
+        _ => null,
+      };
 
   /// Create from API data map.
   static MagicStarterAuthUser fromMap(Map<String, dynamic> map) {

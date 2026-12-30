@@ -480,18 +480,91 @@ void main() {
       await tester.pump(const Duration(seconds: 60));
     });
 
+    // A link opened on another device leaves nothing to mail, while the handle
+    // still opens a session.
+    void answerResendGone() {
+      answers['POST /auth/pending-sign-up/resend'] = () =>
+          refusal(422, code: 'pending_sign_up_invalid');
+    }
+
+    const List<String> resendThenSession = <String>[
+      'POST /auth/pending-sign-up/resend',
+      'POST /auth/pending-sign-up/session',
+    ];
+
+    testWidgets('a resend with nothing left to mail signs in', (tester) async {
+      await store();
+      await open(tester);
+      answerResendGone();
+      answers['POST /auth/pending-sign-up/session'] = session;
+
+      await press(tester, _resend);
+
+      expect(requests(), resendThenSession);
+      expect(bodyOf(resendThenSession.last), <String, dynamic>{
+        'handle': _handle,
+      });
+      expect(await Auth.hasToken(), isTrue);
+      expect(await stored(), isNull);
+      expect(path(), MagicStarterConfig.homeRoute());
+    });
+
     testWidgets('a handle the server no longer knows leads to sign-in', (
       tester,
     ) async {
       await store();
       await open(tester);
-      answers['POST /auth/pending-sign-up/resend'] = () =>
+      answerResendGone();
+      answers['POST /auth/pending-sign-up/session'] = () =>
           refusal(422, code: 'pending_sign_up_invalid');
 
       await tester.tap(find.text(_resend));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
+      expect(requests(), resendThenSession);
+      expect(path(), MagicStarterConfig.loginRoute());
+      expect(find.text(_gone), findsOneWidget);
+      expect(await stored(), isNull);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+    });
+
+    testWidgets('a resend refused while still unconfirmed keeps the handle', (
+      tester,
+    ) async {
+      await store();
+      await open(tester);
+      answerResendGone();
+      answers['POST /auth/pending-sign-up/session'] = () =>
+          refusal(409, code: 'pending_sign_up_unverified');
+
+      await press(tester, _resend);
+
+      expect(requests(), resendThenSession);
+      expect(find.text(_notYet), findsOneWidget);
+      expect(path(), MagicStarterConfig.pendingSignUpRoute());
+      expect(await stored(), contains(_handle));
+    });
+
+    // Asking for the session here would sign the person in under the address
+    // they were replacing.
+    testWidgets('a changed address with nothing left to mail asks for no '
+        'session', (tester) async {
+      await store();
+      await open(tester);
+      answers['PUT /auth/pending-sign-up'] = () =>
+          refusal(422, code: 'pending_sign_up_invalid');
+      answers['POST /auth/pending-sign-up/session'] = session;
+
+      await press(tester, _change);
+      await tester.enterText(find.byType(EditableText), 'grace@example.com');
+      await tester.ensureVisible(find.text(_submit));
+      await tester.tap(find.text(_submit));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(requests(), <String>['PUT /auth/pending-sign-up']);
+      expect(await Auth.hasToken(), isFalse);
       expect(path(), MagicStarterConfig.loginRoute());
       expect(await stored(), isNull);
       await tester.pumpAndSettle(const Duration(seconds: 10));

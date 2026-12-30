@@ -1177,13 +1177,15 @@ class MagicStarterProfileController extends MagicController
 
   /// Returns whether the authenticated user's email address has been verified.
   ///
-  /// Reads `email_verified_at` from the current [Auth.user()] — returns `true`
-  /// only when the field resolves to a non-null, non-empty string.
+  /// Reads `email_verified_at` from the current [Auth.user()]: `true` for a
+  /// non-empty string, or the `Carbon` a `date` or `datetime` cast answers.
   bool get isEmailVerified {
     final user = Auth.user();
     if (user == null) return false;
-    final verifiedAt = user.get<String?>('email_verified_at');
-    return verifiedAt != null && verifiedAt.isNotEmpty;
+    final Object? verifiedAt = user.getAttribute('email_verified_at');
+
+    return verifiedAt is Carbon ||
+        (verifiedAt is String && verifiedAt.isNotEmpty);
   }
 
   /// Whether the authenticated user has two-factor authentication enabled.

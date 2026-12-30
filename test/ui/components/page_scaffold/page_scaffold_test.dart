@@ -1,7 +1,9 @@
+import 'dart:ui' as ui show TextDirection;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:magic/magic.dart' hide TextDirection;
+import 'package:magic/magic.dart';
 import 'package:magic_starter/src/facades/magic_starter.dart';
 import 'package:magic_starter/src/configuration/magic_starter_theme.dart';
 import 'package:magic_starter/src/magic_starter_manager.dart';
@@ -1777,7 +1779,7 @@ void main() {
 
     Widget page(
       Widget scaffold, {
-      TextDirection textDirection = TextDirection.ltr,
+      ui.TextDirection textDirection = ui.TextDirection.ltr,
       WindThemeData? theme,
     }) {
       return MaterialApp(
@@ -2172,7 +2174,7 @@ void main() {
       setPhone(tester, textScale: 2);
 
       await tester.pumpWidget(
-        page(scaffold('Workspace'), textDirection: TextDirection.rtl),
+        page(scaffold('Workspace'), textDirection: ui.TextDirection.rtl),
       );
 
       final Rect title = tester.getRect(find.text('Workspace'));

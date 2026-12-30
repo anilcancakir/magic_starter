@@ -1,10 +1,11 @@
+import 'dart:ui' as ui show TextDirection;
 import 'dart:ui' show Tristate;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:magic/magic.dart' hide TextDirection;
+import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart';
 
 import '../field_theme_fixture.dart';
@@ -506,7 +507,7 @@ void main() {
       WidgetTester tester, {
       double? maxWidth,
       Map<String, String>? classNames,
-      TextDirection textDirection = TextDirection.ltr,
+      ui.TextDirection textDirection = ui.TextDirection.ltr,
     }) async {
       final Widget control = MSSegmentedControl<String>(
         options: uneven,
@@ -637,7 +638,7 @@ void main() {
       await pumpUneven(
         tester,
         maxWidth: rowWidth - 40,
-        textDirection: TextDirection.rtl,
+        textDirection: ui.TextDirection.rtl,
       );
 
       expect(tester.takeException(), isNull);
@@ -759,7 +760,7 @@ void main() {
       await pumpUneven(
         tester,
         maxWidth: rowWidth - 40,
-        textDirection: TextDirection.rtl,
+        textDirection: ui.TextDirection.rtl,
       );
       expect(
         tester.getTopLeft(segmentOf(uneven[0])).dx,

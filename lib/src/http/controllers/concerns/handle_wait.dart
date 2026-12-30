@@ -43,7 +43,6 @@ final class HandleWait {
     required this.waitAfterMail,
     required this.isWaiting,
     this.concludes,
-    this.asksSessionBeforeDrop = false,
   });
 
   final MagicStateMixin<bool> _state;
@@ -85,11 +84,6 @@ final class HandleWait {
   /// besides the 422 of [goneCode].
   final Future<bool> Function(MagicResponse response, HeldHandle held)?
   concludes;
-
-  /// Whether a resend answered with [goneCode] asks for the session before the
-  /// handle is dropped: a server that has nothing left to mail for a confirmed
-  /// link still swaps its handle.
-  final bool asksSessionBeforeDrop;
 
   /// The waiting handle, once [keep] or [restore] read one.
   HeldHandle? held;
@@ -287,6 +281,10 @@ final class HandleWait {
       postPublicSignIn('$path/session', {'handle': current.handle});
 
   /// Mails the link again and answers whether a mail went out.
+  ///
+  /// A resend answered with [goneCode] asks for the session before the handle
+  /// is dropped: a server that has nothing left to mail for a confirmed link
+  /// still swaps its handle.
   Future<bool> resend() async {
     if (resendWait.seconds.value > 0) return false;
 
@@ -295,7 +293,7 @@ final class HandleWait {
         'handle': current.handle,
       });
 
-      if (asksSessionBeforeDrop && _saysGone(response)) {
+      if (_saysGone(response)) {
         await _takeSession(current);
         return false;
       }

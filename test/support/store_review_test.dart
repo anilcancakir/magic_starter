@@ -11,6 +11,16 @@ import 'package:magic_starter/magic_starter.dart';
 /// not depend on directly, and exercises the real plugin call path.
 const MethodChannel _channel = MethodChannel('dev.britannio.in_app_review');
 
+/// An app's user model that casts `created_at`, so it reads as a `Carbon`.
+class _CastUser extends MagicStarterAuthUser {
+  _CastUser(this._cast);
+
+  final String _cast;
+
+  @override
+  Map<String, String> get casts => {'created_at': _cast};
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -108,6 +118,29 @@ void main() {
       expect(await MagicStarterStoreReview.maybeRequest(), isFalse);
       expect(requests(), 0);
     });
+
+    for (final String cast in <String>['date', 'datetime']) {
+      test('reads the age of an account whose model casts created_at as '
+          '$cast', () async {
+        void signInCast(int ageDays) => Auth.fake(
+          user: _CastUser(cast)
+            ..setRawAttributes(<String, dynamic>{
+              'id': 5,
+              'created_at': DateTime.now()
+                  .subtract(Duration(days: ageDays))
+                  .toUtc()
+                  .toIso8601String(),
+            }, sync: true),
+        );
+
+        signInCast(5);
+        expect(await MagicStarterStoreReview.maybeRequest(), isFalse);
+
+        signInCast(30);
+        expect(await MagicStarterStoreReview.maybeRequest(), isTrue);
+        expect(requests(), 1);
+      });
+    }
 
     test('does nothing within 120 days of the last prompt', () async {
       signIn(ageDays: 400);

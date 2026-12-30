@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../contracts/magic_starter_social_auth.dart';
+import '../../configuration/magic_starter_theme.dart';
 import '../../facades/magic_starter.dart';
 import '../../support/refusal_message.dart';
 import '../../support/social_failure_message.dart';
@@ -10,6 +11,7 @@ import '../components/button/index.dart';
 import '../components/confirm_dialog/confirm_dialog.dart';
 import '../components/dialog/dialog.dart';
 import '../components/dialog/modal_presenter.dart';
+import '../components/page_header/tap_area.dart';
 
 /// Asks an account with no password to prove who is calling.
 ///
@@ -381,13 +383,7 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
       footerBuilder: (_) => WDiv(
         className: 'flex flex-row w-full justify-end gap-2 wrap',
         children: [
-          WAnchor(
-            onTap: _canCancel ? _onCancel : null,
-            child: WDiv(
-              className: theme.secondaryButtonClassName,
-              child: WText(trans('common.cancel')),
-            ),
-          ),
+          _buildCancel(theme),
           if (offersCode || entersIdentityCode)
             WButton(
               onTap: _isLoading
@@ -403,6 +399,24 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
 
     // Back follows Cancel: off while a proof is being checked.
     return PopScope(canPop: _canCancel, child: dialog);
+  }
+
+  /// Cancel, with a tap area of 48 x 48 around the drawn button on a phone.
+  /// `magicStarterTouchTarget` adds none on iOS, where this button is under 44.
+  Widget _buildCancel(MagicStarterModalTheme theme) {
+    final Widget cancel = WAnchor(
+      onTap: _canCancel ? _onCancel : null,
+      child: WDiv(
+        className: theme.secondaryButtonClassName,
+        child: WText(trans('common.cancel')),
+      ),
+    );
+
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS ||
+      TargetPlatform.android => WDiv(child: MSTapTarget(child: cancel)),
+      _ => cancel,
+    };
   }
 
   Widget _buildCodeField({required String label, required String placeholder}) {
@@ -471,8 +485,10 @@ class _MagicStarterStepUpDialogState extends State<MagicStarterStepUpDialog> {
         className: 'flex flex-row items-center justify-center gap-2',
         children: [
           bridge.icon(provider),
+          // Wraps at large text, where one line is wider than the button.
           WText(
             trans('social.confirm_with', {'provider': bridge.label(provider)}),
+            className: 'flex-initial text-center',
           ),
         ],
       ),

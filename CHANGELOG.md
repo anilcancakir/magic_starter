@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **`magic` >=1.18.0 <3.0.0.** On `magic` 1 an app does nothing. To move to `magic` 2.0.0, follow its [upgrade guide](https://anilcancakir.com/magic/docs/getting-started/upgrade) first: stored date times become UTC text there.
+
+### Fixed
+
+- **A user model that casts a date is read.** A `datetime` cast, and from `magic` 2 a `date` cast, answers a `Carbon`, which the package did not read: with `created_at` cast the store review prompt never showed, with `email_verified_at` cast the account read as unverified, and `deletionScheduledAt` answered `null`.
+- **"Send the mail again" no longer ends a sign-up that was confirmed on another device.** When the server has nothing left to mail, the waiting page asks for the session and signs in. Changing the address still ends the wait there.
+- **The identity confirmation dialog fits large text,** where the provider rows overflowed; their labels wrap now. Cancel takes a tap of 48 x 48 on iOS and Android, around the button as drawn.
+
 ## [2.14.0] - 2026-12-30
 
 ### Added
