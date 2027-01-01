@@ -255,6 +255,29 @@ void main() {
       expect(_spanColour(tester, 'Plans'), _dark);
     });
 
+    testWidgets(
+      'a host text-primary alias reaches what has shades of its own',
+      (tester) async {
+        final theme = _theme(
+          Brightness.dark,
+          extra: {'text-primary': 'text-[#000000] dark:text-[#ffffff]'},
+        );
+
+        await _pump(
+          tester,
+          theme,
+          const MagicStarterSupportArticleBody('[Plans](https://example.com)'),
+        );
+        expect(_spanColour(tester, 'Plans'), const Color(0xFFFFFFFF));
+
+        await _pump(tester, theme, const MSSpinner());
+        expect(
+          tester.widget<Icon>(find.byType(Icon)).color,
+          const Color(0xFFFFFFFF),
+        );
+      },
+    );
+
     testWidgets('the spinner, and a caller className still wins on it', (
       tester,
     ) async {

@@ -158,14 +158,28 @@ final class MagicStarterTokens {
       // A `primary` entry in `colors` names a colour family, not a text role,
       // so it does not settle the brand as text the way it settles the others.
       if (token == 'text-primary') {
-        final String? fromFill = _textFromFill(theme);
-        if (fromFill != null) return fromFill;
+        final String? brand = hostBrandText(theme);
+        if (brand != null) return brand;
       } else if (_themeDefines(theme, token)) {
         return token;
       }
     }
 
     return defaultAliases[token] ?? _roleFallbacks[token] ?? token;
+  }
+
+  /// The brand as text where the host says what it is, by a `text-primary`
+  /// alias or by a `bg-primary` alias of its own; null when it has neither.
+  ///
+  /// [role] answers the bare `text-primary` then. A component that draws shades
+  /// of its own in that case asks here, since the bare token is also the answer
+  /// for a host alias.
+  static String? hostBrandText(WindThemeData? theme) {
+    if (theme == null) return null;
+
+    return theme.aliases.containsKey('text-primary')
+        ? 'text-primary'
+        : _textFromFill(theme);
   }
 
   /// Scopes every class of [role] to [variant] (`hover`, `active`, colon
@@ -189,15 +203,11 @@ final class MagicStarterTokens {
   );
 
   /// The text classes that paint what the host's `bg-primary` alias paints, or
-  /// null when the host has its own `text-primary`, wrote no fill of its own,
-  /// or the fill holds no colour a text class can take (a gradient alone).
+  /// null when the host wrote no fill of its own, or the fill holds no colour a
+  /// text class can take (a gradient alone).
   static String? _textFromFill(WindThemeData theme) {
     final String? fill = theme.aliases['bg-primary'];
-    if (theme.aliases.containsKey('text-primary') ||
-        fill == null ||
-        fill == defaultAliases['bg-primary']) {
-      return null;
-    }
+    if (fill == null || fill == defaultAliases['bg-primary']) return null;
 
     final List<String> classes = [];
     var paintsAtRest = false;

@@ -157,35 +157,50 @@ void main() {
       },
     );
 
-    testWidgets('legal links take a dark fill in dark mode', (tester) async {
-      Config.set('magic_starter.legal.terms_url', 'https://example.com/terms');
-      await tester.pumpWidget(
-        MaterialApp(
-          home: WindTheme(
-            data: WindThemeData(
-              aliases: {
-                ...MagicStarterTokens.defaultAliases,
-                'bg-primary': 'bg-[#1D4ED8] dark:bg-[#93B4FF]',
-              },
-              brightness: Brightness.dark,
-              syncWithSystem: false,
-            ),
-            child: const Scaffold(
-              body: SingleChildScrollView(child: MagicStarterRegisterView()),
+    for (final (String name, String alias, String value, Color expected) in [
+      (
+        'a dark fill',
+        'bg-primary',
+        'bg-[#1D4ED8] dark:bg-[#93B4FF]',
+        const Color(0xFF93B4FF),
+      ),
+      (
+        'a host text-primary alias',
+        'text-primary',
+        'text-[#000000] dark:text-[#ffffff]',
+        const Color(0xFFFFFFFF),
+      ),
+    ]) {
+      testWidgets('legal links take $name in dark mode', (tester) async {
+        Config.set(
+          'magic_starter.legal.terms_url',
+          'https://example.com/terms',
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: WindTheme(
+              data: WindThemeData(
+                aliases: {...MagicStarterTokens.defaultAliases, alias: value},
+                brightness: Brightness.dark,
+                syncWithSystem: false,
+              ),
+              child: const Scaffold(
+                body: SingleChildScrollView(child: MagicStarterRegisterView()),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final RichText link = tester.widget<RichText>(
-        find.descendant(
-          of: find.text(trans('auth.terms_of_service')),
-          matching: find.byType(RichText),
-        ),
-      );
-      expect(link.text.style?.color, const Color(0xFF93B4FF));
-    });
+        final RichText link = tester.widget<RichText>(
+          find.descendant(
+            of: find.text(trans('auth.terms_of_service')),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(link.text.style?.color, expected);
+      });
+    }
 
     testWidgets('hides legal links when no URLs configured', (tester) async {
       // No legal config set — should not show any legal text.

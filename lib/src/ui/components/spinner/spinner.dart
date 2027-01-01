@@ -24,7 +24,7 @@ enum SpinnerSize {
 /// the host's wind tokens and `dark:` setup rather than from Material's theme.
 ///
 /// The glyph spins with `animate-spin` and takes the host's `primary` colour,
-/// or that of a `bg-primary` alias of its own ([MagicStarterTokens.role]).
+/// or that of an alias of its own ([MagicStarterTokens.hostBrandText]).
 /// A spinner on a filled surface passes the surface's text role as [className]
 /// (`text-on-primary` on a `bg-primary` circle).
 ///
@@ -52,19 +52,12 @@ class MSSpinner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String brand = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-primary',
-    );
-
     return WIcon(
       _kIcon,
       className: spinnerRecipe(
         variants: {kSpinnerSizeAxis: size.name},
         className: [
-          // The bare token is no colour of the host's own, so the recipe's
-          // shades stand.
-          if (brand != 'text-primary') brand,
+          ?MagicStarterTokens.hostBrandText(WindTheme.maybeDataOf(context)),
           ?className,
         ].join(' '),
       ),

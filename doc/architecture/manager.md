@@ -601,7 +601,7 @@ The remaining fields style the parts of the sign-in, register, forgot password a
 | `registerFieldsClassName` | `'flex flex-col items-stretch gap-4'` | The box around the register fields, each field one child, so a `grid` lays them in columns |
 | `legalClassName` | `'flex flex-row justify-center gap-1 wrap'` | The register terms line; its `justify-*` aligns the wrapped words |
 | `legalTextClassName` | `'text-xs text-fg-muted'` | The lead sentence and the "and" of the terms line |
-| `legalLinkClassName` | `'text-xs font-semibold text-primary dark:text-primary/80'` | The terms and privacy links |
+| `legalLinkClassName` | `'text-xs font-semibold text-primary dark:text-primary/80'` | The terms and privacy links. Left at the default, they take the colours of a host `text-primary` or `bg-primary` alias |
 | `linkRowClassName` | `'flex flex-col items-center'` | The text link row under the register form and the forgot password form |
 | `linkRowContentClassName` | `'wrap justify-center gap-x-1'` | The two labels of the register link row, on two lines when they do not fit; the focus ring is appended |
 | `submitButtonClassName` | `null` | The submit button of the sign-in, register, forgot password and reset password forms; null draws `formTheme.primaryButtonClassName` |

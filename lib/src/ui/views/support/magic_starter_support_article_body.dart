@@ -70,18 +70,10 @@ class _MagicStarterSupportArticleBodyState
     );
   }
 
-  /// The brand as text ([MagicStarterTokens.role]), on its own shades when the
-  /// host gives no colour of its own to follow.
-  String get _linkColour {
-    final String brand = MagicStarterTokens.role(
-      WindTheme.maybeDataOf(context),
-      'text-primary',
-    );
-
-    return brand == 'text-primary'
-        ? 'text-primary-600 dark:text-primary-400'
-        : brand;
-  }
+  /// The host's brand as text, or shades of its own where the host gives none.
+  String get _linkColour =>
+      MagicStarterTokens.hostBrandText(WindTheme.maybeDataOf(context)) ??
+      'text-primary-600 dark:text-primary-400';
 
   List<md.Node> _parse() {
     return md.Document(

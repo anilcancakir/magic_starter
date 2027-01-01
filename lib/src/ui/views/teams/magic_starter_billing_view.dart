@@ -1633,10 +1633,9 @@ class _MagicStarterBillingViewState
   /// One legal link of [_buildStoreDisclosure], styled as the register screen's
   /// own are.
   Widget _buildLegalLink(String label, String url) {
-    final String brand = _brandText;
-    final String colour = brand == 'text-primary'
-        ? 'text-primary dark:text-primary/80'
-        : brand;
+    final String colour =
+        MagicStarterTokens.hostBrandText(WindTheme.maybeDataOf(context)) ??
+        'text-primary dark:text-primary/80';
 
     return WAnchor(
       onTap: () => Launch.url(url),

@@ -471,20 +471,19 @@ class _MagicStarterRegisterViewState
     );
   }
 
-  /// The legal links' classes. The shipped value paints the bare `text-primary`,
-  /// so it takes the brand of a host `bg-primary` instead
-  /// ([MagicStarterTokens.role]); a host's own value is drawn as written.
+  /// The legal links' classes. The shipped value takes the host's brand as text
+  /// instead ([MagicStarterTokens.hostBrandText]); a host's own value is drawn
+  /// as written.
   String _legalLinkClassName(MagicStarterAuthTheme theme) {
-    final String brand = MagicStarterTokens.role(
+    final String? brand = MagicStarterTokens.hostBrandText(
       WindTheme.maybeDataOf(context),
-      'text-primary',
     );
     const String stock = 'text-xs font-semibold';
     final bool shipped =
         theme.legalLinkClassName ==
         const MagicStarterAuthTheme().legalLinkClassName;
 
-    return shipped && brand != 'text-primary'
+    return shipped && brand != null
         ? '$stock $brand'
         : theme.legalLinkClassName;
   }
