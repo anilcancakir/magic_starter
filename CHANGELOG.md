@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.17.0] - 2027-01-02
+
 ### Fixed
 
 - **Links and other brand text follow a dark brand.** With a host `bg-primary` alias and no `text-primary` alias, `MagicStarterTokens.role(theme, 'text-primary')` answers the fill's own light and `dark:` colours, and the screens and components paint the brand as text through it. A host `text-primary` alias now also reaches help article links, the spinner and the legal links, which drew shades of their own over it. New: `MagicStarterTokens.hostBrandText` and `MagicStarterTokens.withVariant`, and a `theme:` argument on `headerActionRecipe` and `toastActionRecipe`. The strings of the starter's theme, such as `linkClassName`, follow once the host calls `useWindTheme`. **When you upgrade:** if your `bg-primary` is dark in dark mode, or a pale or translucent tint, define `text-primary` too, or your links take a colour made to sit under a label. (#506)
