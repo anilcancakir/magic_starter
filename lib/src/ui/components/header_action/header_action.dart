@@ -77,7 +77,7 @@ class MSHeaderAction extends StatelessWidget {
     // two nodes, one carrying the name and no action and one carrying the
     // action and no name.
     final Widget glyph = WDiv(
-      className: headerActionRecipe()(
+      className: headerActionRecipe(theme: WindTheme.maybeDataOf(context))(
         variants: {'intent': _glyphIntent},
         className: className,
       ),

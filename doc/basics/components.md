@@ -112,7 +112,7 @@ Components that reference a semantic class (`bg-surface`, `text-fg`, `bg-primary
 | `bg-success-soft` | Soft green container for a quiet status pill | `bg-green-100 dark:bg-green-900` |
 | `text-success-soft-foreground` | Text or icon on top of `bg-success-soft` | `text-green-800 dark:text-green-200` |
 
-`text-destructive`, `text-primary`, `text-on-success` and `text-on-warning` are not alias keys: `MagicStarterTokens.role` answers them with a fallback pair when the host theme does not define them. The support screens use the AI pair and `border-ai` for the assistant's avatar, its bubble (a 2px left edge) and its chip, and the soft warning and success pairs for the "Team answering" and "Resolved" pills. A host theme that defines the same keys supplies its own map and wins.
+`text-destructive`, `text-primary`, `text-on-success` and `text-on-warning` are not alias keys: `MagicStarterTokens.role` answers them with a fallback pair when the host theme does not define them. `text-primary` instead follows the colours of a host `bg-primary` alias, light and `dark:`, before it falls back to the bare token (see the [Wind theme adoption guide](../guides/wind-theme-adoption.md#the-semantic-roles)). The support screens use the AI pair and `border-ai` for the assistant's avatar, its bubble (a 2px left edge) and its chip, and the soft warning and success pairs for the "Team answering" and "Resolved" pills. A host theme that defines the same keys supplies its own map and wins.
 
 To override individual roles, spread `defaultAliases` and replace specific keys:
 

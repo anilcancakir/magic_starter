@@ -1,13 +1,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:magic_starter/magic_starter.dart'
-    show ButtonSize, MSButton, MSSocialDivider, MagicStarterPasswordToggle;
+    show
+        ButtonSize,
+        MSButton,
+        MSSocialDivider,
+        MagicStarterAuthTheme,
+        MagicStarterPasswordToggle;
 
 import '../../../configuration/magic_starter_config.dart';
 import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/concerns/navigates_routes.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../components/page_header/tap_area.dart';
+import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 import '../../widgets/magic_starter_social_buttons.dart';
 
@@ -424,6 +430,7 @@ class _MagicStarterRegisterViewState
     final termsUrl = MagicStarterConfig.termsUrl();
     final privacyUrl = MagicStarterConfig.privacyUrl();
     final theme = MagicStarter.authTheme;
+    final String linkClassName = _legalLinkClassName(theme);
 
     return WDiv(
       className: theme.legalClassName,
@@ -440,7 +447,7 @@ class _MagicStarterRegisterViewState
                 className: MagicStarter.formTheme.focusRingOf(context),
                 child: WText(
                   trans('auth.terms_of_service'),
-                  className: theme.legalLinkClassName,
+                  className: linkClassName,
                 ),
               ),
             ),
@@ -455,12 +462,30 @@ class _MagicStarterRegisterViewState
                 className: MagicStarter.formTheme.focusRingOf(context),
                 child: WText(
                   trans('auth.privacy_policy'),
-                  className: theme.legalLinkClassName,
+                  className: linkClassName,
                 ),
               ),
             ),
           ),
       ],
     );
+  }
+
+  /// The legal links' classes. The shipped value paints the bare `text-primary`,
+  /// so it takes the brand of a host `bg-primary` instead
+  /// ([MagicStarterTokens.role]); a host's own value is drawn as written.
+  String _legalLinkClassName(MagicStarterAuthTheme theme) {
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
+    const String stock = 'text-xs font-semibold';
+    final bool shipped =
+        theme.legalLinkClassName ==
+        const MagicStarterAuthTheme().legalLinkClassName;
+
+    return shipped && brand != 'text-primary'
+        ? '$stock $brand'
+        : theme.legalLinkClassName;
   }
 }

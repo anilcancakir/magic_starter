@@ -51,11 +51,12 @@ void main() {
     test('derives a semantic alias into every one of the 8 sub-themes', () {
       MagicStarter.useWindTheme(windTheme);
 
-      // 1. Navigation: brand text follows the primary role.
+      // 1. Navigation: brand text follows the fill's colour, no text-primary
+      // alias being there to settle it.
       expect(
-        hasToken(MagicStarter.navigationTheme.brandClassName, 'text-primary'),
+        hasToken(MagicStarter.navigationTheme.brandClassName, 'text-[#6d28d9]'),
         isTrue,
-        reason: 'navigation brand should carry the primary token',
+        reason: 'navigation brand should carry the fill colour',
       );
 
       // 2. Modal: container follows the card/panel surface role.
@@ -654,7 +655,10 @@ void main() {
           isTrue,
         );
         expect(
-          hasToken(MagicStarter.navigationTheme.brandClassName, 'text-primary'),
+          hasToken(
+            MagicStarter.navigationTheme.brandClassName,
+            'text-[#6d28d9]',
+          ),
           isTrue,
         );
       });

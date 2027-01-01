@@ -199,6 +199,95 @@ void main() {
     });
   });
 
+  // The brand as text follows the brand as a fill, so a host whose dark brand
+  // is lighter does not get the light one under its dark buttons.
+  group('MagicStarterTokens.role text-primary', () {
+    const MaterialColor brand = MaterialColor(0xFF1D4ED8, {
+      500: Color(0xFF1D4ED8),
+      600: Color(0xFF1D4ED8),
+    });
+
+    WindThemeData themed(Map<String, String> aliases) => WindThemeData(
+      colors: {'primary': brand},
+      aliases: {...MagicStarterTokens.defaultAliases, ...aliases},
+    );
+
+    String brandText(String fill) =>
+        MagicStarterTokens.role(themed({'bg-primary': fill}), 'text-primary');
+
+    test('takes both halves of a host bg-primary', () {
+      expect(
+        brandText('bg-[#1D4ED8] dark:bg-[#93B4FF]'),
+        'text-[#1D4ED8] dark:text-[#93B4FF]',
+      );
+    });
+
+    test('keeps the prefixes and opacity, and drops non-colour classes', () {
+      expect(
+        brandText(
+          'bg-primary-600/90 hover:bg-[#93B4FF] md:bg-red-500 bg-cover '
+          'dark:bg-primary',
+        ),
+        'text-primary-600/90 hover:text-[#93B4FF] md:text-red-500 '
+        'dark:text-primary',
+      );
+    });
+
+    test('expands a nested alias', () {
+      final theme = themed({
+        'bg-primary': 'bg-brand',
+        'bg-brand': 'bg-[#1D4ED8] dark:bg-[#93B4FF]',
+      });
+
+      expect(
+        MagicStarterTokens.role(theme, 'text-primary'),
+        'text-[#1D4ED8] dark:text-[#93B4FF]',
+      );
+    });
+
+    test('keeps the bare token at rest under a dark only colour', () {
+      expect(
+        brandText('dark:bg-[#93B4FF]'),
+        'text-primary dark:text-[#93B4FF]',
+      );
+    });
+
+    test('answers the bare token when the fill holds no text colour', () {
+      for (final String fill in [
+        'bg-gradient-to-r from-primary to-gray-200',
+        'bg-transparent',
+        'bg-unknown-500',
+        'bg-primary',
+      ]) {
+        expect(brandText(fill), 'text-primary', reason: fill);
+      }
+    });
+
+    test('lets a host text-primary win', () {
+      final theme = themed({
+        'bg-primary': 'bg-[#1D4ED8] dark:bg-[#93B4FF]',
+        'text-primary': 'text-[#000000] dark:text-[#ffffff]',
+      });
+
+      expect(MagicStarterTokens.role(theme, 'text-primary'), 'text-primary');
+    });
+
+    test('answers the bare token for the default fill alias', () {
+      expect(
+        MagicStarterTokens.role(themed(const {}), 'text-primary'),
+        'text-primary',
+      );
+      expect(
+        MagicStarterTokens.role(
+          WindThemeData(colors: {'primary': brand}),
+          'text-primary',
+        ),
+        'text-primary',
+      );
+      expect(MagicStarterTokens.role(null, 'text-primary'), 'text-primary');
+    });
+  });
+
   // -------------------------------------------------------------------------
   // QA: bg-surface text-fg resolves (not a silent no-op)
   // -------------------------------------------------------------------------

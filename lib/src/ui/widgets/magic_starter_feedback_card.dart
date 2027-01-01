@@ -302,6 +302,10 @@ class _MagicStarterFeedbackCardState extends State<MagicStarterFeedbackCard> {
 
   Widget _buildThanks(Map<String, String> slots) {
     final conversationId = _controller.conversationId;
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
 
     return MSCard(
       key: const ValueKey<String>('feedback-card'),
@@ -320,7 +324,8 @@ class _MagicStarterFeedbackCardState extends State<MagicStarterFeedbackCard> {
               ),
               child: WText(
                 trans('magic_starter.support.feedback_view_conversation'),
-                className: slots['link'],
+                // After the recipe's own class, so a derived pair wins.
+                className: '${slots['link']} $brand',
               ),
             ),
         ],

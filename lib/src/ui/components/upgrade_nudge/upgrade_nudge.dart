@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:magic/magic.dart';
 
+import '../../theme/magic_starter_tokens.dart';
 import '../button/index.dart';
 import 'upgrade_nudge.recipe.dart';
 
@@ -54,6 +55,10 @@ class MSUpgradeNudge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final slots = upgradeNudgeRecipe(variants: const <String, String>{});
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
 
     return WDiv(
       className: className == null
@@ -65,7 +70,7 @@ class MSUpgradeNudge extends StatelessWidget {
           // Lock tile (carries the gated signal).
           WDiv(
             className: slots['tile'],
-            child: WIcon(_lockIcon, className: 'text-primary text-lg'),
+            child: WIcon(_lockIcon, className: '$brand text-lg'),
           ),
           const SizedBox(width: 12),
 

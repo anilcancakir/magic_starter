@@ -581,6 +581,71 @@ void main() {
     );
   });
 
+  group('MagicStarterAppLayout brand text of a dark fill', () {
+    // The derived brand is a light and dark pair: a bare `active:` would leave
+    // the dark half on every item at rest.
+    const Color darkBrand = Color(0xFF93B4FF);
+    const Color darkMuted = Color(0xFF9CA3AF);
+
+    Color? textColour(WidgetTester tester, String label) => tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.text(label),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .style
+        ?.color;
+
+    for (final (String shell, double width, bool bottom) in [
+      ('sidebar', 1280.0, false),
+      ('bottom bar', 400.0, true),
+    ]) {
+      testWidgets('the $shell keeps an inactive item muted', (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final theme = WindThemeData(
+          colors: {'primary': Colors.blue},
+          aliases: {
+            ...MagicStarterTokens.defaultAliases,
+            'bg-primary': 'bg-[#1D4ED8] dark:bg-[#93B4FF]',
+          },
+          brightness: Brightness.dark,
+          syncWithSystem: false,
+        );
+        MagicStarter.useWindTheme(theme);
+        const items = [
+          MagicStarterNavItem(icon: Icons.home, labelKey: 'Home', path: '/'),
+          MagicStarterNavItem(
+            icon: Icons.folder,
+            labelKey: 'Files',
+            path: '/files',
+          ),
+        ];
+        MagicStarter.useNavigation(
+          mainItems: bottom ? const [] : items,
+          bottomItems: bottom ? items : const [],
+        );
+
+        await tester.pumpWidget(
+          WindTheme(
+            data: theme,
+            child: MaterialApp.router(
+              routerConfig: createRouter(child: const SizedBox()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(textColour(tester, 'Home'), darkBrand);
+        expect(textColour(tester, 'Files'), darkMuted);
+      });
+    }
+  });
+
   group('MagicStarterAppLayout mobile header brand', () {
     testWidgets('mobile header renders brandBuilder when set', (tester) async {
       tester.view.physicalSize = const Size(400, 800);

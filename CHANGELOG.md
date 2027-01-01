@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Links and other brand text follow a dark brand.** With a host `bg-primary` alias and no `text-primary` alias, `MagicStarterTokens.role(theme, 'text-primary')` answers the fill's own light and `dark:` colours, and the screens and components paint the brand as text through it. New: `MagicStarterTokens.withVariant`, and a `theme:` argument on `headerActionRecipe` and `toastActionRecipe`. (#506)
+
 ## [2.16.0] - 2026-12-30
 
 ### Added

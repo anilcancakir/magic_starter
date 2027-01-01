@@ -1341,7 +1341,7 @@ class _MagicStarterBillingViewState
               WDiv(
                 className: 'flex flex-row items-start gap-2',
                 children: <Widget>[
-                  WIcon(_checkIcon, className: 'text-[16px] text-primary'),
+                  WIcon(_checkIcon, className: 'text-[16px] $_brandText'),
                   WText(feature, className: 'flex-1 text-sm text-fg'),
                 ],
               ),
@@ -1373,7 +1373,7 @@ class _MagicStarterBillingViewState
                 'rounded-md border border-primary bg-primary-container '
                 'px-4 py-2.5',
             children: <Widget>[
-              WIcon(_checkIcon, className: 'text-[16px] text-primary'),
+              WIcon(_checkIcon, className: 'text-[16px] $_brandText'),
               WText(_ctaLabel(plan), className: 'text-sm font-medium text-fg'),
             ],
           )
@@ -1633,14 +1633,20 @@ class _MagicStarterBillingViewState
   /// One legal link of [_buildStoreDisclosure], styled as the register screen's
   /// own are.
   Widget _buildLegalLink(String label, String url) {
+    final String brand = _brandText;
+    final String colour = brand == 'text-primary'
+        ? 'text-primary dark:text-primary/80'
+        : brand;
+
     return WAnchor(
       onTap: () => Launch.url(url),
-      child: WText(
-        label,
-        className: 'text-xs font-semibold text-primary dark:text-primary/80',
-      ),
+      child: WText(label, className: 'text-xs font-semibold $colour'),
     );
   }
+
+  /// The brand as text on a surface ([MagicStarterTokens.role]).
+  String get _brandText =>
+      MagicStarterTokens.role(WindTheme.maybeDataOf(context), 'text-primary');
 
   /// The consumer's `plan_card_highlight` slot for [plan], or `null` when none
   /// is registered.

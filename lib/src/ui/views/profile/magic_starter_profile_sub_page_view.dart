@@ -11,6 +11,7 @@ import '../../components/avatar/index.dart';
 import '../../components/button/index.dart';
 import '../../components/settings_section/index.dart';
 import '../../components/page_scaffold/index.dart';
+import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_password_toggle.dart';
 import '../../widgets/magic_starter_refusal_text.dart';
 
@@ -321,13 +322,18 @@ class _MagicStarterProfileSubPageViewState
   /// with a resend button when unverified.
   Widget _buildEmailVerificationSection() {
     if (controller.isEmailVerified) {
+      final String brand = MagicStarterTokens.role(
+        WindTheme.maybeDataOf(context),
+        'text-primary',
+      );
+
       return MSSettingsSection(
         header: trans('magic_starter.email_verification.section_title'),
         children: [
           WDiv(
             className: 'flex items-center gap-3 px-5 py-4',
             children: [
-              WIcon(Icons.verified, className: 'text-primary text-xl'),
+              WIcon(Icons.verified, className: '$brand text-xl'),
               WText(
                 trans('magic_starter.email_verification.verified'),
                 className: 'text-sm font-medium text-fg',

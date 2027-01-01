@@ -10,6 +10,7 @@ import '../../../support/refusal_message.dart';
 import '../../components/button/index.dart';
 import '../../components/card/card.dart';
 import '../../components/page_scaffold/page_scaffold.dart';
+import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_confirm_dialog.dart';
 import '../../widgets/magic_starter_refusal_text.dart';
 
@@ -505,6 +506,10 @@ class _MagicStarterTeamSettingsViewState
     final role = member['role'] as String? ?? 'member';
     final memberId = member['id'];
     final isOwner = role == 'owner';
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
 
     return WDiv(
       className: 'px-6 py-4 flex items-center justify-between border-b border-color-border-subtle',
@@ -542,7 +547,7 @@ class _MagicStarterTeamSettingsViewState
           children: [
             WDiv(
               className: isOwner
-                  ? 'px-2 py-1 rounded-md text-xs font-medium bg-primary/10 dark:bg-primary/10 text-primary dark:text-primary'
+                  ? 'px-2 py-1 rounded-md text-xs font-medium bg-primary/10 dark:bg-primary/10 $brand'
                   : 'px-2 py-1 rounded-md text-xs font-medium bg-surface-container-high text-fg-muted',
               child: WText(_roleLabel(role)),
             ),

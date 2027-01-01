@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../theme/magic_starter_tokens.dart';
 import '../button/index.dart';
 import 'update_banner.recipe.dart';
 
@@ -80,6 +81,10 @@ class MSUpdateBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final slots = updateBannerRecipe(variants: const <String, String>{});
     final String versions = [?version, ?installed].join(' · ');
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
 
     return Semantics(
       liveRegion: true,
@@ -90,7 +95,8 @@ class MSUpdateBanner extends StatelessWidget {
           WDiv(
             className: slots['body'],
             children: [
-              WIcon(icon, className: slots['icon']),
+              // The brand after the recipe's own class, so a derived pair wins.
+              WIcon(icon, className: '${slots['icon']} $brand'),
               WDiv(
                 className: slots['copy'],
                 children: [

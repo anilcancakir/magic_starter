@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
 import '../../../../configuration/magic_starter_config.dart';
+import '../../../theme/magic_starter_tokens.dart';
 import '../../../../http/controllers/magic_starter_profile_controller.dart';
 import '../../../components/settings_row/index.dart';
 import '../../../components/page_scaffold/index.dart';
@@ -157,7 +158,13 @@ class _MagicStarterAppearanceViewState
       subtitle: subtitle,
       onTap: () => _selectMode(theme, mode),
       trailing: isSelected
-          ? WIcon(_iconSelected, className: 'text-primary')
+          ? WIcon(
+              _iconSelected,
+              className: MagicStarterTokens.role(
+                WindTheme.maybeDataOf(context),
+                'text-primary',
+              ),
+            )
           : null,
     );
   }

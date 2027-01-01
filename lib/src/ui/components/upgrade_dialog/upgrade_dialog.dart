@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:magic/magic.dart';
 
+import '../../theme/magic_starter_tokens.dart';
 import '../button/index.dart';
 import 'upgrade_dialog.recipe.dart';
 
@@ -66,6 +67,10 @@ class MSUpgradeDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final slots = upgradeDialogRecipe(variants: const <String, String>{});
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
 
     return WDiv(
       className: className == null
@@ -78,7 +83,7 @@ class MSUpgradeDialog extends StatelessWidget {
           children: [
             WDiv(
               className: slots['tile'],
-              child: WIcon(_lockIcon, className: 'text-primary text-xl'),
+              child: WIcon(_lockIcon, className: '$brand text-xl'),
             ),
             const SizedBox(width: 12),
             Expanded(
