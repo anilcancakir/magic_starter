@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:markdown/markdown.dart' as md;
 
+import '../../theme/magic_starter_tokens.dart';
+
 /// The Markdown body of a help article, drawn with Wind.
 ///
 /// HTML typed into the Markdown is drawn as the literal text it is, never as
@@ -66,6 +68,19 @@ class _MagicStarterSupportArticleBodyState
       className: 'w-full flex flex-col gap-3',
       children: _blocks(_nodes, 'text-base text-fg'),
     );
+  }
+
+  /// The brand as text ([MagicStarterTokens.role]), on its own shades when the
+  /// host gives no colour of its own to follow.
+  String get _linkColour {
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
+
+    return brand == 'text-primary'
+        ? 'text-primary-600 dark:text-primary-400'
+        : brand;
   }
 
   List<md.Node> _parse() {
@@ -237,8 +252,7 @@ class _MagicStarterSupportArticleBodyState
           final VoidCallback? open = _opener(node.attributes['href'] ?? '');
           if (open != null) {
             childLink = open;
-            childClassName =
-                '$inline text-primary-600 dark:text-primary-400 underline';
+            childClassName = '$inline $_linkColour underline';
           }
         case 'em':
           childClassName = '$inline italic';

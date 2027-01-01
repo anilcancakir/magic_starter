@@ -82,6 +82,30 @@ Color? _textColour(WidgetTester tester, String text) {
   return rich.text.style?.color;
 }
 
+/// The colour the [text] of a rich paragraph is drawn in. Wind sets that of a
+/// link on the span around its text.
+Color? _spanColour(WidgetTester tester, String text) {
+  Color? found;
+
+  void walk(InlineSpan span, Color? inherited) {
+    if (span is! TextSpan) return;
+
+    final Color? colour = span.style?.color ?? inherited;
+    if (span.text == text) found = colour;
+    for (final InlineSpan child in span.children ?? const <InlineSpan>[]) {
+      walk(child, colour);
+    }
+  }
+
+  for (final RichText rich in tester.widgetList<RichText>(
+    find.byType(RichText),
+  )) {
+    walk(rich.text, null);
+  }
+
+  return found;
+}
+
 void main() {
   setUp(() {
     MagicApp.reset();
@@ -219,6 +243,33 @@ void main() {
       );
 
       expect(_iconColour(tester, Icons.add), _dark);
+    });
+
+    testWidgets('a link in a help article', (tester) async {
+      await _pump(
+        tester,
+        _theme(Brightness.dark),
+        const MagicStarterSupportArticleBody('[Plans](https://example.com)'),
+      );
+
+      expect(_spanColour(tester, 'Plans'), _dark);
+    });
+
+    testWidgets('the spinner, and a caller className still wins on it', (
+      tester,
+    ) async {
+      await _pump(tester, _theme(Brightness.dark), const MSSpinner());
+      expect(tester.widget<Icon>(find.byType(Icon)).color, _dark);
+
+      await _pump(
+        tester,
+        _theme(Brightness.dark),
+        const MSSpinner(className: 'text-[#00ff00]'),
+      );
+      expect(
+        tester.widget<Icon>(find.byType(Icon)).color,
+        const Color(0xFF00FF00),
+      );
     });
 
     testWidgets('a caller className still wins on the header action', (

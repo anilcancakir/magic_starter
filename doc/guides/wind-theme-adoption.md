@@ -103,6 +103,8 @@ The role tokens match the `MagicStarterTokens.defaultAliases` contract. Generate
 
 `text-primary` is not a key of the alias contract. A host that defines it as an alias keeps its own. Without one, and with a `bg-primary` alias of its own, the brand as text takes the colour classes of that fill, prefixes and `dark:` included: `bg-[#1D4ED8] dark:bg-[#93B4FF]` gives `text-[#1D4ED8] dark:text-[#93B4FF]`. With the shipped `bg-primary` alias, or with only a `primary` colour, it reads that colour at 500 in both modes. The answer can be several classes, so a variant goes on through `MagicStarterTokens.withVariant('hover', role)`.
 
+Define `text-primary` yourself when your fill does not read as text on your surfaces: a `bg-primary` that is dark in dark mode (`dark:bg-primary-700` under a white label), or a pale or translucent tint. The strings of the starter's theme, such as `linkClassName`, follow the fill once you call `useWindTheme`.
+
 A host that defines `text-destructive` (as an alias, or through a `destructive` colour) re-skins the outlined danger buttons, the destructive `MSSettingsRow` title and the inline error text; without it they fall back to the red pair. `MagicStarterTokens.role(theme, token)` is the lookup they share.
 
 A ring in the fill colour is only as visible as that fill is on the page. A dark brand colour used unchanged in dark mode can fall under the 3:1 contrast a focus ring needs on `bg-surface`; there, define the alias with a lighter dark half: `'ring-primary': 'ring-primary-500 dark:ring-primary-300'`.
