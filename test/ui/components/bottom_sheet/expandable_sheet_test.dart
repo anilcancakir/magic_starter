@@ -1405,6 +1405,43 @@ void main() {
       semantics.dispose();
     });
 
+    // Android asks for 48 dp; elsewhere the handle keeps the 44 it had.
+    for (final (TargetPlatform platform, double height) in [
+      (TargetPlatform.android, 48),
+      (TargetPlatform.iOS, 44),
+    ]) {
+      testWidgets('the handle is ${height.toInt()} high on ${platform.name}', (
+        tester,
+      ) async {
+        final SemanticsHandle semantics = tester.ensureSemantics();
+        setScreen(tester, const Size(390, 844));
+        await open(tester);
+
+        final Rect node = tester
+            .getSemantics(find.bySemanticsLabel('Sheet handle'))
+            .rect;
+        expect(node.height, height);
+        expect(node.width, greaterThanOrEqualTo(48));
+
+        // A tap just inside the lower edge is still the handle's.
+        final Rect button = tester.getRect(
+          find.ancestor(
+            of: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics &&
+                  widget.properties.label == 'Sheet handle',
+            ),
+            matching: find.byType(MergeSemantics),
+          ),
+        );
+        expect(button.height, height);
+        await tester.tapAt(button.bottomCenter - const Offset(0, 2));
+        await tester.pumpAndSettle();
+        expect(sheetHeight(tester), isFull(tester));
+        semantics.dispose();
+      }, variant: TargetPlatformVariant.only(platform));
+    }
+
     testWidgets('the label comes from the catalogue', (tester) async {
       final SemanticsHandle semantics = tester.ensureSemantics();
       Translator.instance.setLoader(_SheetCatalogue());

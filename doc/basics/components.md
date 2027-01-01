@@ -305,7 +305,7 @@ await MSBottomSheet.show<void>(
   - A sheet with room for one height only (see below) still answers it: there a pull down at the top of the view closes the sheet, unless `canDismiss` refuses.
 - **Too short for half.** Where half leaves less than 200 above the safe area (a phone in landscape, a small one with the keyboard up), the sheet rests at full only, a drag down closes it from there, and the handle is a mark instead of a button. That height holds a one-line header and a one-row footer, not a longer header.
 - **Footer and keyboard.** The footer stays visible at both heights. When the keyboard opens for a field inside the sheet, the sheet grows to full and scrolls the field into view; it stays at full when the keyboard closes, and a drag can still bring it back to half.
-- **Without dragging.** The handle is a button that toggles the two heights, by a tap, a screen reader or the keyboard, and reports whether the sheet is expanded. Its name is the `magic_starter.sheet.handle` key, with the English "Sheet handle" where the app's catalogue lacks it.
+- **Without dragging.** The handle is a button that toggles the two heights, by a tap, a screen reader or the keyboard, and reports whether the sheet is expanded. Its name is the `magic_starter.sheet.handle` key, with the English "Sheet handle" where the app's catalogue lacks it. It is 48 high on Android and 44 elsewhere.
 - **Reduced motion.** The sheet moves to its height at once when the platform asks for less motion (Reduce Motion on iOS, Remove animations on Android). Every sheet the starter opens then opens and closes without its slide too.
 - **As a dialog.** `expandable` has no effect on a call that `dialogBreakpoint` or the modal theme presents as a dialog.
 

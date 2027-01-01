@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - **Links and other brand text follow a dark brand.** With a host `bg-primary` alias and no `text-primary` alias, `MagicStarterTokens.role(theme, 'text-primary')` answers the fill's own light and `dark:` colours, and the screens and components paint the brand as text through it. New: `MagicStarterTokens.withVariant`, and a `theme:` argument on `headerActionRecipe` and `toastActionRecipe`. (#506)
+- **The handle of an expandable sheet is 48 high on Android**, the dp target there; it stays 44 elsewhere. (`lib/src/ui/components/bottom_sheet/expandable_sheet.dart`) (#507)
 
 ## [2.16.0] - 2026-12-30
 
