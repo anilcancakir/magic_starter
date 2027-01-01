@@ -372,6 +372,12 @@ class _ExpandableSheetState extends State<ExpandableSheet>
       return SizedBox(height: 44, child: Center(child: bar));
     }
 
+    // Android's 48 dp target. The handle grows itself rather than taking
+    // `magicStarterTouchTarget`: below it the scroll view takes the tap.
+    final String height = defaultTargetPlatform == TargetPlatform.android
+        ? 'h-12'
+        : 'h-11';
+
     return MergeSemantics(
       child: Semantics(
         expanded: _expanded,
@@ -384,7 +390,7 @@ class _ExpandableSheetState extends State<ExpandableSheet>
         child: WButton(
           onTap: _toggle,
           className:
-              'w-24 h-11 flex items-center justify-center rounded-lg '
+              'w-24 $height flex items-center justify-center rounded-lg '
               'focus:ring-2 focus:ring-inset '
               '${MagicStarterTokens.focusRing(context, fill: 'bg-primary')}',
           child: bar,

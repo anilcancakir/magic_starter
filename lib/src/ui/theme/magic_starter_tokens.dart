@@ -92,6 +92,15 @@ import 'package:magic/magic.dart';
 ///
 /// ## Roles the map does not ship
 ///
+/// `text-primary` is the brand as text. A host's own alias of that name wins.
+/// Without one it follows a `bg-primary` alias the host wrote: the background
+/// colour classes of that fill, prefixes and `dark:` included, become text
+/// classes (`bg-[#1D4ED8] dark:bg-[#93B4FF]` gives
+/// `text-[#1D4ED8] dark:text-[#93B4FF]`). With the [defaultAliases] fill, or
+/// none, it is the bare token, which reads the `primary` colour at 500. The
+/// answer can be several classes, so scope it under a variant with
+/// [withVariant].
+///
 /// `text-destructive` is not a key in [defaultAliases], yet a host may define
 /// it (typically as its brand red). [role] resolves such a token against
 /// the active theme: the host's own definition when it has one, the red text
@@ -110,9 +119,10 @@ final class MagicStarterTokens {
   /// [defaultAliases].
   ///
   /// `text-primary` resolves directly against the `primary` colour and is always
-  /// available, so its fallback is only a safety net. `text-destructive` has no
-  /// canonical alias (the contract ships `bg-destructive` / `text-on-destructive`
-  /// only), so it falls back to the red text pair.
+  /// available, so the bare token is what [role] answers when there is no fill
+  /// to follow. `text-destructive` has no canonical alias (the contract ships
+  /// `bg-destructive` / `text-on-destructive` only), so it falls back to the red
+  /// text pair.
   ///
   /// `text-on-success` and `text-on-warning` are the text and icon colours that
   /// read on `bg-success` and `bg-warning`. The contract ships the two fills but
@@ -139,13 +149,95 @@ final class MagicStarterTokens {
   /// [defaultAliases] value, then the built-in fallback pair, so the surface
   /// stays visible instead of resolving to a token wind drops silently.
   ///
+  /// `text-primary` may answer with the classes derived from the host's
+  /// `bg-primary` instead (see the class documentation).
+  ///
   /// A null [theme] means no `WindTheme` ancestor: the fallback applies.
   static String role(WindThemeData? theme, String token) {
-    if (theme != null && _themeDefines(theme, token)) {
-      return token;
+    if (theme != null) {
+      // A `primary` entry in `colors` names a colour family, not a text role,
+      // so it does not settle the brand as text the way it settles the others.
+      if (token == 'text-primary') {
+        final String? brand = hostBrandText(theme);
+        if (brand != null) return brand;
+      } else if (_themeDefines(theme, token)) {
+        return token;
+      }
     }
 
     return defaultAliases[token] ?? _roleFallbacks[token] ?? token;
+  }
+
+  /// The brand as text where the host says what it is, by a `text-primary`
+  /// alias or by a `bg-primary` alias of its own; null when it has neither.
+  ///
+  /// [role] answers the bare `text-primary` then. A component that draws shades
+  /// of its own in that case asks here, since the bare token is also the answer
+  /// for a host alias.
+  static String? hostBrandText(WindThemeData? theme) {
+    if (theme == null) return null;
+
+    return theme.aliases.containsKey('text-primary')
+        ? 'text-primary'
+        : _textFromFill(theme);
+  }
+
+  /// Scopes every class of [role] to [variant] (`hover`, `active`, colon
+  /// excluded). A role can be a pair (`bg-gray-100 dark:bg-gray-800`), and a
+  /// variant written in front of it reaches only its first class, leaving the
+  /// dark half applied at rest.
+  static String withVariant(String variant, String role) {
+    return role
+        .split(RegExp(r'\s+'))
+        .where((token) => token.isNotEmpty)
+        .map((token) => '$variant:$token')
+        .join(' ');
+  }
+
+  /// A background colour class, its prefixes and `/N` opacity apart.
+  static final RegExp _fillColourClass = RegExp(
+    r'^(?<prefix>(?:.*:)?)bg-'
+    r'(?<colour>(?<name>[a-zA-Z]+)(?:-(?<shade>[0-9]{2,3}))?'
+    r'|\[#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\])'
+    r'(?<opacity>/(?:[0-9]+|\[[0-9]*\.?[0-9]+\]))?$',
+  );
+
+  /// The text classes that paint what the host's `bg-primary` alias paints, or
+  /// null when the host wrote no fill of its own, or the fill holds no colour a
+  /// text class can take (a gradient alone).
+  static String? _textFromFill(WindThemeData theme) {
+    final String? fill = theme.aliases['bg-primary'];
+    if (fill == null || fill == defaultAliases['bg-primary']) return null;
+
+    final List<String> classes = [];
+    var paintsAtRest = false;
+    for (final String token in WindParser.expandThemeAliases(
+      'bg-primary',
+      theme,
+    ).split(' ')) {
+      final RegExpMatch? match = _fillColourClass.firstMatch(token);
+      if (match == null) continue;
+
+      // `bg-cover` and the like match the shape but name no colour, and a
+      // transparent fill would leave the text invisible.
+      final String? name = match.namedGroup('name');
+      final int shade = int.parse(match.namedGroup('shade') ?? '500');
+      if (name == 'transparent' ||
+          (name != null && theme.getColor(name, shade) == null)) {
+        continue;
+      }
+
+      final String prefix = match.namedGroup('prefix')!;
+      paintsAtRest = paintsAtRest || prefix.isEmpty;
+      classes.add(
+        '${prefix}text-${match.namedGroup('colour')}'
+        '${match.namedGroup('opacity') ?? ''}',
+      );
+    }
+    if (classes.isEmpty) return null;
+
+    // A fill that is coloured only behind a prefix still needs a colour at rest.
+    return [if (!paintsAtRest) 'text-primary', ...classes].join(' ');
   }
 
   /// The text class that reads on the [fill] a component paints, for the

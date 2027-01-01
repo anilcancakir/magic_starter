@@ -128,12 +128,12 @@ void _channelTests() {
       addTearDown(tester.view.reset);
     }
 
-    Future<void> mount(WidgetTester tester) async {
+    Future<void> mount(WidgetTester tester, {WindThemeData? theme}) async {
       usePhoneViewport(tester);
       await tester.pumpWidget(
         MaterialApp(
           home: WindTheme(
-            data: WindThemeData(),
+            data: theme ?? WindThemeData(),
             child: const Scaffold(
               body: SingleChildScrollView(child: MagicStarterOtpVerifyView()),
             ),
@@ -412,6 +412,44 @@ void _channelTests() {
       await tester.pumpAndSettle();
       expect(find.text('Resend code'), findsOneWidget);
     });
+
+    // A bare `hover:` reaches only the first class of a derived pair, and a
+    // theme with its own dark brand would lose the hover to the muted colour.
+    for (final (String fill, Color expected) in [
+      ('bg-[#1D4ED8] dark:bg-[#93B4FF]', const Color(0xFF93B4FF)),
+      (
+        MagicStarterTokens.defaultAliases['bg-primary']!,
+        Color(Colors.blue.toARGB32()),
+      ),
+    ]) {
+      testWidgets('resend hovers in the brand under $fill', (tester) async {
+        enable(email: true);
+        await mount(
+          tester,
+          theme: WindThemeData(
+            colors: {'primary': Colors.blue},
+            aliases: {...MagicStarterTokens.defaultAliases, 'bg-primary': fill},
+            brightness: Brightness.dark,
+            syncWithSystem: false,
+          ),
+        );
+        await send(tester, _emailLabel, _address);
+
+        final Finder resend = find.text('Resend code · 0:30');
+        final WText label = tester.widget<WText>(
+          find.ancestor(of: resend, matching: find.byType(WText)),
+        );
+        Color? colour(Set<String> states) => WindParser.parse(
+          label.className!,
+          tester.element(resend),
+          states: states,
+        ).color;
+
+        expect(colour({'hover'}), expected);
+        // At rest it keeps the muted colour.
+        expect(colour({}), const Color(0xFF9CA3AF));
+      });
+    }
 
     testWidgets('a 429 closes resend for its Retry-After', (tester) async {
       enable(email: true);

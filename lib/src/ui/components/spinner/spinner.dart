@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 
+import '../../theme/magic_starter_tokens.dart';
 import 'spinner.recipe.dart';
 
 // Static const so web tree-shaking keeps the glyph.
@@ -22,7 +23,8 @@ enum SpinnerSize {
 /// An indeterminate loading spinner built on [WIcon], so its colour comes from
 /// the host's wind tokens and `dark:` setup rather than from Material's theme.
 ///
-/// The glyph spins with `animate-spin` and takes the host's `primary` colour.
+/// The glyph spins with `animate-spin` and takes the host's `primary` colour,
+/// or that of an alias of its own ([MagicStarterTokens.hostBrandText]).
 /// A spinner on a filled surface passes the surface's text role as [className]
 /// (`text-on-primary` on a `bg-primary` circle).
 ///
@@ -54,7 +56,10 @@ class MSSpinner extends StatelessWidget {
       _kIcon,
       className: spinnerRecipe(
         variants: {kSpinnerSizeAxis: size.name},
-        className: className,
+        className: [
+          ?MagicStarterTokens.hostBrandText(WindTheme.maybeDataOf(context)),
+          ?className,
+        ].join(' '),
       ),
     );
   }

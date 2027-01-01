@@ -10,6 +10,7 @@ import '../../../magic_starter_manager.dart';
 import '../../../support/announce_refusal.dart';
 import '../../../support/control_name.dart';
 import '../../../support/refusal_message.dart';
+import '../../theme/magic_starter_tokens.dart';
 
 /// Team selector widget.
 ///
@@ -57,6 +58,10 @@ class MSTeamSelector extends StatelessWidget {
     if (allTeams.isEmpty) return const SizedBox.shrink();
 
     final dropdownTheme = MagicStarter.dropdownTheme;
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
 
     // The theme comes after the stock radius and shadow, so a host replaces
     // them. `overflow-hidden` is not a theme field: a hovered row fills its full
@@ -80,7 +85,7 @@ class MSTeamSelector extends StatelessWidget {
               className: 'w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/10 flex items-center justify-center',
               child: WText(
                 (currentTeam?.name ?? '?')[0].toUpperCase(),
-                className: 'text-sm font-bold text-primary',
+                className: 'text-sm font-bold $brand',
               ),
             ),
             if (!compact) ...[
@@ -100,7 +105,7 @@ class MSTeamSelector extends StatelessWidget {
         ),
       ),
       contentBuilder: (context, close) =>
-          _buildTeamList(allTeams, currentTeam, resolver, close),
+          _buildTeamList(allTeams, currentTeam, resolver, close, brand),
     );
   }
 
@@ -157,6 +162,7 @@ class MSTeamSelector extends StatelessWidget {
     MagicStarterTeam? currentTeam,
     MagicStarterTeamResolverConfig resolver,
     VoidCallback close,
+    String brand,
   ) {
     final theme = MagicStarter.dropdownTheme;
 
@@ -190,7 +196,7 @@ class MSTeamSelector extends StatelessWidget {
                   child: WText(
                     (team.name ?? '?')[0].toUpperCase(),
                     className:
-                        'text-xs font-bold ${isActive ? "text-primary" : theme.mutedTextClassName}',
+                        'text-xs font-bold ${isActive ? brand : theme.mutedTextClassName}',
                   ),
                 ),
                 Expanded(
@@ -201,7 +207,7 @@ class MSTeamSelector extends StatelessWidget {
                   ),
                 ),
                 if (isActive)
-                  WIcon(Icons.check_circle, className: 'text-primary text-lg'),
+                  WIcon(Icons.check_circle, className: '$brand text-lg'),
               ],
             ),
           );
@@ -245,10 +251,7 @@ class MSTeamSelector extends StatelessWidget {
             children: [
               WDiv(
                 className: 'w-8 h-8 rounded-lg bg-primary/10 dark:bg-primary/10 flex items-center justify-center',
-                child: const WIcon(
-                  Icons.add,
-                  className: 'text-base text-primary',
-                ),
+                child: WIcon(Icons.add, className: 'text-base $brand'),
               ),
               Expanded(
                 child: WText(

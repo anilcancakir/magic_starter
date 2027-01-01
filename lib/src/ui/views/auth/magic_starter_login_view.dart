@@ -15,6 +15,7 @@ import '../../../http/controllers/concerns/navigates_routes.dart';
 import '../../../http/controllers/magic_starter_auth_controller.dart';
 import '../../../http/controllers/magic_starter_guest_auth_controller.dart';
 import '../../components/page_header/tap_area.dart';
+import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 import '../../widgets/magic_starter_social_buttons.dart';
 
@@ -420,6 +421,11 @@ class _MagicStarterLoginViewState
   }) {
     // flex-1 must be on a direct Flex child — WAnchor breaks the chain,
     // so the Expanded wrapper lives outside the gesture detector.
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
+
     return WDiv(
       className: 'flex-1',
       children: [
@@ -436,7 +442,7 @@ class _MagicStarterLoginViewState
                   WIcon(
                     icon,
                     className: isActive
-                        ? 'text-primary text-lg'
+                        ? '$brand text-lg'
                         : 'text-fg-muted text-lg',
                   ),
                   WText(

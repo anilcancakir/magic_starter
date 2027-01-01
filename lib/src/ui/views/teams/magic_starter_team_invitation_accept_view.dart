@@ -8,6 +8,7 @@ import '../../../http/controllers/magic_starter_team_controller.dart';
 import '../../components/button/index.dart';
 import '../../components/page_container/page_container.dart';
 import '../../components/spinner/index.dart';
+import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// The invitation page (`/invitations/:token/accept`), open to anyone.
@@ -315,7 +316,7 @@ class _MagicStarterTeamInvitationAcceptViewState
             onTap: () => MagicRoute.to(MagicStarterConfig.homeRoute()),
             child: WText(
               trans('common.go_to_dashboard'),
-              className: 'text-sm font-semibold text-primary',
+              className: 'text-sm font-semibold $_brandText',
             ),
           ),
           ?slots.footer,
@@ -363,7 +364,7 @@ class _MagicStarterTeamInvitationAcceptViewState
           _icon(
             Icons.group_add_outlined,
             'bg-primary/10 dark:bg-primary/10',
-            'text-primary',
+            _brandText,
           ),
           ...children,
           ?slots.footer,
@@ -410,10 +411,14 @@ class _MagicStarterTeamInvitationAcceptViewState
       ),
       child: WText(
         trans(signedIn ? 'common.go_to_dashboard' : 'auth.sign_in'),
-        className: 'text-sm font-semibold text-primary',
+        className: 'text-sm font-semibold $_brandText',
       ),
     );
   }
+
+  /// The brand as text on a surface ([MagicStarterTokens.role]).
+  String get _brandText =>
+      MagicStarterTokens.role(WindTheme.maybeDataOf(context), 'text-primary');
 
   Widget _icon(IconData icon, String backgroundClassName, String className) {
     return WDiv(

@@ -3627,9 +3627,11 @@ class MagicStarterTheme {
   /// `bg-primary` / `text-on-primary` / `text-primary` for the brand action,
   /// `border-color-border` / `border-color-border-subtle` for dividers, and
   /// `bg-destructive` / `text-on-destructive` / `bg-destructive-container` for
-  /// danger surfaces. Because each alias carries its own `dark:` pair, no
-  /// manual `dark:` palette utility is emitted; the single token re-skins in
-  /// both modes.
+  /// danger surfaces. Each alias of the contract carries its own `dark:` pair,
+  /// so no manual `dark:` palette utility is emitted; the single token re-skins
+  /// in both modes. `text-primary` is no key of the contract: without a host
+  /// alias of that name it takes the light and `dark:` halves of the host's
+  /// `bg-primary` (see [MagicStarterTokens.role]).
   ///
   /// The layout theme's `drawerBackground*` and `contentBackground*` pairs are
   /// `wColor` keys rather than classNames, so they are read out of the
@@ -3688,12 +3690,19 @@ class MagicStarterTheme {
     // The roles a field hovers to, scoped once. A role the theme does not
     // define is a palette PAIR, and `hover:` written in front of it would reach
     // only the first token, leaving the dark half applied at rest.
-    final hoverSurfaceContainer = _withVariant('hover', surfaceContainer);
-    final hoverSurfaceContainerHigh = _withVariant(
+    final hoverSurfaceContainer = MagicStarterTokens.withVariant(
+      'hover',
+      surfaceContainer,
+    );
+    final hoverSurfaceContainerHigh = MagicStarterTokens.withVariant(
       'hover',
       surfaceContainerHigh,
     );
-    final hoverFg = _withVariant('hover', fg);
+    final hoverFg = MagicStarterTokens.withVariant('hover', fg);
+    final activeTextPrimary = MagicStarterTokens.withVariant(
+      'active',
+      textPrimary,
+    );
 
     // The drawer and the content area take `wColor` keys rather than a
     // className, so the surface role is read down to a colour name and shade
@@ -3707,10 +3716,10 @@ class MagicStarterTheme {
     return MagicStarterTheme(
       navigation: MagicStarterNavigationTheme(
         activeItemClassName:
-            'active:$textPrimary active:bg-primary/10 dark:active:bg-primary/10',
+            '$activeTextPrimary active:bg-primary/10 dark:active:bg-primary/10',
         hoverItemClassName: hoverSurfaceContainerHigh,
         brandClassName: 'text-lg font-bold $textPrimary',
-        bottomNavActiveClassName: 'active:$textPrimary',
+        bottomNavActiveClassName: activeTextPrimary,
         avatarClassName: 'bg-primary/10 dark:bg-primary/10',
         avatarTextClassName: 'text-sm font-bold $textPrimary',
         dropdownAvatarClassName: 'bg-gradient-to-tr from-primary to-gray-200',
@@ -3819,8 +3828,14 @@ class MagicStarterTheme {
         tileClassName: surface,
         textClassName: fg,
         mutedTextClassName: fgMuted,
-        dangerTextClassName: _withVariant('danger', textDestructive),
-        dangerTileClassName: _withVariant('danger', destructiveContainer),
+        dangerTextClassName: MagicStarterTokens.withVariant(
+          'danger',
+          textDestructive,
+        ),
+        dangerTileClassName: MagicStarterTokens.withVariant(
+          'danger',
+          destructiveContainer,
+        ),
       ),
     );
   }
@@ -3884,20 +3899,6 @@ class MagicStarterTheme {
     return theme.getColor(color, shadeValue) == null
         ? null
         : (color, shadeValue);
-  }
-
-  /// Scopes every utility in [role] to [variant].
-  ///
-  /// A role the theme does not define resolves to a palette PAIR
-  /// (`bg-gray-100 dark:bg-gray-800`), and a variant written in front of the
-  /// pair reaches only its first token, leaving the dark half applied at rest.
-  /// Wind reads prefixes in any order, so `hover:dark:bg-gray-800` is valid.
-  static String _withVariant(String variant, String role) {
-    return role
-        .split(RegExp(r'\s+'))
-        .where((token) => token.isNotEmpty)
-        .map((token) => '$variant:$token')
-        .join(' ');
   }
 
   /// Returns a copy of this theme with the given sub-themes replaced.

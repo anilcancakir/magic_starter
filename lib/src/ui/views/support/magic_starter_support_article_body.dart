@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:magic/magic.dart';
 import 'package:markdown/markdown.dart' as md;
 
+import '../../theme/magic_starter_tokens.dart';
+
 /// The Markdown body of a help article, drawn with Wind.
 ///
 /// HTML typed into the Markdown is drawn as the literal text it is, never as
@@ -67,6 +69,11 @@ class _MagicStarterSupportArticleBodyState
       children: _blocks(_nodes, 'text-base text-fg'),
     );
   }
+
+  /// The host's brand as text, or shades of its own where the host gives none.
+  String get _linkColour =>
+      MagicStarterTokens.hostBrandText(WindTheme.maybeDataOf(context)) ??
+      'text-primary-600 dark:text-primary-400';
 
   List<md.Node> _parse() {
     return md.Document(
@@ -237,8 +244,7 @@ class _MagicStarterSupportArticleBodyState
           final VoidCallback? open = _opener(node.attributes['href'] ?? '');
           if (open != null) {
             childLink = open;
-            childClassName =
-                '$inline text-primary-600 dark:text-primary-400 underline';
+            childClassName = '$inline $_linkColour underline';
           }
         case 'em':
           childClassName = '$inline italic';

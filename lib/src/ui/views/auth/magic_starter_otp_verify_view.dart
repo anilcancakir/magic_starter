@@ -8,6 +8,7 @@ import '../../../facades/magic_starter.dart';
 import '../../../http/controllers/magic_starter_otp_controller.dart';
 import '../../../support/wait_clock.dart';
 import '../../components/page_header/tap_area.dart';
+import '../../theme/magic_starter_tokens.dart';
 import '../../widgets/magic_starter_auth_form_card.dart';
 
 /// Multi-step view for one-time code authentication, by phone or email.
@@ -360,6 +361,10 @@ class _MagicStarterOtpVerifyViewState
 
   // The one part that moves every second, so the only part a tick rebuilds.
   Widget _buildResend(BuildContext context) {
+    final String brand = MagicStarterTokens.role(
+      WindTheme.maybeDataOf(context),
+      'text-primary',
+    );
     final isLoading = controller.isLoading;
     final String ring = MagicStarter.formTheme.focusRingOf(context);
 
@@ -383,7 +388,7 @@ class _MagicStarterOtpVerifyViewState
               // `flex-1` bounds the label, so a long one wraps in the row.
               className:
                   'flex-1 text-center text-sm font-medium text-fg-muted '
-                  'hover:text-primary dark:hover:text-primary '
+                  '${MagicStarterTokens.withVariant('hover', brand)} '
                   'disabled:opacity-50',
             ),
           ),

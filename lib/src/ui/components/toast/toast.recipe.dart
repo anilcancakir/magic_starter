@@ -109,8 +109,11 @@ const String kToastToneAxis = 'tone';
 /// fill exactly as the label does (3:1 for the ring is met wherever 4.5:1 is
 /// for the label). Without [onRole] the toast is the neutral `info` one: a
 /// primary label on the surface, with the ring colour [neutralRingClassName],
-/// which takes a context to resolve ([MagicStarterTokens.focusRing]).
+/// which takes a context to resolve ([MagicStarterTokens.focusRing]). The
+/// neutral label is the brand as text, resolved against [theme]
+/// ([MagicStarterTokens.role]).
 Map<String, String> toastActionRecipe({
+  WindThemeData? theme,
   String? onRole,
   Color? onColour,
   String neutralRingClassName = MagicStarterTokens.primaryFocusRing,
@@ -120,6 +123,7 @@ Map<String, String> toastActionRecipe({
       ? null
       : MagicStarterTokens.hexOf(onColour);
 
+  final String brand = MagicStarterTokens.role(theme, 'text-primary');
   final recipe = WindSlotRecipe(
     slots: const {
       'message': 'flex-initial min-w-0 px-2 py-3',
@@ -132,7 +136,7 @@ Map<String, String> toastActionRecipe({
       kToastToneAxis: {
         'neutral': {
           'cell': 'hover:bg-surface-container-high $neutralRingClassName',
-          'label': 'text-primary',
+          'label': brand,
         },
         'toned': {
           'cell': hex == null ? '' : 'hover:bg-[$hex]/15 focus:ring-[$hex]',

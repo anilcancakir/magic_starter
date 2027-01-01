@@ -168,6 +168,7 @@ class MSToast extends StatelessWidget {
     // 2. A toned toast hands its action the text class that reads on its fill,
     //    and the colour that class paints now, for the ring and the hover fill.
     final Map<String, String> action = toastActionRecipe(
+      theme: windTheme,
       onRole: onClassName,
       onColour: onClassName == null
           ? null

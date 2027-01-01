@@ -89,7 +89,7 @@ The role tokens match the `MagicStarterTokens.defaultAliases` contract. Generate
 | `text-fg` | Primary text |
 | `text-fg-muted` | Secondary and muted text |
 | `text-fg-disabled` | Placeholder and disabled text |
-| `bg-primary` / `text-primary` | Brand action background and brand text |
+| `bg-primary` / `text-primary` | Brand action background and brand text (without a `text-primary` alias, the text follows the host's `bg-primary`) |
 | `text-on-primary` | Text and icons on the primary surface |
 | `border-color-border` | Dividers and card borders |
 | `border-color-border-subtle` | Hairline borders (brand bar) |
@@ -100,6 +100,10 @@ The role tokens match the `MagicStarterTokens.defaultAliases` contract. Generate
 | `ring-primary` / `ring-destructive` | Focus ring of every starter control that draws one and whose own ring string the host has not set, except the action of a toned `MSToast`, whose ring takes its label colour (when undefined, a `ringColor` of your own on the `WindThemeData`, else the colour of `bg-primary` / `bg-destructive`; the second is a destructive button, or an `MSInput` or `MSTextarea` in error) |
 | `border-primary` / `border-destructive` | Border of a checked checkbox, a hovered radio and a chosen or focused feedback score / of an `MSInput` or `MSTextarea` in error (when undefined, the colour of `bg-primary` / `bg-destructive`) |
 | `text-on-success` / `text-on-warning` | Text and icons on `bg-success` / `bg-warning` (when undefined, `MSToast` picks white or near-black by measured contrast against the fill) |
+
+`text-primary` is not a key of the alias contract. A host that defines it as an alias keeps its own. Without one, and with a `bg-primary` alias of its own, the brand as text takes the colour classes of that fill, prefixes and `dark:` included: `bg-[#1D4ED8] dark:bg-[#93B4FF]` gives `text-[#1D4ED8] dark:text-[#93B4FF]`. With the shipped `bg-primary` alias, or with only a `primary` colour, it reads that colour at 500 in both modes. The answer can be several classes, so a variant goes on through `MagicStarterTokens.withVariant('hover', role)`.
+
+Define `text-primary` yourself when your fill does not read as text on your surfaces: a `bg-primary` that is dark in dark mode (`dark:bg-primary-700` under a white label), or a pale or translucent tint. The strings of the starter's theme, such as `linkClassName`, follow the fill once you call `useWindTheme`.
 
 A host that defines `text-destructive` (as an alias, or through a `destructive` colour) re-skins the outlined danger buttons, the destructive `MSSettingsRow` title and the inline error text; without it they fall back to the red pair. `MagicStarterTokens.role(theme, token)` is the lookup they share.
 
