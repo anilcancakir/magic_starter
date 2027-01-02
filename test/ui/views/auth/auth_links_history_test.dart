@@ -112,10 +112,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final String path in <String>['/auth/login', '/auth/register']) {
+  for (final String path in <String>[
+    '/auth/login',
+    '/auth/register',
+    '/auth/otp',
+  ]) {
     testWidgets('$path opens as the platform does, its back swipe included', (
       tester,
     ) async {
+      Config.set('magic_starter.features.phone_otp', true);
+      addTearDown(() => Config.set('magic_starter.features.phone_otp', false));
       await openSignIn(tester);
       await open(tester, '/from');
       MagicRoute.push(path);

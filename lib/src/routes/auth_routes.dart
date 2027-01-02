@@ -29,10 +29,10 @@ import 'layout_ids.dart';
 /// may register the team routes (whose invitation page shares the shell)
 /// first, so no group of the shell leaves it out.
 ///
-/// Sign in and sign up name no transition. They are the two pages an app opens
-/// the guest shell with, and since magic 2.3 a shell opens with its route's own
-/// transition: `none` there cut in without the platform's slide and took the
-/// back swipe away.
+/// Sign in, sign up and the code page name no transition. They are the pages an
+/// app pushes the guest shell with, and since magic 2.3 a shell opens with its
+/// route's own transition: `none` there cut in without the platform's slide and
+/// took the back swipe away.
 void registerMagicStarterAuthRoutes() {
   MagicRoute.group(
     prefix: MagicStarterConfig.authPrefix(),
@@ -102,7 +102,7 @@ void registerMagicStarterAuthRoutes() {
         MagicRoute.page(
           '/otp',
           MagicStarterOtpController.instance.otpVerify,
-        ).title('magic_starter.titles.otp').transition(RouteTransition.none);
+        ).title('magic_starter.titles.otp');
       }
 
       if (MagicStarterConfig.hasDeviceCodeFeatures()) {

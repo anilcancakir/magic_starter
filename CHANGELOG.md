@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- **Sign in and sign up open with the platform's transition again.** Since magic 2.3.0 a layout opens with the transition of its route, and both declared `none`, so they cut in over a welcome page and an iPhone lost the back swipe. They now declare none of their own. (`lib/src/routes/auth_routes.dart`)
+- **Sign in, sign up and the code page open with the platform's transition again.** Since magic 2.3.0 a layout opens with the transition of its route, and all three declared `none`, so they cut in over the page before them and an iPhone lost the back swipe. They now declare none of their own. (`lib/src/routes/auth_routes.dart`)
 
 ## [2.17.0] - 2027-01-02
 
