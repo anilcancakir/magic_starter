@@ -70,7 +70,8 @@ class _MagicStarterBottomNavScopeState
 /// with the nearest [MagicStarterBottomNavScope], and the bar collapses as
 /// that route animates in and returns as it animates out, an iOS back swipe
 /// included. A route pushed over it brings the bar back the same way. With no
-/// scope above it, it does nothing.
+/// scope above it, it does nothing. In a layout with branches it hides the bar
+/// only while its own branch shows.
 ///
 /// ```dart
 /// MagicRoute.page(
@@ -108,12 +109,17 @@ class _MagicStarterHideBottomNavState extends State<MagicStarterHideBottomNav> {
         .getInheritedWidgetOfExactType<_BottomNavScopeMarker>()
         ?.notifier;
     final ModalRoute<Object?>? route = ModalRoute.of(context);
+    // A page left behind in another branch stays mounted with its animation at
+    // the end; only its stopped tickers say that it is not on screen.
+    final bool isOnScreen = TickerMode.valuesOf(context).enabled;
 
-    if (identical(routes, _routes) && identical(route, _route)) return;
+    if (isOnScreen && identical(routes, _routes) && identical(route, _route)) {
+      return;
+    }
 
     _unregister();
 
-    if (routes == null || route == null) return;
+    if (!isOnScreen || routes == null || route == null) return;
 
     routes.add(route);
     _routes = routes;

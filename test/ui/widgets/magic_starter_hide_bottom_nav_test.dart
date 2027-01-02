@@ -168,6 +168,84 @@ void main() {
     });
   });
 
+  group('a layout with branches', () {
+    /// Two tabs, and a page in the second one that hides the bar.
+    Future<void> mountTabs(WidgetTester tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.reset);
+
+      MagicRouter.instance.defaultTransition = RouteTransition.fade;
+      MagicRoute.group(
+        layoutId: 'tabs',
+        layout: (Widget child) => MagicStarterBottomNavScope(
+          child: Column(
+            children: [
+              Expanded(child: child),
+              const MagicStarterBottomNavSlot(child: SizedBox(height: 56)),
+            ],
+          ),
+        ),
+        branches: const ['/', '/plan'],
+        routes: () {
+          MagicRoute.page('/', () => const Text('today'));
+          MagicRoute.page('/plan', () => const Text('plan'));
+          MagicRoute.page(
+            '/plan/change',
+            () => const MagicStarterHideBottomNav(child: Text('change')),
+          );
+        },
+      );
+      MagicRouter.instance.setInitialLocation('/plan');
+
+      await tester.pumpWidget(
+        WindTheme(
+          data: WindThemeData(),
+          child: MaterialApp.router(
+            routerConfig: MagicRouter.instance.routerConfig,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      MagicRoute.push('/plan/change');
+      await tester.pumpAndSettle();
+      expect(find.text('change'), findsOneWidget);
+      expect(navHeight(tester), 0);
+    }
+
+    testWidgets('a hiding page left behind in another tab hides no bar', (
+      WidgetTester tester,
+    ) async {
+      await mountTabs(tester);
+
+      MagicRoute.to('/');
+      await tester.pumpAndSettle();
+
+      expect(find.text('today'), findsOneWidget);
+      expect(navHeight(tester), 56);
+    });
+
+    testWidgets('the bar is gone again once its tab shows', (
+      WidgetTester tester,
+    ) async {
+      await mountTabs(tester);
+      final BuildContext inside = tester.element(find.text('change'));
+      MagicShell.of(inside).open(0);
+      await tester.pumpAndSettle();
+      expect(navHeight(tester), 56);
+
+      MagicShell.of(tester.element(find.text('today'))).open(1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('change'), findsOneWidget);
+      expect(navHeight(tester), 0);
+
+      MagicRoute.back();
+      await tester.pumpAndSettle();
+      expect(navHeight(tester), 56);
+    });
+  });
+
   group('without a MagicStarterBottomNavScope', () {
     testWidgets('the slot renders its child fully visible', (
       WidgetTester tester,
