@@ -238,10 +238,11 @@ class _HidingRoutes extends ChangeNotifier {
   /// a push or a pop: a page registers on the frame its animation is still at
   /// 0 and leaves once it is back at 0, so its share is 0 on the frame
   /// skipped. A page that was covered comes back while its secondary animation
-  /// is still at 1, which makes its share 0 too. Only a switch of the branch
-  /// registers and removes a page at its full share, so there the bar goes and
-  /// comes one frame after the page. Animation ticks arrive before the build
-  /// and notify at once.
+  /// is still at 1, which makes its share 0 too. Where nothing animates, on a
+  /// switch of the branch or under a page with no transition, a page registers
+  /// and leaves at its full share, so there the bar goes and comes one frame
+  /// after the page. Animation ticks arrive before the build and notify at
+  /// once.
   void _changed() {
     if (SchedulerBinding.instance.schedulerPhase !=
         SchedulerPhase.persistentCallbacks) {
