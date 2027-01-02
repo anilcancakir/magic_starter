@@ -19,7 +19,7 @@ paths:
   - A nav item's `badgeCount` becomes a `MagicStarterNavBadge` through `_navBadge`, which reads `badgeClassName`; `_navItem` ends the labelled row with it and `_withCornerBadge` lays it over the icon on the compact rail and the bottom bar, absolutely placed so the item never changes size
 - Guest layout: minimal centered wrapper: constrains content to 480px max width with scroll
 - Guest layout background: `wColor()` for theme-aware color: no hardcoded hex values
-- Route transitions: guest routes use `RouteTransition.none`: no animation between auth screens
+- Route transitions: sign in, sign up and the code page name none (the layout opens with the platform's own), the other guest routes use `RouteTransition.none`: no animation between auth screens
 - Notification polling: `MagicStarterAppLayout` starts polling on mount when notifications feature is enabled: stop in `deactivate()` or `dispose()`
 - Header builder: when `MagicStarter.manager.headerBuilder` is set, renders custom header instead of default: receives `(BuildContext context, bool isDesktop)`
 - Sidebar footer builder: `MagicStarter.manager.sidebarFooterBuilder`: renders custom widget at bottom of sidebar (desktop) and drawer (mobile); receives `BuildContext`
