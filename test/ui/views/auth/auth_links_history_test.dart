@@ -112,6 +112,30 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  for (final String path in <String>['/auth/login', '/auth/register']) {
+    testWidgets('$path opens as the platform does, its back swipe included', (
+      tester,
+    ) async {
+      await openSignIn(tester);
+      await open(tester, '/from');
+      MagicRoute.push(path);
+      await tester.pumpAndSettle();
+      expect(location(), path);
+
+      final TestGesture swipe = await tester.startGesture(
+        const Offset(2, 1200),
+      );
+      for (int i = 0; i < 4; i++) {
+        await swipe.moveBy(const Offset(200, 0));
+        await tester.pump();
+      }
+      await swipe.up();
+      await tester.pumpAndSettle();
+
+      expect(location(), '/from');
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
+
   testWidgets('Back leaves sign up for the page the sign-in came from', (
     tester,
   ) async {

@@ -28,6 +28,11 @@ import 'layout_ids.dart';
 /// the card's edge. A merged shell takes the first group's clip, and a host
 /// may register the team routes (whose invitation page shares the shell)
 /// first, so no group of the shell leaves it out.
+///
+/// Sign in and sign up name no transition. They are the two pages an app opens
+/// the guest shell with, and since magic 2.3 a shell opens with its route's own
+/// transition: `none` there cut in without the platform's slide and took the
+/// back swipe away.
 void registerMagicStarterAuthRoutes() {
   MagicRoute.group(
     prefix: MagicStarterConfig.authPrefix(),
@@ -40,15 +45,13 @@ void registerMagicStarterAuthRoutes() {
       MagicRoute.page(
         '/login',
         MagicStarterAuthController.instance.login,
-      ).title('magic_starter.titles.login').transition(RouteTransition.none);
+      ).title('magic_starter.titles.login');
 
       if (MagicStarterConfig.hasRegistrationFeatures()) {
         MagicRoute.page(
-              '/register',
-              MagicStarterAuthController.instance.register,
-            )
-            .title('magic_starter.titles.register')
-            .transition(RouteTransition.none);
+          '/register',
+          MagicStarterAuthController.instance.register,
+        ).title('magic_starter.titles.register');
 
         // Where a registration waits for its address, while the server says so.
         MagicRoute.page(

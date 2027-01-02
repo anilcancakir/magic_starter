@@ -472,7 +472,7 @@ The group needs an id of its own, and a separate id is a separate shell: enterin
 
 `MagicStarterGuestLayout` is a minimal centred wrapper for authentication pages (login, register, forgot password, reset password) and the public team invitation page. It constrains content to 480 px and provides scrolling. It is registered under `layout.guest`, uses `wColor()` for theme-aware backgrounds, and pads the content with `p-4 lg:p-8`.
 
-Guest routes use `RouteTransition.none`, so there is no animation between auth screens.
+Nothing animates between auth screens. Sign in and sign up name no transition, so the guest layout opens over your welcome page with the platform's own, the iPhone's back swipe included; the other guest routes use `RouteTransition.none`. An app that sets `MagicRouter.defaultTransition` gets it between sign in and sign up too.
 
 The guest route groups pass `clipBehavior: Clip.none` to `MagicRoute.group`, so the shell's navigator does not clip the pages to the box the layout gives it. A layout registered under `layout.guest` that sizes the shell to its card therefore keeps the outset focus ring of a button, link or checkbox flush with the card's edge whole.
 
