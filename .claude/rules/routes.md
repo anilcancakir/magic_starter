@@ -16,5 +16,5 @@ paths:
 - Layout wrapping: `MagicStarter.view.makeLayout('layout.guest', child: view)`: registry-based
 - Route groups: use `MagicRoute.group(prefix:, middleware:, layout:, routes:)` for module-scoped paths
 - Middleware: the string aliases `'auth'` for protected routes and `'guest'` for guest routes, which the host's kernel maps to `EnsureAuthenticated` and `RedirectIfAuthenticated`
-- Transition: `.transition(RouteTransition.none)` on auth routes: no animation between guest screens
+- Transition: `/login`, `/register` and `/otp` name none, so the guest shell opens with the platform's own and keeps the iPhone's back swipe; the other auth routes use `.transition(RouteTransition.none)`. Nothing animates between guest screens
 - Conditional registration inside group closure: check `MagicStarterConfig.has*Features()` per route, not per group
