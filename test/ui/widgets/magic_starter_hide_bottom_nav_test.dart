@@ -165,6 +165,13 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(navHeight(tester), full);
+
+      // Covered whole, the thread counted as off screen. Uncovered, it hides
+      // the bar again.
+      MagicRoute.back();
+      await tester.pumpAndSettle();
+      expect(find.text('thread'), findsOneWidget);
+      expect(navHeight(tester), 0);
     });
   });
 
