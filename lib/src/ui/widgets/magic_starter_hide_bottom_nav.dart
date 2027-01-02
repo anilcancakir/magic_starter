@@ -70,7 +70,8 @@ class _MagicStarterBottomNavScopeState
 /// with the nearest [MagicStarterBottomNavScope], and the bar collapses as
 /// that route animates in and returns as it animates out, an iOS back swipe
 /// included. A route pushed over it brings the bar back the same way. With no
-/// scope above it, it does nothing.
+/// scope above it, it does nothing. In a layout with branches it hides the bar
+/// only while its own branch shows.
 ///
 /// ```dart
 /// MagicRoute.page(
@@ -108,12 +109,17 @@ class _MagicStarterHideBottomNavState extends State<MagicStarterHideBottomNav> {
         .getInheritedWidgetOfExactType<_BottomNavScopeMarker>()
         ?.notifier;
     final ModalRoute<Object?>? route = ModalRoute.of(context);
+    // A page left behind in another branch stays mounted with its animation at
+    // the end; only its stopped tickers say that it is not on screen.
+    final bool isOnScreen = TickerMode.valuesOf(context).enabled;
 
-    if (identical(routes, _routes) && identical(route, _route)) return;
+    if (isOnScreen && identical(routes, _routes) && identical(route, _route)) {
+      return;
+    }
 
     _unregister();
 
-    if (routes == null || route == null) return;
+    if (!isOnScreen || routes == null || route == null) return;
 
     routes.add(route);
     _routes = routes;
@@ -231,7 +237,12 @@ class _HidingRoutes extends ChangeNotifier {
   /// marked dirty then. Waiting for the end of the frame shows nothing late on
   /// a push or a pop: a page registers on the frame its animation is still at
   /// 0 and leaves once it is back at 0, so its share is 0 on the frame
-  /// skipped. Animation ticks arrive before the build and notify at once.
+  /// skipped. A page that was covered comes back while its secondary animation
+  /// is still at 1, which makes its share 0 too. Where nothing animates, on a
+  /// switch of the branch or under a page with no transition, a page registers
+  /// and leaves at its full share, so there the bar goes and comes one frame
+  /// after the page. Animation ticks arrive before the build and notify at
+  /// once.
   void _changed() {
     if (SchedulerBinding.instance.schedulerPhase !=
         SchedulerPhase.persistentCallbacks) {

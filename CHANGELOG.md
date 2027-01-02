@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A page that hides the bottom nav hides it only in its own tab.** In a layout with `branches`, a page wrapped in `MagicStarterHideBottomNav` and left open in one branch kept the bar away in every other branch too, so a jump such as `MagicRoute.to('/')` from it left the person without tabs until the app restarted. The bar now follows the branch on screen, and is gone again when the person returns to that page. (`lib/src/ui/widgets/magic_starter_hide_bottom_nav.dart`)
+
 ## [2.17.1] - 2027-01-02
 
 ### Fixed
